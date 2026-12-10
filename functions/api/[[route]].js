@@ -4,6 +4,7 @@ import '../../lib/base.js';
 import '../../lib/exchange.js';
 import '../../lib/hr.js';
 import '../../lib/inbox.js';
+import '../../lib/reports.js';
 
 // ---------- entry ----------
 export async function onRequest({ request, env }) {

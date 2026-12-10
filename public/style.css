@@ -205,3 +205,29 @@ details summary { cursor: pointer; }
 .ibx-side { border-inline-start: 1px solid var(--line); padding: 14px; overflow-y: auto; }
 @media (max-width: 1200px) { .ibx { grid-template-columns: 280px 1fr; } .ibx-side { display: none; } }
 @media (max-width: 760px) { .ibx { grid-template-columns: 1fr; height: auto; } .ibx-left { max-height: 45vh; } .ibx-thread { max-height: 55vh; } }
+
+/* ---------- Phase 5: reports & admin dashboard ---------- */
+.chart-box { width: 100%; }
+.chart-title { font-weight: 700; font-size: 14px; margin-bottom: 8px; color: var(--text, #1f2933); }
+svg.chart { width: 100%; height: auto; display: block; direction: ltr; }
+svg.chart .bar { fill: var(--brand); }
+svg.chart .grid { stroke: #e6e9ee; stroke-width: 1; }
+svg.chart .base { stroke: #b8c0cc; stroke-width: 1; }
+svg.chart .ax { fill: #6b7684; font-size: 11px; }
+svg.chart .hit { fill: transparent; cursor: default; }
+svg.chart .hit:hover { fill: rgba(0, 0, 0, .04); }
+.chart-tip { position: fixed; z-index: 1000; display: none; pointer-events: none; background: #1f2933; color: #fff; padding: 5px 9px; border-radius: 6px; font-size: 12px; white-space: nowrap; direction: rtl; }
+.hbars { display: grid; gap: 6px; }
+.hb { display: grid; grid-template-columns: minmax(70px, 30%) 1fr auto; gap: 8px; align-items: center; font-size: 13px; }
+.hb-k { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hb-t { background: #f1f3f6; border-radius: 4px; height: 12px; overflow: hidden; }
+.hb-t i { display: block; height: 100%; background: var(--brand); border-radius: 0 4px 4px 0; margin-inline-start: auto; }
+[dir="rtl"] .hb-t i { margin-inline-start: 0; border-radius: 4px 0 0 4px; }
+.hb-v { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.up-t { color: var(--ok); }
+.down-t { color: var(--danger); }
+.alerts { display: grid; gap: 4px; }
+.alert-row { display: flex; gap: 10px; align-items: center; padding: 8px 6px; border-radius: 6px; color: inherit; text-decoration: none; font-size: 14px; }
+.alert-row:hover { background: #f5f7fa; }
+@media (max-width: 800px) { .hb { grid-template-columns: 90px 1fr auto; } }
+@media print { .chart-tip, .noprint { display: none !important; } }
