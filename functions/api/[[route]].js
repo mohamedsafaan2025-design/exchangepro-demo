@@ -2,6 +2,7 @@
 import { routes, HttpError, fail, json, loadSession } from '../../lib/core.js';
 import '../../lib/base.js';
 import '../../lib/exchange.js';
+import '../../lib/hr.js';
 
 // ---------- entry ----------
 export async function onRequest({ request, env }) {

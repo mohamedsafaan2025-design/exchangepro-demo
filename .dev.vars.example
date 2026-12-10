@@ -1,3 +1,5 @@
 # Copy to .dev.vars for local use. On Cloudflare set it with:
 #   npx wrangler pages secret put SETUP_KEY --project-name ms-system-v2
 SETUP_KEY=change-me-to-a-long-random-value
+# Local only: allow editing HR data in the local test database
+HR_WRITE=1

@@ -158,3 +158,18 @@ tr.click:hover td { background: #f6faf9; }
   body.printing { background: #fff; }
   @page { size: A4; margin: 8mm; }
 }
+
+/* ---------- Phase 3 ---------- */
+.tag.warn { background: #fff4de; color: #8a5a00; }
+.att-month th, .att-month td { padding: 5px 4px; text-align: center; font-size: 12px; }
+.att-month td:first-child, .att-month th:first-child { text-align: right; white-space: nowrap; }
+.att-month td.c.ok { color: var(--ok); }
+.att-month td.c.warn { background: #fff4de; color: #8a5a00; }
+.att-month td.c.bad { background: #fbeaea; color: var(--danger); font-weight: 700; }
+tfoot th { background: #f1f4f7; color: var(--ink); }
+.pay-tbl td, .pay-tbl th { white-space: nowrap; }
+tr.muted td { color: var(--muted); }
+details summary { cursor: pointer; }
+.receipt .sheet th, .receipt .sheet td { width: auto; font-size: 11px; }
+.slip { page-break-inside: avoid; }
+.slip + .slip { page-break-before: always; }

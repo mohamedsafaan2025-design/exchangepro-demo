@@ -14,3 +14,6 @@ CO = "1001"
 # "1" = rate edits are written to the LIVE rate list used by ms-rate.pages.dev.
 # "0" (default) = edits are saved to a separate v2 copy so the live site is not affected.
 RATES_WRITE_LIVE = "0"
+# "1" = allow editing HR data (employees, attendance, leaves, payroll). These tables are SHARED with the
+# current site, so keep "0" online until you move over. On the laptop .dev.vars sets it to "1".
+HR_WRITE = "0"
