@@ -87,6 +87,7 @@ async function boot() {
 window.addEventListener('hashchange', route);
 
 function route() {
+  document.querySelectorAll('.modal-bg').forEach((m) => m.remove());
   if (!state.user) return viewLogin();
   if (state.user.must_change) return viewForceChange();
   const id = location.hash.slice(1) || 'dash';
@@ -193,6 +194,7 @@ async function viewDash(main, menuBtn) {
   const stat = (n, l) => h('div', { class: 'card stat' }, h('div', { class: 'n' }, n), h('div', { class: 'l' }, l));
   main.replaceChildren(topBar('الرئيسية', menuBtn),
     h('div', { class: 'grid' },
+      d.trxToday != null && stat(d.trxToday, 'حوالة اليوم'), d.trxToday != null && stat(Number(d.trxKwd).toFixed(3), 'إجمالي حوالات اليوم د.ك'),
       stat(d.employees, 'موظف فعّال'), stat(d.branches, 'فرع'),
       stat(d.openChats, 'محادثة مفتوحة'), stat(d.unreadChats, 'محادثة غير مقروءة'), stat(d.users, 'مستخدم للنظام')),
     h('div', { class: 'row', style: 'margin:8px 0 10px' }, h('h3', { style: 'margin:0' }, 'أسعار اليوم'), h('span', { class: 'spacer' }),
@@ -384,4 +386,4 @@ function viewAccount(main, menuBtn) {
       passwordForm('تغيير كلمة المرور', true, () => toast('تم تغيير كلمة المرور'))));
 }
 
-boot();
+document.addEventListener('DOMContentLoaded', boot);
