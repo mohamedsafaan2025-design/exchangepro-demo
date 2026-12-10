@@ -1,0 +1,8 @@
+-- LOCAL ONLY: creates copies of the existing tables Phase 1 reads, with sample data,
+-- so the system runs on the laptop without touching the online database.
+CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT, exp INTEGER);
+CREATE TABLE IF NOT EXISTS stf_emp (co TEXT NOT NULL, id TEXT NOT NULL, code TEXT, name TEXT NOT NULL, br TEXT, job TEXT, uid TEXT, phone TEXT, act INTEGER DEFAULT 1, wo REAL DEFAULT 0, po REAL DEFAULT 0, hrs REAL DEFAULT 0, ord INTEGER DEFAULT 0, at INTEGER, PRIMARY KEY (co, id));
+CREATE TABLE IF NOT EXISTS ibx_conv (co TEXT NOT NULL, cid TEXT NOT NULL, ch TEXT NOT NULL, wname TEXT, name TEXT, phone TEXT, last_at INTEGER DEFAULT 0, last_txt TEXT, last_dir TEXT, unread INTEGER DEFAULT 0, who TEXT, tag TEXT, note TEXT, done INTEGER DEFAULT 0, ver INTEGER DEFAULT 0, snz INTEGER, grp TEXT, ai INTEGER, hid INTEGER, lat INTEGER, PRIMARY KEY (co, cid));
+INSERT OR IGNORE INTO kv (k, v) VALUES ('co:1001:ratelist', '{"list":[{"cur":"INR","note":"","tiers":[{"agent":"All Agents","upTo":"","from":"296.750","to":"","comm":"","unit":"fc","note":""}]},{"cur":"EGP","note":"","tiers":[{"agent":"All Agents","upTo":"","from":"5.879","to":"","comm":"","unit":"fc","note":""}]},{"cur":"PHP","note":"","tiers":[{"agent":"All Agents","upTo":"","from":"190.500","to":"","comm":"","unit":"fc","note":""}]}],"chg":{},"at":"2026-12-10T10:00:00.000Z","by":"Admin"}');
+INSERT OR IGNORE INTO stf_emp (co, id, name, br, act) VALUES ('1001','e1','موظف تجريبي 1','الفرع الرئيسي',1),('1001','e2','موظف تجريبي 2','فرع 2',1);
+INSERT OR IGNORE INTO ibx_conv (co, cid, ch, name, unread, done) VALUES ('1001','c1','wa','عميل تجريبي',2,0);

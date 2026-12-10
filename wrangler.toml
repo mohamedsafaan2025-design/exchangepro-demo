@@ -1,0 +1,16 @@
+name = "ms-system-v2"
+pages_build_output_dir = "public"
+compatibility_date = "2026-11-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "ms-rate-chats"
+database_id = "aec8d246-6263-4cac-a9cc-e619d432ae46"
+migrations_dir = "migrations"
+
+[vars]
+# Company code used by the existing data (all current rows use 1001)
+CO = "1001"
+# "1" = rate edits are written to the LIVE rate list used by ms-rate.pages.dev.
+# "0" (default) = edits are saved to a separate v2 copy so the live site is not affected.
+RATES_WRITE_LIVE = "0"
