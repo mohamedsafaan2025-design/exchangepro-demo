@@ -17,3 +17,5 @@ RATES_WRITE_LIVE = "0"
 # "1" = allow editing HR data (employees, attendance, leaves, payroll). These tables are SHARED with the
 # current site, so keep "0" online until you move over. On the laptop .dev.vars sets it to "1".
 HR_WRITE = "0"
+# "1" = allow changing conversation state (notes, assignment, done, read) in the SHARED inbox tables.
+IBX_WRITE = "0"

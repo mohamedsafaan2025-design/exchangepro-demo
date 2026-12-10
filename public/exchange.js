@@ -99,22 +99,23 @@ function fxReceipt(x, company) {
 }
 
 // ---------- customer & beneficiary forms ----------
-function customerForm(c, done) {
+function customerForm(c, done, pre) {
+  const v = c || pre || {};
   const f = h('form', { class: 'fgrid' },
-    field('الاسم (عربي) *', inp('name', c?.name, { required: true })),
-    field('Name (English)', inp('name_en', c?.name_en, { dir: 'ltr' })),
-    field('الجنسية *', inp('nat', c?.nat, { list: 'dl-countries' })),
-    field('نوع الهوية *', sel('id_type', { '': '— اختر —', ...ID_TYPES }, c?.id_type || 'civil')),
-    field('رقم الهوية *', inp('id_no', c?.id_no, { dir: 'ltr' })),
-    field('تاريخ انتهاء الهوية *', inp('id_exp', c?.id_exp, { type: 'date' })),
-    field('تاريخ الميلاد', inp('dob', c?.dob, { type: 'date' })),
-    field('الهاتف *', inp('phone', c?.phone, { dir: 'ltr', inputmode: 'tel' })),
-    field('العنوان', inp('addr', c?.addr), true),
-    field('المهنة', inp('job', c?.job)),
-    field('جهة العمل', inp('employer', c?.employer)),
-    field('الدخل الشهري', inp('income', c?.income)),
-    field('درجة المخاطر', sel('risk', RISK, c?.risk || 'low')),
-    field('ملاحظات', h('textarea', { name: 'note', rows: 2 }, c?.note || ''), true),
+    field('الاسم (عربي) *', inp('name', v.name, { required: true })),
+    field('Name (English)', inp('name_en', v.name_en, { dir: 'ltr' })),
+    field('الجنسية *', inp('nat', v.nat, { list: 'dl-countries' })),
+    field('نوع الهوية *', sel('id_type', { '': '— اختر —', ...ID_TYPES }, v.id_type || 'civil')),
+    field('رقم الهوية *', inp('id_no', v.id_no, { dir: 'ltr' })),
+    field('تاريخ انتهاء الهوية *', inp('id_exp', v.id_exp, { type: 'date' })),
+    field('تاريخ الميلاد', inp('dob', v.dob, { type: 'date' })),
+    field('الهاتف *', inp('phone', v.phone, { dir: 'ltr', inputmode: 'tel' })),
+    field('العنوان', inp('addr', v.addr), true),
+    field('المهنة', inp('job', v.job)),
+    field('جهة العمل', inp('employer', v.employer)),
+    field('الدخل الشهري', inp('income', v.income)),
+    field('درجة المخاطر', sel('risk', RISK, v.risk || 'low')),
+    field('ملاحظات', h('textarea', { name: 'note', rows: 2 }, v.note || ''), true),
     c && h('label', { class: 'chip wide', style: 'width:fit-content' }, h('input', { type: 'checkbox', name: 'active', checked: c.active }), 'العميل فعّال'),
     h('datalist', { id: 'dl-countries' }, COUNTRIES.map((x) => h('option', { value: x }))),
     h('div', { class: 'err wide' }));

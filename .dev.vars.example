@@ -3,3 +3,5 @@
 SETUP_KEY=change-me-to-a-long-random-value
 # Local only: allow editing HR data in the local test database
 HR_WRITE=1
+# Local only: allow changing conversations in the local test database
+IBX_WRITE=1

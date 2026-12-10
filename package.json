@@ -4,7 +4,7 @@
   "private": true,
   "description": "MS Nextora system v2 - Cloudflare Pages + Functions + D1",
   "scripts": {
-    "setup:local": "wrangler d1 execute ms-rate-chats --local --file dev/seed-local.sql && wrangler d1 execute ms-rate-chats --local --file dev/seed-hr.sql && wrangler d1 migrations apply ms-rate-chats --local",
+    "setup:local": "wrangler d1 execute ms-rate-chats --local --file dev/seed-local.sql && wrangler d1 execute ms-rate-chats --local --file dev/seed-hr.sql && wrangler d1 execute ms-rate-chats --local --file dev/seed-ibx.sql && wrangler d1 migrations apply ms-rate-chats --local",
     "dev": "wrangler pages dev --port 8788",
     "db:remote": "wrangler d1 migrations apply ms-rate-chats --remote",
     "deploy": "wrangler pages deploy"
