@@ -94,6 +94,11 @@ npm run deploy                       # الرابط: https://ms-system-v2.pages.
 ```
 افتح الرابط، أدخل `SETUP_KEY` وأنشئ حساب المالك.
 
+## النسخة الأونلاين
+- الرابط: https://ms-system-v2.pages.dev (حساب Cloudflare: Default account، مشروع `ms-system-v2`)
+- `npm run deploy` يبني الموقع كله في ملف واحد (`dist/_worker.js`) ويرفعه.
+- الإعدادات (`CO`، `RATES_WRITE_LIVE`، `HR_WRITE`، `IBX_WRITE`، `SETUP_KEY`) وربط قاعدة البيانات محفوظة في إعدادات المشروع على Cloudflare: Workers & Pages ← ms-system-v2 ← Settings.
+
 ## هيكل المشروع
 ```
 public/               الواجهة (HTML/CSS/JS عربي RTL)
