@@ -1,0 +1,92 @@
+// ==UserScript==
+// @name         MS Rate · WhatsApp send to all
+// @namespace    ms-rate
+// @version      1.0
+// @description  "Send to all" in Daily schedule: opens each branch in-charge's chat in WhatsApp Web and presses Send, one after the other.
+// @match        https://ms-rate.pages.dev/*
+// @match        https://*.ms-rate.pages.dev/*
+// @match        https://web.whatsapp.com/*
+// @grant        GM_setValue
+// @grant        GM_getValue
+// @grant        GM_addValueChangeListener
+// @grant        GM_openInTab
+// @run-at       document-start
+// @noframes
+// ==/UserScript==
+(function () {
+  'use strict';
+  const KEY = 'kxq';          // { on, q:[{id,p,t,name}], i, res:{id:'ok'|'fail'}, at }
+  const PAUSE = 5000;         // pause between two messages
+  const WAIT = 60000;         // longest wait for a chat to open
+  const get = () => GM_getValue(KEY, null);
+  const put = (v) => GM_setValue(KEY, v);
+
+  // ── on ms-rate: take the list from the page and report progress back to it ──
+  if (location.hostname.endsWith('ms-rate.pages.dev')) {
+    document.documentElement.dataset.kxwa = '1.0';
+    const tell = (v) => window.postMessage({ kxAutoStatus: v || get() }, location.origin);
+    window.addEventListener('message', (ev) => {
+      if (ev.origin !== location.origin || !ev.data) return;
+      const m = ev.data.kxAuto;
+      if (m === 'start' && Array.isArray(ev.data.q) && ev.data.q.length) {
+        const q = ev.data.q.map((x) => ({ id: String(x.id), p: String(x.p).replace(/\D/g, ''), t: String(x.t), name: String(x.name || '') })).filter((x) => x.p.length >= 8);
+        put({ on: true, q, i: 0, res: {}, at: Date.now() });
+        GM_openInTab('https://web.whatsapp.com/', { active: true });
+        tell();
+      } else if (m === 'stop') { const v = get(); if (v) { v.on = false; put(v); } tell(); }
+      else if (m === 'ping') tell();
+    });
+    GM_addValueChangeListener(KEY, (k, o, v) => tell(v));
+    return;
+  }
+
+  // ── on WhatsApp Web: open each chat with the message typed, press Send, go to the next ──
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const sendBtn = () => {
+    const ic = document.querySelector('footer span[data-icon="send"], footer span[data-icon="wds-ic-send-filled"], span[data-icon="send"], span[data-icon="wds-ic-send-filled"]');
+    if (ic) return ic.closest('button') || ic.closest('[role="button"]') || ic;
+    return document.querySelector('footer button[aria-label="Send"], footer button[aria-label="إرسال"], button[aria-label="Send"], button[aria-label="إرسال"]');
+  };
+  const badNumber = () => /invalid|غير صالح|not on WhatsApp|ليس على واتساب/i.test((document.querySelector('[data-animate-modal-popup="true"], [role="dialog"]') || {}).innerText || '');
+  const badge = (txt) => {
+    let b = document.getElementById('kx-wa-badge');
+    if (!b) { b = document.createElement('div'); b.id = 'kx-wa-badge'; b.style.cssText = 'position:fixed;z-index:99999;top:12px;left:50%;transform:translateX(-50%);background:#0b2a6f;color:#fff;font:700 14px system-ui;padding:10px 16px;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.25);display:flex;gap:12px;align-items:center'; document.documentElement.appendChild(b); }
+    b.innerHTML = ''; const s = document.createElement('span'); s.textContent = txt; b.appendChild(s);
+    const x = document.createElement('button'); x.textContent = 'Stop'; x.style.cssText = 'background:#fff;color:#0b2a6f;border:0;border-radius:8px;padding:4px 10px;font-weight:800;cursor:pointer';
+    x.onclick = () => { const v = get(); if (v) { v.on = false; put(v); } badge('Stopped'); x.remove(); }; b.appendChild(x);
+  };
+
+  async function run() {
+    let v = get();
+    if (!v || !v.on) return;
+    if (v.i >= v.q.length) { v.on = false; put(v); return badge(`✓ Done · ${Object.values(v.res).filter((r) => r === 'ok').length}/${v.q.length} sent`); }
+    const it = v.q[v.i];
+    const want = `/send?phone=${it.p}`;
+    // first visit for this person: load the chat with the message typed in
+    if (sessionStorage.getItem('kxcur') !== it.id + ':' + v.at) {
+      sessionStorage.setItem('kxcur', it.id + ':' + v.at);
+      location.replace(`https://web.whatsapp.com${want}&text=${encodeURIComponent(it.t)}`);
+      return;
+    }
+    badge(`Sending ${v.i + 1}/${v.q.length} · ${it.name}`);
+    const t0 = Date.now(); let btn = null;
+    while (Date.now() - t0 < WAIT) {
+      if (!(get() || {}).on) return;
+      if (badNumber()) break;
+      btn = sendBtn(); if (btn) break;
+      await sleep(500);
+    }
+    let ok = false;
+    if (btn) {
+      await sleep(1200);                // let the typed message settle
+      btn.click(); await sleep(2500);
+      ok = !sendBtn();                  // the button goes away once the message has gone
+    }
+    v = get(); if (!v || !v.on) return;
+    v.res[it.id] = ok ? 'ok' : 'fail'; v.i += 1; put(v);
+    badge(`${ok ? '✓' : '✗'} ${it.name} · next in ${PAUSE / 1000}s`);
+    await sleep(PAUSE);
+    run();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
+})();

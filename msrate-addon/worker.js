@@ -8,6 +8,7 @@
 import PAGE from './staffinfo.html';
 import SCHED_PAGE from './schedule.html';
 import VIEW_PAGE from './schedview.html';
+import WA_AUTO from './wa-auto.userscript';
 import LINK_PAGE from './sched-link.html';
 import { publicApi, adminApi, personalApi, linkBrand, linkPage, linkLogo, linkCard } from './sched.js';
 
@@ -230,6 +231,8 @@ export default {
         if (!env.DB) return json({ error: 'Database not linked' }, 500);
         return json({ ...(await staffData(env, me.co)), canEdit: me.edit });
       }
+      // ⚡ the free Chrome add-on (Tampermonkey) that presses Send in WhatsApp Web for "Send to all"
+      if (path === '/wa-auto.user.js') return new Response(WA_AUTO, { headers: { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store' } });
       // 📅 daily schedule: the screen inside the system, its API, and the one link for the branches
       if (path === '/schedview' || path === '/schedview.html') {
         const me = await whoAmI(req);
