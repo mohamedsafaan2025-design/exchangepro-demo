@@ -234,41 +234,37 @@
   const brandP = fetch('/api/brand', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : {})).then((b) => { CO_NAME = (b && b.name) || ''; CO_LOGO = (b && b.logo) || ''; }).catch(() => {});
   // 🎴 each branch in charge's WhatsApp card (1200×630): company logo, branch, their name and a "Click here" button.
   // Drawn here and stored with their link; WhatsApp shows it as the big picture of the message.
+  // the card is centered: WhatsApp often shows only a square from the middle as a small picture,
+  // so logo, branch and button all sit inside the middle 630×630 and stay readable either way
   async function drawCard(brName, who) {
     const W = 1200, H = 630, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
-    try { await Promise.all(['900 40px Cairo', '700 20px Cairo', '600 20px Cairo'].map((f) => document.fonts.load(f))); } catch (e) {}
+    try { await Promise.all(['900 40px Cairo', '700 20px Cairo', '800 20px Cairo'].map((f) => document.fonts.load(f))); } catch (e) {}
     const F = (w, s) => `${w} ${s}px Cairo, "Segoe UI", Tahoma, sans-serif`;
     const sp = (v) => { try { x.letterSpacing = v + 'px'; } catch (e) {} };
     const rr = (X, Y, w, h, r) => { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); };
-    const fit = (s, w) => { if (x.measureText(s).width <= w) return s; while (s.length > 1 && x.measureText(s + '…').width > w) s = s.slice(0, -1); return s + '…'; };
-    const NAVY = '#1c2170', SKY = '#1fa2dc', P = 450;
-    // right: navy field with a quiet diagonal texture
-    const g = x.createLinearGradient(P, 0, W, H); g.addColorStop(0, '#232a86'); g.addColorStop(1, '#12164a'); x.fillStyle = g; x.fillRect(P, 0, W - P, H);
-    x.save(); x.beginPath(); x.rect(P, 0, W - P, H); x.clip(); x.strokeStyle = 'rgba(255,255,255,.035)'; x.lineWidth = 2;
-    for (let i = -H; i < W; i += 26) { x.beginPath(); x.moveTo(P + i, H); x.lineTo(P + i + H, 0); x.stroke(); } x.restore();
-    // left: white panel with the logo, sky edge
-    x.fillStyle = '#fff'; x.fillRect(0, 0, P, H); x.fillStyle = SKY; x.fillRect(P - 8, 0, 8, H);
-    try { const im = new Image(); im.src = CO_LOGO || '/ms-logo.png'; await im.decode(); const s = Math.min(320 / im.width, 320 / im.height); x.drawImage(im, (P - 8 - im.width * s) / 2, (H - im.height * s) / 2 - 14, im.width * s, im.height * s); } catch (e) {}
-    if (CO_NAME) { x.fillStyle = '#7a80a8'; x.font = F(700, 18); sp(3); const n = CO_NAME.toUpperCase(); x.fillText(n, (P - 8 - x.measureText(n).width) / 2, H - 44); sp(0); }
-    // text block
-    const L = P + 64, TW = W - L - 64;
-    x.fillStyle = SKY; x.font = F(700, 22); sp(5); x.fillText('DAILY STAFF SCHEDULE', L, 104); sp(0);
-    let fs = 78; x.font = F(900, fs); while (fs > 46 && x.measureText(brName).width > TW) { fs -= 2; x.font = F(900, fs); }
-    x.fillStyle = '#fff'; x.fillText(fit(brName, TW), L, 104 + fs + 8);
-    const y1 = 104 + fs + 40; x.fillStyle = SKY; x.fillRect(L, y1, 64, 5);
-    x.fillStyle = '#9ba5dc'; x.font = F(600, 21); sp(1.5); x.fillText('BRANCH IN-CHARGE', L, y1 + 50); sp(0);
-    x.fillStyle = '#fff'; x.font = F(700, 36); x.fillText(fit(title(who), TW), L, y1 + 96);
+    const CX = W / 2, MAXW = 560, SKY = '#1fa2dc', NAVY = '#1c2170';
+    const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#232a86'); g.addColorStop(1, '#12164a'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+    // sides: quiet texture only (they are cut off in the small picture)
+    x.save(); x.strokeStyle = 'rgba(255,255,255,.04)'; x.lineWidth = 2; for (let i = -H; i < W; i += 26) { x.beginPath(); x.moveTo(i, H); x.lineTo(i + H, 0); x.stroke(); } x.restore();
+    const cg = x.createRadialGradient(CX, H / 2, 60, CX, H / 2, 420); cg.addColorStop(0, 'rgba(31,162,220,.22)'); cg.addColorStop(1, 'rgba(31,162,220,0)'); x.fillStyle = cg; x.fillRect(0, 0, W, H);
+    x.fillStyle = SKY; x.fillRect(0, H - 10, W, 10);
+    // logo on a white plate, top center
+    x.fillStyle = '#fff'; rr(CX - 120, 34, 240, 140, 26); x.fill();
+    try { const im = new Image(); im.src = CO_LOGO || '/ms-logo.png'; await im.decode(); const s = Math.min(200 / im.width, 116 / im.height); x.drawImage(im, CX - im.width * s / 2, 34 + (140 - im.height * s) / 2, im.width * s, im.height * s); } catch (e) {}
+    x.textAlign = 'center';
+    x.fillStyle = '#8fd3f4'; x.font = F(800, 26); sp(5); x.fillText('DAILY SCHEDULE', CX, 228); sp(0);
+    let fs = 92; x.font = F(900, fs); while (fs > 48 && x.measureText(brName).width > MAXW) { fs -= 2; x.font = F(900, fs); }
+    x.fillStyle = '#fff'; x.fillText(brName, CX, 236 + fs * 0.95);
+    const yN = 236 + fs * 0.95 + 52;
+    x.fillStyle = '#c9d6f2'; x.font = F(700, 30); let nm = title(who); while (nm.length > 2 && x.measureText(nm).width > MAXW) nm = nm.slice(0, -1); x.fillText(nm, CX, yN);
     // button
-    const by = 450, bh = 82; x.font = F(800, 30); const tx = 'Open your schedule', bw = x.measureText(tx).width + 140;
-    x.fillStyle = 'rgba(0,0,0,.22)'; rr(L, by + 6, bw, bh, 41); x.fill();
-    x.fillStyle = '#fff'; rr(L, by, bw, bh, 41); x.fill();
-    x.fillStyle = NAVY; x.fillText(tx, L + 40, by + 52);
-    const ax = L + bw - 62, ay = by + bh / 2; x.fillStyle = SKY; x.beginPath(); x.arc(ax, ay, 23, 0, 7); x.fill();
-    x.strokeStyle = '#fff'; x.lineWidth = 4; x.lineCap = 'round'; x.lineJoin = 'round'; x.beginPath(); x.moveTo(ax - 9, ay); x.lineTo(ax + 9, ay); x.moveTo(ax + 1, ay - 8); x.lineTo(ax + 9, ay); x.lineTo(ax + 1, ay + 8); x.stroke();
-    // footer: lock + note
-    const fy = 580, lx = L; x.strokeStyle = '#8f9ad3'; x.lineWidth = 2.5; x.beginPath(); x.arc(lx + 9, fy - 12, 6, Math.PI, 0); x.stroke();
-    x.fillStyle = '#8f9ad3'; rr(lx, fy - 12, 18, 14, 3); x.fill();
-    x.font = F(600, 20); x.fillText('Secure personal link · opens on your phone only', lx + 30, fy);
+    x.font = F(900, 40); const tx = 'Open schedule', bw = Math.min(x.measureText(tx).width + 130, MAXW), bh = 86, by = Math.min(yN + 36, H - bh - 40);
+    x.fillStyle = 'rgba(0,0,0,.25)'; rr(CX - bw / 2, by + 7, bw, bh, 43); x.fill();
+    const bg = x.createLinearGradient(0, by, 0, by + bh); bg.addColorStop(0, '#22c55e'); bg.addColorStop(1, '#15803d'); x.fillStyle = bg; rr(CX - bw / 2, by, bw, bh, 43); x.fill();
+    x.fillStyle = '#fff'; x.fillText(tx, CX - 22, by + 57);
+    const ax = CX + bw / 2 - 52, ay = by + bh / 2; x.strokeStyle = '#fff'; x.lineWidth = 6; x.lineCap = 'round'; x.lineJoin = 'round';
+    x.beginPath(); x.moveTo(ax - 14, ay); x.lineTo(ax + 12, ay); x.moveTo(ax + 1, ay - 12); x.lineTo(ax + 13, ay); x.lineTo(ax + 1, ay + 12); x.stroke();
+    x.textAlign = 'left';
     return c.toDataURL('image/jpeg', 0.88).split(',')[1];
   }
   let cardsBusy = false;
@@ -278,7 +274,7 @@
       await brandP;
       for (const b of D.branches) for (const x of (D.bi && D.bi[b.id]) || []) {
         if (!x.plink) continue;
-        const sig = ['v3', CO_NAME, CO_LOGO.length, b.name, x.name].join('|');
+        const sig = ['v4', CO_NAME, CO_LOGO.length, b.name, x.name].join('|');
         if (x.card === sig) continue;
         const png = await drawCard(b.name, x.name);
         try { await api('/card', { tok: x.plink, sig, png }); x.card = sig; } catch (e) {}
