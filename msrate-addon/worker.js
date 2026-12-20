@@ -160,11 +160,12 @@ async function setStatus(env, me, b) {
 }
 // 🌴 one press: on leave now / back now (kept on the employee's profile, no dates needed)
 async function setAway(env, me, b) {
-  const id = str(b.id, 20), on = !!b.on, now = Date.now();
+  const id = str(b.id, 20), on = !!b.on, now = Date.now(), today = kwDay();
+  const since = isDay(b.d1) && b.d1 <= today && b.d1 >= '2020-01-01' ? b.d1 : today;
   const emp = await env.DB.prepare('SELECT id FROM stf_emp WHERE co=? AND id=? AND act=1').bind(me.co, id).first();
   if (!emp) return json({ error: 'Employee not found' }, 404);
   if (on) await env.DB.prepare(`INSERT INTO stf_prof (co, e, v, "by", at) VALUES (?, ?, json_object('away', ?), ?, ?)
-      ON CONFLICT (co, e) DO UPDATE SET v = json_set(CASE WHEN json_valid(stf_prof.v) THEN stf_prof.v ELSE '{}' END, '$.away', ?), "by" = excluded."by", at = excluded.at`).bind(me.co, id, kwDay(), me.name, now, kwDay()).run();
+      ON CONFLICT (co, e) DO UPDATE SET v = json_set(CASE WHEN json_valid(stf_prof.v) THEN stf_prof.v ELSE '{}' END, '$.away', ?), "by" = excluded."by", at = excluded.at`).bind(me.co, id, since, me.name, now, since).run();
   else await env.DB.prepare(`UPDATE stf_prof SET v = json_remove(v, '$.away'), "by" = ?, at = ? WHERE co=? AND e=? AND json_valid(v)`).bind(me.name, now, me.co, id).run();
   return json({ ok: true });
 }

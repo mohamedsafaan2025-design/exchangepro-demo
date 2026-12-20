@@ -153,11 +153,11 @@
     'Stop work': 'إيقاف عن العمل', 'stopText': 'يطلع من الفرع ومن الجدول، وبياناته وسجلّه يظلون محفوظين. تقدر ترجّعه متى ما بغيت.',
     'Return to work': 'إرجاع للعمل', Returned: 'رجع للعمل', 'Stopped staff': 'الموظفين الموقوفين', 'No stopped staff': 'ما فيه موظفين موقوفين',
     Order: 'الترتيب', 'Save order': 'حفظ الترتيب', 'Order saved': 'انحفظ الترتيب', WhatsApp: 'واتساب', 'No phone': 'ما فيه رقم',
-    copiedPic: 'انتسخت الصورة — الصقها في واتساب (Ctrl+V)', savedPic: 'انحفظت الصورة على الجهاز', 'WhatsApp report': 'تقرير واتساب', 'WhatsApp names': 'واتساب الأسماء', 'Names in WhatsApp': 'الأسماء في الواتساب', 'No staff': 'ما في موظفين', Leave: 'إجازة', since: 'من', 'On leave': 'في إجازة', 'Add leave': 'إضافة إجازة', 'End leave': 'إنهاء الإجازة', until: 'لين',
+    copiedPic: 'انتسخت الصورة — الصقها في واتساب (Ctrl+V)', savedPic: 'انحفظت الصورة على الجهاز', 'WhatsApp report': 'تقرير واتساب', 'WhatsApp names': 'واتساب الأسماء', 'Names in WhatsApp': 'الأسماء في الواتساب', 'No staff': 'ما في موظفين', Leave: 'إجازة', since: 'من', toHint: 'لو ما تعرف متى يرجع، خلّ «إلى» فاضي، وبعدين اضغط «رجع» لما يرجع.', needTo: 'الإجازة اللي تبدأ بعدين لازم يكون لها تاريخ «إلى».', 'On leave': 'في إجازة', 'Add leave': 'إضافة إجازة', 'End leave': 'إنهاء الإجازة', until: 'لين',
     'Leave from': 'إجازة من', From: 'من', To: 'إلى', Type: 'النوع', Note: 'ملاحظة', annual: 'سنوية', sick: 'مرضية', emergency: 'طارئة', unpaid: 'بدون راتب', mat: 'أمومة',
     'Leave saved': 'انحفظت الإجازة', 'Leave ended': 'انتهت الإجازة', endText: 'الإجازة تنتهي أمس، ويرجع الموظف للدوام من اليوم. لو الإجازة ما بدأت، تنلغي.', Back: 'رجع', 'Branch In charge': 'مسؤول الفرع', Marketing: 'تسويق', Collapse: 'طي', 'In branch': 'في فرع', Expand: 'فتح',
   };
-  const EN = { annual: 'Annual', sick: 'Sick', emergency: 'Emergency', unpaid: 'Unpaid', mat: 'Maternity', endText: 'The leave ends yesterday and they are back at work today. A leave that has not started yet is cancelled.', copiedPic: 'Picture copied — paste it in WhatsApp (Ctrl+V)', savedPic: 'Picture saved on this device', sub: "Every branch's staff — name, ID, nationality and gender.", stopText: 'They leave the branch and the schedule; their file and history stay saved. You can bring them back any time.' };
+  const EN = { toHint: 'Not sure when they are back? Leave “To” empty and press Back when they return.', needTo: 'A leave that starts later needs a “To” date.', annual: 'Annual', sick: 'Sick', emergency: 'Emergency', unpaid: 'Unpaid', mat: 'Maternity', endText: 'The leave ends yesterday and they are back at work today. A leave that has not started yet is cancelled.', copiedPic: 'Picture copied — paste it in WhatsApp (Ctrl+V)', savedPic: 'Picture saved on this device', sub: "Every branch's staff — name, ID, nationality and gender.", stopText: 'They leave the branch and the schedule; their file and history stay saved. You can bring them back any time.' };
   const t = (k) => (AR ? T[k] : EN[k]) || k;
   if (AR) { document.documentElement.lang = 'ar'; document.documentElement.dir = 'rtl'; }
   document.querySelectorAll('[data-t]').forEach((el) => { el.textContent = t(el.dataset.t); });
@@ -331,9 +331,22 @@
         <label class="w">${t('Note')}<input name="n" maxlength="200"></label></div>`,
       async (v) => { if (v.d2 < v.d1) throw new Error(t('To') + ' < ' + t('From')); await post('leave', { id: e.id, ...v }); await load(true); toast(t('Leave saved')); }, t('Add leave'));
     },
-    async away(e, btn) {
-      if (btn) btn.disabled = true;
-      try { await post('away', { id: e.id, on: true }); await load(true); toast(title(e.name) + ' · ' + t('On leave')); } catch (x) { toast(x.message); if (btn) btn.disabled = false; }
+    away(e) {
+      const td = D.today || new Date().toISOString().slice(0, 10);
+      modal(`<h3>🌴 ${t('Leave')}</h3><div class="who">${esc(title(e.name))} · #${esc(e.code)} · ${esc(brName(e.br))}</div><div class="g2">
+        <label>${t('From')}<input type="date" name="d1" required value="${td}"></label><label>${t('To')}<input type="date" name="d2" min="${td}"></label>
+        <label class="w">${t('Type')}<select name="k">${['annual', 'sick', 'emergency', 'unpaid', 'mat'].map((k) => `<option value="${k}">${t(k)}</option>`).join('')}</select></label></div>
+        <p class="note">${t('toHint')}</p>`,
+      async (v) => {
+        if (!v.d2) {
+          if (v.d1 > td) throw new Error(t('needTo'));
+          await post('away', { id: e.id, on: true, d1: v.d1 });
+        } else {
+          if (v.d2 < v.d1) throw new Error(t('To') + ' < ' + t('From'));
+          await post('leave', { id: e.id, k: v.k, d1: v.d1, d2: v.d2, n: '' });
+        }
+        await load(true); toast(title(e.name) + ' · ' + t('Leave saved'));
+      }, t('Save'));
     },
     async leaveEnd(e, btn) {
       if (!e.leave) return;
@@ -667,7 +680,7 @@
   document.addEventListener('click', async (ev) => {
     const b = ev.target.closest('button'); if (!b || !b.closest('main')) return;
     const d = b.dataset;
-    if (d.lv) A.away(find(d.lv), ev.target.closest('button')); else if (d.lvend) A.leaveEnd(find(d.lvend), ev.target.closest('button'));
+    if (d.lv) A.away(find(d.lv)); else if (d.lvend) A.leaveEnd(find(d.lvend), ev.target.closest('button'));
     else if (d.ed) A.edit(find(d.ed)); else if (d.tr) A.transfer(find(d.tr)); else if (d.stop) A.stop(find(d.stop)); else if (d.back) A.back(find(d.back));
     else if (d.wa) A.wa(find(d.wa)); else if (d.bwa) A.branchWa(d.bwa, b); else if (d.badd) A.add(d.badd);
     else if (d.bcsv) csvOf(rows().filter((e) => e.br === d.bcsv), 'staff-' + brName(d.bcsv).toLowerCase().replace(/[^a-z0-9]+/g, '-'));
