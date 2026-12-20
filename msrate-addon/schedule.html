@@ -222,7 +222,50 @@
     const f = $('fBr').value;
     return D.branches.filter((b) => !f || b.id === f).map((b) => ({ b, g: D.staff.filter((e) => e.br === b.id) })).filter((x) => x.g.length);
   }
-  let CO_NAME = ''; fetch('/api/brand', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : {})).then((b) => { CO_NAME = (b && b.name) || ''; }).catch(() => {});
+  let CO_NAME = '', CO_LOGO = '';
+  const brandP = fetch('/api/brand', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : {})).then((b) => { CO_NAME = (b && b.name) || ''; CO_LOGO = (b && b.logo) || ''; }).catch(() => {});
+  // 🎴 each branch in charge's WhatsApp card (1200×630): company logo, branch, their name and a "Click here" button.
+  // Drawn here and stored with their link; WhatsApp shows it as the big picture of the message.
+  async function drawCard(brName, who) {
+    const W = 1200, H = 630, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+    try { await document.fonts.load('900 40px Cairo'); await document.fonts.load('700 20px Cairo'); } catch (e) {}
+    const F = (w, s) => `${w} ${s}px Cairo, Tahoma, sans-serif`;
+    const rr = (X, Y, w, h, r) => { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); };
+    const fit = (s, w) => { if (x.measureText(s).width <= w) return s; while (s.length > 1 && x.measureText(s + '…').width > w) s = s.slice(0, -1); return s + '…'; };
+    const g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#0a1a4f'); g.addColorStop(1, '#1d3a9a'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+    x.globalAlpha = .07; x.fillStyle = '#fff'; x.beginPath(); x.arc(W - 90, -40, 330, 0, 7); x.fill(); x.beginPath(); x.arc(W - 40, H + 60, 230, 0, 7); x.fill(); x.globalAlpha = 1;
+    x.fillStyle = '#f7c21e'; x.fillRect(0, H - 14, W, 14);
+    // logo panel
+    x.fillStyle = '#fff'; rr(64, 64, 300, 300, 36); x.fill();
+    try { const im = new Image(); im.src = CO_LOGO || '/ms-logo.png'; await im.decode(); const s = Math.min(240 / im.width, 240 / im.height); x.drawImage(im, 64 + (300 - im.width * s) / 2, 64 + (300 - im.height * s) / 2, im.width * s, im.height * s); } catch (e) {}
+    const L = 420, TW = W - L - 64;
+    x.fillStyle = '#ffd84d'; x.font = F(800, 30); x.fillText(fit((CO_NAME || 'Daily schedule').toUpperCase(), TW), L, 112);
+    x.fillStyle = '#fff'; x.font = F(900, 62); x.fillText('Daily Staff Schedule', L, 190);
+    x.font = F(900, 40); const bw = Math.min(x.measureText(brName).width + 56, TW);
+    x.fillStyle = 'rgba(255,255,255,.14)'; rr(L, 222, bw, 72, 18); x.fill(); x.fillStyle = '#fff'; x.fillText(fit(brName, TW - 56), L + 28, 272);
+    x.fillStyle = '#c9d6f2'; x.font = F(700, 30); x.fillText(fit('For ' + title(who), TW), L, 346);
+    // button
+    x.font = F(900, 40); const tx = '👉  Click here to open', btw = x.measureText(tx).width + 90;
+    x.fillStyle = 'rgba(0,0,0,.25)'; rr(64, 430 + 8, btw, 100, 50); x.fill();
+    const bg = x.createLinearGradient(0, 430, 0, 530); bg.addColorStop(0, '#22c55e'); bg.addColorStop(1, '#15803d'); x.fillStyle = bg; rr(64, 430, btw, 100, 50); x.fill();
+    x.fillStyle = '#fff'; x.fillText(tx, 64 + 45, 494);
+    x.fillStyle = '#9fb3e6'; x.font = F(700, 24); x.fillText('🔒 Personal link · works on your phone only', 64 + btw + 36, 492);
+    return c.toDataURL('image/jpeg', 0.86).split(',')[1];
+  }
+  let cardsBusy = false;
+  async function ensureCards() {
+    if (cardsBusy || !D || !D.canEdit) return; cardsBusy = true;
+    try {
+      await brandP;
+      for (const b of D.branches) for (const x of (D.bi && D.bi[b.id]) || []) {
+        if (!x.plink) continue;
+        const sig = ['v2', CO_NAME, CO_LOGO.length, b.name, x.name].join('|');
+        if (x.card === sig) continue;
+        const png = await drawCard(b.name, x.name);
+        try { await api('/card', { tok: x.plink, sig, png }); x.card = sig; } catch (e) {}
+      }
+    } finally { cardsBusy = false; }
+  }
   // 📆 day / week view
   let VIEW = 'day', W = null;
   const weekStart = (d) => addD(d, -new Date(d + 'T00:00:00Z').getUTCDay());   // Sunday → Saturday
@@ -337,6 +380,7 @@
 
   // 🔗 the one link + each branch's PIN
   function linkDlg(mode) {
+    ensureCards();
     const url = location.origin + '/s/' + D.link;
     const w = document.createElement('div'); w.className = 'dlg'; if (AR) w.dir = 'rtl';
     const REM = mode === 'remind';

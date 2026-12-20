@@ -188,11 +188,19 @@ export async function linkPage(env, tok, page, origin) {
   }
   const title = `👉 Click here to open ${brName ? brName + ' ' : 'your branch '}schedule`;
   const desc = `${name ? name + ' · ' : ''}Daily staff schedule`;
-  const img = logo ? `${origin}/api/x/sched-logo/${tok}` : `${origin}/ms-logo.png`;
+  const sig = tok.length === 20 ? await kvGet(env, `x:sched:cardsig:${tok}`) : '';
+  const img = sig ? `${origin}/api/x/sched-card/${tok}?v=${encodeURIComponent(sig.slice(0, 12))}` : logo ? `${origin}/api/x/sched-logo/${tok}` : `${origin}/ms-logo.png`;
   const meta = `<title>${escH(brName ? brName + ' — Daily schedule' : 'Daily schedule')}</title>
 <meta property="og:type" content="website"><meta property="og:title" content="${escH(title)}"><meta property="og:description" content="${escH(desc)}">
-<meta property="og:image" content="${escH(img)}"><meta property="og:image:width" content="256"><meta property="og:image:height" content="256"><meta name="twitter:card" content="summary">`;
+<meta property="og:image" content="${escH(img)}">${sig ? '<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">' : '<meta property="og:image:width" content="256"><meta property="og:image:height" content="256"><meta name="twitter:card" content="summary">'}`;
   return page.replace('<title>Daily schedule</title>', meta);
+}
+// 🎴 the designed card (drawn in the office's browser, stored per personal link)
+export async function linkCard(env, tok) {
+  const v = /^[A-Za-z0-9]{20}$/.test(tok) ? await kvGet(env, `x:sched:card:${tok}`) : '';
+  if (!v) return new Response('', { status: 404 });
+  const bin = Uint8Array.from(atob(v), (c) => c.charCodeAt(0));
+  return new Response(bin, { headers: { 'Content-Type': v.startsWith('/9j/') ? 'image/jpeg' : 'image/png', 'Cache-Control': 'public, max-age=3600' } });
 }
 export async function linkLogo(env, tok) {
   const L = tok.length === 20 ? await plinkRec(env, tok) : await byToken(env, tok);
@@ -260,7 +268,7 @@ export async function adminApi(env, req, url, me, act) {
       for (const x of r.results) {
         const pl = await plinkOf(env, me.co, x.id, false);
         const rec = await plinkRec(env, pl);
-        (bi[x.br] = bi[x.br] || []).push({ id: x.id, name: x.name || '', phone: x.phone || '', plink: pl, bound: !!(rec && rec.dev) });
+        (bi[x.br] = bi[x.br] || []).push({ id: x.id, name: x.name || '', phone: x.phone || '', plink: pl, bound: !!(rec && rec.dev), card: await kvGet(env, `x:sched:cardsig:${pl}`) });
       }
     }
     return json({ ...sheet, branches: brs, link, pins, bi, canEdit: me.edit });
@@ -268,6 +276,14 @@ export async function adminApi(env, req, url, me, act) {
   if (!me.edit) return json({ error: 'No permission to edit' }, 403);
   const body = await req.json().catch(() => ({}));
   if (act === 'link') return json({ ok: true, link: await linkOf(env, me.co, true) });
+  if (act === 'card') {
+    const tok = str(body.tok, 20), sig = str(body.sig, 200), png = String(body.png || '');
+    const rec = await plinkRec(env, tok);
+    if (!rec || rec.co !== me.co) return json({ error: 'Link not found' }, 404);
+    if (!(png.startsWith('iVBORw0KGgo') || png.startsWith('/9j/')) || png.length > 600000 || !/^[A-Za-z0-9+/=]+$/.test(png)) return json({ error: 'Bad picture' }, 400);
+    await env.DB.batch([kvSet(env, `x:sched:card:${tok}`, png), kvSet(env, `x:sched:cardsig:${tok}`, sig)]);
+    return json({ ok: true });
+  }
   if (act === 'plink' || act === 'unbind') {
     const e = str(body.e, 20);
     const x = await env.DB.prepare('SELECT id FROM stf_emp WHERE co=? AND id=? AND act=1').bind(me.co, e).first();
