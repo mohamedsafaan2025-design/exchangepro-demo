@@ -22,6 +22,22 @@
   .kx-tile.gold{background:#f7c21e;color:#0c2a8a;border-color:#f7c21e} .kx-tile.gold > i{color:#0c2a8a}
   .card{background:#fff;border-radius:16px;box-shadow:0 10px 30px rgba(5,20,60,.25);overflow:hidden}
   .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:16px 18px;border-bottom:1px solid #e6ebf5}
+  .vt{display:inline-flex;background:#eef2f8;border-radius:11px;padding:3px;gap:3px}
+  .vt button{height:34px;border:0;border-radius:9px;background:transparent;font:inherit;font-size:13px;font-weight:800;color:#33456d;padding:0 14px;cursor:pointer}
+  .vt button.on{background:#1d3a9a;color:#fff;box-shadow:0 3px 8px rgba(29,58,154,.25)}
+  .grid.wk{grid-template-columns:1fr}
+  .wt{width:100%;border-collapse:separate;border-spacing:0;min-width:880px}
+  .wt th{font-size:11.5px;font-weight:800;color:#5b6b8c;padding:9px 6px;text-align:center;background:#f6f8fc;border-bottom:1px solid #e6ebf5;cursor:pointer;white-space:nowrap}
+  .wt th:first-child{text-align:start;padding-inline-start:16px;cursor:default;width:220px} .wt th.tot{cursor:default;width:70px}
+  .wt th.td{color:#1d3a9a;background:#e9efff} .wt th:hover:not(:first-child):not(.tot){color:#1d3a9a}
+  .wt th .dm{display:block;font-size:10px;font-weight:700;margin-top:1px} .wt th .dm.bad{color:#c2410c} .wt th .dm.ok{color:#15803d}
+  .wt td{padding:7px 5px;border-bottom:1px solid #f0f3f9;text-align:center;vertical-align:middle}
+  .wt td.who{text-align:start;padding-inline-start:16px} .wt td.who .nm{font-weight:800;font-size:13.5px;line-height:1.25} .wt td.who .id{font-size:11px;color:#7a879f;font-weight:700}
+  .wc{display:inline-block;border-radius:8px;padding:3px 7px;font-size:12px;font-weight:800;line-height:1.3;white-space:nowrap;direction:ltr}
+  .wc.ok{background:#e7f8ee;color:#15803d} .wc.off{background:#eef1f6;color:#64748b} .wc.lv{background:#d3f1ea;color:#0f766e} .wc.miss{color:#e08a4b;background:transparent}
+  .wt td.tot{font-weight:900;color:#13234a;font-size:13px;white-space:nowrap}
+  .warn{background:#fff4e5;color:#b45309;border-radius:999px;padding:3px 11px;font-size:12px;font-weight:800;white-space:nowrap}
+  .h.long{color:#b42318}
   .bar select,.bar input{height:40px;border:1px solid #d5ddec;border-radius:11px;padding:0 12px;font:inherit;font-size:14px;font-weight:700;color:#13234a;background:#fff}
   .nav{height:40px;min-width:40px;border-radius:11px;border:1px solid #d5ddec;background:#fff;color:#1d3a9a;font:inherit;font-weight:900;font-size:14px;padding:0 12px;cursor:pointer}
   .nav:hover{background:#eef2fb}
@@ -94,8 +110,8 @@
   .lmut{font-size:12px;font-weight:700;color:#7a879f}
   .mini.ic{width:32px;padding:0;font-size:15px;flex:none}
   .lstat{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px}
-  .st{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 11px;border-radius:999px;font-size:12px;font-weight:800;background:#f4f7fc;color:#33456d}
-  .st.ok{background:#e7f8ee;color:#15803d} .st.warn{background:#fff4e5;color:#b45309} .st.bad{background:#fdecea;color:#b42318}
+  .lst{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 11px;border-radius:999px;font-size:12px;font-weight:800;background:#f4f7fc;color:#33456d}
+  .lst.ok{background:#e7f8ee;color:#15803d} .lst.warn{background:#fff4e5;color:#b45309} .lst.bad{background:#fdecea;color:#b42318}
   .dot{display:inline-block;width:8px;height:8px;border-radius:50%;flex:none;background:#94a3b8} .dot.ok{background:#16a34a} .dot.warn{background:#f59e0b} .dot.bad{background:#dc2626}
   .dlg p.lnote{font-size:12.5px;color:#5b6b8c;margin:6px 0 12px}
   .blist{display:flex;flex-direction:column;gap:8px}
@@ -136,6 +152,7 @@
   </div>
   <div class="card">
     <div class="bar">
+      <div class="vt" id="vt"><button type="button" data-v="day" class="on" data-t="Day">Day</button><button type="button" data-v="week" data-t="Week">Week</button></div>
       <button class="nav" id="bPrev" type="button">‹</button>
       <input type="date" id="fD">
       <button class="nav" id="bNext" type="button">›</button>
@@ -153,7 +170,7 @@
   const T = { TEAM: 'الفريق', 'Daily schedule': 'جدول الدوام', sub: 'مواعيد دوام كل فرع لليوم — من لينك الجدول أو من هنا.', 'Link & PINs': 'اللينك والرموز', WhatsApp: 'واتساب', Print: 'طباعة',
     Today: 'اليوم', 'All branches': 'كل الفروع', 'Loading…': 'جاري التحميل…', Branches: 'الفروع', Filled: 'معبّأة', Working: 'دوام', Off: 'إجازة أسبوعية', 'On leave': 'في إجازة', 'Not set': 'ما تحدد',
     Name: 'الاسم', ID: 'الرقم', From: 'من', To: 'إلى', Hours: 'الساعات', 'Two shifts': 'شفتين', '2nd shift': 'شفت ثاني', 'Add 2nd shift': 'إضافة شفت ثاني', 'Remove 2nd shift': 'حذف الشفت الثاني', 'Filled by': 'عبّأها', 'Not filled': 'ما تعبّت', 'Partly filled': 'ناقصة', Save: 'حفظ', Undo: 'تراجع',
-    Saved: 'انحفظ', until: 'لين', since: 'من', h: 'س', 'Schedule link': 'لينك الجدول', linkText: 'كل مسؤول فرع يوصله لينك باسمه واسم فرعه، يفتح له جدول فرعه على طول. اللينك يشتغل بس على أول جوال يفتحه — لو انحوّل لأحد ثاني ما يشتغل عنده. اللي يحفظه يطلع هنا على طول.', 'General link': 'اللينك العام', Remind: 'تذكير', 'Week Excel': 'إكسل الأسبوع', remNote: 'هذي الفروع جدولها ناقص لهذا اليوم. «افتح التالي» يفتح واتساب على المسؤول ومعه رسالة تذكير ولينكه.', 'Every branch is filled for this day ✓': 'كل الفروع معبّية جدول هذا اليوم ✓', 'Opened on a phone': 'مفتوح على جوال', 'Free it': 'فك الربط', 'Not opened yet': 'ما انفتح للحين', Done: 'تم', unbindQ: 'يقدر يفتح اللينك من جوال جديد (أول جوال يفتحه ينربط فيه). أكمل؟', plinkQ: 'اللينك القديم لهذا الشخص بيوقف، ولازم ترسل له الجديد. أكمل؟', genNote: 'لكل الفروع — يطلب رمز الفرع', 'Branch links & PINs': 'لينكات الفروع والرموز', ready: 'جاهز للإرسال', 'no phone': 'بدون رقم', 'no BI': 'بدون BI', 'Copy message': 'نسخ الرسالة',
+    Saved: 'انحفظ', until: 'لين', since: 'من', h: 'س', 'Schedule link': 'لينك الجدول', linkText: 'كل مسؤول فرع يوصله لينك باسمه واسم فرعه، يفتح له جدول فرعه على طول. اللينك يشتغل بس على أول جوال يفتحه — لو انحوّل لأحد ثاني ما يشتغل عنده. اللي يحفظه يطلع هنا على طول.', 'General link': 'اللينك العام', Day: 'يوم', Week: 'أسبوع', 'not set': 'ناقص', working: 'يداوم', 'Branch-days filled': 'أيام الفروع المعبّية', 'Total hours': 'مجموع الساعات', staff: 'موظف', 'Nobody working': 'ما أحد يداوم', 'over 12h': 'فوق 12 ساعة', Remind: 'تذكير', 'Week Excel': 'إكسل الأسبوع', remNote: 'هذي الفروع جدولها ناقص لهذا اليوم. «افتح التالي» يفتح واتساب على المسؤول ومعه رسالة تذكير ولينكه.', 'Every branch is filled for this day ✓': 'كل الفروع معبّية جدول هذا اليوم ✓', 'Opened on a phone': 'مفتوح على جوال', 'Free it': 'فك الربط', 'Not opened yet': 'ما انفتح للحين', Done: 'تم', unbindQ: 'يقدر يفتح اللينك من جوال جديد (أول جوال يفتحه ينربط فيه). أكمل؟', plinkQ: 'اللينك القديم لهذا الشخص بيوقف، ولازم ترسل له الجديد. أكمل؟', genNote: 'لكل الفروع — يطلب رمز الفرع', 'Branch links & PINs': 'لينكات الفروع والرموز', ready: 'جاهز للإرسال', 'no phone': 'بدون رقم', 'no BI': 'بدون BI', 'Copy message': 'نسخ الرسالة',
     Copy: 'نسخ', Copied: 'انتسخ', 'New link': 'لينك جديد', newLinkQ: 'اللينك القديم بيوقف، ولازم ترسل الجديد لكل الفروع. أكمل؟', 'Branch PINs': 'رموز الفروع', Branch: 'الفرع', PIN: 'الرمز', 'New PIN': 'رمز جديد',
     newPinQ: 'الرمز القديم لهذا الفرع بيوقف. أكمل؟', Close: 'إغلاق', 'Send': 'إرسال', copiedPic: 'انتسخت الصورة — الصقها في واتساب', savedPic: 'انحفظت الصورة على الجهاز', 'No staff': 'ما في موظفين', 'Unsaved changes': 'في تغييرات ما انحفظت', 'No phone': 'ما له رقم', 'No BI': 'ما في Branch In charge', 'Send to all': 'إرسال للكل', sent: 'انفتحت', 'Open next': 'افتح التالي', 'All sent': 'خلصت كلها', Opened: 'انفتحت', Open: 'فتح', 'Not included': 'ما ينرسل لهم', nobody: 'ما في أحد له رقم. أضف أرقام الـ BI من Staff list ← Edit.', allNote: 'اضغط «افتح التالي»: تنفتح محادثة واتساب والرسالة جاهزة، تضغط إرسال وترجع هنا للي بعده. واتساب ما يسمح يرسل الكل بضغطة وحدة.', biNote: 'زر الإرسال يفتح واتساب على رقم مسؤول الفرع ومعه لينك فرعه. ما له رقم؟ انسخ الرسالة ⧉ وأرسلها، أو أضف رقمه من Staff list ← Edit.' };
   const t = (k) => (AR ? T[k] : null) || (k === 'sub' ? 'Each branch\'s hours for the day — filled from the schedule link or here.' : k === 'linkText' ? 'Each branch in charge gets a link in their name and their branch\'s — it opens their branch\'s sheet directly, and works only on the first phone that opens it (forwarded, it does not open). What they save shows here straight away.' : k === 'remNote' ? 'These branches still have missing hours for this day. “Open next” opens WhatsApp on their branch in charge with a reminder and their link.' : k === 'unbindQ' ? 'They can open the link on a new phone (the first phone to open it keeps it). Continue?' : k === 'plinkQ' ? 'This person\'s old link stops working and you need to send them the new one. Continue?' : k === 'genNote' ? 'All branches — asks for the branch PIN' : k === 'newLinkQ' ? 'The old link stops working and you need to send the new one to every branch. Continue?' : k === 'newPinQ' ? 'This branch\'s old PIN stops working. Continue?' : k === 'copiedPic' ? 'Picture copied — paste it in WhatsApp' : k === 'savedPic' ? 'Picture saved on this device' : k === 'allNote' ? 'Press “Open next”: the WhatsApp chat opens with the message ready — press Send there, then come back for the next one. WhatsApp does not allow sending to everyone with one press.' : k === 'nobody' ? 'Nobody has a number yet. Add the BI numbers in Staff list → Edit.' : k === 'biNote' ? 'Send opens WhatsApp on the branch in charge\'s number with their branch link. No number? Copy the message ⧉ and send it, or add the number in Staff list → Edit.' : k);
@@ -204,7 +221,55 @@
     const f = $('fBr').value;
     return D.branches.filter((b) => !f || b.id === f).map((b) => ({ b, g: D.staff.filter((e) => e.br === b.id) })).filter((x) => x.g.length);
   }
+  // 📆 day / week view
+  let VIEW = 'day', W = null;
+  const weekStart = (d) => addD(d, -new Date(d + 'T00:00:00Z').getUTCDay());   // Sunday → Saturday
+  $('vt').onclick = (ev) => { const b = ev.target.closest('[data-v]'); if (!b || b.dataset.v === VIEW) return; if (VIEW === 'day' && Object.keys(edits).length && !confirm(t('Unsaved changes'))) return; edits = {}; VIEW = b.dataset.v; [...$('vt').children].forEach((x) => x.classList.toggle('on', x === b)); VIEW === 'week' ? loadWeek() : load(); };
+  async function loadWeek() {
+    const from = weekStart(CUR); $('grid').innerHTML = `<div class="card empty">${t('Loading…')}</div>`;
+    try { const r = await fetch('/api/x/sched-admin/week?from=' + from, { credentials: 'same-origin' }); W = await r.json(); if (!r.ok) throw new Error(W.error || r.status); }
+    catch (e) { $('grid').innerHTML = `<div class="card empty">${esc(e.message)}</div>`; return; }
+    drawWeek();
+  }
+  const wkSt = (e) => e.leave ? 'lv' : !e.row ? 'miss' : e.row.off ? 'off' : e.row.s && e.row.t && (!isSp(e.row) || (e.row.s2 && e.row.t2)) ? 'ok' : 'miss';
+  const short = (s) => s.replace(/:00$/, '');
+  function drawWeek() {
+    const days = W.days, td = kwToday(), f = $('fBr').value;
+    $('dayName').textContent = `${fmt(days[0], { day: 'numeric', month: 'short' })} – ${fmt(days[6], { day: 'numeric', month: 'short', year: 'numeric' })}`;
+    ['bWa', 'bRem'].forEach((id) => { $(id).hidden = true; });
+    const brs = (W.branches || []).filter((b) => !f || b.id === f);
+    let mins = 0, full = 0, slots = 0;
+    const cards = brs.map((b) => {
+      const ids = [...new Set(W.sheets.flatMap((sh) => sh.filter((e) => e.br === b.id).map((e) => e.id)))];
+      if (!ids.length) return '';
+      const per = ids.map((id) => ({ id, cells: W.sheets.map((sh) => sh.find((e) => e.id === id) || null) }));
+      const head = days.map((d, i) => {
+        const col = per.map((p) => p.cells[i]).filter(Boolean), miss = col.filter((e) => wkSt(e) === 'miss').length, work = col.filter((e) => wkSt(e) === 'ok').length;
+        slots++; if (!miss) full++;
+        return `<th class="${d === td ? 'td' : ''}" data-day="${d}">${fmt(d, { weekday: 'short' })} ${fmt(d, { day: 'numeric' })}<span class="dm ${miss ? 'bad' : 'ok'}">${miss ? `${miss} ${t('not set')}` : `✓ ${work} ${t('working')}`}</span></th>`;
+      }).join('');
+      const rows = per.map((p) => {
+        const e0 = p.cells.find(Boolean); let m = 0;
+        const tds = p.cells.map((e) => {
+          if (!e) return '<td></td>';
+          const s = wkSt(e), r = e.row;
+          if (s === 'ok') { m += totH(r); return `<td><span class="wc ok">${short(r.s)}–${short(r.t)}${isSp(r) ? `<br>${short(r.s2)}–${short(r.t2)}` : ''}</span></td>`; }
+          return `<td><span class="wc ${s}">${s === 'off' ? t('Off') : s === 'lv' ? '🌴' : '—'}</span></td>`;
+        }).join('');
+        mins += m;
+        return `<tr><td class="who"><div class="nm">${esc(title(e0.name))}</div><div class="id">#${esc(e0.code)}${e0.job ? ' · ' + esc(e0.job) : ''}</div></td>${tds}<td class="tot">${m ? hTxt(m) : '—'}</td></tr>`;
+      }).join('');
+      return `<section class="bc"><div class="bh"><span class="bn">${esc(b.name)}</span><span class="pill">${ids.length} ${t('staff')}</span></div>
+        <div class="tw"><table class="wt"><thead><tr><th>${t('Name')}</th>${head}<th class="tot">${t('Hours')}</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
+    }).filter(Boolean);
+    $('stats').innerHTML = `<div class="st"><b>${full}/${slots}</b><span>${t('Branch-days filled')}</span></div><div class="st ok"><b>${hTxt(mins)}</b><span>${t('Total hours')}</span></div>`;
+    $('grid').classList.add('wk');
+    $('grid').innerHTML = cards.length ? cards.join('') : `<div class="card empty">${t('No staff')}</div>`;
+  }
+  $('grid').addEventListener('click', (ev) => { const h = ev.target.closest('th[data-day]'); if (!h || VIEW !== 'week') return; CUR = h.dataset.day; VIEW = 'day'; [...$('vt').children].forEach((x) => x.classList.toggle('on', x.dataset.v === 'day')); load(); });
   function draw() {
+    if (VIEW === 'week') return drawWeek();
+    $('grid').classList.remove('wk'); $('bWa').hidden = false; $('bRem').hidden = !D.canEdit;
     $('dayName').textContent = fmt(CUR, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + (CUR === kwToday() ? ' · ' + t('Today') : '');
     const G = groups(), all = G.flatMap((x) => x.g), c = { ok: 0, off: 0, lv: 0, miss: 0 };
     for (const e of all) c[stOf(e)]++;
@@ -217,8 +282,10 @@
     const miss = g.filter((e) => stOf(e) === 'miss').length, rows = g.map((e) => e.row).filter(Boolean).sort((x, y) => y.at - x.at), last = rows[0];
     const pill = miss === 0 ? `<span class="pill ok">✓ ${t('Filled')}</span>` : miss === g.filter((e) => !e.leave).length ? `<span class="pill no">${t('Not filled')}</span>` : `<span class="pill part">${t('Partly filled')} · ${miss}</span>`;
     const by = last ? `<span class="by">${t('Filled by')} ${esc(last.by)} · ${new Date(last.at).toLocaleTimeString(AR ? 'ar-KW' : 'en-GB', { hour: '2-digit', minute: '2-digit' })}</span>` : '';
-    const ch = !!edits[b.id];
-    return `<section class="bc" data-br="${esc(b.id)}"><div class="bh"><span class="bn">${esc(b.name)}</span>${pill}<span class="sp"></span>${by}</div>
+    const ch = !!edits[b.id], st = g.map(stOf);
+    const nobody = !st.includes('ok') && !st.includes('miss') && st.includes('off') ? `<span class="warn">⚠ ${t('Nobody working')}</span>` : '';
+    const long = g.filter((e) => stOf(e) === 'ok' && totH(rowOf(e)) > 12 * 60).length, lw = long ? `<span class="warn">⚠ ${long} ${t('over 12h')}</span>` : '';
+    return `<section class="bc" data-br="${esc(b.id)}"><div class="bh"><span class="bn">${esc(b.name)}</span>${pill}${nobody}${lw}<span class="sp"></span>${by}</div>
       <div class="tw"><table><colgroup><col><col class="c-t"><col class="c-t"><col class="c-o"><col class="c-h"></colgroup><thead><tr><th>${t('Name')}</th><th>${t('From')}</th><th>${t('To')}</th><th class="ctr">${t('Off')}</th><th class="end">${t('Hours')}</th></tr></thead><tbody>${g.map((e) => tr(e)).join('')}</tbody></table></div>
       ${D.canEdit ? `<div class="bf"${ch ? '' : ' hidden'}><button class="sv ghost" data-undo type="button">${t('Undo')}</button><button class="sv" data-save type="button">${t('Save')}</button></div>` : ''}</section>`;
   }
@@ -229,7 +296,7 @@
       return `<tr class="lv">${nm}<td colspan="4" class="end"><span class="lvt">🌴 ${t('On leave')}${txt}</span></td></tr>`;
     }
     const r = rowOf(e), sp = !r.off && isSp(r), ok = stOf(e) === 'ok';
-    const h = r.off ? `<span class="h off">${t('Off')}</span>` : ok ? `<span class="h">${hTxt(totH(r))}</span>${sp ? `<span class="h2">${t('Two shifts')}</span>` : ''}` : `<span class="h miss">${t('Not set')}</span>`;
+    const h = r.off ? `<span class="h off">${t('Off')}</span>` : ok ? `<span class="h${totH(r) > 720 ? ' long' : ''}">${totH(r) > 720 ? '⚠ ' : ''}${hTxt(totH(r))}</span>${sp ? `<span class="h2">${t('Two shifts')}</span>` : ''}` : `<span class="h miss">${t('Not set')}</span>`;
     if (!D.canEdit) return `<tr>${nm}<td class="tx">${r.off ? '' : esc(r.s)}${sp ? '<br>' + esc(r.s2) : ''}</td><td class="tx">${r.off ? '' : esc(r.t)}${sp ? '<br>' + esc(r.t2) : ''}</td><td class="ctr">${r.off ? '✓' : ''}</td><td class="end">${h}</td></tr>`;
     const tg = r.off ? '' : sp ? `<button type="button" class="spb x" data-sp="0" title="${t('Remove 2nd shift')}">✕ ${t('2nd shift')}</button>` : `<button type="button" class="spb" data-sp="1" title="${t('Add 2nd shift')}">＋ ${t('2nd shift')}</button>`;
     return `<tr data-e="${esc(e.id)}">${nm}<td>${timeSel('s', r.off ? '' : r.s, r.off, 'tm')}${sp ? timeSel('s2', r.s2, 0, 'tm') : ''}</td><td>${timeSel('t', r.off ? '' : r.t, r.off, 'tm')}${sp ? timeSel('t2', r.t2, 0, 'tm') : ''}</td>` +
@@ -257,10 +324,11 @@
       } catch (e) { toast(e.message); b.disabled = false; }
     }
   });
-  $('fD').addEventListener('change', () => { if ($('fD').value) { CUR = $('fD').value; load(); } });
-  $('bPrev').onclick = () => { CUR = addD(CUR, -1); load(); };
-  $('bNext').onclick = () => { CUR = addD(CUR, 1); load(); };
-  $('bToday').onclick = () => { CUR = kwToday(); load(); };
+  const go = () => (VIEW === 'week' ? (($('fD').value = CUR), loadWeek()) : load());
+  $('fD').addEventListener('change', () => { if ($('fD').value) { CUR = $('fD').value; go(); } });
+  $('bPrev').onclick = () => { CUR = addD(CUR, VIEW === 'week' ? -7 : -1); go(); };
+  $('bNext').onclick = () => { CUR = addD(CUR, VIEW === 'week' ? 7 : 1); go(); };
+  $('bToday').onclick = () => { CUR = kwToday(); go(); };
   $('fBr').onchange = draw;
   $('bPrint').onclick = () => print();
 
@@ -320,7 +388,7 @@
         </section>
         <section class="lsec">
           <div class="lsh"><b>🔑 ${t('Branch links & PINs')}</b><span class="sp"></span><button class="mini wa big" data-all type="button">✆ ${t('Send to all')} (${queue().length})</button></div>
-          <div class="lstat"><span class="st ok"><i class="dot ok"></i>${cnt.ok} ${t('ready')}</span><span class="st warn"><i class="dot warn"></i>${cnt.warn} ${t('no phone')}</span><span class="st bad"><i class="dot bad"></i>${cnt.bad} ${t('no BI')}</span></div>
+          <div class="lstat"><span class="lst ok"><i class="dot ok"></i>${cnt.ok} ${t('ready')}</span><span class="lst warn"><i class="dot warn"></i>${cnt.warn} ${t('no phone')}</span><span class="lst bad"><i class="dot bad"></i>${cnt.bad} ${t('no BI')}</span></div>
           <p class="lnote">${t('biNote')}</p>
           <div class="blist">${D.branches.map((b) => `<div class="brow"><div class="bmain"><div class="nm">${esc(b.name)}</div>${biCell(b)}</div>
             <div class="pinc"><small>${t('PIN')}</small><b>${esc(D.pins[b.id] || '—')}</b></div>
@@ -348,7 +416,7 @@
   $('bXls').onclick = async () => {
     const b = $('bXls'); b.disabled = true;
     try {
-      const r = await fetch('/api/x/sched-admin/week?from=' + CUR, { credentials: 'same-origin' }); const j = await r.json(); if (!r.ok) throw new Error(j.error || r.status);
+      const r = await fetch('/api/x/sched-admin/week?from=' + (VIEW === 'week' ? weekStart(CUR) : CUR), { credentials: 'same-origin' }); const j = await r.json(); if (!r.ok) throw new Error(j.error || r.status);
       const brN = (id) => (j.branches.find((x) => x.id === id) || {}).name || '', ord = j.branches.map((x) => x.id);
       const people = new Map(); j.sheets.forEach((sh, i) => sh.forEach((e) => { if (!people.has(e.id)) people.set(e.id, { ...e, cells: [], mins: 0 }); const p = people.get(e.id), r = e.row;
         let c = ''; if (e.leave) c = 'Leave'; else if (r && r.off) c = 'Off'; else if (r && r.s && r.t) { c = `${r.s}-${r.t}` + (r.s2 && r.t2 ? ` + ${r.s2}-${r.t2}` : ''); p.mins += totH(r); }
