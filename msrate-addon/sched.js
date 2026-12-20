@@ -34,6 +34,8 @@ async function branches(env, co) {
 }
 
 // the day's sheet: staff (one branch or all), who is on leave, and the saved hours
+// 0 = Sunday … 5 = Friday, 6 = Saturday
+const dow = (d) => new Date(d + 'T00:00:00Z').getUTCDay();
 async function day(env, co, d, br) {
   await ensure(env);
   const [emps, lv, rows] = await Promise.all([
@@ -46,7 +48,8 @@ async function day(env, co, d, br) {
   const staff = emps.results.map((e) => {
     let p = {}; try { p = JSON.parse(e.prof || '{}') || {}; } catch (x) {}
     const away = isDay(p.away) && p.away <= d ? { k: 'annual', d1: p.away, d2: '', away: 1 } : null;
-    return { id: e.id, code: e.code || '', name: e.name || '', br: e.br || '', job: e.job || '', leave: leave[e.id] || away, row: saved[e.id] || null };
+    const wod = Number.isInteger(p.wod) && p.wod >= 0 && p.wod <= 6 ? p.wod : null;
+    return { id: e.id, code: e.code || '', name: e.name || '', br: e.br || '', job: e.job || '', leave: leave[e.id] || away, row: saved[e.id] || null, wod, isWo: wod !== null && wod === dow(d) };
   });
   return { d, today: kwDay(), staff, shifts: SHIFTS };
 }
@@ -79,7 +82,15 @@ async function saveDays(env, co, d, extra, br, list, by, lo, hi) {
   if (first.status !== 200) return first;
   const days = [...new Set((Array.isArray(extra) ? extra : []).filter((x) => isDay(x) && x !== d && x >= lo && x <= hi))].slice(0, 14);
   const keep = (Array.isArray(list) ? list : []).filter((r) => r && (r.off || (r.s && r.t)));
-  for (const x of days) { const r = await save(env, co, x, br, keep, by); if (r.status !== 200) return r; }
+  // 🗓 weekly off days: on another day, someone whose fixed off day it is gets Off, and a "Weekly off" is not copied to a day that is not theirs
+  const sheet = await day(env, co, d, br), wodOf = new Map(sheet.staff.map((e) => [e.id, e.wod]));
+  const isWoNote = (r) => r.off && /weekly\s*off/i.test(r.n || '');
+  for (const x of days) {
+    const wd = dow(x), L = [];
+    for (const r of keep) { const w = wodOf.get(r.e); if (w === wd) L.push({ e: r.e, off: 1, n: 'Weekly off' }); else if (!isWoNote(r)) L.push(r); }
+    for (const [e, w] of wodOf) if (w === wd && !L.some((r) => r.e === e)) L.push({ e, off: 1, n: 'Weekly off' });
+    const r = await save(env, co, x, br, L, by); if (r.status !== 200) return r;
+  }
   return json({ ok: true, days: 1 + days.length });
 }
 
@@ -379,6 +390,21 @@ export async function adminApi(env, req, url, me, act) {
   if (!me.edit) return json({ error: 'No permission to edit' }, 403);
   const body = await req.json().catch(() => ({}));
   if (act === 'link') return json({ ok: true, link: await linkOf(env, me.co, true) });
+  if (act === 'wod') {
+    // 🗓 fixed weekly off day per employee, kept in the staff profile: { map: { <emp id>: 0-6 | null } }
+    const map = body && typeof body.map === 'object' && body.map ? body.map : {};
+    const ids = Object.keys(map).slice(0, 500), now = Date.now();
+    if (!ids.length) return json({ ok: true, saved: 0 });
+    const ok = new Set((await env.DB.prepare('SELECT id FROM stf_emp WHERE co=? AND act=1').bind(me.co).all()).results.map((x) => x.id)), st = [];
+    for (const id of ids) {
+      if (!ok.has(id)) continue; const v = map[id];
+      if (Number.isInteger(v) && v >= 0 && v <= 6) st.push(env.DB.prepare(`INSERT INTO stf_prof (co, e, v, "by", at) VALUES (?, ?, json_object('wod', ?), ?, ?)
+        ON CONFLICT (co, e) DO UPDATE SET v = json_set(CASE WHEN json_valid(stf_prof.v) THEN stf_prof.v ELSE '{}' END, '$.wod', ?), "by" = excluded."by", at = excluded.at`).bind(me.co, id, v, me.name, now, v));
+      else st.push(env.DB.prepare(`UPDATE stf_prof SET v = json_remove(v, '$.wod'), "by" = ?, at = ? WHERE co=? AND e=? AND json_valid(v)`).bind(me.name, now, me.co, id));
+    }
+    for (let i = 0; i < st.length; i += 50) await env.DB.batch(st.slice(i, i + 50));
+    return json({ ok: true, saved: st.length });
+  }
   if (act === 'card') {
     const tok = str(body.tok, 20), sig = str(body.sig, 200), png = String(body.png || '');
     const rec = await plinkRec(env, tok);
