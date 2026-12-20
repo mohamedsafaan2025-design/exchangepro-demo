@@ -280,6 +280,58 @@ export async function adminApi(env, req, url, me, act) {
     }));
     return json({ days, today, branches: brs, people: [...people.values()], cells });
   }
+  if (req.method === 'GET' && act === 'report') {
+    // 📑 monthly staff report (?m=YYYY-MM): hours worked, extra over 8h a day, permissions, offs owed, leave and the annual balance
+    const today = kwDay(), m = /^\d{4}-\d{2}$/.test(url.searchParams.get('m') || '') ? url.searchParams.get('m') : today.slice(0, 7);
+    const m0 = m + '-01', m1 = addDays(addDays(m0, 32).slice(0, 7) + '-01', -1), y = m.slice(0, 4), last = m1 < today ? m1 : today;
+    const DAY = 8 * 60;
+    let cfg = {}; try { cfg = JSON.parse((await kvGet(env, `v2:co:${me.co}:hrcfg`)) || '{}') || {}; } catch (e) {}
+    const annualDef = Number.isFinite(+cfg.annualDays) && cfg.annualDays !== '' && cfg.annualDays != null ? +cfg.annualDays : 30;
+    const [emps, rows, lv, used, bal, ot] = await Promise.all([
+      env.DB.prepare('SELECT e.id, e.code, e.name, e.br, e.job, e.wo, e.po, e.hrs, p.v prof FROM stf_emp e LEFT JOIN stf_prof p ON p.co=e.co AND p.e=e.id WHERE e.co=? AND e.act=1 ORDER BY e.ord, e.name').bind(me.co).all(),
+      env.DB.prepare('SELECT e, d, s, t, s2, t2, off, n FROM stf_sched WHERE co=? AND d>=? AND d<=?').bind(me.co, m0, m1).all(),
+      env.DB.prepare("SELECT e, k, d1, d2 FROM hr_leave WHERE co=? AND st='ok' AND d1<=? AND d2>=?").bind(me.co, m1, m0).all(),
+      env.DB.prepare("SELECT e, COALESCE(SUM(days),0) n FROM hr_leave WHERE co=? AND k='annual' AND st='ok' AND substr(d1,1,4)=? GROUP BY e").bind(me.co, y).all(),
+      env.DB.prepare('SELECT e, v FROM hr_bal WHERE co=?').bind(me.co).all(),
+      env.DB.prepare('SELECT e, COALESCE(SUM(h),0) h FROM hr_ot WHERE co=? AND d>=? AND d<=? GROUP BY e').bind(me.co, m0, m1).all(),
+    ]);
+    const mins = (a, b) => { if (!a || !b) return 0; const [h1, n1] = a.split(':').map(Number), [h2, n2] = b.split(':').map(Number); let x = h2 * 60 + n2 - (h1 * 60 + n1); if (x <= 0) x += 1440; return x; };
+    const permM = (n) => { const mm = /permission\s*(\d+(?:\.\d+)?)\s*h/i.exec(n || ''); return mm ? Math.round(+mm[1] * 60) : 0; };
+    const usedBy = {}; used.results.forEach((r) => (usedBy[r.e] = +r.n || 0));
+    const balBy = {}; bal.results.forEach((r) => { try { balBy[r.e] = JSON.parse(r.v || '{}') || {}; } catch (e) {} });
+    const otBy = {}; ot.results.forEach((r) => (otBy[r.e] = +r.h || 0));
+    const rowBy = {}; rows.results.forEach((r) => ((rowBy[r.e] = rowBy[r.e] || {})[r.d] = r));
+    const lvBy = {}; lv.results.forEach((l) => (lvBy[l.e] = lvBy[l.e] || []).push(l));
+    const days = []; for (let d = m0; d <= m1; d = addDays(d, 1)) days.push(d);
+    const people = emps.results.map((e) => {
+      let p = {}; try { p = JSON.parse(e.prof || '{}') || {}; } catch (x) {}
+      const R = { id: e.id, code: e.code || '', name: e.name || '', br: e.br || '', job: e.job || '', woSys: +e.wo || 0, poSys: +e.po || 0, hrsSys: +e.hrs || 0,
+        workDays: 0, workM: 0, extraM: 0, extraDays: 0, splitDays: 0, off: 0, weeklyOff: 0, permM: 0, permN: 0, half: 0, sick: 0, holiday: 0, late: 0, training: 0,
+        leaveDays: 0, leaveBy: {}, notSet: 0, otHr: otBy[e.id] || 0, lvUpto: 0 };
+      for (const d of days) {
+        const l = (lvBy[e.id] || []).find((x) => x.d1 <= d && x.d2 >= d) || (isDay(p.away) && p.away <= d ? { k: 'annual' } : null);
+        const r = (rowBy[e.id] || {})[d];
+        if (l) { R.leaveDays++; R.leaveBy[l.k] = (R.leaveBy[l.k] || 0) + 1; if (d <= last) R.lvUpto++; continue; }
+        if (r) {
+          const n = r.n || '';
+          if (/sick/i.test(n)) R.sick++; if (/public holiday/i.test(n)) R.holiday++; if (/half day/i.test(n)) R.half++; if (/\blate\b/i.test(n)) R.late++; if (/training/i.test(n)) R.training++;
+          const pm = permM(n); if (pm) { R.permM += pm; R.permN++; }
+          if (r.off) { R.off++; if (!/sick|public holiday/i.test(n)) R.weeklyOff++; continue; }
+          const w = mins(r.s, r.t) + (r.s2 && r.t2 ? mins(r.s2, r.t2) : 0);
+          if (w) { R.workDays++; R.workM += w; if (r.s2 && r.t2) R.splitDays++; if (w > DAY) { R.extraM += w - DAY; R.extraDays++; } }
+          else if (d <= last) R.notSet++;
+        } else if (d <= last) R.notSet++;
+      }
+      // offs: one a week is due, counting the days up to today (or the whole month if it is over), leave days left out;
+      // a day off marked sick leave or public holiday is not the weekly off
+      const upto = days.filter((d) => d <= last).length - R.lvUpto;
+      R.offDue = Math.floor(Math.max(0, upto) / 7); R.offMissed = Math.max(0, R.offDue - R.weeklyOff); R.offPending = +(R.woSys + R.offMissed).toFixed(1);
+      const b = balBy[e.id] || {}, ent = (b.annual ?? annualDef) + (+b.carry || 0);
+      R.annual = { ent, used: usedBy[e.id] || 0, left: +(ent - (usedBy[e.id] || 0)).toFixed(1) };
+      return R;
+    });
+    return json({ m, m0, m1, last, today, branches: brs, people, dayHours: 8, annualDays: annualDef });
+  }
   if (req.method === 'GET' && act === 'week') {
     // 📊 7 days from ?from= for the Excel sheet: each employee's hours per day
     const from = isDay(url.searchParams.get('from')) ? url.searchParams.get('from') : kwDay();

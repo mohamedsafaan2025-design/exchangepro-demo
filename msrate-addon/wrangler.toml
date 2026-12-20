@@ -2,7 +2,7 @@
 name = "ms-rate-addon"
 compatibility_date = "2026-11-27"
 main = "worker.js"
-rules = [{ type = "Text", globs = ["**/*.html"], fallthrough = true }]
+rules = [{ type = "Text", globs = ["**/*.html", "**/*.userscript"], fallthrough = true }]
 [[d1_databases]]
 binding = "DB"
 database_name = "ms-rate-chats"
