@@ -108,10 +108,11 @@
   const T = { TEAM: 'الفريق', 'Staff report': 'تقرير الموظفين', sub: 'شهر كل موظف: الساعات، الساعات الإضافية، الاستئذان، أيام الـ Off المعلقة، الإجازات ورصيد السنوية.', Excel: 'إكسل', Print: 'طباعة', Month: 'الشهر', 'All branches': 'كل الفروع', 'Search name or ID…': 'ابحث بالاسم أو الرقم…', 'Loading…': 'جاري التحميل…',
     Staff: 'الموظفين', 'Hours worked': 'ساعات الدوام', 'Extra hours': 'ساعات إضافية', 'Permission hours': 'ساعات الاستئذان', 'Offs pending': 'Off معلّقة', 'Leave days': 'أيام الإجازة',
     Employee: 'الموظف', Work: 'الدوام', Days: 'أيام', Hours: 'ساعات', Avg: 'المعدل', Extra: 'إضافي', 'Over 8h': 'فوق 8س', 'Days >8h': 'أيام >8س', Permission: 'الاستئذان', Times: 'مرات', 'Off days': 'أيام الـ Off', Taken: 'أخذها', Due: 'المستحقة', Missed: 'ما أخذها', 'From system': 'من السيستم', Pending: 'المعلّقة',
-    Leave: 'الإجازات', 'This month': 'هذا الشهر', 'Annual left': 'باقي السنوية', Other: 'أخرى', Sick: 'مرضية', 'Half day': 'نصف يوم', 'Public holiday': 'عطلة رسمية', Late: 'تأخير', 'Not set': 'ما تحدد', 'HR OT': 'OT بالـ HR', Total: 'المجموع', 'Nothing to show': 'ما في شي يطلع', of: 'من', h: 'س',
+    Leave: 'الإجازات', 'This month': 'هذا الشهر', 'Annual left': 'باقي السنوية', Other: 'أخرى', Sick: 'مرضية', 'Half day': 'نصف يوم', 'Public holiday': 'عطلة رسمية', Late: 'تأخير', 'Not set': 'ما تحدد', 'HR OT': 'OT بالـ HR', 'Counted from': 'الحساب من', startNote: '(أول يوم انستخدم فيه الجدول).', Total: 'المجموع', 'Nothing to show': 'ما في شي يطلع', of: 'من', h: 'س',
     noteTxt: '<b>طريقة الحساب:</b> الساعات من جدول الدوام. <b>الإضافي</b> = اللي فوق 8 ساعات في اليوم. <b>الاستئذان</b> من ملاحظات Permission 1h / 2h. <b>الـ Off المستحقة</b> = يوم كل 7 أيام لين اليوم؛ <b>المعلّقة</b> = رصيد السيستم + اللي ما أخذها هذا الشهر. <b>باقي السنوية</b> = رصيد السنة (افتراضي {A} يوم + المرحّل) ناقص الإجازات السنوية الموافق عليها هالسنة. الأيام اللي ما انحطت فيها مواعيد ما تنحسب.' };
   const EN = { sub: 'Each employee\'s month: hours, extra hours, permissions, offs owed, leave and the annual balance.',
     noteTxt: '<b>How it is counted:</b> hours come from the daily schedule. <b>Extra</b> = time over 8 hours in a day. <b>Permission</b> from the notes Permission 1h / 2h. <b>Offs due</b> = one every 7 days up to today; <b>pending</b> = the system balance + the ones not taken this month. <b>Annual left</b> = the year\'s balance ({A} days by default + carried over) minus approved annual leave this year. Days with no hours set are not counted.' };
+  EN.startNote = '(the first day the schedule was used).';
   const t = (k) => (AR ? T[k] : null) || EN[k] || k;
   document.querySelectorAll('[data-t]').forEach((el) => { el.textContent = t(el.dataset.t); });
   document.querySelectorAll('[data-ph]').forEach((el) => { el.placeholder = t(el.dataset.ph); });
@@ -147,7 +148,7 @@
     const tiles = [['', L.length, t('Staff'), null], ['ok', H(S((p) => p.workM)), t('Hours worked'), who((p) => p.workM, (p) => H(p.workM) + t('h'))], ['ex', H(S((p) => p.extraM)), t('Extra hours'), who((p) => p.extraM, (p) => H(p.extraM) + t('h'))],
       ['pm', H(S((p) => p.permM)), t('Permission hours'), who((p) => p.permM, (p) => H(p.permM) + t('h'))], ['wo', num(S((p) => p.offPending)), t('Offs pending'), who((p) => p.offPending, (p) => num(p.offPending))], ['lv', S((p) => p.leaveDays), t('Leave days'), who((p) => p.leaveDays, (p) => lvTxt(p))]];
     $('sum').innerHTML = tiles.map(([k, n, l, w]) => `<div class="kpi ${k}${w ? ' has-tip' : ''}"${w ? ' tabindex="0"' : ''}><b>${n}</b><span>${esc(l)}</span>${w ? tipHtml(w) : ''}</div>`).join('');
-    $('note').innerHTML = t('noteTxt').replace('{A}', D.annualDays);
+    $('note').innerHTML = t('noteTxt').replace('{A}', D.annualDays) + (D.start > D.m0 ? ` <b>${t('Counted from')} ${esc(new Date(D.start + 'T00:00:00Z').toLocaleDateString(AR ? 'ar-KW' : 'en-GB', { timeZone: 'UTC', day: 'numeric', month: 'long' }))}</b> ${t('startNote')}` : '');
     if (!L.length) { $('tw').innerHTML = `<div style="padding:30px;text-align:center">${t('Nothing to show')}</div>`; return; }
     const z = (v, cls, txt) => (v ? `<span class="b ${cls}">${txt ?? v}</span>` : '<span class="z">0</span>');
     const zv = (v, txt) => (v ? `<span class="v">${txt ?? v}</span>` : '<span class="z">0</span>');

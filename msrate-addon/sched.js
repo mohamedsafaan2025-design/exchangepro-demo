@@ -287,14 +287,17 @@ export async function adminApi(env, req, url, me, act) {
     const DAY = 8 * 60;
     let cfg = {}; try { cfg = JSON.parse((await kvGet(env, `v2:co:${me.co}:hrcfg`)) || '{}') || {}; } catch (e) {}
     const annualDef = Number.isFinite(+cfg.annualDays) && cfg.annualDays !== '' && cfg.annualDays != null ? +cfg.annualDays : 30;
-    const [emps, rows, lv, used, bal, ot] = await Promise.all([
+    const [emps, rows, lv, used, bal, ot, first] = await Promise.all([
       env.DB.prepare('SELECT e.id, e.code, e.name, e.br, e.job, e.wo, e.po, e.hrs, p.v prof FROM stf_emp e LEFT JOIN stf_prof p ON p.co=e.co AND p.e=e.id WHERE e.co=? AND e.act=1 ORDER BY e.ord, e.name').bind(me.co).all(),
       env.DB.prepare('SELECT e, d, s, t, s2, t2, off, n FROM stf_sched WHERE co=? AND d>=? AND d<=?').bind(me.co, m0, m1).all(),
       env.DB.prepare("SELECT e, k, d1, d2 FROM hr_leave WHERE co=? AND st='ok' AND d1<=? AND d2>=?").bind(me.co, m1, m0).all(),
       env.DB.prepare("SELECT e, COALESCE(SUM(days),0) n FROM hr_leave WHERE co=? AND k='annual' AND st='ok' AND substr(d1,1,4)=? GROUP BY e").bind(me.co, y).all(),
       env.DB.prepare('SELECT e, v FROM hr_bal WHERE co=?').bind(me.co).all(),
       env.DB.prepare('SELECT e, COALESCE(SUM(h),0) h FROM hr_ot WHERE co=? AND d>=? AND d<=? GROUP BY e').bind(me.co, m0, m1).all(),
+      env.DB.prepare('SELECT MIN(d) d FROM stf_sched WHERE co=?').bind(me.co).first(),
     ]);
+    // counting starts on the first day the schedule was used (days before it are not "not set")
+    const start = first && first.d && first.d > m0 ? first.d : m0;
     const mins = (a, b) => { if (!a || !b) return 0; const [h1, n1] = a.split(':').map(Number), [h2, n2] = b.split(':').map(Number); let x = h2 * 60 + n2 - (h1 * 60 + n1); if (x <= 0) x += 1440; return x; };
     const permM = (n) => { const mm = /permission\s*(\d+(?:\.\d+)?)\s*h/i.exec(n || ''); return mm ? Math.round(+mm[1] * 60) : 0; };
     const usedBy = {}; used.results.forEach((r) => (usedBy[r.e] = +r.n || 0));
@@ -311,7 +314,7 @@ export async function adminApi(env, req, url, me, act) {
       for (const d of days) {
         const l = (lvBy[e.id] || []).find((x) => x.d1 <= d && x.d2 >= d) || (isDay(p.away) && p.away <= d ? { k: 'annual' } : null);
         const r = (rowBy[e.id] || {})[d];
-        if (l) { R.leaveDays++; R.leaveBy[l.k] = (R.leaveBy[l.k] || 0) + 1; if (d <= last) R.lvUpto++; continue; }
+        if (l) { R.leaveDays++; R.leaveBy[l.k] = (R.leaveBy[l.k] || 0) + 1; if (d <= last && d >= start) R.lvUpto++; continue; }
         if (r) {
           const n = r.n || '';
           if (/sick/i.test(n)) R.sick++; if (/public holiday/i.test(n)) R.holiday++; if (/half day/i.test(n)) R.half++; if (/\blate\b/i.test(n)) R.late++; if (/training/i.test(n)) R.training++;
@@ -319,18 +322,18 @@ export async function adminApi(env, req, url, me, act) {
           if (r.off) { R.off++; if (!/sick|public holiday/i.test(n)) R.weeklyOff++; continue; }
           const w = mins(r.s, r.t) + (r.s2 && r.t2 ? mins(r.s2, r.t2) : 0);
           if (w) { R.workDays++; R.workM += w; if (r.s2 && r.t2) R.splitDays++; if (w > DAY) { R.extraM += w - DAY; R.extraDays++; } }
-          else if (d <= last) R.notSet++;
-        } else if (d <= last) R.notSet++;
+          else if (d <= last && d >= start) R.notSet++;
+        } else if (d <= last && d >= start) R.notSet++;
       }
       // offs: one a week is due, counting the days up to today (or the whole month if it is over), leave days left out;
       // a day off marked sick leave or public holiday is not the weekly off
-      const upto = days.filter((d) => d <= last).length - R.lvUpto;
+      const upto = days.filter((d) => d <= last && d >= start).length - R.lvUpto;
       R.offDue = Math.floor(Math.max(0, upto) / 7); R.offMissed = Math.max(0, R.offDue - R.weeklyOff); R.offPending = +(R.woSys + R.offMissed).toFixed(1);
       const b = balBy[e.id] || {}, ent = (b.annual ?? annualDef) + (+b.carry || 0);
       R.annual = { ent, used: usedBy[e.id] || 0, left: +(ent - (usedBy[e.id] || 0)).toFixed(1) };
       return R;
     });
-    return json({ m, m0, m1, last, today, branches: brs, people, dayHours: 8, annualDays: annualDef });
+    return json({ m, m0, m1, last, start, today, branches: brs, people, dayHours: 8, annualDays: annualDef });
   }
   if (req.method === 'GET' && act === 'week') {
     // 📊 7 days from ?from= for the Excel sheet: each employee's hours per day
