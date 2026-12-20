@@ -78,6 +78,7 @@
   .gname{background:#1d3a9a;color:#fff;font-weight:900;font-size:16px;border-radius:11px;padding:9px 16px;border-left:5px solid #f7c21e;letter-spacing:.3px}
   .gname.red{background:#b42318}
   [dir=rtl] .gname{border-left:0;border-right:5px solid #f7c21e}
+  .brt{display:inline-block;background:#eef2fb;color:#1d3a9a;font-weight:800;font-size:12.5px;border-radius:8px;padding:4px 10px;white-space:nowrap}
   .pill{background:#eef2fb;color:#33456d;border-radius:999px;padding:5px 12px;font-size:12px;font-weight:800}
   .gh .sp{flex:1}
   .fl{display:inline-flex;vertical-align:middle;margin-inline-end:7px;border-radius:3px;overflow:hidden;box-shadow:0 0 0 1px rgba(0,0,0,.12),0 1px 2px rgba(0,0,0,.15);line-height:0}
@@ -213,7 +214,7 @@
       `<div class="st lv"><b>${list.filter(onLeave).length}</b><span>${t('On leave')}</span></div>` +
       `<div class="nat">${Object.entries(nats).sort((a, b) => b[1] - a[1]).map(([n, c]) => `<button class="chip${$('fNat').value === n ? ' on' : ''}" data-nat="${esc(n)}">${flag(n)}${esc(n)} · ${c}</button>`).join('')}</div>`;
   }
-  function rowHtml(e, i, br) {
+  function rowHtml(e, i, br, flat) {
     const ord = ordering && ordering.br === br;
     const acts = ord ? `<td class="act"><button class="ib" data-up="${esc(e.id)}" ${i === 0 ? 'disabled' : ''}>▲</button><button class="ib" data-dn="${esc(e.id)}">▼</button></td>`
       : D.canEdit ? `<td class="act">${e.leave ? `<button class="ib lvb on" data-lvend="${esc(e.id)}" title="${t('End leave')}">↩ <em>${t('Back')}</em></button>` : `<button class="ib lvb" data-lv="${esc(e.id)}" title="${t('Add leave')}">🌴 <em>${t('Leave')}</em></button>`}<button class="ib" data-ed="${esc(e.id)}" title="${t('Edit')}">✎ <em>${t('Edit')}</em></button><button class="ib tr" data-tr="${esc(e.id)}" title="${t('Transfer')}">⇄ <em>${t('Transfer')}</em></button>` +
@@ -221,7 +222,7 @@
       : `<td class="act">${e.phone ? `<button class="ib wa" data-wa="${esc(e.id)}">✆</button>` : ''}</td>`;
     const tag = e.leave ? `<span class="lt">🌴 ${e.leave.away ? t('On leave') + (e.leave.d1 < D.today ? ` · ${t('since')} ${fmtD(e.leave.d1)}` : '') : `${t(e.leave.k)} · ${t('until')} ${fmtD(e.leave.d2)}`}</span>` : e.nextLeave ? `<span class="lt nx">${t('Leave from')} ${fmtD(e.nextLeave.d1)}</span>` : '';
     return `<tr${e.leave ? ' class="onlv"' : ''}><td class="id">${i + 1}</td><td><span class="av" style="background:${e.leave ? '#94a3b8' : col(e.name)}">${esc(e.name.trim()[0] || '?').toUpperCase()}</span><span class="nm">${esc(title(e.name))}</span>${tag}</td>` +
-      `<td class="id">#${esc(e.code)}</td><td class="natc">${flag(e.nat)}${esc(e.nat || '—')}</td><td>${gen(e.gender)}</td><td class="hide-m">${esc(e.job || '—')}</td>${acts}</tr>`;
+      `<td class="id">#${esc(e.code)}</td><td class="natc">${flag(e.nat)}${esc(e.nat || '—')}</td><td>${gen(e.gender)}</td>${flat ? `<td><span class="brt">${esc(brName(e.br))}</span></td>` : `<td class="hide-m">${esc(e.job || '—')}</td>`}${acts}</tr>`;
   }
   function natChips(g) {
     const n = {}; for (const e of g) if (e.nat) n[e.nat] = (n[e.nat] || 0) + 1;
@@ -254,7 +255,16 @@
     if (!list.length) { $('list').innerHTML = `<div class="card empty">${t('No staff match')}</div>`; return; }
     const order = D.branches.map((b) => b.id), brs = [...new Set(list.map((e) => e.br))];
     brs.sort((a, b) => (order.indexOf(a) + 1 || 999) - (order.indexOf(b) + 1 || 999));
+    // a job picked over all branches: one list under each other, with the branch name on each row
+    if ($('fJob').value && !$('fBr').value) { $('list').innerHTML = flatCard(brs.flatMap((id) => list.filter((e) => e.br === id))); return; }
     $('list').innerHTML = brs.map((id) => branchCard(id, list.filter((e) => e.br === id))).join('');
+  }
+  function flatCard(g) {
+    const gm = g.filter((e) => e.gender === 'Male').length, gf = g.filter((e) => e.gender === 'Female').length, lv = g.filter(onLeave).length;
+    return `<section class="card grp"><div class="gh"><div class="gname">${esc(t($('fJob').value))}</div>` +
+      `<span class="pill">${g.length} ${t('staff')} · ${t('Males')} ${gm} · ${t('Females')} ${gf}</span>${lv ? `<span class="pill lv">🌴 ${t('On leave')} ${lv}</span>` : ''}</div>` + natChips(g) +
+      `<div class="sec"><table><thead><tr><th>#</th><th>${t('Name')}</th><th>${t('ID')}</th><th>${t('Nationality')}</th><th>${t('Gender')}</th><th>${t('Branch')}</th><th class="th-act"></th></tr></thead><tbody>` +
+      g.map((e, i) => rowHtml(e, i, e.br, true)).join('') + '</tbody></table></div></section>';
   }
   function drawOff() {
     if (!showOff) { $('off').innerHTML = ''; return; }
