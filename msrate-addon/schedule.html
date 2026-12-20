@@ -71,6 +71,9 @@
   .mini.red{color:#b42318;border-color:#f5c2bd} .mini.red:hover{background:#dc2626;color:#fff}
   .pins td{padding:8px 10px}
   .bi{font-size:12px;font-weight:700;color:#5b6b8c} .bi .ph{direction:ltr;unicode-bidi:embed;color:#15803d} .noph{color:#c2410c}
+  .mini.big{height:36px;font-size:13px;background:#16a34a;color:#fff;border-color:#16a34a} .mini.big:hover{background:#15803d}
+  .prog{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#f4f7fc;border:1px solid #e1e7f2;border-radius:12px;padding:10px 12px;margin-bottom:8px;font-weight:800;color:#33456d}
+  .prog b{font-size:20px;color:#16a34a} .prog .sv{display:inline-flex;align-items:center;text-decoration:none}
   .pin{font-size:18px;font-weight:900;letter-spacing:4px;color:#0c1d55;font-variant-numeric:tabular-nums}
   .dlg .close{margin-top:14px;display:flex;justify-content:flex-end}
   .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:3100;background:#0c1d55;color:#fff;border-radius:12px;padding:10px 18px;font-weight:800;box-shadow:0 10px 30px rgba(0,0,0,.3)}
@@ -115,8 +118,8 @@
     Name: 'الاسم', ID: 'الرقم', From: 'من', To: 'إلى', Hours: 'الساعات', 'Filled by': 'عبّأها', 'Not filled': 'ما تعبّت', 'Partly filled': 'ناقصة', Save: 'حفظ', Undo: 'تراجع',
     Saved: 'انحفظ', until: 'لين', since: 'من', h: 'س', 'Schedule link': 'لينك الجدول', linkText: 'لينك واحد لكل الفروع. مسؤول الفرع يفتحه، ويختار فرعه، ويكتب رمز الفرع، ويحط مواعيد موظفينه. اللي يحطه يطلع هنا على طول.',
     Copy: 'نسخ', Copied: 'انتسخ', 'New link': 'لينك جديد', newLinkQ: 'اللينك القديم بيوقف، ولازم ترسل الجديد لكل الفروع. أكمل؟', 'Branch PINs': 'رموز الفروع', Branch: 'الفرع', PIN: 'الرمز', 'New PIN': 'رمز جديد',
-    newPinQ: 'الرمز القديم لهذا الفرع بيوقف. أكمل؟', Close: 'إغلاق', 'Send': 'إرسال', copiedPic: 'انتسخت الصورة — الصقها في واتساب', savedPic: 'انحفظت الصورة على الجهاز', 'No staff': 'ما في موظفين', 'Unsaved changes': 'في تغييرات ما انحفظت', 'No phone': 'ما له رقم', 'No BI': 'ما في Branch In charge', biNote: 'زر الإرسال يفتح واتساب على رقم مسؤول الفرع، والرسالة فيها اللينك ورمز الفرع. اللي ما له رقم، أضف رقمه من Staff list ← Edit.' };
-  const t = (k) => (AR ? T[k] : null) || (k === 'sub' ? 'Each branch\'s hours for the day — filled from the schedule link or here.' : k === 'linkText' ? 'One link for every branch. The branch in charge opens it, picks the branch, types the branch PIN and sets the staff hours. What they save shows here straight away.' : k === 'newLinkQ' ? 'The old link stops working and you need to send the new one to every branch. Continue?' : k === 'newPinQ' ? 'This branch\'s old PIN stops working. Continue?' : k === 'copiedPic' ? 'Picture copied — paste it in WhatsApp' : k === 'savedPic' ? 'Picture saved on this device' : k === 'biNote' ? 'Send opens WhatsApp on the branch in charge\'s number with the link and the branch PIN ready. No number? Add it in Staff list → Edit.' : k);
+    newPinQ: 'الرمز القديم لهذا الفرع بيوقف. أكمل؟', Close: 'إغلاق', 'Send': 'إرسال', copiedPic: 'انتسخت الصورة — الصقها في واتساب', savedPic: 'انحفظت الصورة على الجهاز', 'No staff': 'ما في موظفين', 'Unsaved changes': 'في تغييرات ما انحفظت', 'No phone': 'ما له رقم', 'No BI': 'ما في Branch In charge', 'Send to all': 'إرسال للكل', sent: 'انفتحت', 'Open next': 'افتح التالي', 'All sent': 'خلصت كلها', Opened: 'انفتحت', Open: 'فتح', 'Not included': 'ما ينرسل لهم', nobody: 'ما في أحد له رقم. أضف أرقام الـ BI من Staff list ← Edit.', allNote: 'اضغط «افتح التالي»: تنفتح محادثة واتساب والرسالة جاهزة، تضغط إرسال وترجع هنا للي بعده. واتساب ما يسمح يرسل الكل بضغطة وحدة.', biNote: 'زر الإرسال يفتح واتساب على رقم مسؤول الفرع، والرسالة فيها اللينك ورمز الفرع. اللي ما له رقم، أضف رقمه من Staff list ← Edit.' };
+  const t = (k) => (AR ? T[k] : null) || (k === 'sub' ? 'Each branch\'s hours for the day — filled from the schedule link or here.' : k === 'linkText' ? 'One link for every branch. The branch in charge opens it, picks the branch, types the branch PIN and sets the staff hours. What they save shows here straight away.' : k === 'newLinkQ' ? 'The old link stops working and you need to send the new one to every branch. Continue?' : k === 'newPinQ' ? 'This branch\'s old PIN stops working. Continue?' : k === 'copiedPic' ? 'Picture copied — paste it in WhatsApp' : k === 'savedPic' ? 'Picture saved on this device' : k === 'allNote' ? 'Press “Open next”: the WhatsApp chat opens with the message ready — press Send there, then come back for the next one. WhatsApp does not allow sending to everyone with one press.' : k === 'nobody' ? 'Nobody has a number yet. Add the BI numbers in Staff list → Edit.' : k === 'biNote' ? 'Send opens WhatsApp on the branch in charge\'s number with the link and the branch PIN ready. No number? Add it in Staff list → Edit.' : k);
   if (AR) document.documentElement.dir = 'rtl';
   document.querySelectorAll('[data-t]').forEach((el) => { el.textContent = t(el.dataset.t); });
   const $ = (id) => document.getElementById(id);
@@ -227,15 +230,38 @@
       if (withNo.length) return withNo.map((x) => `<a class="mini wa" target="_blank" rel="noopener" href="https://wa.me/${waNum(x.phone)}?text=${waTxt(b, x.name)}" title="${esc(x.phone)}">✆ ${esc(title(x.name).split(' ')[0])}</a>`).join(' ');
       return `<a class="mini wa" target="_blank" rel="noopener" href="https://wa.me/?text=${waTxt(b)}">✆ ${t('Send')}</a>`;
     };
+    // everyone to send to: each branch's BI with a phone number
+    const queue = () => D.branches.flatMap((b) => ((D.bi && D.bi[b.id]) || []).filter((x) => waNum(x.phone)).map((x) => ({ b, x })));
+    const noNum = () => D.branches.flatMap((b) => { const l = (D.bi && D.bi[b.id]) || []; return l.length ? l.filter((x) => !waNum(x.phone)).map((x) => `${title(x.name)} (${b.name})`) : [`${b.name}: ${t('No BI')}`]; });
+    function sendAll() {
+      const Q = queue(), skip = noNum(), done = new Set();
+      const s = document.createElement('div'); s.className = 'dlg'; if (AR) s.dir = 'rtl';
+      const paint = () => {
+        const next = Q.findIndex((q, i) => !done.has(i));
+        s.innerHTML = `<div class="box"><h3>✆ ${t('Send to all')}</h3><p>${t('allNote')}</p>
+          <div class="prog"><b>${done.size}/${Q.length}</b> ${t('sent')}<span style="flex:1"></span>${next >= 0 ? `<a class="sv" data-next target="_blank" rel="noopener" href="https://wa.me/${waNum(Q[next].x.phone)}?text=${waTxt(Q[next].b, Q[next].x.name)}">✆ ${t('Open next')}: ${esc(title(Q[next].x.name).split(' ')[0])} · ${esc(Q[next].b.name)}</a>` : `<span class="pill ok">✓ ${t('All sent')}</span>`}</div>
+          <table class="pins"><tbody>${Q.map((q, i) => `<tr><td><div class="nm">${esc(q.b.name)}</div><div class="bi">${esc(title(q.x.name))} · <span class="ph">${esc(q.x.phone)}</span></div></td><td style="text-align:end">${done.has(i) ? `<span class="pill ok">✓ ${t('Opened')}</span>` : `<a class="mini wa" data-one="${i}" target="_blank" rel="noopener" href="https://wa.me/${waNum(q.x.phone)}?text=${waTxt(q.b, q.x.name)}">✆ ${t('Open')}</a>`}</td></tr>`).join('') || `<tr><td class="noph">${t('nobody')}</td></tr>`}</tbody></table>
+          ${skip.length ? `<p style="font-size:13px;margin-top:12px"><b class="noph">${t('Not included')} (${skip.length}):</b> ${esc(skip.join(' · '))}</p>` : ''}
+          <div class="close"><button class="mini" data-x type="button">${t('Close')}</button></div></div>`;
+      };
+      s.addEventListener('click', (ev) => {
+        if (ev.target === s || ev.target.closest('[data-x]')) return s.remove();
+        const n = ev.target.closest('[data-next]'), o = ev.target.closest('[data-one]');
+        if (n) { const i = Q.findIndex((q, k) => !done.has(k)); done.add(i); setTimeout(paint, 50); }
+        if (o) { done.add(+o.dataset.one); setTimeout(paint, 50); }
+      });
+      paint(); document.body.appendChild(s);
+    }
     const biCell = (b) => { const list = (D.bi && D.bi[b.id]) || []; return list.length ? list.map((x) => `<div class="bi">${esc(title(x.name))}${waNum(x.phone) ? ` · <span class="ph">${esc(x.phone)}</span>` : ` · <span class="noph">${t('No phone')}</span>`}</div>`).join('') : `<div class="bi noph">${t('No BI')}</div>`; };
     w.innerHTML = `<div class="box"><h3>🔗 ${t('Schedule link')}</h3><p>${t('linkText')}</p>
       <div class="lk"><code>${esc(url)}</code><button class="mini" data-copy type="button">${t('Copy')}</button><a class="mini wa" target="_blank" rel="noopener" href="https://wa.me/?text=${waTxt()}">✆ ${t('Send')}</a></div>
       <div style="display:flex;justify-content:flex-end;margin-bottom:14px"><button class="mini red" data-newlink type="button">↻ ${t('New link')}</button></div>
-      <h3 style="font-size:16px">🔑 ${t('Branch PINs')}</h3><p style="font-size:13px">${t('biNote')}</p>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h3 style="font-size:16px;margin:0">🔑 ${t('Branch PINs')}</h3><span style="flex:1"></span><button class="mini wa big" data-all type="button">✆ ${t('Send to all')} (${queue().length})</button></div><p style="font-size:13px">${t('biNote')}</p>
       <table class="pins"><tbody>${D.branches.map((b) => `<tr><td><div class="nm">${esc(b.name)}</div>${biCell(b)}</td><td class="pin">${esc(D.pins[b.id] || '')}</td><td style="text-align:end;white-space:nowrap">${sendCell(b)} <button class="mini red" data-newpin="${esc(b.id)}" type="button">↻ ${t('New PIN')}</button></td></tr>`).join('')}</tbody></table>
       <div class="close"><button class="mini" data-x type="button">${t('Close')}</button></div></div>`;
     w.addEventListener('click', async (ev) => {
       if (ev.target === w || ev.target.closest('[data-x]')) return w.remove();
+      if (ev.target.closest('[data-all]')) return sendAll();
       if (ev.target.closest('[data-copy]')) { try { await navigator.clipboard.writeText(url); toast(t('Copied')); } catch (e) { prompt('', url); } }
       if (ev.target.closest('[data-newlink]')) { if (!confirm(t('newLinkQ'))) return; try { const j = await api('/link', {}); D.link = j.link; w.remove(); linkDlg(); } catch (e) { toast(e.message); } }
       const np = ev.target.closest('[data-newpin]');
