@@ -190,7 +190,10 @@
   const hTxt = (x, en) => { const h = Math.floor(x / 60), m = x % 60, u = en ? 'h' : t('h'); return m ? `${h}${u} ${m}` : `${h}${u}`; };
   // ⏱ times: 08:00, 08:30 … every half hour until 12:00 midnight (00:00); a saved time off this list is kept as an extra choice
   const TIMES = (() => { const a = []; for (let m = 8 * 60; m < 24 * 60; m += 30) a.push(String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0')); a.push('00:00'); return a; })();
-  const tLabel = (v) => v === '00:00' ? (AR ? '12:00 ليلاً' : '12:00 AM') : v;
+  // 🕐 12-hour display (8:00 AM, 2:30 PM, 12:00 AM); stored values stay 24-hour (HH:MM)
+  const h12 = (v) => { if (!/^\d{1,2}:\d{2}$/.test(v || '')) return v || ''; let [h, m] = v.split(':').map(Number); const ap = h < 12 ? 'AM' : 'PM'; h = h % 12 || 12; return `${h}:${String(m).padStart(2, '0')} ${ap}`; };
+  const h12s = (v) => { if (!/^\d{1,2}:\d{2}$/.test(v || '')) return v || ''; let [h, m] = v.split(':').map(Number); const ap = h < 12 ? 'AM' : 'PM'; h = h % 12 || 12; return (m ? `${h}:${String(m).padStart(2, '0')}` : `${h}`) + ap; };
+  const tLabel = h12;
   const timeSel = (f, v, dis, cls) => { const list = v && !TIMES.includes(v) ? [v].concat(TIMES) : TIMES; return `<select class="${cls || ''}" data-f="${f}"${dis ? ' disabled' : ''}><option value="">--:--</option>${list.map((x) => `<option value="${x}"${x === v ? ' selected' : ''}>${tLabel(x)}</option>`).join('')}</select>`; };
   let D = null, CUR = new URLSearchParams(location.search).get('d') || kwToday(), edits = {};
 
@@ -288,7 +291,7 @@
     drawWeek();
   }
   const wkSt = (e) => e.leave ? 'lv' : !e.row ? 'miss' : e.row.off ? 'off' : e.row.s && e.row.t && (!isSp(e.row) || (e.row.s2 && e.row.t2)) ? 'ok' : 'miss';
-  const short = (s) => s.replace(/:00$/, '');
+  const short = (s) => h12s(s);
   function drawWeek() {
     const days = W.days, td = kwToday(), f = $('fBr').value;
     $('dayName').textContent = `${fmt(days[0], { day: 'numeric', month: 'short' })} – ${fmt(days[6], { day: 'numeric', month: 'short', year: 'numeric' })}`;
@@ -354,7 +357,7 @@
     }
     const r = rowOf(e), sp = !r.off && isSp(r), ok = stOf(e) === 'ok';
     const h = r.off ? `<span class="h off">${t('Off')}</span>` : ok ? `<span class="h${totH(r) > 720 ? ' long' : ''}">${totH(r) > 720 ? '⚠ ' : ''}${hTxt(totH(r))}</span>${sp ? `<span class="h2">${t('Two shifts')}</span>` : ''}` : `<span class="h miss">${t('Not set')}</span>`;
-    if (!D.canEdit) return `<tr>${nm}<td class="tx">${r.off ? '' : esc(r.s)}${sp ? '<br>' + esc(r.s2) : ''}</td><td class="tx">${r.off ? '' : esc(r.t)}${sp ? '<br>' + esc(r.t2) : ''}</td><td class="ctr">${r.off ? '✓' : ''}</td><td class="end">${h}</td></tr>`;
+    if (!D.canEdit) return `<tr>${nm}<td class="tx">${r.off ? '' : esc(h12(r.s))}${sp ? '<br>' + esc(h12(r.s2)) : ''}</td><td class="tx">${r.off ? '' : esc(h12(r.t))}${sp ? '<br>' + esc(h12(r.t2)) : ''}</td><td class="ctr">${r.off ? '✓' : ''}</td><td class="end">${h}</td></tr>`;
     const tg = r.off ? '' : sp ? `<button type="button" class="spb x" data-sp="0" title="${t('Remove 2nd shift')}">✕ ${t('2nd shift')}</button>` : `<button type="button" class="spb" data-sp="1" title="${t('Add 2nd shift')}">＋ ${t('2nd shift')}</button>`;
     return `<tr data-e="${esc(e.id)}">${nm}<td>${timeSel('s', r.off ? '' : r.s, r.off, 'tm')}${sp ? timeSel('s2', r.s2, 0, 'tm') : ''}</td><td>${timeSel('t', r.off ? '' : r.t, r.off, 'tm')}${sp ? timeSel('t2', r.t2, 0, 'tm') : ''}</td>` +
       `<td class="ctr"><label class="offc"><input type="checkbox" data-f="off"${r.off ? ' checked' : ''}></label></td><td class="end">${h}${tg}</td></tr>`;
@@ -472,7 +475,7 @@
       const r = await fetch('/api/x/sched-admin/week?from=' + (VIEW === 'week' ? weekStart(CUR) : CUR), { credentials: 'same-origin' }); const j = await r.json(); if (!r.ok) throw new Error(j.error || r.status);
       const brN = (id) => (j.branches.find((x) => x.id === id) || {}).name || '', ord = j.branches.map((x) => x.id);
       const people = new Map(); j.sheets.forEach((sh, i) => sh.forEach((e) => { if (!people.has(e.id)) people.set(e.id, { ...e, cells: [], mins: 0 }); const p = people.get(e.id), r = e.row;
-        let c = ''; if (e.leave) c = 'Leave'; else if (r && r.off) c = 'Off'; else if (r && r.s && r.t) { c = `${r.s}-${r.t}` + (r.s2 && r.t2 ? ` + ${r.s2}-${r.t2}` : ''); p.mins += totH(r); }
+        let c = ''; if (e.leave) c = 'Leave'; else if (r && r.off) c = 'Off'; else if (r && r.s && r.t) { c = `${h12(r.s)}-${h12(r.t)}` + (r.s2 && r.t2 ? ` + ${h12(r.s2)}-${h12(r.t2)}` : ''); p.mins += totH(r); }
         p.cells[i] = c; }));
       const list = [...people.values()].filter((p) => !$('fBr').value || p.br === $('fBr').value).sort((a, b) => (ord.indexOf(a.br) - ord.indexOf(b.br)) || 0);
       const q = (s) => `"${String(s ?? '').replace(/"/g, '""')}"`;
@@ -525,7 +528,7 @@
           x.fillStyle = '#eef2f8'; x.fillRect(X, y + ROW - 1, cw, 1);
           const mid = y + ROW / 2 + 6, right = X + cw - 14;
           let lab, bg, fg;
-          if (s === 'ok') { lab = isSp(r) ? `${r.s}–${r.t} · ${r.s2}–${r.t2}` : `${r.s} – ${r.t}`; bg = '#e7f8ee'; fg = '#15803d'; }
+          if (s === 'ok') { lab = isSp(r) ? `${h12s(r.s)}–${h12s(r.t)} · ${h12s(r.s2)}–${h12s(r.t2)}` : `${h12(r.s)} – ${h12(r.t)}`; bg = '#e7f8ee'; fg = '#15803d'; }
           else if (s === 'off') { lab = 'Off'; bg = '#eef1f6'; fg = '#475569'; }
           else if (s === 'lv') { lab = '🌴 On leave'; bg = '#d3f1ea'; fg = '#0f766e'; }
           else { lab = 'Not set'; bg = '#fff1e6'; fg = '#c2410c'; }

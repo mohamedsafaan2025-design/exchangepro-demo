@@ -184,7 +184,10 @@
   function toast(s) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = s; document.body.appendChild(d); setTimeout(() => d.remove(), 2600); }
   // ⏱ times: 08:00, 08:30 … every half hour until 12:00 midnight (00:00); a saved time off this list is kept as an extra choice
   const TIMES = (() => { const a = []; for (let m = 8 * 60; m < 24 * 60; m += 30) a.push(String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0')); a.push('00:00'); return a; })();
-  const tLabel = (v) => v === '00:00' ? (AR ? '12:00 ليلاً' : '12:00 AM') : v;
+  // 🕐 12-hour display (8:00 AM, 2:30 PM, 12:00 AM); stored values stay 24-hour (HH:MM)
+  const h12 = (v) => { if (!/^\d{1,2}:\d{2}$/.test(v || '')) return v || ''; let [h, m] = v.split(':').map(Number); const ap = h < 12 ? 'AM' : 'PM'; h = h % 12 || 12; return `${h}:${String(m).padStart(2, '0')} ${ap}`; };
+  const h12s = (v) => { if (!/^\d{1,2}:\d{2}$/.test(v || '')) return v || ''; let [h, m] = v.split(':').map(Number); const ap = h < 12 ? 'AM' : 'PM'; h = h % 12 || 12; return (m ? `${h}:${String(m).padStart(2, '0')}` : `${h}`) + ap; };
+  const tLabel = h12;
   const timeSel = (f, v, dis, cls) => { const list = v && !TIMES.includes(v) ? [v].concat(TIMES) : TIMES; return `<select class="${cls || ''}" data-f="${f}"${dis ? ' disabled' : ''}><option value="">--:--</option>${list.map((x) => `<option value="${x}"${x === v ? ' selected' : ''}>${tLabel(x)}</option>`).join('')}</select>`; };
   const pinKey = (br) => 'kx-sched-pin-' + br;
   let BR = null, PIN = '', D = null, CUR = '', rows = {}, dirty = false, SH = [];
@@ -288,7 +291,7 @@
     }
     const r = rows[e.id], k = kindOf(r);
     const hr = r.off ? `<span class="hrs off">${t('Off')}</span>` : isSet(r) ? `<span class="hrs">${hTxt(totH(r))}</span>` : `<span class="hrs miss">${t('Not set')}</span>`;
-    const seg = SH.map((x) => `<button type="button" data-k="${x.id}" class="${k === x.id ? 'on' : ''}">${esc(AR ? x.ar : x.en)}<small>${x.s}–${x.t}</small></button>`).join('') +
+    const seg = SH.map((x) => `<button type="button" data-k="${x.id}" class="${k === x.id ? 'on' : ''}">${esc(AR ? x.ar : x.en)}<small>${h12s(x.s)}–${h12s(x.t)}</small></button>`).join('') +
       `<button type="button" data-k="c" class="${k === 'c' ? 'on' : ''}">${t('Custom')}<small>✎</small></button><button type="button" data-k="sp" class="${k === 'sp' ? 'on' : ''}">${t('Two shifts')}<small>⇄</small></button><button type="button" data-k="off" class="off${k === 'off' ? ' on' : ''}">${t('Off')}<small>—</small></button>`;
     const dis = r.off ? ' disabled' : '';
     return `<div class="emp${k ? ' done' : ''}" data-e="${esc(e.id)}">${head(col(e.name))}<div class="seg">${seg}</div>
@@ -381,7 +384,7 @@
       let lab, bg, fg, hrs = '';
       if (e.leave) { lab = '🌴 On leave'; bg = '#d3f1ea'; fg = '#0f766e'; }
       else if (r && r.off) { lab = 'Off'; bg = '#eef1f6'; fg = '#475569'; }
-      else if (r && r.s && r.t) { lab = r.s2 && r.t2 ? `${r.s}–${r.t} · ${r.s2}–${r.t2}` : `${r.s} – ${r.t}`; bg = '#e7f8ee'; fg = '#15803d'; hrs = hTxtEn(totH(r)); }
+      else if (r && r.s && r.t) { lab = r.s2 && r.t2 ? `${h12s(r.s)}–${h12s(r.t)} · ${h12s(r.s2)}–${h12s(r.t2)}` : `${h12(r.s)} – ${h12(r.t)}`; bg = '#e7f8ee'; fg = '#15803d'; hrs = hTxtEn(totH(r)); }
       else { lab = 'Not set'; bg = '#fff1e6'; fg = '#c2410c'; }
       x.font = F(900, 22); const lw = x.measureText(lab).width + 30, right = W - PAD - (hrs ? 86 : 4);
       x.fillStyle = bg; rr(right - lw, y + ROW / 2 - 21, lw, 38, 19); x.fill(); x.fillStyle = fg; x.fillText(lab, right - lw + 15, mid + 5);

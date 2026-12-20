@@ -53,7 +53,7 @@
   .bfoot{padding:8px 16px 12px}
   .ic{width:26px;height:26px;border-radius:8px;border:1px solid #bfe8cf;background:#f3fcf6;color:#15803d;display:inline-flex;align-items:center;justify-content:center;font-size:13px;text-decoration:none;flex:none}
   .ic.off{border-color:#e6ebf3;background:#fafbfd;color:#c3cbda}
-  .g1 table{table-layout:fixed} .g1 col.h{width:150px} .g1 col.tt{width:62px}
+  .g1 table{table-layout:fixed} .g1 col.h{width:168px} .g1 col.tt{width:62px}
   .g1 td.who .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .wk td.who,.wk th:first-child{position:sticky;inset-inline-start:0;background:#fff;z-index:1;box-shadow:1px 0 0 #eef2f8}
   .wk th:first-child{background:#f6f8fc} .wk th{min-width:112px}
@@ -79,7 +79,7 @@
   .whoRow{display:flex;align-items:center;gap:10px} .whoRow > div{min-width:0}
   .wc{display:inline-block;border-radius:8px;padding:3px 8px;font-size:12.5px;font-weight:800;line-height:1.35;white-space:nowrap;direction:ltr}
   .wc.ok{background:#e7f8ee;color:#15803d} .wc.off{background:#eef1f6;color:#64748b} .wc.lv{background:#d3f1ea;color:#0f766e} .wc.miss{color:#e08a4b}
-  .nt{margin-top:3px;font-size:11px;font-weight:700;color:#8a5a00;background:#fff8e6;border-radius:6px;padding:1px 6px;display:inline-block;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .nt{display:block!important;width:fit-content;margin:3px auto 0;font-size:11px;font-weight:700;color:#8a5a00;background:#fff8e6;border-radius:6px;padding:1px 6px;display:inline-block;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   td.tot{font-weight:900;font-size:13px;white-space:nowrap}
   .one td{text-align:start} .one td.c{text-align:center}
   .empty{padding:40px;text-align:center;font-weight:800;color:#5b6b8c}
@@ -157,11 +157,14 @@
   let CO_NAME = '', CO_LOGO = '';
   fetch('/api/brand', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : {})).then((b) => { CO_NAME = (b && b.name) || ''; CO_LOGO = (b && b.logo) || ''; }).catch(() => {});
 
+  // 🕐 12-hour display (8:00 AM, 2:30 PM, 12:00 AM); stored values stay 24-hour (HH:MM)
+  const h12 = (v) => { if (!/^\d{1,2}:\d{2}$/.test(v || '')) return v || ''; let [h, m] = v.split(':').map(Number); const ap = h < 12 ? 'AM' : 'PM'; h = h % 12 || 12; return `${h}:${String(m).padStart(2, '0')} ${ap}`; };
+  const h12s = (v) => { if (!/^\d{1,2}:\d{2}$/.test(v || '')) return v || ''; let [h, m] = v.split(':').map(Number); const ap = h < 12 ? 'AM' : 'PM'; h = h % 12 || 12; return (m ? `${h}:${String(m).padStart(2, '0')}` : `${h}`) + ap; };
   // a cell: what one person does on one day
   const kind = (c) => !c ? 'miss' : c.lv ? 'lv' : c.off ? 'off' : c.s && c.t ? 'ok' : 'miss';
   const mOf = (c) => kind(c) === 'ok' ? dur(c.s, c.t) + (c.s2 && c.t2 ? dur(c.s2, c.t2) : 0) : 0;
-  const cellTxt = (c) => { const k = kind(c); return k === 'ok' ? `${c.s}–${c.t}` + (c.s2 && c.t2 ? ` + ${c.s2}–${c.t2}` : '') : k === 'off' ? 'Off' : k === 'lv' ? 'Leave' : '—'; };
-  const cellHtml = (c) => { const k = kind(c); const lbl = k === 'ok' ? esc(c.s + '–' + c.t) + (c.s2 && c.t2 ? '<br>' + esc(c.s2 + '–' + c.t2) : '') : k === 'off' ? t('Off') : k === 'lv' ? t('Leave') : '—';
+  const cellTxt = (c) => { const k = kind(c); return k === 'ok' ? `${h12(c.s)}–${h12(c.t)}` + (c.s2 && c.t2 ? ` + ${h12(c.s2)}–${h12(c.t2)}` : '') : k === 'off' ? 'Off' : k === 'lv' ? 'Leave' : '—'; };
+  const cellHtml = (c) => { const k = kind(c); const H = D && D.days.length === 1 ? h12 : h12s; const lbl = k === 'ok' ? esc(H(c.s) + ' – ' + H(c.t)) + (c.s2 && c.t2 ? '<br>' + esc(H(c.s2) + ' – ' + H(c.t2)) : '') : k === 'off' ? t('Off') : k === 'lv' ? t('Leave') : '—';
     return `<span class="wc ${k}">${lbl}</span>${c && c.n ? `<div class="nt" title="${esc(c.n)}">${esc(c.n)}</div>` : ''}`; };
 
   // filters
@@ -308,10 +311,10 @@
         x.fillStyle = '#7a879f'; x.font = F(700, 11.5); x.fillText(fitT(x, `#${p.code}${p.job ? ' · ' + p.job : ''}`, NW - 30), PAD + 14, y + 37);
         let tot = 0;
         days.forEach((d, i) => {
-          const cc = cellOf(p, d), k = kind(cc), s = cellTxt(cc), cx = PAD + NW + CW * i + CW / 2; tot += mOf(cc);
+          const cc = cellOf(p, d), k = kind(cc), s = one ? cellTxt(cc) : cellTxt(cc).replace(/(\d{1,2}):(\d{2}) (AM|PM)/g, (m0, h, mm, ap) => (mm === '00' ? h : h + ':' + mm) + ap), cx = PAD + NW + CW * i + CW / 2; tot += mOf(cc);
           const two = k === 'ok' && cc.s2 && cc.t2 && !one;
           if (two) {
-            const l1 = `${cc.s}–${cc.t}`, l2 = `${cc.s2}–${cc.t2}`; x.font = F(800, 12.5); const w = Math.min(Math.max(x.measureText(l1).width, x.measureText(l2).width) + 16, CW - 8);
+            const l1 = `${h12s(cc.s)}–${h12s(cc.t)}`, l2 = `${h12s(cc.s2)}–${h12s(cc.t2)}`; x.font = F(800, 12.5); const w = Math.min(Math.max(x.measureText(l1).width, x.measureText(l2).width) + 16, CW - 8);
             x.fillStyle = col.ok[0]; rr(x, cx - w / 2, y + 4, w, RH - 8, 8); x.fill();
             x.fillStyle = col.ok[1]; x.textAlign = 'center'; x.fillText(l1, cx, y + 21); x.fillText(l2, cx, y + 37); x.textAlign = 'left';
           } else {
