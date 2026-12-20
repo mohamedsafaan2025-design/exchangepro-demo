@@ -173,6 +173,37 @@ async function dayStatus(env, co, br, lo, hi) {
   return out;
 }
 
+// 🃏 the link's preview card in WhatsApp: company logo + "Click here to open … schedule" (the page HTML only; no data, no phone binding)
+const escH = (s) => String(s || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+export async function linkPage(env, tok, page, origin) {
+  let co = '', br = '';
+  try {
+    if (tok.length === 20) { const L = await plinkRec(env, tok); if (L) { co = L.co; const w = await env.DB.prepare('SELECT br FROM stf_emp WHERE co=? AND id=? AND act=1').bind(L.co, L.e).first(); br = (w && w.br) || ''; } }
+    else { const L = await byToken(env, tok); if (L) co = L.co; }
+  } catch (e) {}
+  let name = '', brName = '', logo = false;
+  if (co) {
+    try { const b = JSON.parse((await kvGet(env, `co:${co}:brand`)) || '{}') || {}; name = String(b.name || '').slice(0, 60); logo = /^data:image\/(png|jpe?g|webp);base64,/.test(b.logo || ''); } catch (e) {}
+    if (br) { const b = (await branches(env, co)).find((x) => x.id === br); brName = (b && b.name) || ''; }
+  }
+  const title = `👉 Click here to open ${brName ? brName + ' ' : 'your branch '}schedule`;
+  const desc = `${name ? name + ' · ' : ''}Daily staff schedule`;
+  const img = logo ? `${origin}/api/x/sched-logo/${tok}` : `${origin}/ms-logo.png`;
+  const meta = `<title>${escH(brName ? brName + ' — Daily schedule' : 'Daily schedule')}</title>
+<meta property="og:type" content="website"><meta property="og:title" content="${escH(title)}"><meta property="og:description" content="${escH(desc)}">
+<meta property="og:image" content="${escH(img)}"><meta property="og:image:width" content="256"><meta property="og:image:height" content="256"><meta name="twitter:card" content="summary">`;
+  return page.replace('<title>Daily schedule</title>', meta);
+}
+export async function linkLogo(env, tok) {
+  const L = tok.length === 20 ? await plinkRec(env, tok) : await byToken(env, tok);
+  if (!L) return new Response('', { status: 404 });
+  let b = {}; try { b = JSON.parse((await kvGet(env, `co:${L.co}:brand`)) || '{}') || {}; } catch (e) {}
+  const m = /^data:(image\/(?:png|jpe?g|webp));base64,(.+)$/.exec(b.logo || '');
+  if (!m) return Response.redirect('https://' + 'ms-rate.pages.dev/ms-logo.png', 302);
+  const bin = Uint8Array.from(atob(m[2]), (c) => c.charCodeAt(0));
+  return new Response(bin, { headers: { 'Content-Type': m[1], 'Cache-Control': 'public, max-age=86400' } });
+}
+
 // 🏷 the company's own name and logo (Settings → brand) for the link page and its picture
 export async function linkBrand(env, tok) {
   const L = tok.length === 20 ? await plinkRec(env, tok) : await byToken(env, tok);

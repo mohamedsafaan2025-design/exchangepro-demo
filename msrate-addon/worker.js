@@ -8,7 +8,7 @@
 import PAGE from './staffinfo.html';
 import SCHED_PAGE from './schedule.html';
 import LINK_PAGE from './sched-link.html';
-import { publicApi, adminApi, personalApi, linkBrand } from './sched.js';
+import { publicApi, adminApi, personalApi, linkBrand, linkPage, linkLogo } from './sched.js';
 
 let UPSTREAM = 'edf44739.ms-rate.pages.dev';
 let UP_ORIGIN = 'https://' + UPSTREAM;  // the ms-rate deployment live on 2026-12-20 (env UPSTREAM overrides it for local tests)
@@ -245,8 +245,10 @@ export default {
         if (!env.DB) return json({ error: 'Database not linked' }, 500);
         return await adminApi(env, req, url, me, sa[1] || '');
       }
-      const sl = url.pathname.match(/^\/sched\/([A-Za-z0-9]{18}|[A-Za-z0-9]{20})\/?$/);
-      if (sl) return new Response(LINK_PAGE, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer', 'X-Robots-Tag': 'noindex' } });
+      const sl = url.pathname.match(/^\/(?:sched|s)\/([A-Za-z0-9]{18}|[A-Za-z0-9]{20})\/?$/);
+      const lg = url.pathname.match(/^\/api\/x\/sched-logo\/([A-Za-z0-9]{18}|[A-Za-z0-9]{20})$/);
+      if (lg) return env.DB ? await linkLogo(env, lg[1]) : new Response('', { status: 404 });
+      if (sl) return new Response(env.DB ? await linkPage(env, sl[1], LINK_PAGE, url.origin) : LINK_PAGE, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer', 'X-Robots-Tag': 'noindex' } });
       const sp = url.pathname.match(/^\/api\/x\/sched\/([A-Za-z0-9]{18})$/);
       if (sp) {
         if (req.method === 'POST') { const o = req.headers.get('Origin'); if (o && o !== url.origin) return json({ error: 'Bad origin' }, 403); }
