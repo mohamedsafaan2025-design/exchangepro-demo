@@ -264,6 +264,22 @@ export async function publicApi(env, req, url, tok) {
 // 🗂 inside the system (Team → Daily schedule): every branch for a day, links, and edits
 export async function adminApi(env, req, url, me, act) {
   const brs = await branches(env, me.co);
+  if (req.method === 'GET' && act === 'range') {
+    // 👁 View schedule: every day from ?from= to ?to= (at most 31), each person's hours, leave and note, with their phone
+    const today = kwDay(), from = isDay(url.searchParams.get('from')) ? url.searchParams.get('from') : today;
+    let to = isDay(url.searchParams.get('to')) ? url.searchParams.get('to') : from; if (to < from) to = from; if (to > addDays(from, 30)) to = addDays(from, 30);
+    const days = []; for (let d = from; d <= to; d = addDays(d, 1)) days.push(d);
+    const sheets = await Promise.all(days.map((d) => day(env, me.co, d, '')));
+    const ph = await env.DB.prepare('SELECT id, phone FROM stf_emp WHERE co=? AND act=1').bind(me.co).all();
+    const phone = {}; for (const r of ph.results) phone[r.id] = r.phone || '';
+    const people = new Map(), cells = {};
+    sheets.forEach((s, i) => s.staff.forEach((e) => {
+      if (!people.has(e.id)) people.set(e.id, { id: e.id, code: e.code, name: e.name, br: e.br, job: e.job, phone: phone[e.id] || '' });
+      const r = e.row, c = e.leave ? { lv: e.leave.k || 'leave' } : r ? { s: r.s, t: r.t, s2: r.s2, t2: r.t2, off: r.off, n: r.n } : null;
+      if (c) (cells[e.id] = cells[e.id] || {})[days[i]] = c;
+    }));
+    return json({ days, today, branches: brs, people: [...people.values()], cells });
+  }
   if (req.method === 'GET' && act === 'week') {
     // 📊 7 days from ?from= for the Excel sheet: each employee's hours per day
     const from = isDay(url.searchParams.get('from')) ? url.searchParams.get('from') : kwDay();

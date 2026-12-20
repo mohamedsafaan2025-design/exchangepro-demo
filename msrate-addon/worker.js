@@ -7,6 +7,7 @@
    Roll back = redeploy/rollback ms-rate to the UPSTREAM deployment in Cloudflare. */
 import PAGE from './staffinfo.html';
 import SCHED_PAGE from './schedule.html';
+import VIEW_PAGE from './schedview.html';
 import LINK_PAGE from './sched-link.html';
 import { publicApi, adminApi, personalApi, linkBrand, linkPage, linkLogo, linkCard } from './sched.js';
 
@@ -15,14 +16,14 @@ let UP_ORIGIN = 'https://' + UPSTREAM;  // the ms-rate deployment live on 2026-1
 
 const PATCHES = [
   ["{ id: 'reports', href: 'reports.html'",
-    "{ id: 'staffinfo', href: 'staffinfo.html', en: 'Staff list', short: 'Staff list', ic: '<circle cx=\"8\" cy=\"8\" r=\"3\"/><path d=\"M2.5 19c.5-3 2.7-4.8 5.5-4.8s5 1.8 5.5 4.8\"/><path d=\"M15 7h6M15 11h6M15 15h4\"/>' },\n    { id: 'schedule', href: 'schedule.html', en: 'Daily schedule', short: 'Schedule', ic: '<rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 10h18M8 3v4M16 3v4\"/><path d=\"M12 13v3l2 1.5\"/>' },\n    { id: 'reports', href: 'reports.html'"],
-  ["incentive: 'staff', hr: 'staff',", "incentive: 'staff', hr: 'staff', staffinfo: 'staff', schedule: 'staff',"],
-  ["p.id === 'dash' || p.id === 'customers' || p.id === 'staff'", "(p.id === 'staffinfo' || p.id === 'schedule') ? (m.perms || []).includes('hr') : p.id === 'dash' || p.id === 'customers' || p.id === 'staff'"],
-  ["['Team', ['staff', 'hr', 'incentive']]", "['Team', ['hr', 'staffinfo', 'schedule', 'incentive']]"],
+    "{ id: 'staffinfo', href: 'staffinfo.html', en: 'Staff list', short: 'Staff list', ic: '<circle cx=\"8\" cy=\"8\" r=\"3\"/><path d=\"M2.5 19c.5-3 2.7-4.8 5.5-4.8s5 1.8 5.5 4.8\"/><path d=\"M15 7h6M15 11h6M15 15h4\"/>' },\n    { id: 'schedule', href: 'schedule.html', en: 'Daily schedule', short: 'Schedule', ic: '<rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 10h18M8 3v4M16 3v4\"/><path d=\"M12 13v3l2 1.5\"/>' },\n    { id: 'schedview', href: 'schedview.html', en: 'View schedule', short: 'View', ic: '<rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 10h18M8 3v4M16 3v4\"/><circle cx=\"12\" cy=\"15.5\" r=\"2\"/><path d=\"M7 15.5c1.3-2 3-3 5-3s3.7 1 5 3c-1.3 2-3 3-5 3s-3.7-1-5-3z\"/>' },\n    { id: 'reports', href: 'reports.html'"],
+  ["incentive: 'staff', hr: 'staff',", "incentive: 'staff', hr: 'staff', staffinfo: 'staff', schedule: 'staff', schedview: 'staff',"],
+  ["p.id === 'dash' || p.id === 'customers' || p.id === 'staff'", "(p.id === 'staffinfo' || p.id === 'schedule' || p.id === 'schedview') ? (m.perms || []).includes('hr') : p.id === 'dash' || p.id === 'customers' || p.id === 'staff'"],
+  ["['Team', ['staff', 'hr', 'incentive']]", "['Team', ['hr', 'staffinfo', 'schedule', 'schedview', 'incentive']]"],
   // the old "Staff schedule" (staff.html) is hidden from the menus and search; the page itself still works
   ["const links = PAGES.filter(p => mayOpen(m, p))", "const links = PAGES.filter(p => p.id !== 'staff' && mayOpen(m, p))"],
   ["PAGES.filter(p => mayOpen(m, p)).forEach(p => out.push(", "PAGES.filter(p => p.id !== 'staff' && mayOpen(m, p)).forEach(p => out.push("],
-  ["'Staff incentive': 'حوافز الموظفين',", "'Staff incentive': 'حوافز الموظفين', 'Staff list': 'قائمة الموظفين', 'Daily schedule': 'جدول الدوام',"],
+  ["'Staff incentive': 'حوافز الموظفين',", "'Staff incentive': 'حوافز الموظفين', 'Staff list': 'قائمة الموظفين', 'Daily schedule': 'جدول الدوام', 'View schedule': 'عرض الجدول',"],
 ];
 function patchMs(src) {
   let out = src;
@@ -230,13 +231,19 @@ export default {
         return json({ ...(await staffData(env, me.co)), canEdit: me.edit });
       }
       // 📅 daily schedule: the screen inside the system, its API, and the one link for the branches
+      if (path === '/schedview' || path === '/schedview.html') {
+        const me = await whoAmI(req);
+        if (!me) return Response.redirect(url.origin + '/?next=schedview.html', 302);
+        if (!me.ok) return Response.redirect(url.origin + '/', 302);
+        return new Response(VIEW_PAGE, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Frame-Options': 'SAMEORIGIN', 'Referrer-Policy': 'same-origin' } });
+      }
       if (path === '/schedule' || path === '/schedule.html') {
         const me = await whoAmI(req);
         if (!me) return Response.redirect(url.origin + '/?next=schedule.html', 302);
         if (!me.ok) return Response.redirect(url.origin + '/', 302);
         return new Response(SCHED_PAGE, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Frame-Options': 'SAMEORIGIN', 'Referrer-Policy': 'same-origin' } });
       }
-      const sa = path.match(/^\/api\/x\/sched-admin(?:\/(save|link|pin|plink|unbind|week|card))?$/);
+      const sa = path.match(/^\/api\/x\/sched-admin(?:\/(save|link|pin|plink|unbind|week|card|range))?$/);
       if (sa) {
         if (req.method === 'POST') { const o = req.headers.get('Origin'); if (o && o !== url.origin) return json({ error: 'Bad origin' }, 403); }
         const me = await whoAmI(req);
@@ -295,9 +302,9 @@ export default {
     // 🔄 once per device: an installed app / browser that kept the old ms.js in its HTTP cache drops that cache
     //    (Clear-Site-Data "cache" only: sign-in, cookies and saved settings stay)
     const isPage = req.method === 'GET' && (req.headers.get('Sec-Fetch-Mode') === 'navigate' || (req.headers.get('Accept') || '').includes('text/html'));
-    if (isPage && r.status === 200 && (rh.get('Content-Type') || '').includes('text/html') && !/(?:^|;\s*)kx_v=2(?:;|$)/.test(req.headers.get('Cookie') || '')) {
+    if (isPage && r.status === 200 && (rh.get('Content-Type') || '').includes('text/html') && !/(?:^|;\s*)kx_v=3(?:;|$)/.test(req.headers.get('Cookie') || '')) {
       rh.set('Clear-Site-Data', '"cache"');
-      rh.append('Set-Cookie', 'kx_v=2; Path=/; Max-Age=31536000; Secure; SameSite=Lax');
+      rh.append('Set-Cookie', 'kx_v=3; Path=/; Max-Age=31536000; Secure; SameSite=Lax');
     }
     return new Response(r.body, { status: r.status, statusText: r.statusText, headers: rh });
   },

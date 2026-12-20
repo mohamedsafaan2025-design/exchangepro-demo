@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>View schedule — MS Rate</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Cairo,Tahoma,sans-serif;color:#13234a}
+  main{max-width:1400px;margin:0 auto;padding:26px 22px 60px}
+  .top{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+  .eyebrow{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:800;letter-spacing:2px;color:#a9bcdc}
+  .eyebrow::before{content:"";width:22px;height:3px;border-radius:2px;background:#f7c21e}
+  h1{font-size:28px;font-weight:800;margin:6px 0 4px}
+  .sub{font-size:14px;margin:0}
+  .tb{display:flex;gap:8px;flex-wrap:wrap}
+  .kx-tile{height:38px;border-radius:11px;border:1px solid rgba(255,255,255,.16);background:#1d3a9a;color:#fff;font:inherit;font-weight:800;font-size:13px;padding:0 14px;display:inline-flex;align-items:center;gap:7px;cursor:pointer}
+  .kx-tile > i{font-style:normal;color:#ffd84d}
+  .kx-tile.wa{background:#16a34a} .kx-tile.wa > i{color:#fff}
+  .kx-tile:disabled{opacity:.6;cursor:wait}
+  .card{background:#fff;border-radius:16px;box-shadow:0 10px 30px rgba(5,20,60,.25);overflow:hidden}
+  .flt{display:grid;grid-template-columns:auto 1fr;gap:12px 16px;align-items:center;padding:18px}
+  .flt > label{font-size:12px;font-weight:800;letter-spacing:1px;color:#5b6b8c;text-transform:uppercase;white-space:nowrap}
+  .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .chip{height:34px;border-radius:999px;border:1px solid #d5ddec;background:#fff;color:#33456d;font:inherit;font-size:13px;font-weight:800;padding:0 14px;cursor:pointer;white-space:nowrap}
+  .chip:hover{border-color:#1d3a9a;color:#1d3a9a}
+  .chip.on{background:#1d3a9a;border-color:#1d3a9a;color:#fff}
+  .flt input,.flt select{height:38px;border:1px solid #d5ddec;border-radius:11px;padding:0 12px;font:inherit;font-size:14px;font-weight:700;color:#13234a;background:#fff}
+  .flt select{min-width:240px;max-width:100%}
+  .to{font-weight:800;color:#7a879f}
+  .sum{display:flex;flex-wrap:wrap;gap:10px;padding:12px 18px;background:#f7f9fd;border-top:1px solid #e6ebf5;align-items:center}
+  .sum b{font-size:15px;font-weight:900;color:#0c1d55}
+  .sum .sp{flex:1}
+  .pill{border-radius:999px;padding:3px 11px;font-size:12px;font-weight:800;white-space:nowrap}
+  .pill.ok{background:#e7f8ee;color:#15803d} .pill.lv{background:#d3f1ea;color:#0f766e} .pill.off{background:#eef1f6;color:#64748b} .pill.miss{background:#fff1e6;color:#c2410c}
+  .list{display:grid;gap:16px;margin-top:16px}
+  .bc{background:#fff;border-radius:16px;box-shadow:0 10px 30px rgba(5,20,60,.18);overflow:hidden}
+  .bh{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid #eef2f8;flex-wrap:wrap}
+  .bn{background:#1d3a9a;color:#fff;font-weight:900;font-size:15px;border-radius:11px;padding:6px 14px;border-inline-start:5px solid #f7c21e}
+  .bh .sp{flex:1}
+  .mini{height:32px;border-radius:9px;border:1px solid #d5ddec;background:#fff;color:#1d3a9a;font:inherit;font-size:12.5px;font-weight:800;padding:0 11px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;text-decoration:none;white-space:nowrap}
+  .mini.wa{color:#15803d;border-color:#bfe8cf;background:#f3fcf6} .mini.wa:hover{background:#e3f7ea}
+  .mini.off{opacity:.4;cursor:default}
+  .tw{overflow-x:auto}
+  table{width:100%;border-collapse:separate;border-spacing:0}
+  th{font-size:11.5px;font-weight:800;color:#5b6b8c;padding:9px 8px;text-align:center;background:#f6f8fc;border-bottom:1px solid #e6ebf5;white-space:nowrap}
+  th:first-child{text-align:start;padding-inline-start:16px;min-width:220px}
+  th .dm{display:block;font-size:10px;font-weight:700}
+  th.td{color:#1d3a9a;background:#e9efff}
+  td{padding:8px;border-bottom:1px solid #f0f3f9;text-align:center;vertical-align:middle}
+  tr:last-child td{border-bottom:0}
+  td.who{text-align:start;padding-inline-start:16px}
+  .who .nm{font-weight:800;font-size:13.5px;line-height:1.25}
+  .who .id{font-size:11px;color:#7a879f;font-weight:700}
+  .whoRow{display:flex;align-items:center;gap:8px;justify-content:space-between}
+  .wc{display:inline-block;border-radius:8px;padding:3px 8px;font-size:12.5px;font-weight:800;line-height:1.35;white-space:nowrap;direction:ltr}
+  .wc.ok{background:#e7f8ee;color:#15803d} .wc.off{background:#eef1f6;color:#64748b} .wc.lv{background:#d3f1ea;color:#0f766e} .wc.miss{color:#e08a4b}
+  .nt{margin-top:3px;font-size:11px;font-weight:700;color:#8a5a00;background:#fff8e6;border-radius:6px;padding:1px 6px;display:inline-block;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  td.tot{font-weight:900;font-size:13px;white-space:nowrap}
+  .one td{text-align:start} .one td.c{text-align:center}
+  .empty{padding:40px;text-align:center;font-weight:800;color:#5b6b8c}
+  .dlg{position:fixed;inset:0;background:rgba(8,18,50,.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
+  .dlg .box{background:#fff;border-radius:16px;max-width:620px;width:100%;max-height:90vh;overflow:auto;padding:20px}
+  .dlg h3{margin:0 0 6px;font-size:18px} .dlg p{margin:0 0 12px;font-size:13px;color:#5b6b8c}
+  .prog{display:flex;align-items:center;gap:10px;padding:10px 12px;background:#f3f6fc;border-radius:12px;margin-bottom:10px;flex-wrap:wrap}
+  .sv{height:38px;border-radius:11px;border:0;background:#16a34a;color:#fff;font:inherit;font-weight:800;font-size:13px;padding:0 14px;display:inline-flex;align-items:center;text-decoration:none;cursor:pointer}
+  .qrow{display:flex;align-items:center;gap:10px;padding:8px 2px;border-bottom:1px solid #f0f3f9}
+  .qrow .nm{font-weight:800;font-size:13.5px} .qrow .sm{font-size:12px;color:#5b6b8c}
+  .qrow .sp{flex:1}
+  .close{text-align:end;margin-top:12px}
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#13234a;color:#fff;padding:10px 18px;border-radius:12px;font-weight:800;z-index:60}
+  @media (max-width:700px){ .flt{grid-template-columns:1fr} .flt select{min-width:0;width:100%} main{padding:18px 12px 50px} }
+  @media print{ .tb,.flt,.mini{display:none!important} .card,.bc{box-shadow:none;border:1px solid #dde3ee} }
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <div>
+      <div class="eyebrow" data-t="TEAM">TEAM</div>
+      <h1 data-t="View schedule">View schedule</h1>
+      <p class="sub" data-t="sub">Pick the days, branches or one employee — then share on WhatsApp.</p>
+    </div>
+    <div class="tb">
+      <button class="kx-tile wa" id="bAll" type="button"><i>✆</i><span data-t="Share all">Share all</span></button>
+      <button class="kx-tile wa" id="bStaff" type="button"><i>👥</i><span data-t="Send to each employee">Send to each employee</span></button>
+      <button class="kx-tile" id="bPrint" type="button"><i>🖨</i><span data-t="Print">Print</span></button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="flt">
+      <label data-t="Days">Days</label>
+      <div class="row">
+        <button class="chip" data-q="today" type="button" data-t="Today">Today</button>
+        <button class="chip" data-q="tomorrow" type="button" data-t="Tomorrow">Tomorrow</button>
+        <button class="chip" data-q="week" type="button" data-t="This week">This week</button>
+        <button class="chip" data-q="next7" type="button" data-t="Next 7 days">Next 7 days</button>
+        <input type="date" id="fFrom"><span class="to" data-t="to">to</span><input type="date" id="fTo">
+      </div>
+      <label data-t="Branches">Branches</label>
+      <div class="row" id="brs"></div>
+      <label data-t="Employee">Employee</label>
+      <div class="row"><select id="fEmp"></select></div>
+    </div>
+    <div class="sum" id="sum"></div>
+  </div>
+  <div class="list" id="list"><div class="card empty" data-t="Loading…">Loading…</div></div>
+</main>
+<script>
+(function () {
+  const AR = (localStorage.getItem('msr-lang') || '') === 'ar';
+  if (AR) { document.documentElement.dir = 'rtl'; document.documentElement.lang = 'ar'; }
+  const T = { TEAM: 'الفريق', 'View schedule': 'عرض الجدول', sub: 'اختار الأيام أو الفروع أو موظف — وشاركه على الواتساب.', 'Share all': 'شارك الكل', 'Send to each employee': 'أرسل لكل موظف', Print: 'طباعة',
+    Days: 'الأيام', Today: 'اليوم', Tomorrow: 'بكرة', 'This week': 'هذا الأسبوع', 'Next 7 days': 'الـ 7 أيام الجاية', to: 'إلى', Branches: 'الفروع', Employee: 'الموظف', 'All branches': 'كل الفروع', 'All staff': 'كل الموظفين',
+    'Loading…': 'جاري التحميل…', Working: 'دوام', Off: 'راحة', Leave: 'إجازة', 'Not set': 'ما تحدد', Total: 'المجموع', Hours: 'الساعات', Note: 'ملاحظة', Day: 'اليوم', Share: 'شارك', Send: 'أرسل',
+    'Nothing to show': 'ما في شي يطلع', staff: 'موظف', days: 'أيام', 'No phone': 'ما له رقم', 'Opened': 'انفتح', 'Open next': 'افتح التالي', 'All sent': 'انرسل للكل', Close: 'إغلاق', sent: 'انرسل',
+    queueNote: 'كل موظف يوصله جدوله هو بس، على رقمه. اضغط "افتح التالي" وأرسل، وارجع هنا للي بعده.', 'Not included (no phone)': 'ما انضافوا (ما لهم رقم)', 'Picture saved — attach it in WhatsApp': 'انحفظت الصورة — أرفقها في واتساب', h: 'س' };
+  const t = (k) => (AR ? T[k] : null) || (k === 'sub' ? 'Pick the days, branches or one employee — then share on WhatsApp.' : k === 'queueNote' ? 'Each employee gets only their own schedule, on their own number. Press “Open next”, send, then come back for the next one.' : k);
+  document.querySelectorAll('[data-t]').forEach((el) => { el.textContent = t(el.dataset.t); });
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const title = (s) => String(s || '').toLowerCase().replace(/(^|[\s(.-])([a-z])/g, (m, a, b) => a + b.toUpperCase());
+  function toast(s) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = s; document.body.appendChild(d); setTimeout(() => d.remove(), 2600); }
+  const kwToday = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10);
+  const addD = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+  const fmt = (d, o) => new Date(d + 'T00:00:00Z').toLocaleDateString(AR ? 'ar-KW' : 'en-GB', { timeZone: 'UTC', ...o });
+  const fmtEn = (d, o) => new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { timeZone: 'UTC', ...o });
+  const mins = (s) => { const [h, m] = String(s).split(':').map(Number); return h * 60 + m; };
+  const dur = (s, e) => { let x = mins(e) - mins(s); if (x <= 0) x += 1440; return x; };
+  const hTxt = (x) => { const h = Math.floor(x / 60), m = x % 60; return m ? `${h}:${String(m).padStart(2, '0')}` : `${h}`; };
+  const waNum = (p) => { let d = String(p || '').replace(/\D/g, ''); if (d.startsWith('00')) d = d.slice(2); if (d.length === 8) d = '965' + d; return d.length >= 10 ? d : ''; };
+  let CO_NAME = '', CO_LOGO = '';
+  fetch('/api/brand', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : {})).then((b) => { CO_NAME = (b && b.name) || ''; CO_LOGO = (b && b.logo) || ''; }).catch(() => {});
+
+  // a cell: what one person does on one day
+  const kind = (c) => !c ? 'miss' : c.lv ? 'lv' : c.off ? 'off' : c.s && c.t ? 'ok' : 'miss';
+  const mOf = (c) => kind(c) === 'ok' ? dur(c.s, c.t) + (c.s2 && c.t2 ? dur(c.s2, c.t2) : 0) : 0;
+  const cellTxt = (c) => { const k = kind(c); return k === 'ok' ? `${c.s}–${c.t}` + (c.s2 && c.t2 ? ` + ${c.s2}–${c.t2}` : '') : k === 'off' ? 'Off' : k === 'lv' ? 'Leave' : '—'; };
+  const cellHtml = (c) => { const k = kind(c); const lbl = k === 'ok' ? esc(c.s + '–' + c.t) + (c.s2 && c.t2 ? '<br>' + esc(c.s2 + '–' + c.t2) : '') : k === 'off' ? t('Off') : k === 'lv' ? t('Leave') : '—';
+    return `<span class="wc ${k}">${lbl}</span>${c && c.n ? `<div class="nt" title="${esc(c.n)}">${esc(c.n)}</div>` : ''}`; };
+
+  // filters
+  let D = null, FROM = kwToday(), TO = kwToday(), BRS = new Set(), EMP = '';
+  const sp = new URLSearchParams(location.search);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(sp.get('from') || '')) FROM = sp.get('from');
+  if (/^\d{4}-\d{2}-\d{2}$/.test(sp.get('to') || '')) TO = sp.get('to');
+  function quick(q) {
+    const td = kwToday(), dow = new Date(td + 'T00:00:00Z').getUTCDay(); // week starts Sunday
+    if (q === 'today') FROM = TO = td; else if (q === 'tomorrow') FROM = TO = addD(td, 1);
+    else if (q === 'week') { FROM = addD(td, -dow); TO = addD(FROM, 6); } else if (q === 'next7') { FROM = td; TO = addD(td, 6); }
+    load();
+  }
+  document.querySelectorAll('[data-q]').forEach((b) => (b.onclick = () => quick(b.dataset.q)));
+  $('fFrom').onchange = () => { FROM = $('fFrom').value || FROM; if (TO < FROM) TO = FROM; if (TO > addD(FROM, 30)) TO = addD(FROM, 30); load(); };
+  $('fTo').onchange = () => { TO = $('fTo').value || TO; if (TO < FROM) FROM = TO; if (TO > addD(FROM, 30)) FROM = addD(TO, -30); load(); };
+  $('fEmp').onchange = () => { EMP = $('fEmp').value; draw(); };
+  $('brs').onclick = (ev) => {
+    const b = ev.target.closest('[data-br]'); if (!b) return;
+    const id = b.dataset.br; if (!id) BRS.clear(); else if (BRS.has(id)) BRS.delete(id); else BRS.add(id);
+    draw();
+  };
+
+  async function load() {
+    $('fFrom').value = FROM; $('fTo').value = TO;
+    const td = kwToday(), dow = new Date(td + 'T00:00:00Z').getUTCDay(), wk = addD(td, -dow);
+    document.querySelectorAll('[data-q]').forEach((b) => b.classList.toggle('on', { today: FROM === td && TO === td, tomorrow: FROM === addD(td, 1) && TO === FROM, week: FROM === wk && TO === addD(wk, 6), next7: FROM === td && TO === addD(td, 6) }[b.dataset.q]));
+    history.replaceState(null, '', `?from=${FROM}&to=${TO}`);
+    $('list').innerHTML = `<div class="card empty">${t('Loading…')}</div>`;
+    try {
+      const r = await fetch(`/api/x/sched-admin/range?from=${FROM}&to=${TO}`, { credentials: 'same-origin' });
+      const j = await r.json(); if (!r.ok) throw new Error(j.error || 'Error ' + r.status);
+      D = j; draw();
+    } catch (e) { $('list').innerHTML = `<div class="card empty">${esc(e.message)}</div>`; }
+  }
+
+  // what the filters show: [{ b, people }] in branch order
+  function groups() {
+    const out = [];
+    for (const b of D.branches) {
+      if (BRS.size && !BRS.has(b.id)) continue;
+      const people = D.people.filter((p) => p.br === b.id && (!EMP || p.id === EMP));
+      if (people.length) out.push({ b, people });
+    }
+    return out;
+  }
+  const cellOf = (p, d) => (D.cells[p.id] || {})[d];
+
+  function draw() {
+    if (!D) return;
+    $('brs').innerHTML = `<button class="chip${BRS.size ? '' : ' on'}" data-br="" type="button">${t('All branches')}</button>` + D.branches.map((b) => `<button class="chip${BRS.has(b.id) ? ' on' : ''}" data-br="${esc(b.id)}" type="button">${esc(b.name)}</button>`).join('');
+    const pool = D.people.filter((p) => !BRS.size || BRS.has(p.br));
+    if (EMP && !pool.some((p) => p.id === EMP)) EMP = '';
+    const brName = (id) => (D.branches.find((b) => b.id === id) || {}).name || '';
+    $('fEmp').innerHTML = `<option value="">${t('All staff')} (${pool.length})</option>` + pool.slice().sort((a, b) => a.name.localeCompare(b.name)).map((p) => `<option value="${esc(p.id)}"${p.id === EMP ? ' selected' : ''}>${esc(title(p.name))} · #${esc(p.code)} · ${esc(brName(p.br))}</option>`).join('');
+    const G = groups(), days = D.days, all = G.flatMap((g) => g.people);
+    const cnt = { ok: 0, off: 0, lv: 0, miss: 0 }; all.forEach((p) => days.forEach((d) => cnt[kind(cellOf(p, d))]++));
+    const range = days.length === 1 ? fmt(days[0], { weekday: 'long', day: 'numeric', month: 'long' }) : `${fmt(days[0], { weekday: 'short', day: 'numeric', month: 'short' })} – ${fmt(days[days.length - 1], { weekday: 'short', day: 'numeric', month: 'short' })}`;
+    $('sum').innerHTML = `<b>${esc(range)}</b><span class="pill off">${all.length} ${t('staff')}${days.length > 1 ? ` · ${days.length} ${t('days')}` : ''}</span><span class="sp"></span><span class="pill ok">${cnt.ok} ${t('Working')}</span><span class="pill off">${cnt.off} ${t('Off')}</span><span class="pill lv">${cnt.lv} ${t('Leave')}</span><span class="pill miss">${cnt.miss} ${t('Not set')}</span>`;
+    if (!G.length) { $('list').innerHTML = `<div class="card empty">${t('Nothing to show')}</div>`; return; }
+    if (EMP) { $('list').innerHTML = personCard(all[0]); return; }
+    $('list').innerHTML = G.map((g) => branchCard(g)).join('');
+  }
+  const sendBtn = (p) => waNum(p.phone) ? `<a class="mini wa" target="_blank" rel="noopener" href="https://wa.me/${waNum(p.phone)}?text=${encodeURIComponent(personMsg(p))}" title="${esc(p.phone)}">✆</a>` : `<span class="mini off" title="${t('No phone')}">✆</span>`;
+  function branchCard(g) {
+    const days = D.days, td = kwToday();
+    const head = days.length === 1
+      ? `<tr><th>${t('Employee')}</th><th>${t('Hours')}</th><th>${t('Total')}</th></tr>`
+      : `<tr><th>${t('Employee')}</th>${days.map((d) => `<th class="${d === td ? 'td' : ''}">${esc(fmt(d, { weekday: 'short' }))}<span class="dm">${esc(fmt(d, { day: 'numeric', month: 'short' }))}</span></th>`).join('')}<th>${t('Total')}</th></tr>`;
+    const body = g.people.map((p) => {
+      const m = days.reduce((s, d) => s + mOf(cellOf(p, d)), 0);
+      return `<tr><td class="who"><div class="whoRow"><div><div class="nm">${esc(title(p.name))}</div><div class="id">#${esc(p.code)}${p.job ? ' · ' + esc(p.job) : ''}</div></div>${sendBtn(p)}</div></td>${days.map((d) => `<td>${cellHtml(cellOf(p, d))}</td>`).join('')}<td class="tot">${m ? hTxt(m) + t('h') : '—'}</td></tr>`;
+    }).join('');
+    return `<section class="bc"><div class="bh"><span class="bn">${esc(g.b.name)}</span><span class="pill off">${g.people.length} ${t('staff')}</span><span class="sp"></span><button class="mini wa" data-pic="${esc(g.b.id)}" type="button">✆ ${t('Share')}</button></div><div class="tw"><table>${head}${body}</table></div></section>`;
+  }
+  function personCard(p) {
+    const days = D.days, b = D.branches.find((x) => x.id === p.br) || {}, tot = days.reduce((s, d) => s + mOf(cellOf(p, d)), 0);
+    return `<section class="bc"><div class="bh"><span class="bn">${esc(title(p.name))}</span><span class="pill off">#${esc(p.code)} · ${esc(b.name || '')}${p.job ? ' · ' + esc(p.job) : ''}</span><span class="sp"></span>
+      ${waNum(p.phone) ? `<a class="mini wa" target="_blank" rel="noopener" href="https://wa.me/${waNum(p.phone)}?text=${encodeURIComponent(personMsg(p))}">✆ ${t('Send')} · ${esc(p.phone)}</a>` : `<span class="mini off">✆ ${t('No phone')}</span>`}
+      <button class="mini wa" data-pic="${esc(p.br)}" type="button">🖼 ${t('Share')}</button></div>
+      <div class="tw"><table class="one"><tr><th>${t('Day')}</th><th>${t('Hours')}</th><th>${t('Total')}</th><th>${t('Note')}</th></tr>
+      ${days.map((d) => { const c = cellOf(p, d), m = mOf(c); return `<tr><td class="who"><div class="nm">${esc(fmt(d, { weekday: 'long' }))}</div><div class="id">${esc(fmt(d, { day: 'numeric', month: 'long' }))}</div></td><td class="c">${cellHtml(c ? { ...c, n: '' } : c)}</td><td class="c tot">${m ? hTxt(m) + t('h') : '—'}</td><td>${c && c.n ? esc(c.n) : ''}</td></tr>`; }).join('')}
+      <tr><td class="who"><div class="nm">${t('Total')}</div></td><td></td><td class="c tot">${tot ? hTxt(tot) + t('h') : '—'}</td><td></td></tr></table></div></section>`;
+  }
+  // ✉ one employee's own schedule as a short WhatsApp message (English)
+  function personMsg(p) {
+    const b = D.branches.find((x) => x.id === p.br) || {};
+    const lines = D.days.map((d) => { const c = cellOf(p, d); return `• ${fmtEn(d, { weekday: 'short', day: 'numeric', month: 'short' })}: *${cellTxt(c)}*${c && c.n ? ` _(${c.n})_` : ''}`; });
+    return `Dear ${title(p.name).split(' ')[0]},\nYour schedule at *${b.name || ''}*:\n${lines.join('\n')}\n— ${CO_NAME || 'Management'}`;
+  }
+
+  // 🖼 picture of what is shown (one branch, or all) — landscape, company logo, days as columns
+  function rr(x, a, b, w, h, r) { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); }
+  function fitT(x, s, w) { if (x.measureText(s).width <= w) return s; while (s.length > 1 && x.measureText(s + '…').width > w) s = s.slice(0, -1); return s + '…'; }
+  async function picture(G) {
+    const days = D.days, one = days.length === 1, S = 2;
+    const NW = 300, CW = one ? 300 : 150, TW = 90, PAD = 40, RH = 46, BH = 54;
+    const W = Math.max(1100, PAD * 2 + NW + CW * days.length + TW);
+    let H = 150 + 46; G.forEach((g) => { H += BH + RH * g.people.length + 22; }); H += 40;
+    const c = document.createElement('canvas'); c.width = W * S; c.height = H * S; const x = c.getContext('2d'); x.scale(S, S);
+    try { await document.fonts.load('800 20px Cairo'); } catch (e) {}
+    const F = (w, s) => `${w} ${s}px Cairo, Tahoma, sans-serif`;
+    x.fillStyle = '#f3f6fc'; x.fillRect(0, 0, W, H);
+    const g0 = x.createLinearGradient(0, 0, W, 0); g0.addColorStop(0, '#1c2170'); g0.addColorStop(1, '#2a3aa8'); x.fillStyle = g0; x.fillRect(0, 0, W, 120);
+    x.fillStyle = '#1fa2dc'; x.fillRect(0, 120, W, 5);
+    let lx = PAD;
+    if (CO_LOGO) { try { const im = new Image(); im.src = CO_LOGO; await im.decode(); x.fillStyle = '#fff'; rr(x, PAD, 20, 80, 80, 14); x.fill(); const s = Math.min(68 / im.width, 68 / im.height); x.drawImage(im, PAD + (80 - im.width * s) / 2, 20 + (80 - im.height * s) / 2, im.width * s, im.height * s); lx = PAD + 100; } catch (e) {} }
+    x.fillStyle = '#9fd8f2'; x.font = F(800, 15); x.fillText((CO_NAME || 'STAFF').toUpperCase(), lx, 50);
+    x.fillStyle = '#fff'; x.font = F(900, 30); x.fillText('Staff Schedule', lx, 88);
+    const rng = one ? fmtEn(days[0], { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : `${fmtEn(days[0], { day: 'numeric', month: 'short' })} – ${fmtEn(days[days.length - 1], { day: 'numeric', month: 'short', year: 'numeric' })}`;
+    x.font = F(800, 20); x.textAlign = 'right'; x.fillText(rng, W - PAD, 70); x.textAlign = 'left';
+    // column header
+    let y = 150;
+    x.fillStyle = '#5b6b8c'; x.font = F(800, 14);
+    x.fillText('EMPLOYEE', PAD + 14, y + 26);
+    x.textAlign = 'center';
+    days.forEach((d, i) => { const cx = PAD + NW + CW * i + CW / 2; x.fillText(one ? 'HOURS' : fmtEn(d, { weekday: 'short' }).toUpperCase(), cx, y + (one ? 26 : 18)); if (!one) { x.font = F(700, 12); x.fillText(fmtEn(d, { day: 'numeric', month: 'short' }), cx, y + 36); x.font = F(800, 14); } });
+    x.fillText('TOTAL', PAD + NW + CW * days.length + TW / 2, y + 26); x.textAlign = 'left';
+    y += 46;
+    const col = { ok: ['#e7f8ee', '#15803d'], off: ['#eef1f6', '#64748b'], lv: ['#d3f1ea', '#0f766e'], miss: [null, '#e08a4b'] };
+    for (const g of G) {
+      x.fillStyle = '#fff'; rr(x, PAD, y, W - PAD * 2, BH + RH * g.people.length, 14); x.fill();
+      x.fillStyle = '#1d3a9a'; rr(x, PAD, y, W - PAD * 2, BH, 14); x.fill(); x.fillRect(PAD, y + BH - 14, W - PAD * 2, 14);
+      x.fillStyle = '#f7c21e'; x.fillRect(PAD, y, 6, BH);
+      x.fillStyle = '#fff'; x.font = F(900, 20); x.fillText(g.b.name, PAD + 22, y + 35);
+      x.font = F(700, 14); x.fillStyle = '#c9d6f2'; x.textAlign = 'right'; x.fillText(`${g.people.length} staff`, W - PAD - 18, y + 34); x.textAlign = 'left';
+      y += BH;
+      g.people.forEach((p, ri) => {
+        if (ri) { x.fillStyle = '#eef2f8'; x.fillRect(PAD + 10, y, W - PAD * 2 - 20, 1); }
+        x.fillStyle = '#13234a'; x.font = F(800, 15); x.fillText(fitT(x, title(p.name), NW - 30), PAD + 14, y + 21);
+        x.fillStyle = '#7a879f'; x.font = F(700, 11.5); x.fillText(fitT(x, `#${p.code}${p.job ? ' · ' + p.job : ''}`, NW - 30), PAD + 14, y + 37);
+        let tot = 0;
+        days.forEach((d, i) => {
+          const cc = cellOf(p, d), k = kind(cc), s = cellTxt(cc), cx = PAD + NW + CW * i + CW / 2; tot += mOf(cc);
+          const two = k === 'ok' && cc.s2 && cc.t2 && !one;
+          if (two) {
+            const l1 = `${cc.s}–${cc.t}`, l2 = `${cc.s2}–${cc.t2}`; x.font = F(800, 12.5); const w = Math.min(Math.max(x.measureText(l1).width, x.measureText(l2).width) + 16, CW - 8);
+            x.fillStyle = col.ok[0]; rr(x, cx - w / 2, y + 4, w, RH - 8, 8); x.fill();
+            x.fillStyle = col.ok[1]; x.textAlign = 'center'; x.fillText(l1, cx, y + 21); x.fillText(l2, cx, y + 37); x.textAlign = 'left';
+          } else {
+            x.font = F(800, 13.5); const w = Math.min(x.measureText(s).width + 16, CW - 8);
+            if (col[k][0]) { x.fillStyle = col[k][0]; rr(x, cx - w / 2, y + 9, w, 26, 8); x.fill(); }
+            x.fillStyle = col[k][1]; x.textAlign = 'center'; x.fillText(fitT(x, s, CW - 20), cx, y + 27); x.textAlign = 'left';
+          }
+        });
+        x.fillStyle = '#13234a'; x.font = F(900, 14); x.textAlign = 'center'; x.fillText(tot ? hTxt(tot) + 'h' : '—', PAD + NW + CW * days.length + TW / 2, y + 27); x.textAlign = 'left';
+        y += RH;
+      });
+      y += 22;
+    }
+    x.fillStyle = '#8f9ab8'; x.font = F(700, 12); x.fillText(`${CO_NAME || ''} · generated ${fmtEn(kwToday(), { day: 'numeric', month: 'short', year: 'numeric' })}`, PAD, H - 18);
+    return new Promise((res) => c.toBlob(res, 'image/png'));
+  }
+  async function sharePic(G, name) {
+    const blob = await picture(G), file = new File([blob], name + '.png', { type: 'image/png' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file] }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+    toast(t('Picture saved — attach it in WhatsApp'));
+  }
+  const busy = async (btn, fn) => { btn.disabled = true; try { await fn(); } catch (e) { toast(e.message); } btn.disabled = false; };
+  $('list').onclick = (ev) => {
+    const b = ev.target.closest('[data-pic]'); if (!b) return;
+    const g = groups().find((x) => x.b.id === b.dataset.pic); if (!g) return;
+    busy(b, () => sharePic([g], `schedule-${g.b.name}-${D.days[0]}`));
+  };
+  $('bAll').onclick = () => { if (!D) return; const G = groups(); if (!G.length) return toast(t('Nothing to show')); busy($('bAll'), () => sharePic(G, `schedule-${D.days[0]}`)); };
+  $('bPrint').onclick = () => print();
+  // 👥 each employee shown gets their own schedule on their own WhatsApp (one chat at a time)
+  $('bStaff').onclick = () => {
+    if (!D) return;
+    const all = groups().flatMap((g) => g.people.map((p) => ({ p, b: g.b })));
+    const Q = all.filter((q) => waNum(q.p.phone)), skip = all.filter((q) => !waNum(q.p.phone)), done = new Set();
+    const s = document.createElement('div'); s.className = 'dlg'; if (AR) s.dir = 'rtl';
+    const href = (q) => `https://wa.me/${waNum(q.p.phone)}?text=${encodeURIComponent(personMsg(q.p))}`;
+    const paint = () => {
+      const next = Q.findIndex((q, i) => !done.has(i));
+      s.innerHTML = `<div class="box"><h3>👥 ${t('Send to each employee')}</h3><p>${t('queueNote')}</p>
+        <div class="prog"><b>${done.size}/${Q.length}</b> ${t('sent')}<span style="flex:1"></span>${next >= 0 ? `<a class="sv" data-next target="_blank" rel="noopener" href="${href(Q[next])}">✆ ${t('Open next')}: ${esc(title(Q[next].p.name).split(' ')[0])}</a>` : `<span class="pill ok">✓ ${t('All sent')}</span>`}</div>
+        ${Q.map((q, i) => `<div class="qrow"><div><div class="nm">${esc(title(q.p.name))}</div><div class="sm">${esc(q.b.name)} · ${esc(q.p.phone)}</div></div><span class="sp"></span>${done.has(i) ? `<span class="pill ok">✓ ${t('Opened')}</span>` : `<a class="mini wa" data-one="${i}" target="_blank" rel="noopener" href="${href(q)}">✆ ${t('Send')}</a>`}</div>`).join('')}
+        ${skip.length ? `<p style="margin-top:12px"><b style="color:#c2410c">${t('Not included (no phone)')} (${skip.length}):</b> ${esc(skip.map((q) => title(q.p.name)).join(' · '))}</p>` : ''}
+        <div class="close"><button class="mini" data-x type="button">${t('Close')}</button></div></div>`;
+    };
+    s.addEventListener('click', (ev) => {
+      if (ev.target === s || ev.target.closest('[data-x]')) return s.remove();
+      const n = ev.target.closest('[data-next]'), o = ev.target.closest('[data-one]');
+      if (n) { done.add(Q.findIndex((q, k) => !done.has(k))); setTimeout(paint, 50); }
+      if (o) { done.add(+o.dataset.one); setTimeout(paint, 50); }
+    });
+    paint(); document.body.appendChild(s);
+  };
+  load();
+})();
+</script>
+<script src="/ms.js"></script>
+</body>
+</html>
