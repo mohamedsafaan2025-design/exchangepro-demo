@@ -38,6 +38,11 @@
   .wt td.tot{font-weight:900;color:#13234a;font-size:13px;white-space:nowrap}
   .warn{background:#fff4e5;color:#b45309;border-radius:999px;padding:3px 11px;font-size:12px;font-weight:800;white-space:nowrap}
   .h.long{color:#b42318}
+  .nq{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 10px} .nq button{height:30px;border-radius:999px;border:1px solid #f1d58a;background:#fffaf0;color:#8a5a00;font:inherit;font-size:12.5px;font-weight:800;padding:0 12px;cursor:pointer} .nq button.on{background:#f7c21e;border-color:#f7c21e;color:#3d2a00}
+  .nin{width:100%;height:42px;border:1px solid #d5ddec;border-radius:11px;padding:0 12px;font:inherit;font-size:14px;font-weight:700;color:#13234a;box-sizing:border-box} .nin:focus{outline:0;border-color:#1d3a9a;box-shadow:0 0 0 3px rgba(29,58,154,.12)}
+  .nbox .close{display:flex;gap:8px;align-items:center;margin-top:14px}
+  .addn{margin-top:4px;border:0;background:none;padding:0;font:inherit;font-size:11.5px;font-weight:800;color:#1d3a9a;cursor:pointer;opacity:.75} .addn:hover{opacity:1}
+  .ntb{border:0;font:inherit;cursor:pointer;text-align:start} .ntb:hover{background:#ffefc2}
   .nt{margin-top:3px;font-size:11.5px;font-weight:700;color:#8a5a00;background:#fff8e6;border-radius:6px;padding:2px 7px;display:inline-block;max-width:100%;overflow-wrap:anywhere}
   .bar select,.bar input{height:40px;border:1px solid #d5ddec;border-radius:11px;padding:0 12px;font:inherit;font-size:14px;font-weight:700;color:#13234a;background:#fff}
   .nav{height:40px;min-width:40px;border-radius:11px;border:1px solid #d5ddec;background:#fff;color:#1d3a9a;font:inherit;font-weight:900;font-size:14px;padding:0 12px;cursor:pointer}
@@ -168,7 +173,7 @@
 <script>
 (function () {
   const AR = (localStorage.getItem('msr-lang') || '') === 'ar';
-  const T = { TEAM: 'الفريق', 'Daily schedule': 'جدول الدوام', sub: 'مواعيد دوام كل فرع لليوم — من لينك الجدول أو من هنا.', Links: 'اللينكات', WhatsApp: 'واتساب', Print: 'طباعة',
+  const T = { TEAM: 'الفريق', Note: 'ملاحظة', 'Edit note': 'عدّل الملاحظة', 'Set the hours or Off first': 'حدد المواعيد أو Off أول', 'Write a note…': 'اكتب ملاحظة…', Remove: 'حذف', 'Half day': 'نصف يوم', 'Weekly off': 'راحة أسبوعية', 'Permission 1h': 'استئذان ساعة', 'Permission 2h': 'استئذان ساعتين', Sick: 'مريض', Training: 'تدريب', Late: 'متأخر', 'Daily schedule': 'جدول الدوام', sub: 'مواعيد دوام كل فرع لليوم — من لينك الجدول أو من هنا.', Links: 'اللينكات', WhatsApp: 'واتساب', Print: 'طباعة',
     Today: 'اليوم', 'All branches': 'كل الفروع', 'Loading…': 'جاري التحميل…', Branches: 'الفروع', Filled: 'معبّأة', Working: 'دوام', Off: 'إجازة أسبوعية', 'On leave': 'في إجازة', 'Not set': 'ما تحدد',
     Name: 'الاسم', ID: 'الرقم', From: 'من', To: 'إلى', Hours: 'الساعات', 'Two shifts': 'شفتين', '2nd shift': 'شفت ثاني', 'Add 2nd shift': 'إضافة شفت ثاني', 'Remove 2nd shift': 'حذف الشفت الثاني', 'Filled by': 'عبّأها', 'Not filled': 'ما تعبّت', 'Partly filled': 'ناقصة', Save: 'حفظ', Undo: 'تراجع',
     Saved: 'انحفظ', until: 'لين', since: 'من', h: 'س', 'Schedule link': 'لينك الجدول', linkText: 'كل مسؤول فرع يوصله لينك باسمه واسم فرعه على الواتساب. أول مرة يفتحه يكتب رقم الواتساب اللي وصله عليه، وبعدها يشتغل بس على جواله — لو انحوّل لأحد ثاني ما يفتح. اللي يحفظه يطلع هنا على طول.', 'General link': 'اللينك العام', Day: 'يوم', Week: 'أسبوع', 'not set': 'ناقص', working: 'يداوم', 'Branch-days filled': 'أيام الفروع المعبّية', 'Total hours': 'مجموع الساعات', staff: 'موظف', 'Nobody working': 'ما أحد يداوم', 'over 12h': 'فوق 12 ساعة', Remind: 'تذكير', 'Week Excel': 'إكسل الأسبوع', remNote: 'هذي الفروع جدولها ناقص لهذا اليوم. «افتح التالي» يفتح واتساب على المسؤول ومعه رسالة تذكير ولينكه.', 'Every branch is filled for this day ✓': 'كل الفروع معبّية جدول هذا اليوم ✓', 'Opened on a phone': 'مفتوح على جوال', 'Free it': 'فك الربط', 'Not opened yet': 'ما انفتح للحين', Done: 'تم', unbindQ: 'يقدر يفتح اللينك من جوال جديد (أول جوال يفتحه ينربط فيه). أكمل؟', plinkQ: 'اللينك القديم لهذا الشخص بيوقف، ولازم ترسل له الجديد. أكمل؟', genNote: 'لكل الفروع — يطلب رمز الفرع', 'Branch in-charge links': 'لينكات مسؤولي الفروع', ready: 'جاهز للإرسال', 'no phone': 'بدون رقم', 'no BI': 'بدون BI', 'Copy message': 'نسخ الرسالة',
@@ -349,7 +354,8 @@
       ${D.canEdit ? `<div class="bf"${ch ? '' : ' hidden'}><button class="sv ghost" data-undo type="button">${t('Undo')}</button><button class="sv" data-save type="button">${t('Save')}</button></div>` : ''}</section>`;
   }
   function tr(e) {
-    const nt = !e.leave && e.row && e.row.n ? `<div class="nt">📝 ${esc(e.row.n)}</div>` : '';
+    const rn = !e.leave ? rowOf(e).n : '', canN = D.canEdit && !e.leave;
+    const nt = rn ? (canN ? `<button type="button" class="nt ntb" data-note title="${t('Edit note')}">📝 ${esc(rn)}</button>` : `<div class="nt">📝 ${esc(rn)}</div>`) : canN ? `<button type="button" class="addn" data-note>＋ ${t('Note')}</button>` : '';
     const nm = `<td class="who"><div class="nm" title="${esc(title(e.name))}">${esc(title(e.name))}</div><div class="id">#${esc(e.code)}${e.job ? ' · ' + esc(e.job) : ''}</div>${nt}</td>`;
     if (e.leave) {
       const l = e.leave, txt = l.away ? (l.d1 < CUR ? ` · ${t('since')} ${fmt(l.d1, { day: 'numeric', month: 'short' })}` : '') : ` · ${t('until')} ${fmt(l.d2, { day: 'numeric', month: 'short' })}`;
@@ -374,6 +380,7 @@
   $('grid').addEventListener('click', async (ev) => {
     const c = ev.target.closest('[data-br]'); if (!c) return; const br = c.dataset.br;
     const sb = ev.target.closest('[data-sp]');
+    const nb = ev.target.closest('[data-note]'); if (nb) { noteDlg(br, nb.closest('[data-e]').dataset.e); return; }
     if (sb) { const r = edit(br, sb.closest('[data-e]').dataset.e); if (sb.dataset.sp === '1') { r.split = 1; r.off = 0; if (!r.s2) r.s2 = '16:00'; if (!r.t2) r.t2 = '20:00'; if (!r.s) r.s = '08:00'; if (!r.t) r.t = '12:00'; } else Object.assign(r, { split: 0, s2: '', t2: '' }); draw(); return; }
     if (ev.target.closest('[data-undo]')) { delete edits[br]; draw(); }
     if (ev.target.closest('[data-save]')) {
@@ -384,6 +391,27 @@
       } catch (e) { toast(e.message); b.disabled = false; }
     }
   });
+  // 📝 a note for one person on this day: one-tap choices or free text (kept with their hours; saved with the branch's Save)
+  const NOTES = ['Half day', 'Weekly off', 'Permission 1h', 'Permission 2h', 'Sick', 'Training', 'Late'];
+  function noteDlg(br, id) {
+    const e = D.staff.find((x) => x.id === id), cur = rowOf(e);
+    if (!cur.off && !(cur.s && cur.t)) return toast(t('Set the hours or Off first'));
+    const w = document.createElement('div'); w.className = 'dlg'; if (AR) w.dir = 'rtl';
+    w.innerHTML = `<div class="box nbox"><h3>📝 ${t('Note')} · ${esc(title(e.name))}</h3><p>${esc(fmt(CUR, { weekday: 'long', day: 'numeric', month: 'long' }))}</p>
+      <div class="nq">${NOTES.map((x) => `<button type="button" data-nq="${esc(x)}" class="${cur.n === x ? 'on' : ''}">${esc(t(x))}</button>`).join('')}</div>
+      <input class="nin" maxlength="80" value="${esc(cur.n || '')}" placeholder="${t('Write a note…')}">
+      <div class="close"><button class="mini" data-clr type="button">${t('Remove')}</button><span style="flex:1"></span><button class="mini" data-x type="button">${t('Close')}</button><button class="sv" data-ok type="button">${t('Done')}</button></div></div>`;
+    const inp = w.querySelector('.nin');
+    const set = (v) => { const r = edit(br, id); r.n = v.trim().slice(0, 80); w.remove(); draw(); };
+    w.addEventListener('click', (ev) => {
+      if (ev.target === w || ev.target.closest('[data-x]')) return w.remove();
+      const q = ev.target.closest('[data-nq]'); if (q) { inp.value = q.dataset.nq; w.querySelectorAll('[data-nq]').forEach((b) => b.classList.toggle('on', b === q)); inp.focus(); return; }
+      if (ev.target.closest('[data-clr]')) return set('');
+      if (ev.target.closest('[data-ok]')) return set(inp.value);
+    });
+    inp.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') set(inp.value); if (ev.key === 'Escape') w.remove(); });
+    document.body.appendChild(w); inp.focus(); inp.select();
+  }
   const go = () => (VIEW === 'week' ? (($('fD').value = CUR), loadWeek()) : load());
   $('fD').addEventListener('change', () => { if ($('fD').value) { CUR = $('fD').value; go(); } });
   $('bPrev').onclick = () => { CUR = addD(CUR, VIEW === 'week' ? -7 : -1); go(); };
