@@ -239,7 +239,7 @@
   function linkDlg() {
     const url = location.origin + '/sched/' + D.link;
     const w = document.createElement('div'); w.className = 'dlg'; if (AR) w.dir = 'rtl';
-    const waTxt = (b, who) => encodeURIComponent((who ? `Hi ${title(who).split(' ')[0]},\n` : '') + `📅 ${b ? b.name + ' — ' : ''}Daily schedule / جدول الدوام\nPlease fill your branch's staff hours every day:\n${url}` + (b ? `\nBranch PIN: ${D.pins[b.id]}` : ''));
+    const waTxt = (b, who) => encodeURIComponent((who ? `Hi ${title(who).split(' ')[0]},\n` : '') + `📅 ${b ? b.name + ' — ' : ''}Daily schedule / جدول الدوام\nPlease fill your branch's staff hours every day:\n${b ? `${url}#b=${encodeURIComponent(b.id)}&p=${D.pins[b.id]}` : url}` + (b ? `\nBranch PIN: ${D.pins[b.id]}` : ''));
     // Kuwait numbers: 8 digits → 965…; anything else is used as written (digits only)
     const waNum = (p) => { let d = String(p || '').replace(/\D/g, ''); if (d.startsWith('00')) d = d.slice(2); if (d.length === 8) d = '965' + d; return d.length >= 10 ? d : ''; };
     const sendCell = (b) => {

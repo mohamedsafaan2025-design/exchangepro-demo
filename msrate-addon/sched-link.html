@@ -196,7 +196,7 @@
   const hTxt = (x) => { const h = Math.floor(x / 60), m = x % 60; return m ? `${h}${t('h')} ${m}` : `${h}${t('h')}`; };
 
   // 1) branches
-  let BRS = null;
+  let BRS = null, LOCK = '';
   function drawBranches() {
     $('brs').innerHTML = BRS.map((b) => `<button class="brb" type="button" data-br="${esc(b.id)}"><i>🏢</i>${esc(b.name)}</button>`).join('');
   }
@@ -204,6 +204,13 @@
     applyLang();
     try { const j = await api(''); BRS = j.branches; SH = j.shifts; drawBranches(); }
     catch (e) { $('brs').innerHTML = `<div class="msg">${esc(e.message)}</div>`; return; }
+    // a branch's own link (#b=<branch>&p=<PIN>, sent to its in charge): open that branch's sheet straight away, no branch list
+    const h = new URLSearchParams(location.hash.slice(1)), hb = h.get('b'), hp = (h.get('p') || '').replace(/\D/g, '');
+    if (hb && BRS.some((b) => b.id === hb)) {
+      LOCK = hb; document.querySelectorAll('[data-back]').forEach((x) => (x.hidden = true));
+      if (hp) localStorage.setItem(pinKey(hb), hp);
+      return pick(hb);
+    }
     const last = localStorage.getItem('kx-sched-br');
     if (last && BRS.some((b) => b.id === last)) pick(last);
   }
