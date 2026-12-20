@@ -38,6 +38,7 @@
   .wt td.tot{font-weight:900;color:#13234a;font-size:13px;white-space:nowrap}
   .warn{background:#fff4e5;color:#b45309;border-radius:999px;padding:3px 11px;font-size:12px;font-weight:800;white-space:nowrap}
   .h.long{color:#b42318}
+  .nt{margin-top:3px;font-size:11.5px;font-weight:700;color:#8a5a00;background:#fff8e6;border-radius:6px;padding:2px 7px;display:inline-block;max-width:100%;overflow-wrap:anywhere}
   .bar select,.bar input{height:40px;border:1px solid #d5ddec;border-radius:11px;padding:0 12px;font:inherit;font-size:14px;font-weight:700;color:#13234a;background:#fff}
   .nav{height:40px;min-width:40px;border-radius:11px;border:1px solid #d5ddec;background:#fff;color:#1d3a9a;font:inherit;font-weight:900;font-size:14px;padding:0 12px;cursor:pointer}
   .nav:hover{background:#eef2fb}
@@ -253,7 +254,7 @@
         const tds = p.cells.map((e) => {
           if (!e) return '<td></td>';
           const s = wkSt(e), r = e.row;
-          if (s === 'ok') { m += totH(r); return `<td><span class="wc ok">${short(r.s)}–${short(r.t)}${isSp(r) ? `<br>${short(r.s2)}–${short(r.t2)}` : ''}</span></td>`; }
+          if (s === 'ok') { m += totH(r); return `<td${r.n ? ` title="📝 ${esc(r.n)}"` : ''}><span class="wc ok">${short(r.s)}–${short(r.t)}${isSp(r) ? `<br>${short(r.s2)}–${short(r.t2)}` : ''}</span></td>`; }
           return `<td><span class="wc ${s}">${s === 'off' ? t('Off') : s === 'lv' ? '🌴' : '—'}</span></td>`;
         }).join('');
         mins += m;
@@ -290,7 +291,8 @@
       ${D.canEdit ? `<div class="bf"${ch ? '' : ' hidden'}><button class="sv ghost" data-undo type="button">${t('Undo')}</button><button class="sv" data-save type="button">${t('Save')}</button></div>` : ''}</section>`;
   }
   function tr(e) {
-    const nm = `<td class="who"><div class="nm" title="${esc(title(e.name))}">${esc(title(e.name))}</div><div class="id">#${esc(e.code)}${e.job ? ' · ' + esc(e.job) : ''}</div></td>`;
+    const nt = !e.leave && e.row && e.row.n ? `<div class="nt">📝 ${esc(e.row.n)}</div>` : '';
+    const nm = `<td class="who"><div class="nm" title="${esc(title(e.name))}">${esc(title(e.name))}</div><div class="id">#${esc(e.code)}${e.job ? ' · ' + esc(e.job) : ''}</div>${nt}</td>`;
     if (e.leave) {
       const l = e.leave, txt = l.away ? (l.d1 < CUR ? ` · ${t('since')} ${fmt(l.d1, { day: 'numeric', month: 'short' })}` : '') : ` · ${t('until')} ${fmt(l.d2, { day: 'numeric', month: 'short' })}`;
       return `<tr class="lv">${nm}<td colspan="4" class="end"><span class="lvt">🌴 ${t('On leave')}${txt}</span></td></tr>`;
@@ -319,7 +321,7 @@
     if (ev.target.closest('[data-save]')) {
       const b = ev.target.closest('[data-save]'); b.disabled = true;
       try {
-        const rows = Object.entries(edits[br] || {}).map(([e, r]) => ({ e, s: r.s || '', t: r.t || '', s2: r.s2 || '', t2: r.t2 || '', off: r.off ? 1 : 0 }));
+        const rows = Object.entries(edits[br] || {}).map(([e, r]) => ({ e, s: r.s || '', t: r.t || '', s2: r.s2 || '', t2: r.t2 || '', off: r.off ? 1 : 0, n: r.n || '' }));
         await api('/save', { d: CUR, br, rows }); delete edits[br]; toast(t('Saved')); await load();
       } catch (e) { toast(e.message); b.disabled = false; }
     }

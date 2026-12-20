@@ -149,7 +149,28 @@ export async function personalApi(env, req, url, tok) {
   if (req.method === 'POST') { const body = await req.json().catch(() => ({})); return saveDays(env, L.co, d, body.days, b.id, body.rows, who.name + ' (link)', addDays(today, -1), addDays(today, 14)); }
   const sheet = await day(env, L.co, d, b.id);
   sheet.staff.forEach((e) => { delete e.br; });
-  return json({ ...sheet, branch: b.name, brId: b.id, me: who.name, shifts: SHIFTS, min: addDays(today, -1), max: addDays(today, 14) });
+  return json({ ...sheet, branch: b.name, brId: b.id, me: who.name, shifts: SHIFTS, min: addDays(today, -1), max: addDays(today, 14), status: await dayStatus(env, L.co, b.id, addDays(today, -1), addDays(today, 14)) });
+}
+
+// 🟢 each day's state for one branch (lo … hi): ok = everyone set, part = some, none = nobody yet (staff on leave do not count)
+async function dayStatus(env, co, br, lo, hi) {
+  await ensure(env);
+  const [emps, rows, lv] = await Promise.all([
+    env.DB.prepare(`SELECT e.id, p.v prof FROM stf_emp e LEFT JOIN stf_prof p ON p.co=e.co AND p.e=e.id WHERE e.co=? AND e.act=1 AND e.br=?`).bind(co, br).all(),
+    env.DB.prepare(`SELECT d, e FROM stf_sched WHERE co=? AND br=? AND d >= ? AND d <= ?`).bind(co, br, lo, hi).all(),
+    env.DB.prepare(`SELECT e, d1, d2 FROM hr_leave WHERE co=? AND st='ok' AND d2 >= ? AND d1 <= ?`).bind(co, lo, hi).all(),
+  ]);
+  const away = {}; for (const e of emps.results) { try { const p = JSON.parse(e.prof || '{}') || {}; if (isDay(p.away)) away[e.id] = p.away; } catch (x) {} }
+  const has = new Set(rows.results.map((r) => r.d + '|' + r.e)), out = {};
+  for (let d = lo; d <= hi; d = addDays(d, 1)) {
+    let need = 0, got = 0;
+    for (const e of emps.results) {
+      if ((away[e.id] && away[e.id] <= d) || lv.results.some((l) => l.e === e.id && l.d1 <= d && l.d2 >= d)) continue;
+      need++; if (has.has(d + '|' + e.id)) got++;
+    }
+    out[d] = !need || got >= need ? 'ok' : got ? 'part' : 'none';
+  }
+  return out;
 }
 
 // 🏷 the company's own name and logo (Settings → brand) for the link page and its picture
@@ -183,7 +204,7 @@ export async function publicApi(env, req, url, tok) {
   }
   const sheet = await day(env, L.co, d, br);
   sheet.staff.forEach((e) => { delete e.br; });
-  return json({ ...sheet, branch: b.name, min: addDays(today, -1), max: addDays(today, 14) });
+  return json({ ...sheet, branch: b.name, min: addDays(today, -1), max: addDays(today, 14), status: await dayStatus(env, L.co, br, addDays(today, -1), addDays(today, 14)) });
 }
 
 // 🗂 inside the system (Team → Daily schedule): every branch for a day, links, and edits
