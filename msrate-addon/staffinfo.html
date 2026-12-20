@@ -139,9 +139,9 @@
     'Stop work': 'إيقاف عن العمل', 'stopText': 'يطلع من الفرع ومن الجدول، وبياناته وسجلّه يظلون محفوظين. تقدر ترجّعه متى ما بغيت.',
     'Return to work': 'إرجاع للعمل', Returned: 'رجع للعمل', 'Stopped staff': 'الموظفين الموقوفين', 'No stopped staff': 'ما فيه موظفين موقوفين',
     Order: 'الترتيب', 'Save order': 'حفظ الترتيب', 'Order saved': 'انحفظ الترتيب', WhatsApp: 'واتساب', 'No phone': 'ما فيه رقم',
-    Collapse: 'طي', 'In branch': 'في فرع', Expand: 'فتح',
+    copiedPic: 'انتسخت الصورة — الصقها في واتساب (Ctrl+V)', savedPic: 'انحفظت الصورة على الجهاز', 'Branch In charge': 'مسؤول الفرع', Marketing: 'تسويق', Collapse: 'طي', 'In branch': 'في فرع', Expand: 'فتح',
   };
-  const EN = { sub: "Every branch's staff — name, ID, nationality and gender.", stopText: 'They leave the branch and the schedule; their file and history stay saved. You can bring them back any time.' };
+  const EN = { copiedPic: 'Picture copied — paste it in WhatsApp (Ctrl+V)', savedPic: 'Picture saved on this device', sub: "Every branch's staff — name, ID, nationality and gender.", stopText: 'They leave the branch and the schedule; their file and history stay saved. You can bring them back any time.' };
   const t = (k) => (AR ? T[k] : EN[k]) || k;
   if (AR) { document.documentElement.lang = 'ar'; document.documentElement.dir = 'rtl'; }
   document.querySelectorAll('[data-t]').forEach((el) => { el.textContent = t(el.dataset.t); });
@@ -252,11 +252,12 @@
   const brOpts = (cur, skip) => D.branches.filter((b) => b.id !== skip).map((b) => `<option value="${esc(b.id)}"${b.id === cur ? ' selected' : ''}>${esc(b.name)}</option>`).join('');
   function empFields(e) {
     const nats = [...new Set(D.items.concat(D.inactive).map((x) => x.nat).concat(['INDIAN', 'EGYPTIAN', 'PHILIPPINES', 'PAKISTANI', 'BANGLADESHI', 'NEPALESE', 'SRI LANKA', 'JORDANIAN', 'KUWAITI', 'SYRIAN']).filter(Boolean))].sort();
-    const jobs = [...new Set(D.items.map((x) => x.job).concat(['Teller', 'BI']).filter(Boolean))].sort();
+    const JOBS = ['Teller', 'Branch In charge', 'Marketing'];
+    const jobs = e.job && !JOBS.includes(e.job) ? JOBS.concat([e.job]) : JOBS;   // an old job (BI…) stays as it is until changed
     return `<div class="g2">
       <label class="w">${t('Name')}<input name="name" required maxlength="80" value="${esc(e.name)}"></label>
       <label>${t('ID')}<input name="code" maxlength="20" dir="ltr" value="${esc(e.code)}"></label>
-      <label>${t('Job')}<input name="job" maxlength="40" list="dlJobs" value="${esc(e.job)}"><datalist id="dlJobs">${jobs.map((j) => `<option value="${esc(j)}">`).join('')}</datalist></label>
+      <label>${t('Job')}<select name="job">${jobs.map((j) => `<option value="${esc(j)}"${j === (e.job || 'Teller') ? ' selected' : ''}>${esc(t(j))}</option>`).join('')}</select></label>
       <label>${t('Nationality')}<input name="nat" maxlength="40" list="dlNats" value="${esc(e.nat)}" style="text-transform:uppercase"><datalist id="dlNats">${nats.map((n) => `<option value="${esc(n)}">`).join('')}</datalist></label>
       <label>${t('Gender')}<select name="gender"><option value="">—</option><option value="Male"${e.gender === 'Male' ? ' selected' : ''}>${t('Male')}</option><option value="Female"${e.gender === 'Female' ? ' selected' : ''}>${t('Female')}</option></select></label>
       <label>${t('Phone')}<input name="phone" maxlength="30" dir="ltr" inputmode="tel" value="${esc(e.phone)}"></label>
@@ -278,12 +279,87 @@
         <label>${t('To branch')}<select name="br" required><option value="">—</option>${brOpts('')}</select></label>`,
       async (v) => { if (!v.br) throw new Error(t('To branch')); await post('status', { id: e.id, act: 1, br: v.br }); await load(true); toast(`${t('Returned')} · ${brName(v.br)}`); }, t('Return to work')); },
     wa(e) { if (!e.phone) return toast(t('No phone')); waOpen(waNum(e.phone)); },
-    branchWa(br) {
+    async branchWa(br, btn) {
       const g = rows().filter((e) => e.br === br);
-      const txt = `*${brName(br)}* — ${t('Staff')} (${g.length})\n` + g.map((e, i) => `${i + 1}. ${title(e.name)} (#${e.code})${e.nat ? ' — ' + e.nat : ''}${e.gender ? ', ' + t(e.gender) : ''}`).join('\n');
-      waOpen('', txt);
+      if (btn) btn.disabled = true;
+      try {
+        let blob = await staffPicture(br, g);
+        const K = window.KIECO;
+        if (K && K.mark) blob = await K.mark(blob, 'Staff list');
+        const name = `staff-${brName(br).toLowerCase().replace(/[^a-z0-9]+/g, '-')}.png`;
+        const r = K && K.waImage ? await K.waImage(blob, name) : 'failed';
+        if (r === 'copied') toast(t('copiedPic'));
+        else if (r === 'failed') { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); toast(t('savedPic')); }
+      } catch (e) { toast(e.message); }
+      if (btn) btn.disabled = false;
     },
   };
+
+  // 🖼 the branch's staff as one picture (1080 wide) for WhatsApp — drawn on a canvas, like the system's rate pictures
+  function loadImg(src) { return new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; }); }
+  async function staffPicture(br, g) {
+    try { await document.fonts.ready; } catch (e) {}
+    const W = 1080, PAD = 44, ROW = 64, HEAD = 190, TH = 52;
+    const n = {}; for (const e of g) if (e.nat) n[e.nat] = (n[e.nat] || 0) + 1;
+    const nats = Object.entries(n).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+    const F = (w, s) => `${w} ${s}px Cairo, Tahoma, Arial, sans-serif`;
+    const c = document.createElement('canvas'), x = c.getContext('2d');
+    // chips layout first (they can wrap)
+    x.font = F(800, 20); let cx = PAD, cy = 0; const chips = [];
+    for (const [k, v] of nats) { const s = `${k} · ${v}`, w = x.measureText(s).width + 30; if (cx + w > W - PAD) { cx = PAD; cy += 46; } chips.push([s, cx, cy, w]); cx += w + 10; }
+    const chipsH = nats.length ? cy + 46 + 18 : 0;
+    const H = HEAD + 96 + chipsH + TH + g.length * ROW + 70;
+    c.width = W; c.height = H;
+    x.fillStyle = '#ffffff'; x.fillRect(0, 0, W, H);
+    // header
+    const gr = x.createLinearGradient(0, 0, W, HEAD); gr.addColorStop(0, '#0e3a6e'); gr.addColorStop(1, '#081f44');
+    x.fillStyle = gr; x.fillRect(0, 0, W, HEAD);
+    x.fillStyle = '#f7c21e'; x.fillRect(0, HEAD - 6, W, 6);
+    const logoEl = document.querySelector('.sd-brand img, .kx-brand img, aside img');
+    const logo = await loadImg(logoEl ? logoEl.src : '/ms-logo.png');
+    let tx = PAD;
+    if (logo) { const lh = 76, lw = Math.min(140, logo.width * lh / logo.height); x.fillStyle = '#fff'; roundRect(x, PAD - 8, 46, lw + 16, lh + 16, 16); x.fill(); x.drawImage(logo, PAD, 54, lw, lh); tx = PAD + lw + 34; }
+    const me = (window.KIECO && window.KIECO.cached && window.KIECO.cached()) || {};
+    x.fillStyle = '#a9bcdc'; x.font = F(800, 20); x.fillText(String(me.coName || 'STAFF').toUpperCase() + ' · TEAM', tx, 78);
+    x.fillStyle = '#ffffff'; x.font = F(900, 46); x.fillText(brName(br), tx, 132);
+    x.fillStyle = '#ffd84d'; x.font = F(700, 20);
+    x.fillText(new Date().toLocaleDateString('en-GB', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' }), tx, 166);
+    // summary tiles
+    const m = g.filter((e) => e.gender === 'Male').length, f = g.filter((e) => e.gender === 'Female').length;
+    let y = HEAD + 26;
+    [[g.length, 'Staff'], [m, 'Males'], [f, 'Females'], [nats.length, 'Nationalities']].forEach(([v, l], i) => {
+      const bx = PAD + i * 252; x.fillStyle = '#f4f7fc'; roundRect(x, bx, y, 236, 64, 14); x.fill();
+      x.fillStyle = '#1d3a9a'; x.font = F(900, 30); x.fillText(String(v), bx + 18, y + 42);
+      const vw = x.measureText(String(v)).width; x.fillStyle = '#5b6b8c'; x.font = F(700, 18); x.fillText(l, bx + 18 + vw + 12, y + 40);
+    });
+    y += 64 + 22;
+    // nationality chips
+    x.font = F(800, 20);
+    for (const [s, px, py, w] of chips) { x.fillStyle = '#ffffff'; x.strokeStyle = '#d5ddec'; x.lineWidth = 2; roundRect(x, px, y + py, w, 36, 18); x.fill(); x.stroke(); x.fillStyle = '#33456d'; x.fillText(s, px + 15, y + py + 25); }
+    y += chipsH;
+    // table
+    const cols = [[PAD + 18, '#'], [PAD + 70, 'Name'], [PAD + 520, 'ID'], [PAD + 640, 'Nationality'], [PAD + 830, 'Gender']];
+    x.fillStyle = '#1d3a9a'; roundRect(x, PAD, y, W - PAD * 2, TH, 12); x.fill();
+    x.fillStyle = '#ffffff'; x.font = F(800, 18); for (const [cx2, l] of cols) x.fillText(l, cx2, y + 33);
+    y += TH;
+    g.forEach((e, i) => {
+      if (i % 2) { x.fillStyle = '#f7f9fd'; x.fillRect(PAD, y, W - PAD * 2, ROW); }
+      x.fillStyle = '#eef2f8'; x.fillRect(PAD, y + ROW - 1, W - PAD * 2, 1);
+      const mid = y + ROW / 2 + 7;
+      x.fillStyle = '#5b6b8c'; x.font = F(700, 20); x.fillText(String(i + 1), cols[0][0], mid);
+      x.fillStyle = col(e.name); x.beginPath(); x.arc(cols[1][0] + 18, y + ROW / 2, 18, 0, 7); x.fill();
+      x.fillStyle = '#fff'; x.font = F(800, 18); x.textAlign = 'center'; x.fillText((e.name.trim()[0] || '?').toUpperCase(), cols[1][0] + 18, y + ROW / 2 + 6); x.textAlign = 'left';
+      x.fillStyle = '#13234a'; x.font = F(800, 21); x.fillText(fit(x, title(e.name), 400), cols[1][0] + 48, mid);
+      x.fillStyle = '#5b6b8c'; x.font = F(700, 20); x.fillText('#' + e.code, cols[2][0], mid);
+      x.fillStyle = '#13234a'; x.font = F(600, 19); x.fillText(fit(x, e.nat || '—', 180), cols[3][0], mid);
+      const gl = e.gender || '—', gc = e.gender === 'Male' ? ['#e3ecff', '#1d3a9a'] : e.gender === 'Female' ? ['#fde7f1', '#a3195b'] : ['#eef1f6', '#7a879f'];
+      x.font = F(800, 17); const gw = x.measureText(gl).width + 26; x.fillStyle = gc[0]; roundRect(x, cols[4][0], y + ROW / 2 - 15, gw, 30, 15); x.fill(); x.fillStyle = gc[1]; x.fillText(gl, cols[4][0] + 13, y + ROW / 2 + 6);
+      y += ROW;
+    });
+    return await new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('Picture failed'))), 'image/png'));
+  }
+  function roundRect(x, a, b, w, h, r) { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); }
+  function fit(x, s, w) { if (x.measureText(s).width <= w) return s; while (s.length > 1 && x.measureText(s + '…').width > w) s = s.slice(0, -1); return s + '…'; }
   async function load(again) {
     const keepF = again ? { br: $('fBr').value, nat: $('fNat').value, g: $('fGen').value } : null;
     try {
@@ -313,7 +389,7 @@
     const b = ev.target.closest('button'); if (!b || !b.closest('main')) return;
     const d = b.dataset;
     if (d.ed) A.edit(find(d.ed)); else if (d.tr) A.transfer(find(d.tr)); else if (d.stop) A.stop(find(d.stop)); else if (d.back) A.back(find(d.back));
-    else if (d.wa) A.wa(find(d.wa)); else if (d.bwa) A.branchWa(d.bwa); else if (d.badd) A.add(d.badd);
+    else if (d.wa) A.wa(find(d.wa)); else if (d.bwa) A.branchWa(d.bwa, b); else if (d.badd) A.add(d.badd);
     else if (d.bcsv) csvOf(rows().filter((e) => e.br === d.bcsv), 'staff-' + brName(d.bcsv).toLowerCase().replace(/[^a-z0-9]+/g, '-'));
     else if (d.fold) { folded.has(d.fold) ? folded.delete(d.fold) : folded.add(d.fold); sessionStorage.setItem('msr-staffinfo-fold', JSON.stringify([...folded])); draw(); }
     else if (d.ord) { ordering = { br: d.ord, ids: D.items.filter((e) => e.br === d.ord).map((e) => e.id) }; draw(); }
