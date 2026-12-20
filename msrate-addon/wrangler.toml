@@ -1,0 +1,9 @@
+# Local test only. Deployed to the ms-rate Pages project as _worker.js (see README-AR.md).
+name = "ms-rate-addon"
+compatibility_date = "2026-11-27"
+main = "worker.js"
+rules = [{ type = "Text", globs = ["**/*.html"], fallthrough = true }]
+[[d1_databases]]
+binding = "DB"
+database_name = "ms-rate-chats"
+database_id = "aec8d246-6263-4cac-a9cc-e619d432ae46"
