@@ -6,17 +6,20 @@
         says are signed in as Admin or with the HR right.
    Roll back = redeploy/rollback ms-rate to the UPSTREAM deployment in Cloudflare. */
 import PAGE from './staffinfo.html';
+import SCHED_PAGE from './schedule.html';
+import LINK_PAGE from './sched-link.html';
+import { publicApi, adminApi } from './sched.js';
 
 let UPSTREAM = 'edf44739.ms-rate.pages.dev';
 let UP_ORIGIN = 'https://' + UPSTREAM;  // the ms-rate deployment live on 2026-12-20 (env UPSTREAM overrides it for local tests)
 
 const PATCHES = [
   ["{ id: 'reports', href: 'reports.html'",
-    "{ id: 'staffinfo', href: 'staffinfo.html', en: 'Staff list', short: 'Staff list', ic: '<circle cx=\"8\" cy=\"8\" r=\"3\"/><path d=\"M2.5 19c.5-3 2.7-4.8 5.5-4.8s5 1.8 5.5 4.8\"/><path d=\"M15 7h6M15 11h6M15 15h4\"/>' },\n    { id: 'reports', href: 'reports.html'"],
-  ["incentive: 'staff', hr: 'staff',", "incentive: 'staff', hr: 'staff', staffinfo: 'staff',"],
-  ["p.id === 'dash' || p.id === 'customers' || p.id === 'staff'", "p.id === 'staffinfo' ? (m.perms || []).includes('hr') : p.id === 'dash' || p.id === 'customers' || p.id === 'staff'"],
-  ["['Team', ['staff', 'hr', 'incentive']]", "['Team', ['staff', 'hr', 'staffinfo', 'incentive']]"],
-  ["'Staff incentive': 'حوافز الموظفين',", "'Staff incentive': 'حوافز الموظفين', 'Staff list': 'قائمة الموظفين',"],
+    "{ id: 'staffinfo', href: 'staffinfo.html', en: 'Staff list', short: 'Staff list', ic: '<circle cx=\"8\" cy=\"8\" r=\"3\"/><path d=\"M2.5 19c.5-3 2.7-4.8 5.5-4.8s5 1.8 5.5 4.8\"/><path d=\"M15 7h6M15 11h6M15 15h4\"/>' },\n    { id: 'schedule', href: 'schedule.html', en: 'Daily schedule', short: 'Schedule', ic: '<rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 10h18M8 3v4M16 3v4\"/><path d=\"M12 13v3l2 1.5\"/>' },\n    { id: 'reports', href: 'reports.html'"],
+  ["incentive: 'staff', hr: 'staff',", "incentive: 'staff', hr: 'staff', staffinfo: 'staff', schedule: 'staff',"],
+  ["p.id === 'dash' || p.id === 'customers' || p.id === 'staff'", "(p.id === 'staffinfo' || p.id === 'schedule') ? (m.perms || []).includes('hr') : p.id === 'dash' || p.id === 'customers' || p.id === 'staff'"],
+  ["['Team', ['staff', 'hr', 'incentive']]", "['Team', ['staff', 'hr', 'staffinfo', 'schedule', 'incentive']]"],
+  ["'Staff incentive': 'حوافز الموظفين',", "'Staff incentive': 'حوافز الموظفين', 'Staff list': 'قائمة الموظفين', 'Daily schedule': 'جدول الدوام',"],
 ];
 function patchMs(src) {
   let out = src;
@@ -222,6 +225,30 @@ export default {
         if (!me.ok) return json({ error: 'No permission' }, 403);
         if (!env.DB) return json({ error: 'Database not linked' }, 500);
         return json({ ...(await staffData(env, me.co)), canEdit: me.edit });
+      }
+      // 📅 daily schedule: the screen inside the system, its API, and the one link for the branches
+      if (path === '/schedule' || path === '/schedule.html') {
+        const me = await whoAmI(req);
+        if (!me) return Response.redirect(url.origin + '/?next=schedule.html', 302);
+        if (!me.ok) return Response.redirect(url.origin + '/', 302);
+        return new Response(SCHED_PAGE, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Frame-Options': 'SAMEORIGIN', 'Referrer-Policy': 'same-origin' } });
+      }
+      const sa = path.match(/^\/api\/x\/sched-admin(?:\/(save|link|pin))?$/);
+      if (sa) {
+        if (req.method === 'POST') { const o = req.headers.get('Origin'); if (o && o !== url.origin) return json({ error: 'Bad origin' }, 403); }
+        const me = await whoAmI(req);
+        if (!me) return json({ error: 'Sign in again' }, 401);
+        if (!me.ok) return json({ error: 'No permission' }, 403);
+        if (!env.DB) return json({ error: 'Database not linked' }, 500);
+        return await adminApi(env, req, url, me, sa[1] || '');
+      }
+      const sl = url.pathname.match(/^\/sched\/([A-Za-z0-9]{18})\/?$/);
+      if (sl) return new Response(LINK_PAGE, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer', 'X-Robots-Tag': 'noindex' } });
+      const sp = url.pathname.match(/^\/api\/x\/sched\/([A-Za-z0-9]{18})$/);
+      if (sp) {
+        if (req.method === 'POST') { const o = req.headers.get('Origin'); if (o && o !== url.origin) return json({ error: 'Bad origin' }, 403); }
+        if (!env.DB) return json({ error: 'Database not linked' }, 500);
+        return await publicApi(env, req, url, sp[1]);
       }
       if (/^\/api\/x\/staffinfo\/(save|transfer|add|status|order|leave|leaveend|away)$/.test(path) && req.method === 'POST') {
         const origin = req.headers.get('Origin');

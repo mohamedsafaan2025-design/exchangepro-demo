@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Daily schedule — MS Rate</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Cairo,Tahoma,sans-serif;color:#13234a}
+  main{max-width:1400px;margin:0 auto;padding:26px 22px 60px}
+  .top{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+  .eyebrow{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:800;letter-spacing:2px;color:#a9bcdc}
+  .eyebrow::before{content:"";width:22px;height:3px;border-radius:2px;background:#f7c21e}
+  h1{font-size:28px;font-weight:800;margin:6px 0 4px}
+  .sub{font-size:14px;margin:0}
+  .tb{display:flex;gap:8px;flex-wrap:wrap}
+  .kx-tile{height:38px;border-radius:11px;border:1px solid rgba(255,255,255,.16);background:#1d3a9a;color:#fff;font:inherit;font-weight:800;font-size:13px;padding:0 14px;display:inline-flex;align-items:center;gap:7px;cursor:pointer}
+  .kx-tile > i{font-style:normal;color:#ffd84d}
+  .kx-tile.wa{background:#16a34a} .kx-tile.wa > i{color:#fff}
+  .kx-tile.gold{background:#f7c21e;color:#0c2a8a;border-color:#f7c21e} .kx-tile.gold > i{color:#0c2a8a}
+  .card{background:#fff;border-radius:16px;box-shadow:0 10px 30px rgba(5,20,60,.25);overflow:hidden}
+  .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:16px 18px;border-bottom:1px solid #e6ebf5}
+  .bar select,.bar input{height:40px;border:1px solid #d5ddec;border-radius:11px;padding:0 12px;font:inherit;font-size:14px;font-weight:700;color:#13234a;background:#fff}
+  .nav{height:40px;min-width:40px;border-radius:11px;border:1px solid #d5ddec;background:#fff;color:#1d3a9a;font:inherit;font-weight:900;font-size:14px;padding:0 12px;cursor:pointer}
+  .nav:hover{background:#eef2fb}
+  .dayname{font-weight:900;font-size:16px;color:#0c1d55;margin-inline-start:6px}
+  .stats{display:flex;flex-wrap:wrap;gap:10px;padding:14px 18px;background:#f7f9fd}
+  .st{background:#fff;border:1px solid #e1e7f2;border-radius:12px;padding:8px 14px;min-width:104px}
+  .st b{display:block;font-size:22px;font-weight:900;color:#1d3a9a;line-height:1.15}
+  .st span{font-size:12px;font-weight:700;color:#5b6b8c}
+  .st.ok b{color:#16a34a} .st.lv b{color:#0f766e} .st.miss b{color:#c2410c} .st.off b{color:#64748b}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(560px,1fr));gap:16px;margin-top:16px}
+  .bc{background:#fff;border-radius:16px;box-shadow:0 10px 30px rgba(5,20,60,.18);overflow:hidden;display:flex;flex-direction:column}
+  .bh{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid #eef2f8;flex-wrap:wrap}
+  .bn{background:#1d3a9a;color:#fff;font-weight:900;font-size:15px;border-radius:11px;padding:6px 14px;border-inline-start:5px solid #f7c21e}
+  .pill{border-radius:999px;padding:3px 11px;font-size:12px;font-weight:800;white-space:nowrap}
+  .pill.ok{background:#e7f8ee;color:#15803d} .pill.no{background:#fff1e6;color:#c2410c} .pill.part{background:#fff7e0;color:#9a6b00}
+  .bh .sp{flex:1}
+  .bh .by{font-size:12px;font-weight:700;color:#5b6b8c}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th{font-size:11px;font-weight:800;letter-spacing:.4px;color:#5b6b8c;text-align:start;padding:8px 12px;background:#f7f9fd;white-space:nowrap}
+  td{padding:7px 12px;border-bottom:1px solid #f0f3f9;white-space:nowrap}
+  tr:last-child td{border-bottom:0}
+  .nm{font-weight:800}
+  .id{color:#5b6b8c;font-weight:700;font-variant-numeric:tabular-nums;font-size:13px}
+  .tm{height:34px;border:1px solid #d5ddec;border-radius:9px;padding:0 6px;font:inherit;font-size:14px;font-weight:800;color:#13234a;background:#fff;width:108px}
+  .tm:disabled{background:#f4f6fa;color:#9aa6bd}
+  .tx{font-weight:900;font-variant-numeric:tabular-nums}
+  .h{font-weight:900;color:#16a34a;font-size:13px} .h.off{color:#64748b} .h.miss{color:#c2410c}
+  .offc{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:800;color:#33456d;cursor:pointer}
+  .offc input{width:17px;height:17px;accent-color:#64748b;margin:0}
+  tr.lv td{background:#eefaf7}
+  .lvt{display:inline-block;background:#d3f1ea;color:#0f766e;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:900}
+  .offt{display:inline-block;background:#eef1f6;color:#475569;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:900}
+  .bf{display:flex;justify-content:flex-end;gap:8px;padding:10px 14px;border-top:1px solid #eef2f8;background:#fbfcfe}
+  .sv{height:36px;border-radius:10px;border:0;background:#16a34a;color:#fff;font:inherit;font-weight:900;font-size:13px;padding:0 16px;cursor:pointer}
+  .sv.ghost{background:#fff;color:#33456d;border:1px solid #d5ddec}
+  .sv:disabled{opacity:.5;cursor:default}
+  .empty{padding:40px;text-align:center;color:#5b6b8c;font-weight:700}
+  .dlg{position:fixed;inset:0;z-index:3000;background:rgba(6,18,48,.55);display:grid;place-items:center;padding:16px}
+  .dlg .box{background:#fff;border-radius:16px;width:min(640px,100%);max-height:92vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.35);padding:20px}
+  .dlg h3{margin:0 0 4px;font-size:19px;font-weight:900;color:#0c1d55}
+  .dlg p{color:#33456d;font-weight:600;line-height:1.7;margin:4px 0 12px;font-size:14px}
+  .lk{display:flex;gap:8px;align-items:center;background:#f4f7fc;border:1px solid #e1e7f2;border-radius:12px;padding:8px 8px 8px 12px;margin-bottom:8px}
+  .lk code{flex:1;font-size:13px;font-weight:700;color:#1d3a9a;word-break:break-all;direction:ltr;text-align:left}
+  .mini{height:32px;border-radius:9px;border:1px solid #d5ddec;background:#fff;color:#1d3a9a;font:inherit;font-size:12px;font-weight:800;padding:0 10px;cursor:pointer;white-space:nowrap}
+  .mini:hover{background:#1d3a9a;color:#fff;border-color:#1d3a9a}
+  .mini.wa{color:#15803d;border-color:#b9e6c9} .mini.wa:hover{background:#16a34a;color:#fff}
+  .mini.red{color:#b42318;border-color:#f5c2bd} .mini.red:hover{background:#dc2626;color:#fff}
+  .pins td{padding:8px 10px}
+  .bi{font-size:12px;font-weight:700;color:#5b6b8c} .bi .ph{direction:ltr;unicode-bidi:embed;color:#15803d} .noph{color:#c2410c}
+  .pin{font-size:18px;font-weight:900;letter-spacing:4px;color:#0c1d55;font-variant-numeric:tabular-nums}
+  .dlg .close{margin-top:14px;display:flex;justify-content:flex-end}
+  .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:3100;background:#0c1d55;color:#fff;border-radius:12px;padding:10px 18px;font-weight:800;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+  [hidden]{display:none!important}
+  [dir=rtl] .lk{padding:8px 12px 8px 8px}
+  @media (max-width:700px){ main{padding:12px 10px 40px} .grid{grid-template-columns:1fr} .tm{width:92px} td,th{padding:7px 8px} .hide-m{display:none} }
+  @media print{ .tb,.bar,.bf,.nav{display:none!important} .grid{grid-template-columns:1fr 1fr} .bc,.card{box-shadow:none;border:1px solid #ddd} .bc{break-inside:avoid} .tm{border:0;width:auto} }
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <div>
+      <div class="eyebrow" data-t="TEAM">TEAM</div>
+      <h1 data-t="Daily schedule">Daily schedule</h1>
+      <p class="sub" data-t="sub">Each branch's hours for the day — filled from the schedule link or here.</p>
+    </div>
+    <div class="tb">
+      <button class="kx-tile gold" id="bLink" type="button" hidden><i>🔗</i><span data-t="Link & PINs">Link & PINs</span></button>
+      <button class="kx-tile wa" id="bWa" type="button"><i>✆</i><span data-t="WhatsApp">WhatsApp</span></button>
+      <button class="kx-tile" id="bPrint" type="button"><i>🖨</i><span data-t="Print">Print</span></button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="bar">
+      <button class="nav" id="bPrev" type="button">‹</button>
+      <input type="date" id="fD">
+      <button class="nav" id="bNext" type="button">›</button>
+      <button class="nav" id="bToday" type="button" data-t="Today">Today</button>
+      <select id="fBr"></select>
+      <span class="dayname" id="dayName"></span>
+    </div>
+    <div class="stats" id="stats"></div>
+  </div>
+  <div class="grid" id="grid"><div class="card empty" data-t="Loading…">Loading…</div></div>
+</main>
+<script>
+(function () {
+  const AR = (localStorage.getItem('msr-lang') || '') === 'ar';
+  const T = { TEAM: 'الفريق', 'Daily schedule': 'جدول الدوام', sub: 'مواعيد دوام كل فرع لليوم — من لينك الجدول أو من هنا.', 'Link & PINs': 'اللينك والرموز', WhatsApp: 'واتساب', Print: 'طباعة',
+    Today: 'اليوم', 'All branches': 'كل الفروع', 'Loading…': 'جاري التحميل…', Branches: 'الفروع', Filled: 'معبّأة', Working: 'دوام', Off: 'إجازة أسبوعية', 'On leave': 'في إجازة', 'Not set': 'ما تحدد',
+    Name: 'الاسم', ID: 'الرقم', From: 'من', To: 'إلى', Hours: 'الساعات', 'Filled by': 'عبّأها', 'Not filled': 'ما تعبّت', 'Partly filled': 'ناقصة', Save: 'حفظ', Undo: 'تراجع',
+    Saved: 'انحفظ', until: 'لين', since: 'من', h: 'س', 'Schedule link': 'لينك الجدول', linkText: 'لينك واحد لكل الفروع. مسؤول الفرع يفتحه، ويختار فرعه، ويكتب رمز الفرع، ويحط مواعيد موظفينه. اللي يحطه يطلع هنا على طول.',
+    Copy: 'نسخ', Copied: 'انتسخ', 'New link': 'لينك جديد', newLinkQ: 'اللينك القديم بيوقف، ولازم ترسل الجديد لكل الفروع. أكمل؟', 'Branch PINs': 'رموز الفروع', Branch: 'الفرع', PIN: 'الرمز', 'New PIN': 'رمز جديد',
+    newPinQ: 'الرمز القديم لهذا الفرع بيوقف. أكمل؟', Close: 'إغلاق', 'Send': 'إرسال', copiedPic: 'انتسخت الصورة — الصقها في واتساب', savedPic: 'انحفظت الصورة على الجهاز', 'No staff': 'ما في موظفين', 'Unsaved changes': 'في تغييرات ما انحفظت', 'No phone': 'ما له رقم', 'No BI': 'ما في Branch In charge', biNote: 'زر الإرسال يفتح واتساب على رقم مسؤول الفرع، والرسالة فيها اللينك ورمز الفرع. اللي ما له رقم، أضف رقمه من Staff list ← Edit.' };
+  const t = (k) => (AR ? T[k] : null) || (k === 'sub' ? 'Each branch\'s hours for the day — filled from the schedule link or here.' : k === 'linkText' ? 'One link for every branch. The branch in charge opens it, picks the branch, types the branch PIN and sets the staff hours. What they save shows here straight away.' : k === 'newLinkQ' ? 'The old link stops working and you need to send the new one to every branch. Continue?' : k === 'newPinQ' ? 'This branch\'s old PIN stops working. Continue?' : k === 'copiedPic' ? 'Picture copied — paste it in WhatsApp' : k === 'savedPic' ? 'Picture saved on this device' : k === 'biNote' ? 'Send opens WhatsApp on the branch in charge\'s number with the link and the branch PIN ready. No number? Add it in Staff list → Edit.' : k);
+  if (AR) document.documentElement.dir = 'rtl';
+  document.querySelectorAll('[data-t]').forEach((el) => { el.textContent = t(el.dataset.t); });
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const title = (s) => String(s || '').toLowerCase().replace(/(^|[\s(.-])([a-z])/g, (m, a, b) => a + b.toUpperCase());
+  function toast(s) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = s; document.body.appendChild(d); setTimeout(() => d.remove(), 2600); }
+  const kwToday = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10);
+  const addD = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+  const fmt = (d, o) => new Date(d + 'T00:00:00Z').toLocaleDateString(AR ? 'ar-KW' : 'en-GB', { timeZone: 'UTC', ...o });
+  const enD = (d, o) => new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { timeZone: 'UTC', ...o });
+  const mins = (s) => { const [h, m] = s.split(':').map(Number); return h * 60 + m; };
+  const dur = (s, e) => { let x = mins(e) - mins(s); if (x <= 0) x += 1440; return x; };
+  const hTxt = (x, en) => { const h = Math.floor(x / 60), m = x % 60, u = en ? 'h' : t('h'); return m ? `${h}${u} ${m}` : `${h}${u}`; };
+  let D = null, CUR = new URLSearchParams(location.search).get('d') || kwToday(), edits = {};
+
+  async function api(path, body) {
+    const r = await fetch('/api/x/sched-admin' + path, body ? { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : { credentials: 'same-origin' });
+    const j = await r.json().catch(() => ({}));
+    if (r.status === 401) { location.replace('/?next=schedule.html'); throw new Error('…'); }
+    if (!r.ok) throw new Error(j.error || 'Error ' + r.status);
+    return j;
+  }
+  const brName = (id) => (D.branches.find((b) => b.id === id) || {}).name || '—';
+  const stOf = (e) => { const r = (edits[e.br] && edits[e.br][e.id]) || e.row; return e.leave ? 'lv' : !r ? 'miss' : r.off ? 'off' : r.s && r.t ? 'ok' : 'miss'; };
+  const rowOf = (e) => (edits[e.br] && edits[e.br][e.id]) || e.row || { s: '', t: '', off: 0 };
+
+  async function load() {
+    if (Object.keys(edits).length && !confirm(t('Unsaved changes'))) { $('fD').value = D ? D.d : CUR; return; }
+    edits = {};
+    try { D = await api('?d=' + CUR); } catch (e) { $('grid').innerHTML = `<div class="card empty">${esc(e.message)}</div>`; return; }
+    CUR = D.d; $('fD').value = CUR; history.replaceState(null, '', '?d=' + CUR);
+    const keep = $('fBr').value;
+    $('fBr').innerHTML = `<option value="">${t('All branches')}</option>` + D.branches.map((b) => `<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('');
+    $('fBr').value = keep && D.branches.some((b) => b.id === keep) ? keep : '';
+    $('bLink').hidden = !D.canEdit;
+    draw();
+  }
+  function groups() {
+    const f = $('fBr').value;
+    return D.branches.filter((b) => !f || b.id === f).map((b) => ({ b, g: D.staff.filter((e) => e.br === b.id) })).filter((x) => x.g.length);
+  }
+  function draw() {
+    $('dayName').textContent = fmt(CUR, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + (CUR === kwToday() ? ' · ' + t('Today') : '');
+    const G = groups(), all = G.flatMap((x) => x.g), c = { ok: 0, off: 0, lv: 0, miss: 0 };
+    for (const e of all) c[stOf(e)]++;
+    const filled = G.filter(({ g }) => g.every((e) => stOf(e) !== 'miss')).length;
+    $('stats').innerHTML = `<div class="st"><b>${filled}/${G.length}</b><span>${t('Filled')}</span></div><div class="st ok"><b>${c.ok}</b><span>${t('Working')}</span></div>` +
+      `<div class="st off"><b>${c.off}</b><span>${t('Off')}</span></div><div class="st lv"><b>${c.lv}</b><span>${t('On leave')}</span></div><div class="st miss"><b>${c.miss}</b><span>${t('Not set')}</span></div>`;
+    $('grid').innerHTML = G.length ? G.map(card).join('') : `<div class="card empty">${t('No staff')}</div>`;
+  }
+  function card({ b, g }) {
+    const miss = g.filter((e) => stOf(e) === 'miss').length, rows = g.map((e) => e.row).filter(Boolean).sort((x, y) => y.at - x.at), last = rows[0];
+    const pill = miss === 0 ? `<span class="pill ok">✓ ${t('Filled')}</span>` : miss === g.filter((e) => !e.leave).length ? `<span class="pill no">${t('Not filled')}</span>` : `<span class="pill part">${t('Partly filled')} · ${miss}</span>`;
+    const by = last ? `<span class="by">${t('Filled by')} ${esc(last.by)} · ${new Date(last.at).toLocaleTimeString(AR ? 'ar-KW' : 'en-GB', { hour: '2-digit', minute: '2-digit' })}</span>` : '';
+    const ch = !!edits[b.id];
+    return `<section class="bc" data-br="${esc(b.id)}"><div class="bh"><span class="bn">${esc(b.name)}</span>${pill}<span class="sp"></span>${by}</div>
+      <table><thead><tr><th>${t('Name')}</th><th class="hide-m">${t('ID')}</th><th>${t('From')}</th><th>${t('To')}</th><th>${t('Off')}</th><th>${t('Hours')}</th></tr></thead><tbody>${g.map((e) => tr(e)).join('')}</tbody></table>
+      ${D.canEdit ? `<div class="bf"${ch ? '' : ' hidden'}><button class="sv ghost" data-undo type="button">${t('Undo')}</button><button class="sv" data-save type="button">${t('Save')}</button></div>` : ''}</section>`;
+  }
+  function tr(e) {
+    const nm = `<td><span class="nm">${esc(title(e.name))}</span></td><td class="id hide-m">#${esc(e.code)}</td>`;
+    if (e.leave) {
+      const l = e.leave, txt = l.away ? (l.d1 < CUR ? ` · ${t('since')} ${fmt(l.d1, { day: 'numeric', month: 'short' })}` : '') : ` · ${t('until')} ${fmt(l.d2, { day: 'numeric', month: 'short' })}`;
+      return `<tr class="lv">${nm}<td colspan="4"><span class="lvt">🌴 ${t('On leave')}${txt}</span></td></tr>`;
+    }
+    const r = rowOf(e), h = r.off ? `<span class="h off">—</span>` : r.s && r.t ? `<span class="h">${hTxt(dur(r.s, r.t))}</span>` : `<span class="h miss">${t('Not set')}</span>`;
+    if (!D.canEdit) return `<tr>${nm}<td class="tx">${r.off ? '' : esc(r.s)}</td><td class="tx">${r.off ? '' : esc(r.t)}</td><td>${r.off ? `<span class="offt">${t('Off')}</span>` : ''}</td><td>${h}</td></tr>`;
+    return `<tr data-e="${esc(e.id)}">${nm}<td><input class="tm" type="time" data-f="s" value="${esc(r.off ? '' : r.s)}"${r.off ? ' disabled' : ''}></td><td><input class="tm" type="time" data-f="t" value="${esc(r.off ? '' : r.t)}"${r.off ? ' disabled' : ''}></td>` +
+      `<td><label class="offc"><input type="checkbox" data-f="off"${r.off ? ' checked' : ''}></label></td><td>${h}</td></tr>`;
+  }
+  function edit(br, id) { edits[br] = edits[br] || {}; if (!edits[br][id]) { const e = D.staff.find((x) => x.id === id); edits[br][id] = { ...rowOf(e) }; } return edits[br][id]; }
+  function redrawCard(br) { const x = groups().find((y) => y.b.id === br), el = document.querySelector(`.bc[data-br="${CSS.escape(br)}"]`); if (x && el) el.outerHTML = card(x); drawStatsOnly(); }
+  function drawStatsOnly() { const cards = $('grid').innerHTML; draw(); }
+  $('grid').addEventListener('change', (ev) => {
+    const i = ev.target.closest('[data-f]'); if (!i) return;
+    const br = i.closest('[data-br]').dataset.br, id = i.closest('[data-e]').dataset.e, r = edit(br, id);
+    if (i.dataset.f === 'off') { r.off = i.checked ? 1 : 0; if (r.off) { r.s = ''; r.t = ''; } } else { r[i.dataset.f] = i.value; r.off = 0; }
+    draw();
+  });
+  $('grid').addEventListener('click', async (ev) => {
+    const c = ev.target.closest('[data-br]'); if (!c) return; const br = c.dataset.br;
+    if (ev.target.closest('[data-undo]')) { delete edits[br]; draw(); }
+    if (ev.target.closest('[data-save]')) {
+      const b = ev.target.closest('[data-save]'); b.disabled = true;
+      try {
+        const rows = Object.entries(edits[br] || {}).map(([e, r]) => ({ e, s: r.s || '', t: r.t || '', off: r.off ? 1 : 0 }));
+        await api('/save', { d: CUR, br, rows }); delete edits[br]; toast(t('Saved')); await load();
+      } catch (e) { toast(e.message); b.disabled = false; }
+    }
+  });
+  $('fD').addEventListener('change', () => { if ($('fD').value) { CUR = $('fD').value; load(); } });
+  $('bPrev').onclick = () => { CUR = addD(CUR, -1); load(); };
+  $('bNext').onclick = () => { CUR = addD(CUR, 1); load(); };
+  $('bToday').onclick = () => { CUR = kwToday(); load(); };
+  $('fBr').onchange = draw;
+  $('bPrint').onclick = () => print();
+
+  // 🔗 the one link + each branch's PIN
+  function linkDlg() {
+    const url = location.origin + '/sched/' + D.link;
+    const w = document.createElement('div'); w.className = 'dlg'; if (AR) w.dir = 'rtl';
+    const waTxt = (b, who) => encodeURIComponent((who ? `Hi ${title(who).split(' ')[0]},\n` : '') + `📅 ${b ? b.name + ' — ' : ''}Daily schedule / جدول الدوام\nPlease fill your branch's staff hours every day:\n${url}` + (b ? `\nBranch PIN: ${D.pins[b.id]}` : ''));
+    // Kuwait numbers: 8 digits → 965…; anything else is used as written (digits only)
+    const waNum = (p) => { let d = String(p || '').replace(/\D/g, ''); if (d.startsWith('00')) d = d.slice(2); if (d.length === 8) d = '965' + d; return d.length >= 10 ? d : ''; };
+    const sendCell = (b) => {
+      const list = (D.bi && D.bi[b.id]) || [];
+      const withNo = list.filter((x) => waNum(x.phone));
+      if (withNo.length) return withNo.map((x) => `<a class="mini wa" target="_blank" rel="noopener" href="https://wa.me/${waNum(x.phone)}?text=${waTxt(b, x.name)}" title="${esc(x.phone)}">✆ ${esc(title(x.name).split(' ')[0])}</a>`).join(' ');
+      return `<a class="mini wa" target="_blank" rel="noopener" href="https://wa.me/?text=${waTxt(b)}">✆ ${t('Send')}</a>`;
+    };
+    const biCell = (b) => { const list = (D.bi && D.bi[b.id]) || []; return list.length ? list.map((x) => `<div class="bi">${esc(title(x.name))}${waNum(x.phone) ? ` · <span class="ph">${esc(x.phone)}</span>` : ` · <span class="noph">${t('No phone')}</span>`}</div>`).join('') : `<div class="bi noph">${t('No BI')}</div>`; };
+    w.innerHTML = `<div class="box"><h3>🔗 ${t('Schedule link')}</h3><p>${t('linkText')}</p>
+      <div class="lk"><code>${esc(url)}</code><button class="mini" data-copy type="button">${t('Copy')}</button><a class="mini wa" target="_blank" rel="noopener" href="https://wa.me/?text=${waTxt()}">✆ ${t('Send')}</a></div>
+      <div style="display:flex;justify-content:flex-end;margin-bottom:14px"><button class="mini red" data-newlink type="button">↻ ${t('New link')}</button></div>
+      <h3 style="font-size:16px">🔑 ${t('Branch PINs')}</h3><p style="font-size:13px">${t('biNote')}</p>
+      <table class="pins"><tbody>${D.branches.map((b) => `<tr><td><div class="nm">${esc(b.name)}</div>${biCell(b)}</td><td class="pin">${esc(D.pins[b.id] || '')}</td><td style="text-align:end;white-space:nowrap">${sendCell(b)} <button class="mini red" data-newpin="${esc(b.id)}" type="button">↻ ${t('New PIN')}</button></td></tr>`).join('')}</tbody></table>
+      <div class="close"><button class="mini" data-x type="button">${t('Close')}</button></div></div>`;
+    w.addEventListener('click', async (ev) => {
+      if (ev.target === w || ev.target.closest('[data-x]')) return w.remove();
+      if (ev.target.closest('[data-copy]')) { try { await navigator.clipboard.writeText(url); toast(t('Copied')); } catch (e) { prompt('', url); } }
+      if (ev.target.closest('[data-newlink]')) { if (!confirm(t('newLinkQ'))) return; try { const j = await api('/link', {}); D.link = j.link; w.remove(); linkDlg(); } catch (e) { toast(e.message); } }
+      const np = ev.target.closest('[data-newpin]');
+      if (np) { if (!confirm(t('newPinQ'))) return; try { const j = await api('/pin', { br: np.dataset.newpin }); D.pins[np.dataset.newpin] = j.pin; w.remove(); linkDlg(); } catch (e) { toast(e.message); } }
+    });
+    document.body.appendChild(w);
+  }
+  $('bLink').onclick = () => D && linkDlg();
+
+  // ✆ the day's schedule as one landscape picture (branches side by side)
+  function loadImg(src) { return new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; }); }
+  function rr(x, a, b, w, h, r) { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); }
+  function fit(x, s, w) { if (x.measureText(s).width <= w) return s; while (s.length > 1 && x.measureText(s + '…').width > w) s = s.slice(0, -1); return s + '…'; }
+  async function picture() {
+    try { await document.fonts.ready; } catch (e) {}
+    const F = (w, s) => `${w} ${s}px Cairo, Tahoma, Arial, sans-serif`, G = groups();
+    const NC = Math.max(1, Math.min(3, G.length)), CW = 700, GUT = 30, PAD = 44, ROW = 42, BH = 52, GAP = 22, HEAD = 176;
+    const W = Math.max(1200, PAD * 2 + NC * CW + (NC - 1) * GUT), cw = NC === 1 ? W - PAD * 2 : CW;
+    const gh = (g) => BH + g.length * ROW + GAP, hs = G.map(({ g }) => gh(g)), n = hs.length, pre = [0]; hs.forEach((h, i) => pre.push(pre[i] + h));
+    const best = Array.from({ length: NC + 1 }, () => Array(n + 1).fill(Infinity)), cut = Array.from({ length: NC + 1 }, () => Array(n + 1).fill(0)); best[0][0] = 0;
+    for (let k = 1; k <= NC; k++) for (let i = 1; i <= n; i++) for (let j = k - 1; j < i; j++) { const v = Math.max(best[k - 1][j], pre[i] - pre[j]); if (v < best[k][i]) { best[k][i] = v; cut[k][i] = j; } }
+    const cols = []; for (let k = NC, i = n; k > 0; k--) { const j = cut[k][i]; cols.unshift(G.slice(j, i)); i = j; }
+    const colH = Math.max(0, ...cols.map((c) => c.reduce((s, { g }) => s + gh(g), 0)));
+    const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = W; c.height = HEAD + 30 + colH + 40;
+    x.fillStyle = '#fff'; x.fillRect(0, 0, W, c.height);
+    const gr = x.createLinearGradient(0, 0, W, HEAD); gr.addColorStop(0, '#0e3a6e'); gr.addColorStop(1, '#081f44'); x.fillStyle = gr; x.fillRect(0, 0, W, HEAD); x.fillStyle = '#f7c21e'; x.fillRect(0, HEAD - 6, W, 6);
+    const le = document.querySelector('.sd-brand img, .kx-brand img, aside img'), logo = await loadImg(le ? le.src : '/ms-logo.png'); let tx = PAD;
+    if (logo) { const lh = 72, lw = Math.min(130, logo.width * lh / logo.height); x.fillStyle = '#fff'; rr(x, PAD - 8, 44, lw + 16, lh + 16, 16); x.fill(); x.drawImage(logo, PAD, 52, lw, lh); tx = PAD + lw + 32; }
+    const me = (window.KIECO && window.KIECO.cached && window.KIECO.cached()) || {};
+    x.fillStyle = '#a9bcdc'; x.font = F(800, 20); x.fillText(String(me.coName || 'STAFF').toUpperCase() + ' · TEAM', tx, 74);
+    x.fillStyle = '#fff'; x.font = F(900, 46); x.fillText('Daily schedule', tx, 126);
+    x.fillStyle = '#ffd84d'; x.font = F(700, 20); x.fillText(enD(CUR, { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' }), tx, 158);
+    const all = G.flatMap((y) => y.g), cnt = { ok: 0, off: 0, lv: 0, miss: 0 }; for (const e of all) cnt[stOf(e)]++;
+    const tiles = [[cnt.ok, 'Working', '#fff'], [cnt.off, 'Off', '#fff'], [cnt.lv, 'On leave', '#7ee0cf']].concat(cnt.miss ? [[cnt.miss, 'Not set', '#ffb38a']] : []);
+    let rx = W - PAD;
+    for (let i = tiles.length - 1; i >= 0; i--) { const [v, l, cl] = tiles[i]; x.font = F(900, 34); const vw = x.measureText(String(v)).width; x.font = F(700, 17); const w = Math.max(vw, x.measureText(l).width) + 40; rx -= w; x.fillStyle = 'rgba(255,255,255,.10)'; rr(x, rx, 46, w, 92, 16); x.fill(); x.fillStyle = cl; x.font = F(900, 34); x.fillText(String(v), rx + 20, 94); x.fillStyle = '#a9bcdc'; x.font = F(700, 17); x.fillText(l, rx + 20, 122); rx -= 12; }
+    const y0 = HEAD + 30;
+    cols.forEach((col, ci) => {
+      const X = PAD + ci * (CW + GUT); let y = y0;
+      for (const { b, g } of col) {
+        x.fillStyle = '#1d3a9a'; rr(x, X, y, cw, BH - 6, 12); x.fill(); x.fillStyle = '#f7c21e'; rr(x, X, y, 8, BH - 6, 4); x.fill();
+        x.fillStyle = '#fff'; x.font = F(900, 20); x.fillText(fit(x, b.name, cw - 200), X + 22, y + 31);
+        const wk = g.filter((e) => stOf(e) === 'ok').length; x.font = F(700, 16); x.fillStyle = '#c9d6f2'; x.textAlign = 'right'; x.fillText(`${wk} working · ${g.length} staff`, X + cw - 16, y + 30); x.textAlign = 'left';
+        y += BH;
+        g.forEach((e, i) => {
+          const s = stOf(e), r = rowOf(e);
+          if (s === 'lv') { x.fillStyle = '#eefaf7'; x.fillRect(X, y, cw, ROW); } else if (i % 2) { x.fillStyle = '#f6f8fc'; x.fillRect(X, y, cw, ROW); }
+          x.fillStyle = '#eef2f8'; x.fillRect(X, y + ROW - 1, cw, 1);
+          const mid = y + ROW / 2 + 6, right = X + cw - 14;
+          x.fillStyle = s === 'lv' ? '#5b6b8c' : '#13234a'; x.font = F(800, 17); x.fillText(fit(x, title(e.name), cw - 330), X + 14, mid);
+          let lab, bg, fg;
+          if (s === 'ok') { lab = `${r.s} – ${r.t}`; bg = '#e7f8ee'; fg = '#15803d'; }
+          else if (s === 'off') { lab = 'Off'; bg = '#eef1f6'; fg = '#475569'; }
+          else if (s === 'lv') { lab = '🌴 On leave'; bg = '#d3f1ea'; fg = '#0f766e'; }
+          else { lab = 'Not set'; bg = '#fff1e6'; fg = '#c2410c'; }
+          x.font = F(900, 15); const lw = x.measureText(lab).width + 24, hx = s === 'ok' ? right - 52 : right;
+          x.fillStyle = bg; rr(x, hx - lw, y + ROW / 2 - 13, lw, 26, 13); x.fill(); x.fillStyle = fg; x.fillText(lab, hx - lw + 12, y + ROW / 2 + 5);
+          if (s === 'ok') { x.fillStyle = '#5b6b8c'; x.font = F(800, 14); x.textAlign = 'right'; x.fillText(hTxt(dur(r.s, r.t), true), right, y + ROW / 2 + 5); x.textAlign = 'left'; }
+          y += ROW;
+        });
+        y += GAP;
+      }
+    });
+    return await new Promise((res, rej) => c.toBlob((bl) => (bl ? res(bl) : rej(new Error('Picture failed'))), 'image/png'));
+  }
+  $('bWa').onclick = async (ev) => {
+    const btn = ev.currentTarget; btn.disabled = true;
+    try {
+      let blob = await picture(); const name = `schedule-${CUR}.png`, K = window.KIECO;
+      if (K && K.mark) blob = await K.mark(blob, 'Daily schedule');
+      const r = K && K.waImage ? await K.waImage(blob, name) : 'failed';
+      if (r === 'copied') toast(t('copiedPic'));
+      else if (r === 'failed') { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); toast(t('savedPic')); }
+    } catch (e) { toast(e.message); }
+    btn.disabled = false;
+  };
+  addEventListener('beforeunload', (ev) => { if (Object.keys(edits).length) { ev.preventDefault(); ev.returnValue = ''; } });
+  load();
+})();
+</script>
+<script src="/ms.js"></script>
+</body>
+</html>

@@ -1,0 +1,162 @@
+/* 📅 Daily schedule — each branch fills its staff's hours for a day from the schedule link (no sign-in);
+   the system shows every branch together on Team → Daily schedule, where HR can also edit.
+   One private link for all branches: the branch is picked from a list and opened with its 4-digit PIN.
+   Data: table stf_sched (one row per employee per day); in kv: the link token, and each branch's PIN.
+   Anyone on leave that day (hr_leave approved, or "On leave" from the Staff list) is shown as leave and can't be given hours. */
+
+export const SHIFTS = [
+  { id: 'm', en: 'Morning', ar: 'صباحي', s: '08:00', t: '16:00' },
+  { id: 'e', en: 'Evening', ar: 'مسائي', s: '14:00', t: '22:00' },
+];
+
+const kwDay = (ms = Date.now()) => new Date(ms + 3 * 3600e3).toISOString().slice(0, 10);
+const isDay = (s) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(Date.parse(s + 'T00:00:00Z'));
+const isTime = (s) => typeof s === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(s);
+const addDays = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+const str = (v, n) => String(v ?? '').trim().slice(0, n);
+const json = (d, s = 200) => new Response(JSON.stringify(d), { status: s, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
+function token() { const a = new Uint8Array(18); crypto.getRandomValues(a); return [...a].map((b) => 'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b % 57]).join(''); }
+
+let ready = false;
+async function ensure(env) {
+  if (ready) return;
+  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS stf_sched (co TEXT NOT NULL, d TEXT NOT NULL, e TEXT NOT NULL, br TEXT, s TEXT, t TEXT, off INTEGER DEFAULT 0, n TEXT, "by" TEXT, at INTEGER, PRIMARY KEY (co, d, e))`).run();
+  await env.DB.prepare(`CREATE INDEX IF NOT EXISTS stf_sched_br ON stf_sched (co, br, d)`).run();
+  ready = true;
+}
+
+async function branches(env, co) {
+  const r = await env.DB.prepare('SELECT v FROM kv WHERE k=?').bind(`co:${co}:branches`).first();
+  try { return JSON.parse(r?.v || '[]').filter((b) => b && b.id).map((b) => ({ id: b.id, name: b.name })); } catch (e) { return []; }
+}
+
+// the day's sheet: staff (one branch or all), who is on leave, and the saved hours
+async function day(env, co, d, br) {
+  await ensure(env);
+  const [emps, lv, rows] = await Promise.all([
+    env.DB.prepare(`SELECT e.id, e.code, e.name, e.br, e.job, p.v prof FROM stf_emp e LEFT JOIN stf_prof p ON p.co=e.co AND p.e=e.id WHERE e.co=? AND e.act=1 ${br ? 'AND e.br=?' : ''} ORDER BY e.ord, e.name`).bind(...(br ? [co, br] : [co])).all(),
+    env.DB.prepare(`SELECT e, k, d1, d2 FROM hr_leave WHERE co=? AND st='ok' AND d1 <= ? AND d2 >= ?`).bind(co, d, d).all(),
+    env.DB.prepare(`SELECT e, br, s, t, off, n, "by", at FROM stf_sched WHERE co=? AND d=? ${br ? 'AND br=?' : ''}`).bind(...(br ? [co, d, br] : [co, d])).all(),
+  ]);
+  const leave = {}; for (const l of lv.results) leave[l.e] = { k: l.k, d1: l.d1, d2: l.d2 };
+  const saved = {}; for (const r of rows.results) saved[r.e] = { s: r.s || '', t: r.t || '', off: r.off ? 1 : 0, n: r.n || '', by: r.by || '', at: r.at || 0 };
+  const staff = emps.results.map((e) => {
+    let p = {}; try { p = JSON.parse(e.prof || '{}') || {}; } catch (x) {}
+    const away = isDay(p.away) && p.away <= d ? { k: 'annual', d1: p.away, d2: '', away: 1 } : null;
+    return { id: e.id, code: e.code || '', name: e.name || '', br: e.br || '', job: e.job || '', leave: leave[e.id] || away, row: saved[e.id] || null };
+  });
+  return { d, today: kwDay(), staff, shifts: SHIFTS };
+}
+
+// write a branch's (or HR's) hours for one day; leave days and other branches' staff are skipped
+async function save(env, co, d, br, list, by) {
+  await ensure(env);
+  const sheet = await day(env, co, d, br);
+  const mine = new Map(sheet.staff.map((e) => [e.id, e]));
+  const now = Date.now(), st = [];
+  for (const r of Array.isArray(list) ? list.slice(0, 300) : []) {
+    const e = mine.get(str(r.e, 20));
+    if (!e || e.leave) continue;
+    const off = r.off ? 1 : 0, s = off ? '' : str(r.s, 5), t = off ? '' : str(r.t, 5), n = str(r.n, 80);
+    if (!off && !s && !t) { st.push(env.DB.prepare('DELETE FROM stf_sched WHERE co=? AND d=? AND e=?').bind(co, d, e.id)); continue; }
+    if (!off && (!isTime(s) || !isTime(t))) return json({ error: `Check the hours for ${e.name}` }, 400);
+    st.push(env.DB.prepare(`INSERT INTO stf_sched (co, d, e, br, s, t, off, n, "by", at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT (co, d, e) DO UPDATE SET br=excluded.br, s=excluded.s, t=excluded.t, off=excluded.off, n=excluded.n, "by"=excluded."by", at=excluded.at`).bind(co, d, e.id, e.br, s, t, off, n, by, now));
+  }
+  if (st.length) await env.DB.batch(st);
+  return json({ ok: true, saved: st.length });
+}
+
+const kvGet = async (env, k) => (await env.DB.prepare('SELECT v FROM kv WHERE k=?').bind(k).first())?.v || '';
+const kvSet = (env, k, v) => env.DB.prepare('INSERT INTO kv (k, v) VALUES (?, ?) ON CONFLICT (k) DO UPDATE SET v=excluded.v').bind(k, v);
+// one private link for the whole company: x:sched:link:<co> → token, x:sched:tok:<token> → {co}
+async function linkOf(env, co, renew) {
+  const key = `x:sched:link:${co}`, cur = await kvGet(env, key);
+  if (cur && !renew) return cur;
+  const tok = token(), st = [kvSet(env, `x:sched:tok:${tok}`, JSON.stringify({ co })), kvSet(env, key, tok)];
+  if (cur) st.unshift(env.DB.prepare('DELETE FROM kv WHERE k=?').bind(`x:sched:tok:${cur}`));
+  await env.DB.batch(st);
+  return tok;
+}
+// each branch's 4-digit PIN, so a branch fills only its own staff
+async function pinOf(env, co, br, renew) {
+  const key = `x:sched:pin:${co}:${br}`, cur = await kvGet(env, key);
+  if (cur && !renew) return cur;
+  const a = new Uint32Array(1); crypto.getRandomValues(a);
+  const pin = String(1000 + (a[0] % 9000));
+  await kvSet(env, key, pin).run();
+  return pin;
+}
+async function byToken(env, tok) {
+  if (!/^[A-Za-z0-9]{18}$/.test(tok || '')) return null;
+  try { const j = JSON.parse((await kvGet(env, `x:sched:tok:${tok}`)) || 'null'); return j && j.co ? j : null; } catch (e) { return null; }
+}
+// wrong PINs: 8 tries per branch every 15 minutes
+async function pinOk(env, co, br, pin) {
+  const fk = `x:sched:fail:${co}:${br}`, now = Date.now();
+  let f = { n: 0, t: now }; try { f = JSON.parse((await kvGet(env, fk)) || 'null') || f; } catch (e) {}
+  if (now - f.t > 15 * 60e3) f = { n: 0, t: now };
+  if (f.n >= 8) return 'locked';
+  const good = /^\d{4}$/.test(pin || '') && pin === (await pinOf(env, co, br, false));
+  if (good) { if (f.n) await env.DB.prepare('DELETE FROM kv WHERE k=?').bind(fk).run(); return 'ok'; }
+  f.n += 1; await kvSet(env, fk, JSON.stringify(f)).run();
+  return 'bad';
+}
+
+// 🔗 the one link (no sign-in): GET ?br=&d= with the branch PIN, POST the hours. Days allowed: yesterday … 14 days ahead
+export async function publicApi(env, req, url, tok) {
+  const L = await byToken(env, tok);
+  if (!L) return json({ error: 'This link is not valid any more. Ask the office for the new one.' }, 404);
+  const brs = await branches(env, L.co);
+  const br = str(url.searchParams.get('br'), 20);
+  if (!br) return json({ branches: brs, shifts: SHIFTS, today: kwDay() });
+  const b = brs.find((x) => x.id === br);
+  if (!b) return json({ error: 'Branch not found.' }, 404);
+  const pc = await pinOk(env, L.co, br, str(req.headers.get('X-Pin'), 8));
+  if (pc === 'locked') return json({ error: 'Too many wrong PINs. Try again in 15 minutes.', pin: 1 }, 429);
+  if (pc !== 'ok') return json({ error: 'Wrong PIN for this branch.', pin: 1 }, 403);
+  const today = kwDay(), d = isDay(url.searchParams.get('d')) ? url.searchParams.get('d') : today;
+  if (d < addDays(today, -1) || d > addDays(today, 14)) return json({ error: 'Pick a day from yesterday to two weeks ahead.' }, 400);
+  if (req.method === 'POST') {
+    const body = await req.json().catch(() => ({}));
+    const by = str(body.by, 40);
+    if (!by) return json({ error: 'Write your name first.' }, 400);
+    return save(env, L.co, d, br, body.rows, by + ' (link)');
+  }
+  const sheet = await day(env, L.co, d, br);
+  sheet.staff.forEach((e) => { delete e.br; });
+  return json({ ...sheet, branch: b.name, min: addDays(today, -1), max: addDays(today, 14) });
+}
+
+// 🗂 inside the system (Team → Daily schedule): every branch for a day, links, and edits
+export async function adminApi(env, req, url, me, act) {
+  const brs = await branches(env, me.co);
+  if (req.method === 'GET') {
+    const d = isDay(url.searchParams.get('d')) ? url.searchParams.get('d') : kwDay();
+    const sheet = await day(env, me.co, d, '');
+    let link = '', pins = {}, bi = {};
+    if (me.edit) {
+      link = await linkOf(env, me.co, false);
+      for (const b of brs) pins[b.id] = await pinOf(env, me.co, b.id, false);
+      // each branch's Branch In charge, with the phone saved in the Staff list (to send the link + PIN on WhatsApp)
+      const r = await env.DB.prepare(`SELECT br, name, phone FROM stf_emp WHERE co=? AND act=1 AND job IN ('Branch In charge', 'BI') ORDER BY ord, name`).bind(me.co).all();
+      for (const x of r.results) (bi[x.br] = bi[x.br] || []).push({ name: x.name || '', phone: x.phone || '' });
+    }
+    return json({ ...sheet, branches: brs, link, pins, bi, canEdit: me.edit });
+  }
+  if (!me.edit) return json({ error: 'No permission to edit' }, 403);
+  const body = await req.json().catch(() => ({}));
+  if (act === 'link') return json({ ok: true, link: await linkOf(env, me.co, true) });
+  if (act === 'pin') {
+    const br = str(body.br, 20);
+    if (!brs.some((b) => b.id === br)) return json({ error: 'Branch not found' }, 404);
+    return json({ ok: true, pin: await pinOf(env, me.co, br, true) });
+  }
+  if (act === 'save') {
+    const d = str(body.d, 10), br = str(body.br, 20);
+    if (!isDay(d)) return json({ error: 'Check the date' }, 400);
+    if (!brs.some((b) => b.id === br)) return json({ error: 'Branch not found' }, 404);
+    return save(env, me.co, d, br, body.rows, me.name);
+  }
+  return json({ error: 'Unknown action' }, 404);
+}
