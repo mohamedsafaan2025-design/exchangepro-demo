@@ -393,21 +393,25 @@
       const r = e.leave ? null : (e.row || null);
       if (i % 2 === 0) { x.fillStyle = '#fff'; rr(PAD - 10, y, W - PAD * 2 + 20, ROW - 6, 14); x.fill(); }
       const mid = y + ROW / 2 + 4;
-      let lab, bg, fg, hrs = '';
-      if (e.leave) { lab = '🌴 On leave'; bg = '#d3f1ea'; fg = '#0f766e'; }
-      else if (r && r.off) { lab = 'Off'; bg = '#eef1f6'; fg = '#475569'; }
+      let lab, bg, fg, hrs = '', bd = '';
+      if (e.leave) { lab = '🌴 ON LEAVE'; bg = '#0f766e'; fg = '#fff'; }
+      else if (r && r.off) { lab = 'OFF'; bg = '#475569'; fg = '#fff'; }
       else if (r && r.s && r.t) { lab = r.s2 && r.t2 ? [`${h12(r.s)} – ${h12(r.t)}`, `${h12(r.s2)} – ${h12(r.t2)}`] : `${h12(r.s)} – ${h12(r.t)}`; bg = '#e7f8ee'; fg = '#15803d'; hrs = hTxtEn(totH(r)); }
-      else { lab = 'Not set'; bg = '#fff1e6'; fg = '#c2410c'; }
-      const right = W - PAD - (hrs ? 86 : 4); let lw;
+      else { lab = '⚠ NOT SET'; bg = '#fff7ed'; fg = '#c2410c'; bd = '#f97316'; }
+      // status stripe on the row's edge: green working · grey off · teal leave · orange not set
+      x.fillStyle = e.leave ? '#0f766e' : r && r.off ? '#94a3b8' : hrs ? '#16a34a' : '#f97316'; rr(PAD - 10, y + 8, 6, ROW - 22, 3); x.fill();
+      const right = W - PAD - (hrs ? 92 : 4); let lw;
       if (Array.isArray(lab)) {
         // two shifts: two pills of the same width, one under the other
         x.font = F(900, 19); lw = Math.max(...lab.map((s) => x.measureText(s).width)) + 30;
         lab.forEach((s, k) => { const py = y + ROW / 2 - 31 + k * 33; x.fillStyle = bg; rr(right - lw, py, lw, 29, 14.5); x.fill(); x.fillStyle = fg; x.textAlign = 'center'; x.fillText(s, right - lw / 2, py + 21); x.textAlign = 'left'; });
       } else {
-        x.font = F(900, 22); lw = x.measureText(lab).width + 30;
-        x.fillStyle = bg; rr(right - lw, y + ROW / 2 - 21, lw, 38, 19); x.fill(); x.fillStyle = fg; x.fillText(lab, right - lw + 15, mid + 5);
+        x.font = F(900, hrs ? 22 : 19); lw = x.measureText(lab).width + 30;
+        x.fillStyle = bg; rr(right - lw, y + ROW / 2 - 21, lw, 38, 19); x.fill();
+        if (bd) { x.strokeStyle = bd; x.lineWidth = 2; x.setLineDash([6, 4]); rr(right - lw, y + ROW / 2 - 21, lw, 38, 19); x.stroke(); x.setLineDash([]); }
+        x.fillStyle = fg; x.fillText(lab, right - lw + 15, mid + (hrs ? 5 : 3));
       }
-      if (hrs) { x.fillStyle = '#5b6b8c'; x.font = F(800, 20); x.textAlign = 'right'; x.fillText(hrs, W - PAD, mid + 5); x.textAlign = 'left'; }
+      if (hrs) { x.font = F(900, 19); const hw = Math.max(64, x.measureText(hrs).width + 22); x.fillStyle = '#1d3a9a'; rr(W - PAD - hw + 6, y + ROW / 2 - 18, hw, 34, 10); x.fill(); x.fillStyle = '#fff'; x.textAlign = 'center'; x.fillText(hrs, W - PAD - hw / 2 + 6, mid + 3); x.textAlign = 'left'; }
       const nw = right - lw - PAD - 70, note = !e.leave && r && r.n ? r.n : '';
       x.fillStyle = e.leave ? '#5b6b8c' : '#13234a'; x.font = F(800, 25); x.fillText(fit(title(e.name), nw), PAD + 50, mid - 7);
       // ID · Job, then the note, on the line under the name

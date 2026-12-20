@@ -617,13 +617,14 @@
           const mid = y + RH / 2 + 6, right = X + cw - 14;
           let lab, bg, fg;
           if (s === 'ok') { lab = two ? [`${h12(r.s)} – ${h12(r.t)}`, `${h12(r.s2)} – ${h12(r.t2)}`] : `${h12(r.s)} – ${h12(r.t)}`; bg = '#e7f8ee'; fg = '#15803d'; }
-          else if (s === 'off') { lab = 'Off'; bg = '#eef1f6'; fg = '#475569'; }
-          else if (s === 'lv') { lab = '🌴 On leave'; bg = '#d3f1ea'; fg = '#0f766e'; }
-          else { lab = 'Not set'; bg = '#fff1e6'; fg = '#c2410c'; }
-          x.font = F(900, 15); const labs = Array.isArray(lab) ? lab : [lab], lw = Math.max(...labs.map((l) => x.measureText(l).width)) + 24, hx = s === 'ok' ? right - 52 : right;
+          else if (s === 'off') { lab = 'OFF'; bg = '#475569'; fg = '#fff'; }
+          else if (s === 'lv') { lab = '🌴 ON LEAVE'; bg = '#0f766e'; fg = '#fff'; }
+          else { lab = '⚠ NOT SET'; bg = '#fff7ed'; fg = '#c2410c'; }
+          x.fillStyle = s === 'ok' ? '#16a34a' : s === 'off' ? '#94a3b8' : s === 'lv' ? '#0f766e' : '#f97316'; x.fillRect(X, y + 6, 4, RH - 12);
+          x.font = F(900, 15); const labs = Array.isArray(lab) ? lab : [lab], lw = Math.max(...labs.map((l) => x.measureText(l).width)) + 24, hx = s === 'ok' ? right - 70 : right;
           x.fillStyle = s === 'lv' ? '#5b6b8c' : '#13234a'; x.font = F(800, 17); x.fillText(fit(x, title(e.name), hx - lw - X - 30), X + 14, mid); x.font = F(900, 15);
-          labs.forEach((l, k) => { const py = y + RH / 2 - (labs.length * 26 + (labs.length - 1) * 4) / 2 + k * 30; x.fillStyle = bg; rr(x, hx - lw, py, lw, 26, 13); x.fill(); x.fillStyle = fg; x.textAlign = 'center'; x.fillText(l, hx - lw / 2, py + 18); x.textAlign = 'left'; });
-          if (s === 'ok') { x.fillStyle = '#5b6b8c'; x.font = F(800, 14); x.textAlign = 'right'; x.fillText(hTxt(totH(r), true), right, y + RH / 2 + 5); x.textAlign = 'left'; }
+          labs.forEach((l, k) => { const py = y + RH / 2 - (labs.length * 26 + (labs.length - 1) * 4) / 2 + k * 30; x.fillStyle = bg; rr(x, hx - lw, py, lw, 26, 13); x.fill(); if (s === 'miss') { x.strokeStyle = '#f97316'; x.lineWidth = 1.5; x.setLineDash([5, 3]); rr(x, hx - lw, py, lw, 26, 13); x.stroke(); x.setLineDash([]); } x.fillStyle = fg; x.textAlign = 'center'; x.fillText(l, hx - lw / 2, py + 18); x.textAlign = 'left'; });
+          if (s === 'ok') { const ht = hTxt(totH(r), true); x.font = F(900, 13.5); const hw = Math.max(44, x.measureText(ht).width + 14); x.fillStyle = '#1d3a9a'; rr(x, right - hw, y + RH / 2 - 12, hw, 24, 7); x.fill(); x.fillStyle = '#fff'; x.textAlign = 'center'; x.fillText(ht, right - hw / 2, y + RH / 2 + 5); x.textAlign = 'left'; }
           y += RH;
         });
         y += GAP;
