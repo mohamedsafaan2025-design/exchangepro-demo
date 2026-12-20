@@ -306,6 +306,7 @@ export async function adminApi(env, req, url, me, act) {
     const rowBy = {}; rows.results.forEach((r) => ((rowBy[r.e] = rowBy[r.e] || {})[r.d] = r));
     const lvBy = {}; lv.results.forEach((l) => (lvBy[l.e] = lvBy[l.e] || []).push(l));
     const days = []; for (let d = m0; d <= m1; d = addDays(d, 1)) days.push(d);
+    const one = url.searchParams.get('e') || '', detail = [];
     const people = emps.results.map((e) => {
       let p = {}; try { p = JSON.parse(e.prof || '{}') || {}; } catch (x) {}
       const R = { id: e.id, code: e.code || '', name: e.name || '', br: e.br || '', job: e.job || '', woSys: +e.wo || 0, poSys: +e.po || 0, hrsSys: +e.hrs || 0,
@@ -314,6 +315,7 @@ export async function adminApi(env, req, url, me, act) {
       for (const d of days) {
         const l = (lvBy[e.id] || []).find((x) => x.d1 <= d && x.d2 >= d) || (isDay(p.away) && p.away <= d ? { k: 'annual' } : null);
         const r = (rowBy[e.id] || {})[d];
+        if (e.id === one) detail.push(l ? { d, lv: l.k } : r ? { d, s: r.s || '', t: r.t || '', s2: r.s2 || '', t2: r.t2 || '', off: r.off ? 1 : 0, n: r.n || '' } : { d });
         if (l) { R.leaveDays++; R.leaveBy[l.k] = (R.leaveBy[l.k] || 0) + 1; if (d <= last && d >= start) R.lvUpto++; continue; }
         if (r) {
           const n = r.n || '';
@@ -333,6 +335,7 @@ export async function adminApi(env, req, url, me, act) {
       R.annual = { ent, used: usedBy[e.id] || 0, left: +(ent - (usedBy[e.id] || 0)).toFixed(1) };
       return R;
     });
+    if (one) return json({ m, m0, m1, last, start, today, person: people.find((x) => x.id === one) || null, detail, phone: (await env.DB.prepare('SELECT phone FROM stf_emp WHERE co=? AND id=?').bind(me.co, one).first())?.phone || '' });
     return json({ m, m0, m1, last, start, today, branches: brs, people, dayHours: 8, annualDays: annualDef });
   }
   if (req.method === 'GET' && act === 'week') {
