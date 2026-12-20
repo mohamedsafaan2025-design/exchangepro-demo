@@ -216,6 +216,8 @@
   const dur = (s, e) => { let x = mins(e) - mins(s); if (x <= 0) x += 1440; return x; };
   const hTxt = (x, en) => { const h = Math.floor(x / 60), m = x % 60, u = en ? 'h' : t('h'); return m ? `${h}${u} ${m}` : `${h}${u}`; };
   // ⏱ times: 06:00, 06:30 … every half hour until 12:00 midnight (00:00); a saved time off this list is kept as an extra choice
+  // ⏱ order by the saved hours: earliest start first, then Off, then on leave, then not set (same start: earlier end first)
+  const byTime = (a, b) => { const k = (e) => { const r = e.row; return e.leave ? [2, ''] : !r ? [3, ''] : r.off ? [1, ''] : r.s ? [0, r.s + (r.t === '00:00' ? '24:00' : r.t)] : [3, '']; }; const x = k(a), y = k(b); return x[0] - y[0] || (x[1] < y[1] ? -1 : x[1] > y[1] ? 1 : 0); };
   const TIMES = (() => { const a = []; for (let m = 6 * 60; m < 24 * 60; m += 30) a.push(String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0')); a.push('00:00'); return a; })();
   // 🕐 12-hour display (8:00 AM, 2:30 PM, 12:00 AM); stored values stay 24-hour (HH:MM)
   const h12 = (v) => { if (!/^\d{1,2}:\d{2}$/.test(v || '')) return v || ''; let [h, m] = v.split(':').map(Number); const ap = h < 12 ? 'AM' : 'PM'; h = h % 12 || 12; return `${h}:${String(m).padStart(2, '0')} ${ap}`; };
@@ -240,7 +242,7 @@
   async function load() {
     if (Object.keys(edits).length && !confirm(t('Unsaved changes'))) { $('fD').value = D ? D.d : CUR; return; }
     edits = {};
-    try { D = await api('?d=' + CUR); } catch (e) { $('grid').innerHTML = `<div class="card empty">${esc(e.message)}</div>`; return; }
+    try { D = await api('?d=' + CUR); D.staff.sort(byTime); } catch (e) { $('grid').innerHTML = `<div class="card empty">${esc(e.message)}</div>`; return; }
     CUR = D.d; $('fD').value = CUR; history.replaceState(null, '', '?d=' + CUR);
     const keep = $('fBr').value;
     $('fBr').innerHTML = `<option value="">${t('All branches')}</option>` + D.branches.map((b) => `<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('');
