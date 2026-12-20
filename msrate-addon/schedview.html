@@ -133,6 +133,9 @@
   .tip div{display:flex;justify-content:space-between;gap:10px;font-size:13px;font-weight:700;color:#13234a;padding:3px 0;border-bottom:1px dashed #eef2f8} .tip div:last-child{border-bottom:0}
   .tip div small{color:#6b7a99;font-weight:700;white-space:nowrap} .tip .none{color:#8a97b1;font-weight:700;font-size:13px;padding:4px 0}
   .has-tip{cursor:help;outline:none} .has-tip:hover .tip,.has-tip:focus-within .tip,.has-tip:focus .tip{display:block}
+  .shbox{max-width:520px} .shopt{display:block;width:100%;text-align:start;border:1.5px solid #dbe3f1;background:#fff;border-radius:14px;padding:14px 16px;margin:10px 0;cursor:pointer;font:inherit;position:relative}
+  .shopt:hover{border-color:#16a34a;background:#f3fcf6} .shopt b{display:block;font-size:15.5px;font-weight:900;color:#13234a} .shopt span{display:block;font-size:13px;color:#5b6b8c;margin-top:4px;line-height:1.6}
+  .shopt em{position:absolute;top:12px;inset-inline-end:14px;font-style:normal;font-size:11px;font-weight:900;color:#15803d;background:#e7f8ee;border-radius:999px;padding:2px 9px} .shopt.busy{opacity:.6} .shopt:disabled{cursor:wait}
 </style>
 </head>
 <body>
@@ -173,12 +176,14 @@
 (function () {
   const AR = (localStorage.getItem('msr-lang') || '') === 'ar';
   if (AR) { document.documentElement.dir = 'rtl'; document.documentElement.lang = 'ar'; }
-  const T = { TEAM: 'الفريق', 'View schedule': 'عرض الجدول', sub: 'اختار الأيام أو الفروع أو موظف — وشاركه على الواتساب.', 'Share all': 'شارك الكل', 'Send to each employee': 'أرسل لكل موظف', Print: 'طباعة',
+  const T = { TEAM: 'الفريق', 'View schedule': 'عرض الجدول', 'One page — all branches': 'صفحة وحدة — كل الفروع', 'pictures — one per branch': 'صورة — صورة لكل فرع', Recommended: 'مقترح', 'pictures saved — attach them in WhatsApp': 'صور انحفظت — أرفقها في الواتساب',
+    wideNote: 'صورة وحدة بالعرض، الفروع جنب بعض في أعمدة، مع المجاميع فوق. مناسبة للإدارة أو قروب المديرين.', wideNoteWk: 'صورة وحدة فيها كل الفروع والأيام المختارة.', eachNote: 'كل فرع في صورة لحاله وباسمه. على الجوال تنرسل كلها مرة وحدة في نفس المحادثة؛ على الكمبيوتر تنحفظ وترفقها.', sub: 'اختار الأيام أو الفروع أو موظف — وشاركه على الواتساب.', 'Share all': 'شارك الكل', 'Send to each employee': 'أرسل لكل موظف', Print: 'طباعة',
     Days: 'الأيام', Today: 'اليوم', Tomorrow: 'بكرة', 'This week': 'هذا الأسبوع', 'Next 7 days': 'الـ 7 أيام الجاية', to: 'إلى', Branches: 'الفروع', Employee: 'الموظف', 'All branches': 'كل الفروع', 'All staff': 'كل الموظفين',
     'Loading…': 'جاري التحميل…', Working: 'دوام', Off: 'راحة', Leave: 'إجازة', 'Not set': 'ما تحدد', Total: 'المجموع', Hours: 'الساعات', Note: 'ملاحظة', Day: 'اليوم', Share: 'شارك', Send: 'أرسل',
     'Nothing to show': 'ما في شي يطلع', 'Search branch…': 'ابحث عن فرع…', 'Search name or ID…': 'ابحث بالاسم أو الرقم…', 'No match': 'ما في نتيجة', Clear: 'مسح', Done: 'تم', branches: 'فروع', selected: 'مختار', From: 'من', To: 'إلى', 'Total hours': 'مجموع الساعات', Staff: 'الموظفين', staff: 'موظف', days: 'أيام', 'No phone': 'ما له رقم', 'Opened': 'انفتح', 'Open next': 'افتح التالي', 'All sent': 'انرسل للكل', Close: 'إغلاق', sent: 'انرسل',
     queueNote: 'كل موظف يوصله جدوله هو بس، على رقمه. اضغط "افتح التالي" وأرسل، وارجع هنا للي بعده.', 'Not included (no phone)': 'ما انضافوا (ما لهم رقم)', 'Picture saved — attach it in WhatsApp': 'انحفظت الصورة — أرفقها في واتساب', h: 'س' };
-  const t = (k) => (AR ? T[k] : null) || (k === 'sub' ? 'Pick the days, branches or one employee — then share on WhatsApp.' : k === 'queueNote' ? 'Each employee gets only their own schedule, on their own number. Press “Open next”, send, then come back for the next one.' : k);
+  const EN2 = { wideNote: 'One landscape picture: branches side by side in columns, with the totals on top. Good for management or the managers\' group.', wideNoteWk: 'One picture with every branch and the chosen days.', eachNote: 'Each branch in its own picture, with its name. On a phone they all go together in one chat; on a computer they are saved for you to attach.' };
+  const t = (k) => (AR ? T[k] : null) || EN2[k] || (k === 'sub' ? 'Pick the days, branches or one employee — then share on WhatsApp.' : k === 'queueNote' ? 'Each employee gets only their own schedule, on their own number. Press “Open next”, send, then come back for the next one.' : k);
   document.querySelectorAll('[data-t]').forEach((el) => { el.textContent = t(el.dataset.t); });
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -435,6 +440,88 @@
     x.fillStyle = '#8f9ab8'; x.font = F(700, 12); x.fillText(`${CO_NAME || ''} · generated ${fmtEn(kwToday(), { day: 'numeric', month: 'short', year: 'numeric' })}`, PAD, H - 18);
     return new Promise((res) => c.toBlob(res, 'image/png'));
   }
+  // 🖼 one landscape page with every branch side by side (one day)
+  async function pictureWide(G) {
+    const d = D.days[0], S = 2, NC = Math.max(1, Math.min(3, G.length)), CW = 620, GUT = 26, PAD = 40, ROW = 48, ROW2 = 70, BH = 50, GAP = 20, HEAD = 150;
+    const W = PAD * 2 + NC * CW + (NC - 1) * GUT;
+    const rh = (p) => { const c = cellOf(p, d); return kind(c) === 'ok' && c.s2 && c.t2 ? ROW2 : ROW; };
+    const gh = (g) => BH + g.people.reduce((s, p) => s + rh(p), 0) + GAP, hs = G.map(gh), n = hs.length, pre = [0]; hs.forEach((h, i) => pre.push(pre[i] + h));
+    // split the branches into NC columns of about the same height (order kept)
+    const best = Array.from({ length: NC + 1 }, () => Array(n + 1).fill(Infinity)), cut = Array.from({ length: NC + 1 }, () => Array(n + 1).fill(0)); best[0][0] = 0;
+    for (let k = 1; k <= NC; k++) for (let i = 1; i <= n; i++) for (let j = k - 1; j < i; j++) { const v = Math.max(best[k - 1][j], pre[i] - pre[j]); if (v < best[k][i]) { best[k][i] = v; cut[k][i] = j; } }
+    const cols = []; for (let k = NC, i = n; k > 0; k--) { const j = cut[k][i]; cols.unshift(G.slice(j, i)); i = j; }
+    const colH = Math.max(0, ...cols.map((c) => c.reduce((s, g) => s + gh(g), 0))), H = HEAD + 26 + colH + 46;
+    const c = document.createElement('canvas'); c.width = W * S; c.height = H * S; const x = c.getContext('2d'); x.scale(S, S);
+    try { await document.fonts.load('800 20px Cairo'); await document.fonts.load('900 20px Cairo'); } catch (e) {}
+    const F = (w, s) => `${w} ${s}px Cairo, Tahoma, sans-serif`;
+    x.fillStyle = '#f3f6fc'; x.fillRect(0, 0, W, H);
+    const g0 = x.createLinearGradient(0, 0, W, 0); g0.addColorStop(0, '#0c1d55'); g0.addColorStop(1, '#1d3a9a'); x.fillStyle = g0; x.fillRect(0, 0, W, HEAD - 6); x.fillStyle = '#f7c21e'; x.fillRect(0, HEAD - 6, W, 6);
+    let lx = PAD;
+    if (CO_LOGO) { try { const im = new Image(); im.src = CO_LOGO; await im.decode(); x.fillStyle = '#fff'; rr(x, PAD, 28, 88, 88, 16); x.fill(); const s = Math.min(74 / im.width, 74 / im.height); x.drawImage(im, PAD + (88 - im.width * s) / 2, 28 + (88 - im.height * s) / 2, im.width * s, im.height * s); lx = PAD + 110; } catch (e) {} }
+    x.fillStyle = '#9fb3e6'; x.font = F(800, 17); x.fillText(((CO_NAME ? CO_NAME + ' · ' : '') + 'Daily schedule').toUpperCase(), lx, 56);
+    x.fillStyle = '#fff'; x.font = F(900, 38); x.fillText('All branches', lx, 98);
+    x.fillStyle = '#ffd84d'; x.font = F(800, 19); x.fillText(fmtEn(d, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }), lx, 128);
+    // totals on the right
+    const all = G.flatMap((g) => g.people), cnt = { ok: 0, off: 0, lv: 0, miss: 0 }; all.forEach((p) => cnt[kind(cellOf(p, d))]++);
+    const tiles = [[cnt.ok, 'Working', '#86efac'], [cnt.off, 'Off', '#e2e8f0'], [cnt.lv, 'On leave', '#7ee0cf']].concat(cnt.miss ? [[cnt.miss, 'Not set', '#fdba74']] : []);
+    let rx = W - PAD;
+    for (let i = tiles.length - 1; i >= 0; i--) { const [v, l, cl] = tiles[i]; x.font = F(900, 30); const vw = x.measureText(String(v)).width; x.font = F(700, 15); const w = Math.max(vw, x.measureText(l).width) + 34; rx -= w; x.fillStyle = 'rgba(255,255,255,.10)'; rr(x, rx, 34, w, 82, 14); x.fill(); x.fillStyle = cl; x.font = F(900, 30); x.fillText(String(v), rx + 17, 76); x.fillStyle = '#a9bcdc'; x.font = F(700, 15); x.fillText(l, rx + 17, 102); rx -= 10; }
+    cols.forEach((col, ci) => {
+      const X = PAD + ci * (CW + GUT); let y = HEAD + 26;
+      for (const g of col) {
+        const wk = g.people.filter((p) => kind(cellOf(p, d)) === 'ok').length;
+        x.fillStyle = '#1d3a9a'; rr(x, X, y, CW, BH - 6, 11); x.fill(); x.fillStyle = '#f7c21e'; rr(x, X, y, 7, BH - 6, 3.5); x.fill();
+        x.fillStyle = '#fff'; x.font = F(900, 19); x.fillText(fitT(x, g.b.name, CW - 190), X + 20, y + 29);
+        x.font = F(700, 14.5); x.fillStyle = '#c9d6f2'; x.textAlign = 'right'; x.fillText(`${wk} working · ${g.people.length} staff`, X + CW - 14, y + 28); x.textAlign = 'left';
+        y += BH;
+        g.people.forEach((p, i) => {
+          const cc = cellOf(p, d), k = kind(cc), RH = rh(p);
+          x.fillStyle = i % 2 ? '#f7f9fd' : '#fff'; x.fillRect(X, y, CW, RH); x.fillStyle = '#e8edf6'; x.fillRect(X, y + RH - 1, CW, 1);
+          x.fillStyle = k === 'ok' ? '#16a34a' : k === 'off' ? '#94a3b8' : k === 'lv' ? '#0f766e' : '#f97316'; x.fillRect(X, y + 6, 4, RH - 12);
+          const right = X + CW - 12;
+          let labs, bg, fg, dash = false;
+          if (k === 'ok') { labs = cc.s2 && cc.t2 ? [`${h12(cc.s)} – ${h12(cc.t)}`, `${h12(cc.s2)} – ${h12(cc.t2)}`] : [`${h12(cc.s)} – ${h12(cc.t)}`]; bg = '#e7f8ee'; fg = '#15803d'; }
+          else if (k === 'off') { labs = ['OFF']; bg = '#475569'; fg = '#fff'; }
+          else if (k === 'lv') { labs = ['🌴 ON LEAVE']; bg = '#0f766e'; fg = '#fff'; }
+          else { labs = ['⚠ NOT SET']; bg = '#fff7ed'; fg = '#c2410c'; dash = true; }
+          let hx = right;
+          if (k === 'ok') { const ht = hTxt(mOf(cc)) + 'h'; x.font = F(900, 13.5); const hw = Math.max(46, x.measureText(ht).width + 14); x.fillStyle = '#1d3a9a'; rr(x, right - hw, y + RH / 2 - 12, hw, 24, 7); x.fill(); x.fillStyle = '#fff'; x.textAlign = 'center'; x.fillText(ht, right - hw / 2, y + RH / 2 + 5); x.textAlign = 'left'; hx = right - hw - 10; }
+          x.font = F(900, 14.5); const lw = Math.max(...labs.map((l) => x.measureText(l).width)) + 24;
+          labs.forEach((l, j) => { const py = y + RH / 2 - (labs.length * 26 + (labs.length - 1) * 4) / 2 + j * 30; x.fillStyle = bg; rr(x, hx - lw, py, lw, 26, 13); x.fill(); if (dash) { x.strokeStyle = '#f97316'; x.lineWidth = 1.5; x.setLineDash([5, 3]); rr(x, hx - lw, py, lw, 26, 13); x.stroke(); x.setLineDash([]); } x.fillStyle = fg; x.textAlign = 'center'; x.fillText(l, hx - lw / 2, py + 18); x.textAlign = 'left'; });
+          const nw = hx - lw - X - 30, sub = [p.code ? '#' + p.code : '', p.job || ''].filter(Boolean).join(' · ') + (k === 'off' && cc && cc.n ? '  ·  ' + cc.n : '');
+          x.fillStyle = k === 'lv' ? '#5b6b8c' : '#13234a'; x.font = F(800, 16); x.fillText(fitT(x, title(p.name), nw), X + 14, y + RH / 2 - 2);
+          x.fillStyle = '#6b7a99'; x.font = F(700, 12.5); x.fillText(fitT(x, sub, nw), X + 14, y + RH / 2 + 15);
+          y += RH;
+        });
+        y += GAP;
+      }
+    });
+    x.fillStyle = '#7a879f'; x.font = F(700, 14); x.textAlign = 'right'; x.fillText(`${CO_NAME || 'MS Rate'} · Daily schedule`, W - PAD, H - 18); x.textAlign = 'left';
+    return new Promise((res) => c.toBlob(res, 'image/png'));
+  }
+  // ✆ several pictures in one share (phones send them together); a computer saves each one
+  async function shareFiles(files) {
+    if (navigator.canShare && navigator.canShare({ files })) { try { await navigator.share({ files }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+    for (const f of files) { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); await new Promise((r) => setTimeout(r, 350)); }
+    toast(files.length > 1 ? `${files.length} ${t('pictures saved — attach them in WhatsApp')}` : t('Picture saved — attach it in WhatsApp'));
+  }
+  function shareAllDlg(G) {
+    const one = D.days.length === 1, s = document.createElement('div'); s.className = 'dlg'; if (AR) s.dir = 'rtl';
+    s.innerHTML = `<div class="box shbox"><h3>${t('Share all')} · ${G.length} ${t('Branches').toLowerCase()}</h3>
+      <button class="shopt" data-o="wide" type="button"><b>🖼 ${t('One page — all branches')}</b><span>${one ? t('wideNote') : t('wideNoteWk')}</span><em>${t('Recommended')}</em></button>
+      <button class="shopt" data-o="each" type="button"><b>🗂 ${G.length} ${t('pictures — one per branch')}</b><span>${t('eachNote')}</span></button>
+      <div class="close"><button class="mini" data-x type="button">${t('Close')}</button></div></div>`;
+    s.addEventListener('click', (ev) => {
+      if (ev.target === s || ev.target.closest('[data-x]')) return s.remove();
+      const o = ev.target.closest('[data-o]'); if (!o) return;
+      s.querySelectorAll('.shopt').forEach((b) => (b.disabled = true)); o.classList.add('busy');
+      const go = o.dataset.o === 'wide'
+        ? async () => { const bl = one ? await pictureWide(G) : await picture(G); await shareFiles([new File([bl], `schedule-all-${D.days[0]}.png`, { type: 'image/png' })]); }
+        : async () => { const fs = []; for (const g of G) { const bl = await picture([g]); fs.push(new File([bl], `schedule-${g.b.name.replace(/[^\w-]+/g, '-')}-${D.days[0]}.png`, { type: 'image/png' })); } await shareFiles(fs); };
+      go().catch((e) => toast(e.message)).finally(() => s.remove());
+    });
+    document.body.appendChild(s);
+  }
   async function sharePic(G, name) {
     const blob = await picture(G), file = new File([blob], name + '.png', { type: 'image/png' });
     if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file] }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
@@ -447,7 +534,7 @@
     const g = groups().find((x) => x.b.id === b.dataset.pic); if (!g) return;
     busy(b, () => sharePic([g], `schedule-${g.b.name}-${D.days[0]}`));
   };
-  $('bAll').onclick = () => { if (!D) return; const G = groups(); if (!G.length) return toast(t('Nothing to show')); busy($('bAll'), () => sharePic(G, `schedule-${D.days[0]}`)); };
+  $('bAll').onclick = () => { if (!D) return; const G = groups(); if (!G.length) return toast(t('Nothing to show')); if (G.length === 1) return busy($('bAll'), () => sharePic(G, `schedule-${G[0].b.name}-${D.days[0]}`)); shareAllDlg(G); };
   $('bPrint').onclick = () => print();
   // 👥 each employee shown gets their own schedule on their own WhatsApp (one chat at a time)
   $('bStaff').onclick = () => {
