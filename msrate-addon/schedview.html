@@ -63,8 +63,8 @@
   .list{display:grid;gap:16px;margin-top:16px}
   .list.g1{grid-template-columns:repeat(auto-fill,minmax(430px,1fr));align-items:start}
   .kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;padding:14px 18px;background:#f7f9fd;border-top:1px solid #e6ebf5}
-  .kpi{background:#fff;border:1px solid #e1e7f2;border-radius:12px;padding:9px 14px;position:relative;overflow:hidden}
-  .kpi::before{content:"";position:absolute;inset-inline-start:0;top:0;bottom:0;width:4px;background:#1d3a9a}
+  .kpi{background:#fff;border:1px solid #e1e7f2;border-radius:12px;padding:9px 14px;position:relative}
+  .kpi::before{content:"";position:absolute;inset-inline-start:0;top:0;bottom:0;width:4px;background:#1d3a9a;border-start-start-radius:12px;border-end-start-radius:12px}
   .kpi b{display:block;font-size:22px;font-weight:900;line-height:1.15;color:#1d3a9a}
   .kpi span{font-size:11.5px;font-weight:800;color:#5b6b8c;letter-spacing:.3px}
   .kpi.ok::before{background:#16a34a} .kpi.ok b{color:#15803d} .kpi.off::before{background:#94a3b8} .kpi.off b{color:#64748b}
@@ -127,6 +127,12 @@
   input[type=date][data-d]::before{content:attr(data-d);position:absolute;inset-inline-start:12px;top:50%;transform:translateY(-50%);pointer-events:none;color:inherit;font:inherit;font-variant-numeric:tabular-nums;white-space:nowrap}
   input[type=date][data-d=""]::before{content:'DD/MM/YY';opacity:.45}
   .wai{width:1.15em;height:1.15em;vertical-align:-.2em;fill:currentColor;flex:none;margin-inline-end:.3em}
+  /* 👆 hover a count to see who it is */
+  .tip{display:none;position:absolute;top:calc(100% + 6px);inset-inline-start:0;z-index:40;min-width:250px;max-width:340px;max-height:340px;overflow:auto;background:#fff;border:1px solid #d9e1ef;border-radius:12px;box-shadow:0 14px 34px rgba(15,35,80,.2);padding:8px 12px 10px;text-align:start;cursor:default}
+  .tip h5{margin:8px 0 3px;font-size:11.5px;font-weight:900;color:#1d3a9a;letter-spacing:.3px;text-transform:uppercase} .tip h5:first-child{margin-top:2px}
+  .tip div{display:flex;justify-content:space-between;gap:10px;font-size:13px;font-weight:700;color:#13234a;padding:3px 0;border-bottom:1px dashed #eef2f8} .tip div:last-child{border-bottom:0}
+  .tip div small{color:#6b7a99;font-weight:700;white-space:nowrap} .tip .none{color:#8a97b1;font-weight:700;font-size:13px;padding:4px 0}
+  .has-tip{cursor:help;outline:none} .has-tip:hover .tip,.has-tip:focus-within .tip,.has-tip:focus .tip{display:block}
 </style>
 </head>
 <body>
@@ -276,6 +282,8 @@
   }
 
   // what the filters show: [{ b, people }] in branch order
+  // 👆 the list behind a count: [{br, name, x}] grouped by branch
+  const tipHtml = (list) => { if (!list.length) return `<div class="tip"><p class="none">—</p></div>`; const by = new Map(); list.forEach((r) => { if (!by.has(r.br)) by.set(r.br, []); by.get(r.br).push(r); }); return `<div class="tip">${[...by].map(([br, rs]) => `<h5>${esc(br)} · ${rs.length}</h5>` + rs.map((r) => `<div><span>${esc(title(r.name))}</span>${r.x ? `<small>${esc(r.x)}</small>` : ''}</div>`).join('')).join('')}</div>`; };
   function groups() {
     const out = [];
     for (const b of D.branches) {
@@ -296,8 +304,10 @@
     const range = days.length === 1 ? fmt(days[0], { weekday: 'long', day: 'numeric', month: 'long' }) : `${fmt(days[0], { weekday: 'short', day: 'numeric', month: 'short' })} – ${fmt(days[days.length - 1], { weekday: 'short', day: 'numeric', month: 'short' })}`;
     const totM = all.reduce((s, p) => s + days.reduce((a, d) => a + mOf(cellOf(p, d)), 0), 0);
     $('rng').innerHTML = `📅 ${esc(range)}<small>${days.length > 1 ? `${days.length} ${t('days')} · ` : ''}${G.length} ${t('Branches').toLowerCase()}</small>`;
-    $('sum').innerHTML = [['', all.length, t('Staff')], ['ok', cnt.ok, t('Working')], ['off', cnt.off, t('Off')], ['lv', cnt.lv, t('Leave')], ['miss', cnt.miss, t('Not set')], ['hr', totM ? hTxt(totM) + t('h') : '0', t('Total hours')]]
-      .map(([k, n, l]) => `<div class="kpi ${k}"><b>${n}</b><span>${esc(l)}</span></div>`).join('');
+    const bn = (p) => ((D.branches.find((b) => b.id === p.br) || {}).name || ''), one = days.length === 1;
+    const who = (k) => all.flatMap((p) => days.filter((d) => kind(cellOf(p, d)) === k).map((d) => { const c = cellOf(p, d); return { br: bn(p), name: p.name, x: (one ? '' : fmt(d, { weekday: 'short', day: 'numeric' }) + ' · ') + (k === 'ok' ? `${h12s(c.s)}–${h12s(c.t)}${c.s2 && c.t2 ? ' + ' + h12s(c.s2) + '–' + h12s(c.t2) : ''}` : k === 'off' && c && c.n ? c.n : '') }; }));
+    $('sum').innerHTML = [['', all.length, t('Staff'), null], ['ok', cnt.ok, t('Working'), who('ok')], ['off', cnt.off, t('Off'), who('off')], ['lv', cnt.lv, t('Leave'), who('lv')], ['miss', cnt.miss, t('Not set'), who('miss')], ['hr', totM ? hTxt(totM) + t('h') : '0', t('Total hours'), null]]
+      .map(([k, n, l, w]) => `<div class="kpi ${k}${w ? ' has-tip' : ''}"${w ? ' tabindex="0"' : ''}><b>${n}</b><span>${esc(l)}</span>${w ? tipHtml(w) : ''}</div>`).join('');
     if (!G.length) { $('list').innerHTML = `<div class="card empty">${t('Nothing to show')}</div>`; return; }
     if (EMP) { $('list').className = 'list'; $('list').innerHTML = personCard(all[0]); return; }
     $('list').className = 'list ' + (days.length === 1 ? 'g1' : 'wk');

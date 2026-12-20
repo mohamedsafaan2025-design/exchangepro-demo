@@ -57,7 +57,7 @@
   .nav:hover{background:#eef2fb}
   .dayname{font-weight:900;font-size:16px;color:#0c1d55;margin-inline-start:6px}
   .stats{display:flex;flex-wrap:wrap;gap:10px;padding:14px 18px;background:#f7f9fd}
-  .st{background:#fff;border:1px solid #e1e7f2;border-radius:12px;padding:8px 14px;min-width:104px}
+  .st{background:#fff;border:1px solid #e1e7f2;border-radius:12px;padding:8px 14px;min-width:104px;position:relative}
   .st b{display:block;font-size:22px;font-weight:900;color:#1d3a9a;line-height:1.15}
   .st span{font-size:12px;font-weight:700;color:#5b6b8c}
   .st.ok b{color:#16a34a} .st.lv b{color:#0f766e} .st.miss b{color:#c2410c} .st.off b{color:#64748b}
@@ -155,6 +155,13 @@
   input[type=date][data-d]::before{content:attr(data-d);position:absolute;inset-inline-start:12px;top:50%;transform:translateY(-50%);pointer-events:none;color:inherit;font:inherit;font-variant-numeric:tabular-nums;white-space:nowrap}
   input[type=date][data-d=""]::before{content:'DD/MM/YY';opacity:.45}
   .wai{width:1.15em;height:1.15em;vertical-align:-.2em;fill:currentColor;flex:none;margin-inline-end:.3em}
+  /* 👆 hover a count to see who it is */
+  .card.tcard{overflow:visible;position:relative;z-index:6} .card.tcard .stats{border-radius:0 0 16px 16px}
+  .tip{display:none;position:absolute;top:calc(100% + 6px);inset-inline-start:0;z-index:40;min-width:250px;max-width:340px;max-height:340px;overflow:auto;background:#fff;border:1px solid #d9e1ef;border-radius:12px;box-shadow:0 14px 34px rgba(15,35,80,.2);padding:8px 12px 10px;text-align:start;cursor:default}
+  .tip h5{margin:8px 0 3px;font-size:11.5px;font-weight:900;color:#1d3a9a;letter-spacing:.3px;text-transform:uppercase} .tip h5:first-child{margin-top:2px}
+  .tip div{display:flex;justify-content:space-between;gap:10px;font-size:13px;font-weight:700;color:#13234a;padding:3px 0;border-bottom:1px dashed #eef2f8} .tip div:last-child{border-bottom:0}
+  .tip div small{color:#6b7a99;font-weight:700;white-space:nowrap} .tip .none{color:#8a97b1;font-weight:700;font-size:13px;padding:4px 0}
+  .has-tip{cursor:help;outline:none} .has-tip:hover .tip,.has-tip:focus-within .tip,.has-tip:focus .tip{display:block}
 </style>
 </head>
 <body>
@@ -173,7 +180,7 @@
       <button class="kx-tile" id="bPrint" type="button"><i>🖨</i><span data-t="Print">Print</span></button>
     </div>
   </div>
-  <div class="card">
+  <div class="card tcard">
     <div class="bar">
       <div class="vt" id="vt"><button type="button" data-v="day" class="on" data-t="Day">Day</button><button type="button" data-v="week" data-t="Week">Week</button></div>
       <button class="nav" id="bPrev" type="button">‹</button>
@@ -359,10 +366,14 @@
     const G = groups(), all = G.flatMap((x) => x.g), c = { ok: 0, off: 0, lv: 0, miss: 0 };
     for (const e of all) c[stOf(e)]++;
     const filled = G.filter(({ g }) => g.every((e) => stOf(e) !== 'miss')).length;
-    $('stats').innerHTML = `<div class="st"><b>${filled}/${G.length}</b><span>${t('Filled')}</span></div><div class="st ok"><b>${c.ok}</b><span>${t('Working')}</span></div>` +
-      `<div class="st off"><b>${c.off}</b><span>${t('Off')}</span></div><div class="st lv"><b>${c.lv}</b><span>${t('On leave')}</span></div><div class="st miss"><b>${c.miss}</b><span>${t('Not set')}</span></div>`;
+    const who = (k) => G.flatMap(({ b, g }) => g.filter((e) => stOf(e) === k).map((e) => { const r = rowOf(e); return { br: b.name, name: e.name, x: k === 'ok' ? `${h12s(r.s)}–${h12s(r.t)}${isSp(r) && r.s2 && r.t2 ? ' + ' + h12s(r.s2) + '–' + h12s(r.t2) : ''}` : k === 'off' && r.n ? r.n : '' }; }));
+    const unf = G.filter(({ g }) => g.some((e) => stOf(e) === 'miss')).map(({ b, g }) => ({ br: t('Not filled'), name: b.name, x: `${g.filter((e) => stOf(e) === 'miss').length} ${t('Not set').toLowerCase()}` }));
+    const tile = (cls, n, l, w) => `<div class="st ${cls} has-tip" tabindex="0"><b>${n}</b><span>${l}</span>${tipHtml(w)}</div>`;
+    $('stats').innerHTML = tile('', `${filled}/${G.length}`, t('Filled'), unf) + tile('ok', c.ok, t('Working'), who('ok')) + tile('off', c.off, t('Off'), who('off')) + tile('lv', c.lv, t('On leave'), who('lv')) + tile('miss', c.miss, t('Not set'), who('miss'));
     $('grid').innerHTML = G.length ? G.map(card).join('') : `<div class="card empty">${t('No staff')}</div>`;
   }
+  // 👆 the list behind a count: [{br, name, x}] grouped by branch
+  const tipHtml = (list) => { if (!list.length) return `<div class="tip"><p class="none">—</p></div>`; const by = new Map(); list.forEach((r) => { if (!by.has(r.br)) by.set(r.br, []); by.get(r.br).push(r); }); return `<div class="tip">${[...by].map(([br, rs]) => `<h5>${esc(br)} · ${rs.length}</h5>` + rs.map((r) => `<div><span>${esc(title(r.name))}</span>${r.x ? `<small>${esc(r.x)}</small>` : ''}</div>`).join('')).join('')}</div>`; };
   function card({ b, g }) {
     const miss = g.filter((e) => stOf(e) === 'miss').length, rows = g.map((e) => e.row).filter(Boolean).sort((x, y) => y.at - x.at), last = rows[0];
     const pill = miss === 0 ? `<span class="pill ok">✓ ${t('Filled')}</span>` : miss === g.filter((e) => !e.leave).length ? `<span class="pill no">${t('Not filled')}</span>` : `<span class="pill part">${t('Partly filled')} · ${miss}</span>`;
