@@ -13,7 +13,7 @@
   body{margin:0;font-family:Cairo,Tahoma,sans-serif;color:#13234a;background:#eef2f9;min-height:100vh}
   .hero{background:linear-gradient(135deg,#0e3a6e,#081f44);color:#fff;padding:18px 16px 54px;position:relative}
   .hero::after{content:"";position:absolute;left:0;right:0;bottom:0;height:5px;background:#f7c21e}
-  .hin{max-width:760px;margin:0 auto;display:flex;align-items:center;gap:14px}
+  .hin{max-width:1052px;margin:0 auto;display:flex;align-items:center;gap:14px}
   .logo{width:54px;height:54px;border-radius:14px;background:#fff;display:grid;place-items:center;flex:none}
   .logo img{width:42px;height:42px;object-fit:contain}
   .eb{font-size:12px;font-weight:800;letter-spacing:2px;color:#a9bcdc}
@@ -21,58 +21,91 @@
   .hs{font-size:13px;font-weight:700;color:#ffd84d}
   .sp{flex:1}
   .lang{border:1px solid rgba(255,255,255,.3);background:transparent;color:#fff;font:inherit;font-weight:800;font-size:13px;border-radius:10px;height:34px;padding:0 12px;cursor:pointer}
-  .wrap{max-width:760px;margin:-38px auto 0;padding:0 12px 120px;position:relative}
-  .card{background:#fff;border-radius:18px;box-shadow:0 10px 30px rgba(5,20,60,.12);padding:16px;margin-bottom:12px}
+  .wrap{max-width:1080px;margin:-38px auto 0;padding:0 14px 120px;position:relative}
+  .card{background:#fff;border-radius:18px;box-shadow:0 10px 30px rgba(5,20,60,.12);padding:18px;margin-bottom:14px}
   h2{font-size:17px;font-weight:900;margin:0 0 12px;color:#0c1d55}
-  .brs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
-  .brb{border:1px solid #d5ddec;background:#f7f9fd;border-radius:14px;padding:14px 12px;font:inherit;font-weight:900;font-size:14px;color:#1d3a9a;cursor:pointer;text-align:start;display:flex;align-items:center;gap:8px;min-height:58px}
+  .brs{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
+  .brb{border:1px solid #d5ddec;background:#f7f9fd;border-radius:14px;padding:14px 12px;font:inherit;font-weight:900;font-size:14px;color:#1d3a9a;cursor:pointer;text-align:start;display:flex;align-items:center;gap:10px;min-height:60px}
   .brb:hover,.brb:focus-visible{background:#1d3a9a;color:#fff;border-color:#1d3a9a;outline:none}
-  .brb i{font-style:normal;width:30px;height:30px;border-radius:9px;background:#fff;display:grid;place-items:center;font-size:15px;flex:none;box-shadow:0 0 0 1px #e1e7f2}
+  .brb i{font-style:normal;width:32px;height:32px;border-radius:10px;background:#fff;display:grid;place-items:center;font-size:15px;flex:none;box-shadow:0 0 0 1px #e1e7f2}
   .pin{display:flex;flex-direction:column;align-items:center;gap:14px;padding:10px 0}
   .pin input{width:200px;height:58px;border:2px solid #d5ddec;border-radius:14px;text-align:center;font:inherit;font-size:30px;font-weight:900;letter-spacing:14px;color:#0c1d55}
   .pin input:focus{border-color:#1d3a9a;outline:none}
   .btn{height:46px;border-radius:13px;border:0;background:#1d3a9a;color:#fff;font:inherit;font-weight:900;font-size:15px;padding:0 22px;cursor:pointer}
-  .btn.ghost{background:#fff;color:#1d3a9a;border:1px solid #d5ddec}
   .btn:disabled{opacity:.6}
   .msg{color:#b42318;font-weight:800;font-size:13px;min-height:1.2em;text-align:center}
   .muted{color:#5b6b8c;font-weight:700;font-size:13px}
-  .bh{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
-  .bh .nm{font-size:19px;font-weight:900;color:#0c1d55}
+  /* sheet header */
+  .shead{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .bname{display:flex;align-items:center;gap:10px}
+  .bname .nm{background:#1d3a9a;color:#fff;font-size:16px;font-weight:900;border-radius:11px;padding:6px 14px;border-inline-start:5px solid #f7c21e}
   .link{border:0;background:none;color:#1d3a9a;font:inherit;font-weight:800;font-size:13px;cursor:pointer;text-decoration:underline;padding:0}
-  .days{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:thin}
-  .day{flex:none;border:1px solid #d5ddec;background:#fff;border-radius:13px;padding:6px 12px;font:inherit;cursor:pointer;text-align:center;min-width:64px}
-  .day b{display:block;font-size:12px;font-weight:800;color:#5b6b8c}
-  .day span{display:block;font-size:17px;font-weight:900;color:#13234a;line-height:1.2}
-  .day.on{background:#1d3a9a;border-color:#1d3a9a} .day.on b,.day.on span{color:#fff}
-  .day.dot span::after{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:#16a34a;margin-inline-start:4px;vertical-align:middle}
-  .who{display:flex;gap:10px;align-items:center;margin-top:12px;flex-wrap:wrap}
-  .who label{font-size:12px;font-weight:800;color:#33456d}
-  .who input{flex:1 1 200px;height:42px;border:1px solid #d5ddec;border-radius:11px;padding:0 12px;font:inherit;font-size:14px;font-weight:700;color:#13234a}
-  .tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .sp2{flex:1}
+  .bh{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px} .bh .nm{font-size:19px;font-weight:900;color:#0c1d55} .bh .sp{flex:1}
+  .kpis{display:flex;gap:8px}
+  .kpi{border-radius:12px;padding:5px 12px;text-align:center;min-width:72px;background:#f4f7fc;border:1px solid #e1e7f2}
+  .kpi b{display:block;font-size:18px;font-weight:900;line-height:1.2}
+  .kpi span{font-size:11px;font-weight:800;color:#5b6b8c}
+  .kpi.ok b{color:#16a34a} .kpi.lv b{color:#0f766e} .kpi.miss b{color:#c2410c}
+  .dayrow{display:flex;align-items:center;gap:8px;margin-top:14px}
+  .dnav{flex:none;width:36px;height:52px;border-radius:12px;border:1px solid #d5ddec;background:#fff;color:#1d3a9a;font:inherit;font-size:20px;font-weight:900;cursor:pointer}
+  .dnav:hover{background:#eef2fb}
+  .days{flex:1;display:flex;gap:8px;overflow-x:auto;scroll-behavior:smooth;scrollbar-width:none;padding:2px}
+  .days::-webkit-scrollbar{display:none}
+  .day{flex:none;border:1px solid #d5ddec;background:#fff;border-radius:12px;padding:5px 0;font:inherit;cursor:pointer;text-align:center;width:78px}
+  .day b{display:block;font-size:11px;font-weight:800;color:#5b6b8c;text-transform:uppercase;letter-spacing:.3px}
+  .day span{display:block;font-size:16px;font-weight:900;color:#13234a;line-height:1.25}
+  .day.on{background:#1d3a9a;border-color:#1d3a9a;box-shadow:0 6px 16px rgba(29,58,154,.3)} .day.on b,.day.on span{color:#fff}
+  .tbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding-bottom:14px;border-bottom:1px solid #eef2f8}
+  .fld{display:flex;align-items:center;gap:8px;background:#f7f9fd;border:1px solid #d5ddec;border-radius:12px;padding:0 4px 0 12px;height:42px;flex:0 1 300px}
+  [dir=rtl] .fld{padding:0 12px 0 4px}
+  .fld label{font-size:12px;font-weight:800;color:#5b6b8c;white-space:nowrap}
+  .fld input{flex:1;min-width:0;height:34px;border:0;background:transparent;font:inherit;font-size:14px;font-weight:800;color:#13234a;outline:none}
+  .tools{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-inline-start:auto}
   .tools .lbl{font-size:12px;font-weight:800;color:#5b6b8c;margin-inline-end:2px}
-  .tb{height:34px;border-radius:10px;border:1px solid #d5ddec;background:#fff;color:#1d3a9a;font:inherit;font-size:13px;font-weight:800;padding:0 12px;cursor:pointer}
+  .tb{height:36px;border-radius:10px;border:1px solid #d5ddec;background:#fff;color:#1d3a9a;font:inherit;font-size:13px;font-weight:800;padding:0 12px;cursor:pointer}
   .tb:hover{background:#eef2fb}
-  .emp{border:1px solid #e3e9f4;border-radius:15px;padding:12px;margin-top:10px;background:#fff}
-  .emp.done{border-color:#b9e6c9;background:#fbfefc}
-  .emp.lv{background:#eefaf7;border-color:#b5e5dc}
-  .eh{display:flex;align-items:center;gap:10px}
+  .tb.cp{border-style:dashed}
+  /* staff rows: a table on wide screens, cards on phones */
+  .thd,.emp{display:grid;grid-template-columns:minmax(200px,1.2fr) minmax(300px,1.6fr) 250px 70px;gap:14px;align-items:center}
+  .thd{padding:12px 14px 6px;font-size:11px;font-weight:800;letter-spacing:.4px;color:#7a879f;text-transform:uppercase}
+  .thd .r{text-align:end}
+  .emp{padding:10px 14px;border-radius:14px;border:1px solid transparent;margin-top:6px;background:#fff;transition:background .15s}
+  .emp:nth-child(even){background:#f8fafd}
+  .emp.done{border-color:#cfeedd}
+  .emp.lv{background:#eefaf7;border-color:#c6ebe3}
+  .eh{display:flex;align-items:center;gap:10px;min-width:0}
   .av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:900;font-size:15px;flex:none}
-  .en{font-weight:900;font-size:15px;line-height:1.25}
+  .en{font-weight:900;font-size:15px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .es{font-size:12px;font-weight:700;color:#5b6b8c}
-  .hrs{margin-inline-start:auto;font-weight:900;font-size:13px;color:#16a34a;white-space:nowrap}
-  .hrs.off{color:#7a879f} .hrs.miss{color:#c2410c}
-  .seg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
-  .seg button{height:40px;border-radius:11px;border:1px solid #d5ddec;background:#f7f9fd;font:inherit;font-weight:800;font-size:13px;color:#33456d;cursor:pointer;line-height:1.1}
+  .eh > div{min-width:0}
+  .seg{display:flex;background:#eef2f8;border-radius:12px;padding:3px;gap:3px}
+  .seg button{flex:1;height:38px;border-radius:9px;border:0;background:transparent;font:inherit;font-weight:800;font-size:13px;color:#33456d;cursor:pointer;line-height:1.05;padding:0 4px}
   .seg button small{display:block;font-size:10px;font-weight:700;color:#7a879f}
-  .seg button.on{background:#1d3a9a;border-color:#1d3a9a;color:#fff} .seg button.on small{color:#c9d6f2}
-  .seg button.off.on{background:#64748b;border-color:#64748b}
-  .tm{display:flex;align-items:center;gap:8px;margin-top:10px}
-  .tm label{flex:1;display:flex;flex-direction:column;gap:3px;font-size:11px;font-weight:800;color:#5b6b8c}
-  .tm input{height:42px;border:1px solid #d5ddec;border-radius:11px;padding:0 10px;font:inherit;font-size:15px;font-weight:800;color:#13234a;background:#fff;width:100%}
-  .tm .ar{padding-top:16px;color:#7a879f;font-weight:900}
-  .lvt{margin-top:8px;display:inline-flex;align-items:center;gap:6px;background:#d3f1ea;color:#0f766e;border-radius:999px;padding:4px 12px;font-size:13px;font-weight:900}
+  .seg button:hover{background:#fff}
+  .seg button.on{background:#1d3a9a;color:#fff;box-shadow:0 3px 8px rgba(29,58,154,.25)} .seg button.on small{color:#c9d6f2}
+  .seg button.off.on{background:#64748b;box-shadow:none}
+  .tm{display:flex;align-items:center;gap:6px}
+  .tm input{flex:1;min-width:0;height:40px;border:1px solid #d5ddec;border-radius:10px;padding:0 8px;font:inherit;font-size:14px;font-weight:800;color:#13234a;background:#fff}
+  .tm input:disabled{background:#f1f4f9;color:#b6c0d3;border-color:#e6ebf3}
+  .tm .ar{color:#9aa6bd;font-weight:900}
+  .hrs{text-align:end;font-weight:900;font-size:14px;color:#16a34a;white-space:nowrap}
+  .hrs.off{color:#64748b} .hrs.miss{color:#c2410c;font-size:12px}
+  .lvt{grid-column:2 / -1;display:flex;align-items:center;gap:8px;background:#d3f1ea;color:#0f766e;border-radius:12px;padding:9px 14px;font-size:14px;font-weight:900}
+  .saved{font-size:12px;font-weight:700;color:#16a34a;margin-top:12px;text-align:end}
+  .emptyrow{padding:16px 4px}
+  @media (max-width:860px){
+    .thd{display:none}
+    .emp{grid-template-columns:1fr auto;gap:10px;padding:12px;border:1px solid #e3e9f4;margin-top:10px}
+    .emp:nth-child(even){background:#fff}
+    .emp .seg,.emp .tm,.lvt{grid-column:1 / -1}
+    .emp .hrs{grid-row:1;grid-column:2}
+    .tools{margin-inline-start:0;width:100%}
+    .fld{flex:1 1 100%}
+    .kpis{width:100%} .kpi{flex:1}
+  }
   .bar{position:fixed;left:0;right:0;bottom:0;background:#fff;box-shadow:0 -8px 30px rgba(5,20,60,.15);padding:10px 12px calc(10px + env(safe-area-inset-bottom));z-index:20}
-  .bin{max-width:760px;margin:0 auto;display:flex;align-items:center;gap:10px}
+  .bin{max-width:1052px;margin:0 auto;display:flex;align-items:center;gap:10px}
   .sum{flex:1;font-size:12px;font-weight:800;color:#5b6b8c;line-height:1.4}
   .sum b{color:#13234a}
   .bar .btn{background:#16a34a;min-width:130px}
@@ -101,12 +134,15 @@
   </section>
   <div id="vSheet" hidden>
     <section class="card">
-      <div class="bh"><span class="nm" id="shBr"></span><span class="sp"></span><button class="link" data-back type="button" data-t="Change branch">Change branch</button></div>
-      <div class="days" id="days"></div>
-      <div class="who"><label for="iBy" data-t="Your name">Your name</label><input id="iBy" maxlength="40" autocomplete="name"></div>
+      <div class="shead"><div class="bname"><span class="nm" id="shBr"></span><button class="link" data-back type="button" data-t="Change branch">Change branch</button></div><span class="sp2"></span><div class="kpis" id="kpis"></div></div>
+      <div class="dayrow"><button class="dnav" id="dPrev" type="button">‹</button><div class="days" id="days"></div><button class="dnav" id="dNext" type="button">›</button></div>
     </section>
     <section class="card">
-      <div class="tools"><span class="lbl" data-t="Everyone:">Everyone:</span><span id="allBtns"></span><button class="tb" id="bCopy" type="button" data-t="Copy yesterday">Copy yesterday</button></div>
+      <div class="tbar">
+        <div class="fld"><label for="iBy" data-t="Your name">Your name</label><input id="iBy" maxlength="40" autocomplete="name"></div>
+        <div class="tools"><span class="lbl" data-t="Everyone:">Everyone:</span><span id="allBtns"></span><button class="tb cp" id="bCopy" type="button" data-t="Copy yesterday">Copy yesterday</button></div>
+      </div>
+      <div class="thd"><span data-t="Employee">Employee</span><span data-t="Shift">Shift</span><span data-t="Hours from – to">Hours from – to</span><span class="r" data-t="Total">Total</span></div>
       <div id="emps"></div>
       <div class="saved" id="savedAt"></div>
     </section>
@@ -123,7 +159,7 @@
     Off: 'إجازة أسبوعية', Custom: 'وقت آخر', From: 'من', To: 'إلى', 'On leave': 'في إجازة', until: 'لين', since: 'من', Today: 'اليوم', Tomorrow: 'بكرة', Yesterday: 'أمس',
     set: 'محدد', leave: 'إجازة', missing: 'باقي', 'Saved ✓': 'انحفظ ✓', 'Write your name first.': 'اكتب اسمك أول.', 'Last saved by': 'آخر حفظ:', at: 'الساعة',
     'Nothing saved for yesterday.': 'ما في جدول محفوظ لأمس.', 'Copied from yesterday — press Save.': 'نسخت جدول أمس — اضغط حفظ.', 'Not set': 'ما تحدد', h: 'س',
-    'Wrong PIN for this branch.': 'الرمز غلط لهذا الفرع.', 'No staff in this branch.': 'ما في موظفين في هذا الفرع.', 'Unsaved changes': 'في تغييرات ما انحفظت' };
+    'Wrong PIN for this branch.': 'الرمز غلط لهذا الفرع.', 'No staff in this branch.': 'ما في موظفين في هذا الفرع.', 'Unsaved changes': 'في تغييرات ما انحفظت', Employee: 'الموظف', Shift: 'الشفت', 'Hours from – to': 'الدوام من – إلى', Total: 'المجموع', Set: 'محدد' };
   const t = (k) => (AR ? T[k] : null) || k;
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -193,17 +229,18 @@
   const kindOf = (r) => r.off ? 'off' : !r.s && !r.t ? '' : (SH.find((x) => x.s === r.s && x.t === r.t) || {}).id || 'c';
   function rowHtml(e) {
     const ini = esc((e.name.trim()[0] || '?').toUpperCase()), job = e.job ? ' · ' + esc(e.job) : '';
+    const head = (bg) => `<div class="eh"><span class="av" style="background:${bg}">${ini}</span><div><div class="en">${esc(title(e.name))}</div><div class="es">#${esc(e.code)}${job}</div></div></div>`;
     if (e.leave) {
       const l = e.leave, txt = l.away ? (l.d1 < CUR ? `${t('since')} ${fmt(l.d1, { day: 'numeric', month: 'short' })}` : '') : `${t('until')} ${fmt(l.d2, { day: 'numeric', month: 'short' })}`;
-      return `<div class="emp lv"><div class="eh"><span class="av" style="background:#94a3b8">${ini}</span><div><div class="en">${esc(title(e.name))}</div><div class="es">#${esc(e.code)}${job}</div></div></div><span class="lvt">🌴 ${t('On leave')}${txt ? ' · ' + txt : ''}</span></div>`;
+      return `<div class="emp lv">${head('#94a3b8')}<div class="lvt">🌴 ${t('On leave')}${txt ? ' · ' + txt : ''}</div></div>`;
     }
     const r = rows[e.id], k = kindOf(r);
     const hr = r.off ? `<span class="hrs off">${t('Off')}</span>` : r.s && r.t ? `<span class="hrs">${hTxt(dur(r.s, r.t))}</span>` : `<span class="hrs miss">${t('Not set')}</span>`;
     const seg = SH.map((x) => `<button type="button" data-k="${x.id}" class="${k === x.id ? 'on' : ''}">${esc(AR ? x.ar : x.en)}<small>${x.s}–${x.t}</small></button>`).join('') +
-      `<button type="button" data-k="c" class="${k === 'c' ? 'on' : ''}">${t('Custom')}<small>…</small></button><button type="button" data-k="off" class="off${k === 'off' ? ' on' : ''}">${t('Off')}<small>—</small></button>`;
-    return `<div class="emp${k ? ' done' : ''}" data-e="${esc(e.id)}"><div class="eh"><span class="av" style="background:${col(e.name)}">${ini}</span><div><div class="en">${esc(title(e.name))}</div><div class="es">#${esc(e.code)}${job}</div></div>${hr}</div>
-      <div class="seg" style="grid-template-columns:repeat(${SH.length + 2},1fr)">${seg}</div>
-      ${r.off ? '' : `<div class="tm"><label>${t('From')}<input type="time" data-f="s" value="${esc(r.s)}"></label><span class="ar">→</span><label>${t('To')}<input type="time" data-f="t" value="${esc(r.t)}"></label></div>`}</div>`;
+      `<button type="button" data-k="c" class="${k === 'c' ? 'on' : ''}">${t('Custom')}<small>✎</small></button><button type="button" data-k="off" class="off${k === 'off' ? ' on' : ''}">${t('Off')}<small>—</small></button>`;
+    const dis = r.off ? ' disabled' : '';
+    return `<div class="emp${k ? ' done' : ''}" data-e="${esc(e.id)}">${head(col(e.name))}<div class="seg">${seg}</div>
+      <div class="tm"><input type="time" data-f="s" value="${esc(r.off ? '' : r.s)}" aria-label="${t('From')}"${dis}><span class="ar">→</span><input type="time" data-f="t" value="${esc(r.off ? '' : r.t)}" aria-label="${t('To')}"${dis}></div>${hr}</div>`;
   }
   function draw() {
     applyLang();
@@ -214,7 +251,7 @@
     const on = $('days').querySelector('.on'); if (on) on.scrollIntoView({ block: 'nearest', inline: 'center' });
     $('iBy').value = $('iBy').value || localStorage.getItem('kx-sched-by') || '';
     $('allBtns').innerHTML = SH.map((x) => `<button class="tb" type="button" data-all="${x.id}">${esc(AR ? x.ar : x.en)}</button>`).join(' ') + ` <button class="tb" type="button" data-all="off">${t('Off')}</button>`;
-    $('emps').innerHTML = D.staff.length ? D.staff.map(rowHtml).join('') : `<div class="muted" style="padding:14px 0">${t('No staff in this branch.')}</div>`;
+    $('emps').innerHTML = D.staff.length ? D.staff.map(rowHtml).join('') : `<div class="muted emptyrow">${t('No staff in this branch.')}</div>`;
     const last = D.staff.map((e) => e.row).filter(Boolean).sort((a, b) => b.at - a.at)[0];
     $('savedAt').textContent = last && last.at ? `${t('Last saved by')} ${last.by} · ${new Date(last.at).toLocaleTimeString(AR ? 'ar-KW' : 'en-GB', { hour: '2-digit', minute: '2-digit' })}` : '';
     summary();
@@ -222,9 +259,12 @@
   function summary() {
     let set = 0, lv = 0, miss = 0;
     for (const e of D.staff) { if (e.leave) lv++; else { const r = rows[e.id]; if (r.off || (r.s && r.t)) set++; else miss++; } }
+    $('kpis').innerHTML = `<div class="kpi ok"><b>${set}</b><span>${t('Set')}</span></div><div class="kpi lv"><b>${lv}</b><span>${t('On leave')}</span></div><div class="kpi miss"><b>${miss}</b><span>${t('Not set')}</span></div>`;
     $('sum').innerHTML = `<b>${fmt(CUR, { weekday: 'long', day: 'numeric', month: 'short' })}</b><br>${set} ${t('set')} · ${lv} ${t('leave')} · ${miss} ${t('missing')}${dirty ? ' · ✎' : ''}`;
   }
   function redrawRow(id) { const e = D.staff.find((x) => x.id === id), el = document.querySelector(`.emp[data-e="${CSS.escape(id)}"]`); if (e && el) el.outerHTML = rowHtml(e); summary(); }
+  $('dPrev').onclick = () => { const p = addD(CUR, -1); if (p >= D.min) openDay(p); };
+  $('dNext').onclick = () => { const n = addD(CUR, 1); if (n <= D.max) openDay(n); };
   $('days').onclick = (ev) => { const b = ev.target.closest('[data-d]'); if (b && b.dataset.d !== CUR) openDay(b.dataset.d); };
   $('emps').onclick = (ev) => {
     const b = ev.target.closest('[data-k]'); if (!b) return;
@@ -233,7 +273,7 @@
     else if (k === 'c') { r.off = 0; }
     else { const x = SH.find((y) => y.id === k); r.off = 0; r.s = x.s; r.t = x.t; }
     dirty = true; redrawRow(id);
-    if (k === 'c') { const i = document.querySelector(`.emp[data-e="${CSS.escape(id)}"] input[data-f="s"]`); if (i) i.focus(); }
+    if (k === 'c') { const i = document.querySelector(`.emp[data-e="${CSS.escape(id)}"] input[data-f="s"]`); if (i) { i.focus(); try { i.showPicker(); } catch (x) {} } }
   };
   $('emps').oninput = (ev) => { const i = ev.target.closest('input[data-f]'); if (!i) return; const id = i.closest('[data-e]').dataset.e; rows[id][i.dataset.f] = i.value; rows[id].off = 0; dirty = true; summary(); };
   $('emps').onchange = (ev) => { const i = ev.target.closest('input[data-f]'); if (i) redrawRow(i.closest('[data-e]').dataset.e); };
