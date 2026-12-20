@@ -13,7 +13,7 @@
   body{margin:0;font-family:Cairo,Tahoma,sans-serif;color:#13234a;background:#eef2f9;min-height:100vh}
   .hero{background:linear-gradient(135deg,#0e3a6e,#081f44);color:#fff;padding:18px 16px 54px;position:relative}
   .hero::after{content:"";position:absolute;left:0;right:0;bottom:0;height:5px;background:#f7c21e}
-  .hin{max-width:1052px;margin:0 auto;display:flex;align-items:center;gap:14px}
+  .hin{max-width:1140px;margin:0 auto;display:flex;align-items:center;gap:14px}
   .logo{width:54px;height:54px;border-radius:14px;background:#fff;display:grid;place-items:center;flex:none}
   .logo img{width:42px;height:42px;object-fit:contain}
   .eb{font-size:12px;font-weight:800;letter-spacing:2px;color:#a9bcdc}
@@ -21,7 +21,7 @@
   .hs{font-size:13px;font-weight:700;color:#ffd84d}
   .sp{flex:1}
   .lang{border:1px solid rgba(255,255,255,.3);background:transparent;color:#fff;font:inherit;font-weight:800;font-size:13px;border-radius:10px;height:34px;padding:0 12px;cursor:pointer}
-  .wrap{max-width:1080px;margin:-38px auto 0;padding:0 14px 120px;position:relative}
+  .wrap{max-width:1168px;margin:-38px auto 0;padding:0 14px 120px;position:relative}
   .card{background:#fff;border-radius:18px;box-shadow:0 10px 30px rgba(5,20,60,.12);padding:18px;margin-bottom:14px}
   h2{font-size:17px;font-weight:900;margin:0 0 12px;color:#0c1d55}
   .brs{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
@@ -67,7 +67,7 @@
   .tb:hover{background:#eef2fb}
   .tb.cp{border-style:dashed}
   /* staff rows: a table on wide screens, cards on phones */
-  .thd,.emp{display:grid;grid-template-columns:minmax(200px,1.2fr) minmax(300px,1.6fr) 250px 70px;gap:14px;align-items:center}
+  .thd,.emp{display:grid;grid-template-columns:minmax(190px,1.1fr) minmax(380px,1.8fr) 250px 70px;gap:14px;align-items:center}
   .thd{padding:12px 14px 6px;font-size:11px;font-weight:800;letter-spacing:.4px;color:#7a879f;text-transform:uppercase}
   .thd .r{text-align:end}
   .emp{padding:10px 14px;border-radius:14px;border:1px solid transparent;margin-top:6px;background:#fff;transition:background .15s}
@@ -89,6 +89,8 @@
   .tm select{flex:1;min-width:0;height:40px;border:1px solid #d5ddec;border-radius:10px;padding:0 8px;font:inherit;font-size:14px;font-weight:800;color:#13234a;background:#fff}
   .tm select:disabled{background:#f1f4f9;color:#b6c0d3;border-color:#e6ebf3}
   .tm .ar{color:#9aa6bd;font-weight:900}
+  .tms{display:flex;flex-direction:column;gap:6px}
+  .tm .pn{flex:none;width:20px;height:20px;border-radius:50%;background:#e7edf9;color:#1d3a9a;font-size:11px;font-weight:900;display:grid;place-items:center}
   .hrs{text-align:end;font-weight:900;font-size:14px;color:#16a34a;white-space:nowrap}
   .hrs.off{color:#64748b} .hrs.miss{color:#c2410c;font-size:12px}
   .lvt{grid-column:2 / -1;display:flex;align-items:center;gap:8px;background:#d3f1ea;color:#0f766e;border-radius:12px;padding:9px 14px;font-size:14px;font-weight:900}
@@ -105,7 +107,7 @@
     .kpis{width:100%} .kpi{flex:1}
   }
   .bar{position:fixed;left:0;right:0;bottom:0;background:#fff;box-shadow:0 -8px 30px rgba(5,20,60,.15);padding:10px 12px calc(10px + env(safe-area-inset-bottom));z-index:20}
-  .bin{max-width:1052px;margin:0 auto;display:flex;align-items:center;gap:10px}
+  .bin{max-width:1140px;margin:0 auto;display:flex;align-items:center;gap:10px}
   .sum{flex:1;font-size:12px;font-weight:800;color:#5b6b8c;line-height:1.4}
   .sum b{color:#13234a}
   .bar .btn{background:#16a34a;min-width:130px}
@@ -156,7 +158,7 @@
   let AR = (localStorage.getItem('kx-sched-lang') || '') === 'ar';
   const T = { TEAM: 'الفريق', 'Daily schedule': 'جدول الدوام', 'Choose your branch': 'اختار فرعك', 'Loading…': 'جاري التحميل…', 'Change branch': 'غيّر الفرع',
     'Enter the branch PIN': 'اكتب رمز الفرع (4 أرقام)', Open: 'فتح', 'Your name': 'اسمك', 'Everyone:': 'للكل:', 'Copy yesterday': 'انسخ أمس', Save: 'حفظ',
-    Off: 'إجازة أسبوعية', Custom: 'وقت آخر', From: 'من', To: 'إلى', 'On leave': 'في إجازة', until: 'لين', since: 'من', Today: 'اليوم', Tomorrow: 'بكرة', Yesterday: 'أمس',
+    Off: 'إجازة أسبوعية', Custom: 'وقت آخر', 'Two shifts': 'شفتين', From: 'من', To: 'إلى', 'On leave': 'في إجازة', until: 'لين', since: 'من', Today: 'اليوم', Tomorrow: 'بكرة', Yesterday: 'أمس',
     set: 'محدد', leave: 'إجازة', missing: 'باقي', 'Saved ✓': 'انحفظ ✓', 'Write your name first.': 'اكتب اسمك أول.', 'Last saved by': 'آخر حفظ:', at: 'الساعة',
     'Nothing saved for yesterday.': 'ما في جدول محفوظ لأمس.', 'Copied from yesterday — press Save.': 'نسخت جدول أمس — اضغط حفظ.', 'Not set': 'ما تحدد', h: 'س',
     'Wrong PIN for this branch.': 'الرمز غلط لهذا الفرع.', 'No staff in this branch.': 'ما في موظفين في هذا الفرع.', 'Unsaved changes': 'في تغييرات ما انحفظت', Employee: 'الموظف', Shift: 'الشفت', 'Hours from – to': 'الدوام من – إلى', Total: 'المجموع', Set: 'محدد' };
@@ -224,13 +226,15 @@
       const j = await api(`?br=${encodeURIComponent(BR.id)}&d=${d}`);
       localStorage.setItem(pinKey(BR.id), PIN);
       D = j; CUR = j.d; SH = j.shifts || SH; dirty = false;
-      rows = {}; for (const e of D.staff) rows[e.id] = e.row ? { s: e.row.s, t: e.row.t, off: e.row.off } : { s: '', t: '', off: 0 };
+      rows = {}; for (const e of D.staff) rows[e.id] = e.row ? { s: e.row.s, t: e.row.t, s2: e.row.s2 || '', t2: e.row.t2 || '', off: e.row.off } : { s: '', t: '', s2: '', t2: '', off: 0 };
       show('sheet'); draw();
     } catch (e) {
       if (e.pin) { localStorage.removeItem(pinKey(BR.id)); askPin(t(e.message)); } else toast(e.message);
     }
   }
-  const kindOf = (r) => r.off ? 'off' : !r.s && !r.t ? '' : (SH.find((x) => x.s === r.s && x.t === r.t) || {}).id || 'c';
+  const kindOf = (r) => r.off ? 'off' : r.split ? 'sp' : !r.s && !r.t ? '' : (r.s2 || r.t2) ? 'sp' : (SH.find((x) => x.s === r.s && x.t === r.t) || {}).id || 'c';
+  const isSet = (r) => r.off || (r.s && r.t && (!(r.s2 || r.t2) || (r.s2 && r.t2)));
+  const totH = (r) => dur(r.s, r.t) + (r.s2 && r.t2 ? dur(r.s2, r.t2) : 0);
   function rowHtml(e) {
     const ini = esc((e.name.trim()[0] || '?').toUpperCase()), job = e.job ? ' · ' + esc(e.job) : '';
     const head = (bg) => `<div class="eh"><span class="av" style="background:${bg}">${ini}</span><div><div class="en">${esc(title(e.name))}</div><div class="es">#${esc(e.code)}${job}</div></div></div>`;
@@ -239,12 +243,12 @@
       return `<div class="emp lv">${head('#94a3b8')}<div class="lvt">🌴 ${t('On leave')}${txt ? ' · ' + txt : ''}</div></div>`;
     }
     const r = rows[e.id], k = kindOf(r);
-    const hr = r.off ? `<span class="hrs off">${t('Off')}</span>` : r.s && r.t ? `<span class="hrs">${hTxt(dur(r.s, r.t))}</span>` : `<span class="hrs miss">${t('Not set')}</span>`;
+    const hr = r.off ? `<span class="hrs off">${t('Off')}</span>` : isSet(r) ? `<span class="hrs">${hTxt(totH(r))}</span>` : `<span class="hrs miss">${t('Not set')}</span>`;
     const seg = SH.map((x) => `<button type="button" data-k="${x.id}" class="${k === x.id ? 'on' : ''}">${esc(AR ? x.ar : x.en)}<small>${x.s}–${x.t}</small></button>`).join('') +
-      `<button type="button" data-k="c" class="${k === 'c' ? 'on' : ''}">${t('Custom')}<small>✎</small></button><button type="button" data-k="off" class="off${k === 'off' ? ' on' : ''}">${t('Off')}<small>—</small></button>`;
+      `<button type="button" data-k="c" class="${k === 'c' ? 'on' : ''}">${t('Custom')}<small>✎</small></button><button type="button" data-k="sp" class="${k === 'sp' ? 'on' : ''}">${t('Two shifts')}<small>⇄</small></button><button type="button" data-k="off" class="off${k === 'off' ? ' on' : ''}">${t('Off')}<small>—</small></button>`;
     const dis = r.off ? ' disabled' : '';
     return `<div class="emp${k ? ' done' : ''}" data-e="${esc(e.id)}">${head(col(e.name))}<div class="seg">${seg}</div>
-      <div class="tm">${timeSel('s', r.off ? '' : r.s, r.off)}<span class="ar">→</span>${timeSel('t', r.off ? '' : r.t, r.off)}</div>${hr}</div>`;
+      <div class="tms"><div class="tm">${k === 'sp' ? '<span class="pn">1</span>' : ''}${timeSel('s', r.off ? '' : r.s, r.off)}<span class="ar">→</span>${timeSel('t', r.off ? '' : r.t, r.off)}</div>${k === 'sp' ? `<div class="tm"><span class="pn">2</span>${timeSel('s2', r.s2, 0)}<span class="ar">→</span>${timeSel('t2', r.t2, 0)}</div>` : ''}</div>${hr}</div>`;
   }
   function draw() {
     applyLang();
@@ -262,7 +266,7 @@
   }
   function summary() {
     let set = 0, lv = 0, miss = 0;
-    for (const e of D.staff) { if (e.leave) lv++; else { const r = rows[e.id]; if (r.off || (r.s && r.t)) set++; else miss++; } }
+    for (const e of D.staff) { if (e.leave) lv++; else { const r = rows[e.id]; if (isSet(r)) set++; else miss++; } }
     $('kpis').innerHTML = `<div class="kpi ok"><b>${set}</b><span>${t('Set')}</span></div><div class="kpi lv"><b>${lv}</b><span>${t('On leave')}</span></div><div class="kpi miss"><b>${miss}</b><span>${t('Not set')}</span></div>`;
     $('sum').innerHTML = `<b>${fmt(CUR, { weekday: 'long', day: 'numeric', month: 'short' })}</b><br>${set} ${t('set')} · ${lv} ${t('leave')} · ${miss} ${t('missing')}${dirty ? ' · ✎' : ''}`;
   }
@@ -273,22 +277,23 @@
   $('emps').onclick = (ev) => {
     const b = ev.target.closest('[data-k]'); if (!b) return;
     const id = b.closest('[data-e]').dataset.e, r = rows[id], k = b.dataset.k;
-    if (k === 'off') { r.off = 1; r.s = ''; r.t = ''; }
-    else if (k === 'c') { r.off = 0; }
-    else { const x = SH.find((y) => y.id === k); r.off = 0; r.s = x.s; r.t = x.t; }
+    if (k === 'off') { Object.assign(r, { off: 1, s: '', t: '', s2: '', t2: '', split: 0 }); }
+    else if (k === 'c') { Object.assign(r, { off: 0, s2: '', t2: '', split: 0 }); }
+    else if (k === 'sp') { r.off = 0; r.split = 1; if (!r.s2 || !r.t2) Object.assign(r, { s: '08:00', t: '12:00', s2: '16:00', t2: '20:00' }); }
+    else { const x = SH.find((y) => y.id === k); Object.assign(r, { off: 0, s: x.s, t: x.t, s2: '', t2: '', split: 0 }); }
     dirty = true; redrawRow(id);
     if (k === 'c') { const i = document.querySelector(`.emp[data-e="${CSS.escape(id)}"] select[data-f="s"]`); if (i) i.focus(); }
   };
   $('emps').onchange = (ev) => { const i = ev.target.closest('select[data-f]'); if (!i) return; const id = i.closest('[data-e]').dataset.e; rows[id][i.dataset.f] = i.value; rows[id].off = 0; dirty = true; redrawRow(id); };
   $('allBtns').onclick = (ev) => {
     const b = ev.target.closest('[data-all]'); if (!b) return; const k = b.dataset.all, x = SH.find((y) => y.id === k);
-    for (const e of D.staff) if (!e.leave) rows[e.id] = k === 'off' ? { s: '', t: '', off: 1 } : { s: x.s, t: x.t, off: 0 };
+    for (const e of D.staff) if (!e.leave) rows[e.id] = k === 'off' ? { s: '', t: '', s2: '', t2: '', off: 1 } : { s: x.s, t: x.t, s2: '', t2: '', off: 0 };
     dirty = true; draw();
   };
   $('bCopy').onclick = async () => {
     try {
       const y = await api(`?br=${encodeURIComponent(BR.id)}&d=${addD(CUR, -1)}`);
-      let n = 0; for (const e of y.staff) { const me = D.staff.find((x) => x.id === e.id); if (e.row && me && !me.leave) { rows[e.id] = { s: e.row.s, t: e.row.t, off: e.row.off }; n++; } }
+      let n = 0; for (const e of y.staff) { const me = D.staff.find((x) => x.id === e.id); if (e.row && me && !me.leave) { rows[e.id] = { s: e.row.s, t: e.row.t, s2: e.row.s2 || '', t2: e.row.t2 || '', off: e.row.off }; n++; } }
       if (!n) return toast(t('Nothing saved for yesterday.'));
       dirty = true; draw(); toast(t('Copied from yesterday — press Save.'));
     } catch (e) { toast(e.message); }

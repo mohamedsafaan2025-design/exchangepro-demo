@@ -22,6 +22,8 @@ async function ensure(env) {
   if (ready) return;
   await env.DB.prepare(`CREATE TABLE IF NOT EXISTS stf_sched (co TEXT NOT NULL, d TEXT NOT NULL, e TEXT NOT NULL, br TEXT, s TEXT, t TEXT, off INTEGER DEFAULT 0, n TEXT, "by" TEXT, at INTEGER, PRIMARY KEY (co, d, e))`).run();
   await env.DB.prepare(`CREATE INDEX IF NOT EXISTS stf_sched_br ON stf_sched (co, br, d)`).run();
+  // second period for split shifts (added later; ignore "duplicate column" when it is already there)
+  for (const c of ['s2', 't2']) { try { await env.DB.prepare(`ALTER TABLE stf_sched ADD COLUMN ${c} TEXT`).run(); } catch (e) {} }
   ready = true;
 }
 
@@ -36,10 +38,10 @@ async function day(env, co, d, br) {
   const [emps, lv, rows] = await Promise.all([
     env.DB.prepare(`SELECT e.id, e.code, e.name, e.br, e.job, p.v prof FROM stf_emp e LEFT JOIN stf_prof p ON p.co=e.co AND p.e=e.id WHERE e.co=? AND e.act=1 ${br ? 'AND e.br=?' : ''} ORDER BY e.ord, e.name`).bind(...(br ? [co, br] : [co])).all(),
     env.DB.prepare(`SELECT e, k, d1, d2 FROM hr_leave WHERE co=? AND st='ok' AND d1 <= ? AND d2 >= ?`).bind(co, d, d).all(),
-    env.DB.prepare(`SELECT e, br, s, t, off, n, "by", at FROM stf_sched WHERE co=? AND d=? ${br ? 'AND br=?' : ''}`).bind(...(br ? [co, d, br] : [co, d])).all(),
+    env.DB.prepare(`SELECT e, br, s, t, s2, t2, off, n, "by", at FROM stf_sched WHERE co=? AND d=? ${br ? 'AND br=?' : ''}`).bind(...(br ? [co, d, br] : [co, d])).all(),
   ]);
   const leave = {}; for (const l of lv.results) leave[l.e] = { k: l.k, d1: l.d1, d2: l.d2 };
-  const saved = {}; for (const r of rows.results) saved[r.e] = { s: r.s || '', t: r.t || '', off: r.off ? 1 : 0, n: r.n || '', by: r.by || '', at: r.at || 0 };
+  const saved = {}; for (const r of rows.results) saved[r.e] = { s: r.s || '', t: r.t || '', s2: r.s2 || '', t2: r.t2 || '', off: r.off ? 1 : 0, n: r.n || '', by: r.by || '', at: r.at || 0 };
   const staff = emps.results.map((e) => {
     let p = {}; try { p = JSON.parse(e.prof || '{}') || {}; } catch (x) {}
     const away = isDay(p.away) && p.away <= d ? { k: 'annual', d1: p.away, d2: '', away: 1 } : null;
@@ -58,10 +60,12 @@ async function save(env, co, d, br, list, by) {
     const e = mine.get(str(r.e, 20));
     if (!e || e.leave) continue;
     const off = r.off ? 1 : 0, s = off ? '' : str(r.s, 5), t = off ? '' : str(r.t, 5), n = str(r.n, 80);
+    let s2 = off ? '' : str(r.s2, 5), t2 = off ? '' : str(r.t2, 5);
     if (!off && !s && !t) { st.push(env.DB.prepare('DELETE FROM stf_sched WHERE co=? AND d=? AND e=?').bind(co, d, e.id)); continue; }
     if (!off && (!isTime(s) || !isTime(t))) return json({ error: `Check the hours for ${e.name}` }, 400);
-    st.push(env.DB.prepare(`INSERT INTO stf_sched (co, d, e, br, s, t, off, n, "by", at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-      ON CONFLICT (co, d, e) DO UPDATE SET br=excluded.br, s=excluded.s, t=excluded.t, off=excluded.off, n=excluded.n, "by"=excluded."by", at=excluded.at`).bind(co, d, e.id, e.br, s, t, off, n, by, now));
+    if (!s2 && !t2) { s2 = ''; t2 = ''; } else if (!isTime(s2) || !isTime(t2)) return json({ error: `Check the second shift for ${e.name}` }, 400);
+    st.push(env.DB.prepare(`INSERT INTO stf_sched (co, d, e, br, s, t, s2, t2, off, n, "by", at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT (co, d, e) DO UPDATE SET br=excluded.br, s=excluded.s, t=excluded.t, s2=excluded.s2, t2=excluded.t2, off=excluded.off, n=excluded.n, "by"=excluded."by", at=excluded.at`).bind(co, d, e.id, e.br, s, t, s2, t2, off, n, by, now));
   }
   if (st.length) await env.DB.batch(st);
   return json({ ok: true, saved: st.length });

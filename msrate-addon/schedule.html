@@ -31,7 +31,7 @@
   .st b{display:block;font-size:22px;font-weight:900;color:#1d3a9a;line-height:1.15}
   .st span{font-size:12px;font-weight:700;color:#5b6b8c}
   .st.ok b{color:#16a34a} .st.lv b{color:#0f766e} .st.miss b{color:#c2410c} .st.off b{color:#64748b}
-  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(560px,1fr));gap:16px;margin-top:16px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(520px,1fr));gap:16px;margin-top:16px}
   .bc{background:#fff;border-radius:16px;box-shadow:0 10px 30px rgba(5,20,60,.18);overflow:hidden;display:flex;flex-direction:column}
   .bh{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid #eef2f8;flex-wrap:wrap}
   .bn{background:#1d3a9a;color:#fff;font-weight:900;font-size:15px;border-radius:11px;padding:6px 14px;border-inline-start:5px solid #f7c21e}
@@ -39,16 +39,24 @@
   .pill.ok{background:#e7f8ee;color:#15803d} .pill.no{background:#fff1e6;color:#c2410c} .pill.part{background:#fff7e0;color:#9a6b00}
   .bh .sp{flex:1}
   .bh .by{font-size:12px;font-weight:700;color:#5b6b8c}
-  table{width:100%;border-collapse:collapse;font-size:14px}
+  .tw{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:14px;table-layout:fixed;min-width:480px}
+  col.c-t{width:122px} col.c-o{width:52px} col.c-h{width:92px}
+  td.who{overflow:hidden}
+  td.who .nm{overflow-wrap:anywhere;line-height:1.25}
+  td.who .id{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  th.ctr,td.ctr{text-align:center} th.end,td.end{text-align:end}
+  .tm{width:100%!important;min-width:0}
   th{font-size:11px;font-weight:800;letter-spacing:.4px;color:#5b6b8c;text-align:start;padding:8px 12px;background:#f7f9fd;white-space:nowrap}
   td{padding:7px 12px;border-bottom:1px solid #f0f3f9;white-space:nowrap}
   tr:last-child td{border-bottom:0}
   .nm{font-weight:800}
   .id{color:#5b6b8c;font-weight:700;font-variant-numeric:tabular-nums;font-size:13px}
-  .tm{height:34px;cursor:pointer;border:1px solid #d5ddec;border-radius:9px;padding:0 6px;font:inherit;font-size:14px;font-weight:800;color:#13234a;background:#fff;width:108px}
+  .tm{height:34px;cursor:pointer;border:1px solid #d5ddec;border-radius:9px;padding:0 4px;font:inherit;font-size:13px;font-weight:800;color:#13234a;background:#fff;width:108px}
+  td > .tm{display:block} .tm + .tm{margin-top:5px} .spb{display:block;margin:4px 0 0 auto;border:1px dashed #b9c6e2;background:#f5f8fe;color:#1d3a9a;border-radius:7px;font:inherit;font-size:11px;font-weight:800;padding:2px 6px;cursor:pointer;white-space:nowrap} .spb.x{border-style:solid;color:#b42318;background:#fff5f4;border-color:#f3c9c4} .h2{display:block;font-size:11px;color:#7a879f;font-weight:700}
   .tm:disabled{cursor:default;background:#f4f6fa;color:#9aa6bd}
   .tx{font-weight:900;font-variant-numeric:tabular-nums}
-  .h{font-weight:900;color:#16a34a;font-size:13px} .h.off{color:#64748b} .h.miss{color:#c2410c}
+  .h{font-weight:900;color:#16a34a;font-size:13px;white-space:nowrap} .h.off{color:#64748b} .h.miss{color:#c2410c}
   .offc{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:800;color:#33456d;cursor:pointer}
   .offc input{width:17px;height:17px;accent-color:#64748b;margin:0}
   tr.lv td{background:#eefaf7}
@@ -115,7 +123,7 @@
   const AR = (localStorage.getItem('msr-lang') || '') === 'ar';
   const T = { TEAM: 'الفريق', 'Daily schedule': 'جدول الدوام', sub: 'مواعيد دوام كل فرع لليوم — من لينك الجدول أو من هنا.', 'Link & PINs': 'اللينك والرموز', WhatsApp: 'واتساب', Print: 'طباعة',
     Today: 'اليوم', 'All branches': 'كل الفروع', 'Loading…': 'جاري التحميل…', Branches: 'الفروع', Filled: 'معبّأة', Working: 'دوام', Off: 'إجازة أسبوعية', 'On leave': 'في إجازة', 'Not set': 'ما تحدد',
-    Name: 'الاسم', ID: 'الرقم', From: 'من', To: 'إلى', Hours: 'الساعات', 'Filled by': 'عبّأها', 'Not filled': 'ما تعبّت', 'Partly filled': 'ناقصة', Save: 'حفظ', Undo: 'تراجع',
+    Name: 'الاسم', ID: 'الرقم', From: 'من', To: 'إلى', Hours: 'الساعات', 'Two shifts': 'شفتين', '2nd shift': 'شفت ثاني', 'Add 2nd shift': 'إضافة شفت ثاني', 'Remove 2nd shift': 'حذف الشفت الثاني', 'Filled by': 'عبّأها', 'Not filled': 'ما تعبّت', 'Partly filled': 'ناقصة', Save: 'حفظ', Undo: 'تراجع',
     Saved: 'انحفظ', until: 'لين', since: 'من', h: 'س', 'Schedule link': 'لينك الجدول', linkText: 'لينك واحد لكل الفروع. مسؤول الفرع يفتحه، ويختار فرعه، ويكتب رمز الفرع، ويحط مواعيد موظفينه. اللي يحطه يطلع هنا على طول.',
     Copy: 'نسخ', Copied: 'انتسخ', 'New link': 'لينك جديد', newLinkQ: 'اللينك القديم بيوقف، ولازم ترسل الجديد لكل الفروع. أكمل؟', 'Branch PINs': 'رموز الفروع', Branch: 'الفرع', PIN: 'الرمز', 'New PIN': 'رمز جديد',
     newPinQ: 'الرمز القديم لهذا الفرع بيوقف. أكمل؟', Close: 'إغلاق', 'Send': 'إرسال', copiedPic: 'انتسخت الصورة — الصقها في واتساب', savedPic: 'انحفظت الصورة على الجهاز', 'No staff': 'ما في موظفين', 'Unsaved changes': 'في تغييرات ما انحفظت', 'No phone': 'ما له رقم', 'No BI': 'ما في Branch In charge', 'Send to all': 'إرسال للكل', sent: 'انفتحت', 'Open next': 'افتح التالي', 'All sent': 'خلصت كلها', Opened: 'انفتحت', Open: 'فتح', 'Not included': 'ما ينرسل لهم', nobody: 'ما في أحد له رقم. أضف أرقام الـ BI من Staff list ← Edit.', allNote: 'اضغط «افتح التالي»: تنفتح محادثة واتساب والرسالة جاهزة، تضغط إرسال وترجع هنا للي بعده. واتساب ما يسمح يرسل الكل بضغطة وحدة.', biNote: 'زر الإرسال يفتح واتساب على رقم مسؤول الفرع، والرسالة فيها اللينك ورمز الفرع. اللي ما له رقم، أضف رقمه من Staff list ← Edit.' };
@@ -147,8 +155,10 @@
     return j;
   }
   const brName = (id) => (D.branches.find((b) => b.id === id) || {}).name || '—';
-  const stOf = (e) => { const r = (edits[e.br] && edits[e.br][e.id]) || e.row; return e.leave ? 'lv' : !r ? 'miss' : r.off ? 'off' : r.s && r.t ? 'ok' : 'miss'; };
-  const rowOf = (e) => (edits[e.br] && edits[e.br][e.id]) || e.row || { s: '', t: '', off: 0 };
+  const isSp = (r) => !!(r && (r.split || r.s2 || r.t2));
+  const totH = (r) => dur(r.s, r.t) + (r.s2 && r.t2 ? dur(r.s2, r.t2) : 0);
+  const stOf = (e) => { const r = (edits[e.br] && edits[e.br][e.id]) || e.row; return e.leave ? 'lv' : !r ? 'miss' : r.off ? 'off' : r.s && r.t && (!isSp(r) || (r.s2 && r.t2)) ? 'ok' : 'miss'; };
+  const rowOf = (e) => (edits[e.br] && edits[e.br][e.id]) || e.row || { s: '', t: '', s2: '', t2: '', off: 0 };
 
   async function load() {
     if (Object.keys(edits).length && !confirm(t('Unsaved changes'))) { $('fD').value = D ? D.d : CUR; return; }
@@ -180,19 +190,21 @@
     const by = last ? `<span class="by">${t('Filled by')} ${esc(last.by)} · ${new Date(last.at).toLocaleTimeString(AR ? 'ar-KW' : 'en-GB', { hour: '2-digit', minute: '2-digit' })}</span>` : '';
     const ch = !!edits[b.id];
     return `<section class="bc" data-br="${esc(b.id)}"><div class="bh"><span class="bn">${esc(b.name)}</span>${pill}<span class="sp"></span>${by}</div>
-      <table><thead><tr><th>${t('Name')}</th><th class="hide-m">${t('ID')}</th><th>${t('From')}</th><th>${t('To')}</th><th>${t('Off')}</th><th>${t('Hours')}</th></tr></thead><tbody>${g.map((e) => tr(e)).join('')}</tbody></table>
+      <div class="tw"><table><colgroup><col><col class="c-t"><col class="c-t"><col class="c-o"><col class="c-h"></colgroup><thead><tr><th>${t('Name')}</th><th>${t('From')}</th><th>${t('To')}</th><th class="ctr">${t('Off')}</th><th class="end">${t('Hours')}</th></tr></thead><tbody>${g.map((e) => tr(e)).join('')}</tbody></table></div>
       ${D.canEdit ? `<div class="bf"${ch ? '' : ' hidden'}><button class="sv ghost" data-undo type="button">${t('Undo')}</button><button class="sv" data-save type="button">${t('Save')}</button></div>` : ''}</section>`;
   }
   function tr(e) {
-    const nm = `<td><span class="nm">${esc(title(e.name))}</span></td><td class="id hide-m">#${esc(e.code)}</td>`;
+    const nm = `<td class="who"><div class="nm" title="${esc(title(e.name))}">${esc(title(e.name))}</div><div class="id">#${esc(e.code)}${e.job ? ' · ' + esc(e.job) : ''}</div></td>`;
     if (e.leave) {
       const l = e.leave, txt = l.away ? (l.d1 < CUR ? ` · ${t('since')} ${fmt(l.d1, { day: 'numeric', month: 'short' })}` : '') : ` · ${t('until')} ${fmt(l.d2, { day: 'numeric', month: 'short' })}`;
-      return `<tr class="lv">${nm}<td colspan="4"><span class="lvt">🌴 ${t('On leave')}${txt}</span></td></tr>`;
+      return `<tr class="lv">${nm}<td colspan="4" class="end"><span class="lvt">🌴 ${t('On leave')}${txt}</span></td></tr>`;
     }
-    const r = rowOf(e), h = r.off ? `<span class="h off">—</span>` : r.s && r.t ? `<span class="h">${hTxt(dur(r.s, r.t))}</span>` : `<span class="h miss">${t('Not set')}</span>`;
-    if (!D.canEdit) return `<tr>${nm}<td class="tx">${r.off ? '' : esc(r.s)}</td><td class="tx">${r.off ? '' : esc(r.t)}</td><td>${r.off ? `<span class="offt">${t('Off')}</span>` : ''}</td><td>${h}</td></tr>`;
-    return `<tr data-e="${esc(e.id)}">${nm}<td>${timeSel('s', r.off ? '' : r.s, r.off, 'tm')}</td><td>${timeSel('t', r.off ? '' : r.t, r.off, 'tm')}</td>` +
-      `<td><label class="offc"><input type="checkbox" data-f="off"${r.off ? ' checked' : ''}></label></td><td>${h}</td></tr>`;
+    const r = rowOf(e), sp = !r.off && isSp(r), ok = stOf(e) === 'ok';
+    const h = r.off ? `<span class="h off">${t('Off')}</span>` : ok ? `<span class="h">${hTxt(totH(r))}</span>${sp ? `<span class="h2">${t('Two shifts')}</span>` : ''}` : `<span class="h miss">${t('Not set')}</span>`;
+    if (!D.canEdit) return `<tr>${nm}<td class="tx">${r.off ? '' : esc(r.s)}${sp ? '<br>' + esc(r.s2) : ''}</td><td class="tx">${r.off ? '' : esc(r.t)}${sp ? '<br>' + esc(r.t2) : ''}</td><td class="ctr">${r.off ? '✓' : ''}</td><td class="end">${h}</td></tr>`;
+    const tg = r.off ? '' : sp ? `<button type="button" class="spb x" data-sp="0" title="${t('Remove 2nd shift')}">✕ ${t('2nd shift')}</button>` : `<button type="button" class="spb" data-sp="1" title="${t('Add 2nd shift')}">＋ ${t('2nd shift')}</button>`;
+    return `<tr data-e="${esc(e.id)}">${nm}<td>${timeSel('s', r.off ? '' : r.s, r.off, 'tm')}${sp ? timeSel('s2', r.s2, 0, 'tm') : ''}</td><td>${timeSel('t', r.off ? '' : r.t, r.off, 'tm')}${sp ? timeSel('t2', r.t2, 0, 'tm') : ''}</td>` +
+      `<td class="ctr"><label class="offc"><input type="checkbox" data-f="off"${r.off ? ' checked' : ''}></label></td><td class="end">${h}${tg}</td></tr>`;
   }
   function edit(br, id) { edits[br] = edits[br] || {}; if (!edits[br][id]) { const e = D.staff.find((x) => x.id === id); edits[br][id] = { ...rowOf(e) }; } return edits[br][id]; }
   function redrawCard(br) { const x = groups().find((y) => y.b.id === br), el = document.querySelector(`.bc[data-br="${CSS.escape(br)}"]`); if (x && el) el.outerHTML = card(x); drawStatsOnly(); }
@@ -200,16 +212,18 @@
   $('grid').addEventListener('change', (ev) => {
     const i = ev.target.closest('[data-f]'); if (!i) return;
     const br = i.closest('[data-br]').dataset.br, id = i.closest('[data-e]').dataset.e, r = edit(br, id);
-    if (i.dataset.f === 'off') { r.off = i.checked ? 1 : 0; if (r.off) { r.s = ''; r.t = ''; } } else { r[i.dataset.f] = i.value; r.off = 0; }
+    if (i.dataset.f === 'off') { r.off = i.checked ? 1 : 0; if (r.off) Object.assign(r, { s: '', t: '', s2: '', t2: '', split: 0 }); } else { r[i.dataset.f] = i.value; r.off = 0; }
     draw();
   });
   $('grid').addEventListener('click', async (ev) => {
     const c = ev.target.closest('[data-br]'); if (!c) return; const br = c.dataset.br;
+    const sb = ev.target.closest('[data-sp]');
+    if (sb) { const r = edit(br, sb.closest('[data-e]').dataset.e); if (sb.dataset.sp === '1') { r.split = 1; r.off = 0; if (!r.s2) r.s2 = '16:00'; if (!r.t2) r.t2 = '20:00'; if (!r.s) r.s = '08:00'; if (!r.t) r.t = '12:00'; } else Object.assign(r, { split: 0, s2: '', t2: '' }); draw(); return; }
     if (ev.target.closest('[data-undo]')) { delete edits[br]; draw(); }
     if (ev.target.closest('[data-save]')) {
       const b = ev.target.closest('[data-save]'); b.disabled = true;
       try {
-        const rows = Object.entries(edits[br] || {}).map(([e, r]) => ({ e, s: r.s || '', t: r.t || '', off: r.off ? 1 : 0 }));
+        const rows = Object.entries(edits[br] || {}).map(([e, r]) => ({ e, s: r.s || '', t: r.t || '', s2: r.s2 || '', t2: r.t2 || '', off: r.off ? 1 : 0 }));
         await api('/save', { d: CUR, br, rows }); delete edits[br]; toast(t('Saved')); await load();
       } catch (e) { toast(e.message); b.disabled = false; }
     }
@@ -315,15 +329,15 @@
           if (s === 'lv') { x.fillStyle = '#eefaf7'; x.fillRect(X, y, cw, ROW); } else if (i % 2) { x.fillStyle = '#f6f8fc'; x.fillRect(X, y, cw, ROW); }
           x.fillStyle = '#eef2f8'; x.fillRect(X, y + ROW - 1, cw, 1);
           const mid = y + ROW / 2 + 6, right = X + cw - 14;
-          x.fillStyle = s === 'lv' ? '#5b6b8c' : '#13234a'; x.font = F(800, 17); x.fillText(fit(x, title(e.name), cw - 330), X + 14, mid);
           let lab, bg, fg;
-          if (s === 'ok') { lab = `${r.s} – ${r.t}`; bg = '#e7f8ee'; fg = '#15803d'; }
+          if (s === 'ok') { lab = isSp(r) ? `${r.s}–${r.t} · ${r.s2}–${r.t2}` : `${r.s} – ${r.t}`; bg = '#e7f8ee'; fg = '#15803d'; }
           else if (s === 'off') { lab = 'Off'; bg = '#eef1f6'; fg = '#475569'; }
           else if (s === 'lv') { lab = '🌴 On leave'; bg = '#d3f1ea'; fg = '#0f766e'; }
           else { lab = 'Not set'; bg = '#fff1e6'; fg = '#c2410c'; }
           x.font = F(900, 15); const lw = x.measureText(lab).width + 24, hx = s === 'ok' ? right - 52 : right;
+          x.fillStyle = s === 'lv' ? '#5b6b8c' : '#13234a'; x.font = F(800, 17); x.fillText(fit(x, title(e.name), hx - lw - X - 30), X + 14, mid); x.font = F(900, 15);
           x.fillStyle = bg; rr(x, hx - lw, y + ROW / 2 - 13, lw, 26, 13); x.fill(); x.fillStyle = fg; x.fillText(lab, hx - lw + 12, y + ROW / 2 + 5);
-          if (s === 'ok') { x.fillStyle = '#5b6b8c'; x.font = F(800, 14); x.textAlign = 'right'; x.fillText(hTxt(dur(r.s, r.t), true), right, y + ROW / 2 + 5); x.textAlign = 'left'; }
+          if (s === 'ok') { x.fillStyle = '#5b6b8c'; x.font = F(800, 14); x.textAlign = 'right'; x.fillText(hTxt(totH(r), true), right, y + ROW / 2 + 5); x.textAlign = 'left'; }
           y += ROW;
         });
         y += GAP;
