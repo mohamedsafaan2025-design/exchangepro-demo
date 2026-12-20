@@ -200,6 +200,13 @@ export default {
       rh.set('Cache-Control', 'no-cache');
       return new Response(patchMs(src), { status: 200, headers: rh });
     }
+    // 🔄 once per device: an installed app / browser that kept the old ms.js in its HTTP cache drops that cache
+    //    (Clear-Site-Data "cache" only: sign-in, cookies and saved settings stay)
+    const isPage = req.method === 'GET' && (req.headers.get('Sec-Fetch-Mode') === 'navigate' || (req.headers.get('Accept') || '').includes('text/html'));
+    if (isPage && r.status === 200 && (rh.get('Content-Type') || '').includes('text/html') && !/(?:^|;\s*)kx_v=2(?:;|$)/.test(req.headers.get('Cookie') || '')) {
+      rh.set('Clear-Site-Data', '"cache"');
+      rh.append('Set-Cookie', 'kx_v=2; Path=/; Max-Age=31536000; Secure; SameSite=Lax');
+    }
     return new Response(r.body, { status: r.status, statusText: r.statusText, headers: rh });
   },
 };
