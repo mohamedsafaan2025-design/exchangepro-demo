@@ -78,6 +78,16 @@
   [dir=rtl] .gname{border-left:0;border-right:5px solid #f7c21e}
   .pill{background:#eef2fb;color:#33456d;border-radius:999px;padding:5px 12px;font-size:12px;font-weight:800}
   .gh .sp{flex:1}
+  .fl{display:inline-flex;vertical-align:middle;margin-inline-end:7px;border-radius:3px;overflow:hidden;box-shadow:0 0 0 1px rgba(0,0,0,.12),0 1px 2px rgba(0,0,0,.15);line-height:0}
+  .fl svg{width:24px;height:16px;display:block}
+  .chip .fl svg{width:18px;height:12px} .chip .fl{margin-inline-end:6px}
+  td.natc{white-space:nowrap;font-weight:700}
+  .pill.lv,.st.lv b{color:#0f766e} .pill.lv{background:#e6f7f4}
+  .lt{display:inline-block;margin:0 8px;background:#e6f7f4;color:#0f766e;border-radius:999px;padding:2px 10px;font-size:11px;font-weight:800;vertical-align:middle}
+  .lt.nx{background:#fff7e0;color:#9a6b00}
+  tr.onlv td{background:#fbfcfe} tr.onlv .nm{color:#5b6b8c}
+  tr.lvh td{background:#e6f7f4;color:#0f766e;font-weight:900;font-size:13px;padding:8px 12px}
+  .ib.lvb{color:#0f766e;border-color:#b5e5dc;background:#f0fbf8} .ib.lvb:hover{background:#0f766e;color:#fff;border-color:#0f766e}
   .bnat{display:flex;flex-wrap:wrap;gap:6px;padding:0 18px 12px}
   @media print{ .bnat .chip{border-color:#999} }
   .gtools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
@@ -140,9 +150,11 @@
     'Stop work': 'إيقاف عن العمل', 'stopText': 'يطلع من الفرع ومن الجدول، وبياناته وسجلّه يظلون محفوظين. تقدر ترجّعه متى ما بغيت.',
     'Return to work': 'إرجاع للعمل', Returned: 'رجع للعمل', 'Stopped staff': 'الموظفين الموقوفين', 'No stopped staff': 'ما فيه موظفين موقوفين',
     Order: 'الترتيب', 'Save order': 'حفظ الترتيب', 'Order saved': 'انحفظ الترتيب', WhatsApp: 'واتساب', 'No phone': 'ما فيه رقم',
-    copiedPic: 'انتسخت الصورة — الصقها في واتساب (Ctrl+V)', savedPic: 'انحفظت الصورة على الجهاز', 'WhatsApp report': 'تقرير واتساب', 'Branch In charge': 'مسؤول الفرع', Marketing: 'تسويق', Collapse: 'طي', 'In branch': 'في فرع', Expand: 'فتح',
+    copiedPic: 'انتسخت الصورة — الصقها في واتساب (Ctrl+V)', savedPic: 'انحفظت الصورة على الجهاز', 'WhatsApp report': 'تقرير واتساب', Leave: 'إجازة', 'On leave': 'في إجازة', 'Add leave': 'إضافة إجازة', 'End leave': 'إنهاء الإجازة', until: 'لين',
+    'Leave from': 'إجازة من', From: 'من', To: 'إلى', Type: 'النوع', Note: 'ملاحظة', annual: 'سنوية', sick: 'مرضية', emergency: 'طارئة', unpaid: 'بدون راتب', mat: 'أمومة',
+    'Leave saved': 'انحفظت الإجازة', 'Leave ended': 'انتهت الإجازة', endText: 'الإجازة تنتهي أمس، ويرجع الموظف للدوام من اليوم. لو الإجازة ما بدأت، تنلغي.', Back: 'رجع', 'Branch In charge': 'مسؤول الفرع', Marketing: 'تسويق', Collapse: 'طي', 'In branch': 'في فرع', Expand: 'فتح',
   };
-  const EN = { copiedPic: 'Picture copied — paste it in WhatsApp (Ctrl+V)', savedPic: 'Picture saved on this device', sub: "Every branch's staff — name, ID, nationality and gender.", stopText: 'They leave the branch and the schedule; their file and history stay saved. You can bring them back any time.' };
+  const EN = { annual: 'Annual', sick: 'Sick', emergency: 'Emergency', unpaid: 'Unpaid', mat: 'Maternity', endText: 'The leave ends yesterday and they are back at work today. A leave that has not started yet is cancelled.', copiedPic: 'Picture copied — paste it in WhatsApp (Ctrl+V)', savedPic: 'Picture saved on this device', sub: "Every branch's staff — name, ID, nationality and gender.", stopText: 'They leave the branch and the schedule; their file and history stay saved. You can bring them back any time.' };
   const t = (k) => (AR ? T[k] : EN[k]) || k;
   if (AR) { document.documentElement.lang = 'ar'; document.documentElement.dir = 'rtl'; }
   document.querySelectorAll('[data-t]').forEach((el) => { el.textContent = t(el.dataset.t); });
@@ -160,6 +172,29 @@
   const waNum = (p) => { let d = String(p || '').replace(/\D/g, ''); if (d.startsWith('00')) d = d.slice(2); if (d.length === 8) d = '965' + d; return d; };
   const waOpen = (num, text) => window.open(`https://wa.me/${num || ''}${text ? '?text=' + encodeURIComponent(text) : ''}`, '_blank');
 
+  const fmtD = (d) => { try { return new Date(d + 'T00:00:00Z').toLocaleDateString(AR ? 'ar-KW' : 'en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }); } catch (e) { return d; } };
+  const onLeave = (e) => !!e.leave;
+  const enD = (d) => new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+  // 🏳 small flag for each nationality (drawn here, so it shows the same on Windows, phones and in the pictures)
+  const star = (cx, cy, r, f) => { let s = ''; for (let i = 0; i < 10; i++) { const a = Math.PI / 5 * i - Math.PI / 2, q = i % 2 ? r * 0.4 : r; s += (cx + q * Math.cos(a)).toFixed(2) + ',' + (cy + q * Math.sin(a)).toFixed(2) + ' '; } return `<polygon points="${s}" fill="${f}"/>`; };
+  const tri = (a, b, c) => `<rect width="30" height="6.67" fill="${a}"/><rect y="6.67" width="30" height="6.67" fill="${b}"/><rect y="13.33" width="30" height="6.67" fill="${c}"/>`;
+  const FLAGS = {
+    INDIAN: tri('#FF9933', '#fff', '#138808') + '<circle cx="15" cy="10" r="2.4" fill="none" stroke="#000080" stroke-width=".8"/><circle cx="15" cy="10" r=".6" fill="#000080"/>',
+    EGYPTIAN: tri('#CE1126', '#fff', '#000') + '<circle cx="15" cy="10" r="1.7" fill="#C09300"/>',
+    PHILIPPINES: '<rect width="30" height="10" fill="#0038A8"/><rect y="10" width="30" height="10" fill="#CE1126"/><polygon points="0,0 17.3,10 0,20" fill="#fff"/><circle cx="5.8" cy="10" r="2.1" fill="#FCD116"/>' + star(1.8, 2.6, 1, '#FCD116') + star(1.8, 17.4, 1, '#FCD116') + star(14.5, 10, 1, '#FCD116'),
+    PAKISTANI: '<rect width="30" height="20" fill="#01411C"/><rect width="7.5" height="20" fill="#fff"/><circle cx="18.6" cy="10" r="5.4" fill="#fff"/><circle cx="20.2" cy="8.7" r="4.7" fill="#01411C"/>' + star(21.6, 7.1, 1.7, '#fff'),
+    BANGLADESHI: '<rect width="30" height="20" fill="#006A4E"/><circle cx="13.5" cy="10" r="6" fill="#F42A41"/>',
+    NEPALESE: '<polygon points="1,.5 21,10.3 9.5,10.3 21,19.5 1,19.5" fill="#003893"/><polygon points="2.3,2.6 17.2,9.6 6.6,9.6 17.2,18.4 2.3,18.4" fill="#DC143C"/><circle cx="6.3" cy="7.4" r="1.6" fill="#fff"/><circle cx="6.3" cy="14.6" r="2" fill="#fff"/>',
+    'SRI LANKA': '<rect width="30" height="20" fill="#FFBE29"/><rect x="1.4" y="1.4" width="3.6" height="17.2" fill="#00534E"/><rect x="5" y="1.4" width="3.6" height="17.2" fill="#EB7400"/><rect x="10" y="1.4" width="18.6" height="17.2" fill="#8D2029"/><circle cx="19.3" cy="10" r="3.4" fill="#FFBE29"/>',
+    JORDANIAN: tri('#000', '#fff', '#007A3D') + '<polygon points="0,0 15,10 0,20" fill="#CE1126"/>' + star(4.6, 10, 1.6, '#fff'),
+    KUWAITI: tri('#007A3D', '#fff', '#CE1126') + '<polygon points="0,0 7.5,6.67 7.5,13.33 0,20" fill="#000"/>',
+    SYRIAN: tri('#CE1126', '#fff', '#000') + star(11, 10, 2, '#007A3D') + star(19, 10, 2, '#007A3D'),
+  };
+  const flagSvg = (n) => { const f = FLAGS[String(n || '').trim().toUpperCase()]; return f ? `<svg xmlns="http://www.w3.org/2000/svg" width="60" height="40" viewBox="0 0 30 20">${f}</svg>` : ''; };
+  const flag = (n) => { const s = flagSvg(n); return s ? `<span class="fl">${s}</span>` : ''; };
+  const FLAGIMG = {};
+  const flagsReady = Promise.all(Object.keys(FLAGS).map((k) => new Promise((res) => { const i = new Image(); i.onload = () => { FLAGIMG[k] = i; res(); }; i.onerror = res; i.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(flagSvg(k)); })));
+  const drawFlag = (x, n, a, b, h) => { const i = FLAGIMG[String(n || '').trim().toUpperCase()]; if (!i) return 0; const w = h * 1.5; x.save(); roundRect(x, a, b, w, h, 3); x.clip(); x.drawImage(i, a, b, w, h); x.restore(); x.strokeStyle = 'rgba(0,0,0,.18)'; x.lineWidth = 1; roundRect(x, a + .5, b + .5, w - 1, h - 1, 3); x.stroke(); return w + 8; };
   function rows() {
     const br = $('fBr').value, nat = $('fNat').value, g = $('fGen').value, q = $('fQ').value.trim().toLowerCase();
     return D.items.filter((e) => (!br || e.br === br) && (!nat || e.nat === nat) && (!g || e.gender === g) &&
@@ -170,35 +205,40 @@
     const nats = {}; for (const e of list) if (e.nat) nats[e.nat] = (nats[e.nat] || 0) + 1;
     $('stats').innerHTML = `<div class="st"><b>${list.length}</b><span>${t('Staff')}</span></div><div class="st"><b>${new Set(list.map((e) => e.br)).size}</b><span>${t('Branches')}</span></div>` +
       `<div class="st"><b>${m}</b><span>${t('Males')}</span></div><div class="st"><b>${f}</b><span>${t('Females')}</span></div>` +
-      `<div class="nat">${Object.entries(nats).sort((a, b) => b[1] - a[1]).map(([n, c]) => `<button class="chip${$('fNat').value === n ? ' on' : ''}" data-nat="${esc(n)}">${esc(n)} · ${c}</button>`).join('')}</div>`;
+      `<div class="st lv"><b>${list.filter(onLeave).length}</b><span>${t('On leave')}</span></div>` +
+      `<div class="nat">${Object.entries(nats).sort((a, b) => b[1] - a[1]).map(([n, c]) => `<button class="chip${$('fNat').value === n ? ' on' : ''}" data-nat="${esc(n)}">${flag(n)}${esc(n)} · ${c}</button>`).join('')}</div>`;
   }
   function rowHtml(e, i, br) {
     const ord = ordering && ordering.br === br;
     const acts = ord ? `<td class="act"><button class="ib" data-up="${esc(e.id)}" ${i === 0 ? 'disabled' : ''}>▲</button><button class="ib" data-dn="${esc(e.id)}">▼</button></td>`
-      : D.canEdit ? `<td class="act"><button class="ib" data-ed="${esc(e.id)}" title="${t('Edit')}">✎ <em>${t('Edit')}</em></button><button class="ib tr" data-tr="${esc(e.id)}" title="${t('Transfer')}">⇄ <em>${t('Transfer')}</em></button>` +
-        `<button class="ib wa" data-wa="${esc(e.id)}" title="${t('WhatsApp')}"${e.phone ? '' : ' disabled'}>✆</button><button class="ib del" data-stop="${esc(e.id)}" title="${t('Stop')}">⛔</button></td>`
-      : `<td class="act"><button class="ib wa" data-wa="${esc(e.id)}"${e.phone ? '' : ' disabled'}>✆</button></td>`;
-    return `<tr><td class="id">${i + 1}</td><td><span class="av" style="background:${col(e.name)}">${esc(e.name.trim()[0] || '?').toUpperCase()}</span><span class="nm">${esc(title(e.name))}</span></td>` +
-      `<td class="id">#${esc(e.code)}</td><td>${esc(e.nat || '—')}</td><td>${gen(e.gender)}</td><td class="hide-m">${esc(e.job || '—')}</td>${acts}</tr>`;
+      : D.canEdit ? `<td class="act">${e.leave ? `<button class="ib lvb on" data-lvend="${esc(e.id)}" title="${t('End leave')}">↩ <em>${t('Back')}</em></button>` : `<button class="ib lvb" data-lv="${esc(e.id)}" title="${t('Add leave')}">🌴 <em>${t('Leave')}</em></button>`}<button class="ib" data-ed="${esc(e.id)}" title="${t('Edit')}">✎ <em>${t('Edit')}</em></button><button class="ib tr" data-tr="${esc(e.id)}" title="${t('Transfer')}">⇄ <em>${t('Transfer')}</em></button>` +
+        `${e.phone ? `<button class="ib wa" data-wa="${esc(e.id)}" title="${t('WhatsApp')}">✆</button>` : ''}<button class="ib del" data-stop="${esc(e.id)}" title="${t('Stop')}">⛔</button></td>`
+      : `<td class="act">${e.phone ? `<button class="ib wa" data-wa="${esc(e.id)}">✆</button>` : ''}</td>`;
+    const tag = e.leave ? `<span class="lt">🌴 ${t(e.leave.k)} · ${t('until')} ${fmtD(e.leave.d2)}</span>` : e.nextLeave ? `<span class="lt nx">${t('Leave from')} ${fmtD(e.nextLeave.d1)}</span>` : '';
+    return `<tr${e.leave ? ' class="onlv"' : ''}><td class="id">${i + 1}</td><td><span class="av" style="background:${e.leave ? '#94a3b8' : col(e.name)}">${esc(e.name.trim()[0] || '?').toUpperCase()}</span><span class="nm">${esc(title(e.name))}</span>${tag}</td>` +
+      `<td class="id">#${esc(e.code)}</td><td class="natc">${flag(e.nat)}${esc(e.nat || '—')}</td><td>${gen(e.gender)}</td><td class="hide-m">${esc(e.job || '—')}</td>${acts}</tr>`;
   }
   function natChips(g) {
     const n = {}; for (const e of g) if (e.nat) n[e.nat] = (n[e.nat] || 0) + 1;
     const l = Object.entries(n).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
-    return l.length ? `<div class="bnat">${l.map(([k, c]) => `<button class="chip${$('fNat').value === k ? ' on' : ''}" data-nat="${esc(k)}">${esc(k)} · ${c}</button>`).join('')}</div>` : '';
+    return l.length ? `<div class="bnat">${l.map(([k, c]) => `<button class="chip${$('fNat').value === k ? ' on' : ''}" data-nat="${esc(k)}">${flag(k)}${esc(k)} · ${c}</button>`).join('')}</div>` : '';
   }
   function branchCard(id, g) {
     const gm = g.filter((e) => e.gender === 'Male').length, gf = g.filter((e) => e.gender === 'Female').length;
     const ord = ordering && ordering.br === id, fold = folded.has(id) && !ord;
-    const list = ord ? ordering.ids.map((x) => g.find((e) => e.id === x) || D.items.find((e) => e.id === x)).filter(Boolean) : g;
+    const list = ord ? ordering.ids.map((x) => g.find((e) => e.id === x) || D.items.find((e) => e.id === x)).filter(Boolean) : g.filter((e) => !onLeave(e));
+    const away = ord ? [] : g.filter(onLeave);
     const tools = ord
       ? `<button class="kx-tile bk-ok" data-osave="${esc(id)}"><i>✔</i><span>${t('Save order')}</span></button><button class="kx-tile" data-ocancel><i>✕</i><span>${t('Cancel')}</span></button>`
       : `<button class="kx-tile wa" data-bwa="${esc(id)}"><i>✆</i><span>${t('WhatsApp')}</span></button>` +
         (D.canEdit ? `<button class="kx-tile" data-ord="${esc(id)}"><i>⇅</i><span>${t('Order')}</span></button><button class="kx-tile addc" data-badd="${esc(id)}"><i>+</i><span>${t('Add employee')}</span></button>` : '') +
         `<button class="kx-tile" data-bcsv="${esc(id)}"><i>⬇</i><span>${t('Excel')}</span></button><button class="kx-tile kx-ico" data-fold="${esc(id)}" title="${t(fold ? 'Expand' : 'Collapse')}"><i>${fold ? '▼' : '▲'}</i></button>`;
     return `<section class="card grp" data-br="${esc(id)}"><div class="gh"><div class="gname">${esc(brName(id))}</div>` +
-      `<span class="pill">${g.length} ${t('staff')} · ${t('Males')} ${gm} · ${t('Females')} ${gf}</span><span class="sp"></span><div class="gtools">${tools}</div></div>` + natChips(g) +
+      `<span class="pill">${g.length} ${t('staff')} · ${t('Males')} ${gm} · ${t('Females')} ${gf}</span>${g.some(onLeave) ? `<span class="pill lv">🌴 ${t('On leave')} ${g.filter(onLeave).length}</span>` : ''}<span class="sp"></span><div class="gtools">${tools}</div></div>` + natChips(g) +
       (fold ? '' : `<div class="sec"><table><thead><tr><th>#</th><th>${t('Name')}</th><th>${t('ID')}</th><th>${t('Nationality')}</th><th>${t('Gender')}</th><th class="hide-m">${t('Job')}</th><th class="th-act"></th></tr></thead><tbody>` +
-        list.map((e, i) => rowHtml(e, i, id)).join('') + '</tbody></table></div>') + '</section>';
+        list.map((e, i) => rowHtml(e, i, id)).join('') +
+        (away.length ? `<tr class="lvh"><td colspan="7">🌴 ${t('On leave')} (${away.length})</td></tr>` + away.map((e, i) => rowHtml(e, list.length + i, id)).join('') : '') +
+        '</tbody></table></div>') + '</section>';
   }
   function draw() {
     const list = rows();
@@ -217,7 +257,7 @@
     const l = D.inactive.filter((e) => !q || e.name.toLowerCase().includes(q) || String(e.code).includes(q));
     $('off').innerHTML = `<section class="card grp off"><div class="gh"><div class="gname red">${t('Stopped staff')}</div><span class="pill">${D.inactive.length}</span></div>` +
       (l.length ? `<div class="sec"><table><thead><tr><th>#</th><th>${t('Name')}</th><th>${t('ID')}</th><th>${t('Nationality')}</th><th>${t('Gender')}</th><th class="hide-m">${t('Job')}</th><th class="th-act"></th></tr></thead><tbody>` +
-        l.map((e, i) => `<tr><td class="id">${i + 1}</td><td><span class="av" style="background:#94a3b8">${esc(e.name.trim()[0] || '?').toUpperCase()}</span><span class="nm">${esc(title(e.name))}</span></td><td class="id">#${esc(e.code)}</td><td>${esc(e.nat || '—')}</td><td>${gen(e.gender)}</td><td class="hide-m">${esc(e.job || '—')}</td>` +
+        l.map((e, i) => `<tr><td class="id">${i + 1}</td><td><span class="av" style="background:#94a3b8">${esc(e.name.trim()[0] || '?').toUpperCase()}</span><span class="nm">${esc(title(e.name))}</span></td><td class="id">#${esc(e.code)}</td><td class="natc">${flag(e.nat)}${esc(e.nat || '—')}</td><td>${gen(e.gender)}</td><td class="hide-m">${esc(e.job || '—')}</td>` +
           `<td class="act">${D.canEdit ? `<button class="ib ok" data-back="${esc(e.id)}">↩ <em>${t('Return to work')}</em></button>` : ''}</td></tr>`).join('') + '</tbody></table></div>'
         : `<div class="empty">${t('No stopped staff')}</div>`) + '</section>';
   }
@@ -279,6 +319,19 @@
     back(e) { modal(`<h3>${t('Return to work')}</h3><div class="who">${esc(title(e.name))} · #${esc(e.code)}</div>
         <label>${t('To branch')}<select name="br" required><option value="">—</option>${brOpts('')}</select></label>`,
       async (v) => { if (!v.br) throw new Error(t('To branch')); await post('status', { id: e.id, act: 1, br: v.br }); await load(true); toast(`${t('Returned')} · ${brName(v.br)}`); }, t('Return to work')); },
+    leave(e) {
+      const td = D.today || new Date().toISOString().slice(0, 10);
+      modal(`<h3>${t('Add leave')}</h3><div class="who">${esc(title(e.name))} · #${esc(e.code)} · ${esc(brName(e.br))}</div><div class="g2">
+        <label class="w">${t('Type')}<select name="k">${['annual', 'sick', 'emergency', 'unpaid', 'mat'].map((k) => `<option value="${k}">${t(k)}</option>`).join('')}</select></label>
+        <label>${t('From')}<input type="date" name="d1" required value="${td}"></label><label>${t('To')}<input type="date" name="d2" required value="${td}"></label>
+        <label class="w">${t('Note')}<input name="n" maxlength="200"></label></div>`,
+      async (v) => { if (v.d2 < v.d1) throw new Error(t('To') + ' < ' + t('From')); await post('leave', { id: e.id, ...v }); await load(true); toast(t('Leave saved')); }, t('Add leave'));
+    },
+    leaveEnd(e) {
+      if (!e.leave) return;
+      modal(`<h3>${t('End leave')}</h3><div class="who">${esc(title(e.name))} · 🌴 ${t(e.leave.k)} ${fmtD(e.leave.d1)} → ${fmtD(e.leave.d2)}</div><p class="note">${t('endText')}</p>`,
+      async () => { await post('leaveend', { lid: e.leave.id }); await load(true); toast(t('Leave ended')); }, t('End leave'));
+    },
     wa(e) { if (!e.phone) return toast(t('No phone')); waOpen(waNum(e.phone)); },
     async branchWa(br, btn) {
       const g = rows().filter((e) => e.br === br);
@@ -299,17 +352,19 @@
   // 🖼 the branch's staff as one picture (1080 wide) for WhatsApp — drawn on a canvas, like the system's rate pictures
   function loadImg(src) { return new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; }); }
   async function staffPicture(br, g) {
-    try { await document.fonts.ready; } catch (e) {}
-    const W = 1080, PAD = 44, ROW = 64, HEAD = 190, TH = 52;
+    try { await document.fonts.ready; await flagsReady; } catch (e) {}
+    const W = 1080, PAD = 44, ROW = 64, HEAD = 190, TH = 52, LVH = 46;
+    g = g.filter((e) => !onLeave(e)).concat(g.filter(onLeave));
+    const firstLv = g.findIndex(onLeave);
     const n = {}; for (const e of g) if (e.nat) n[e.nat] = (n[e.nat] || 0) + 1;
     const nats = Object.entries(n).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
     const F = (w, s) => `${w} ${s}px Cairo, Tahoma, Arial, sans-serif`;
     const c = document.createElement('canvas'), x = c.getContext('2d');
     // chips layout first (they can wrap)
     x.font = F(800, 20); let cx = PAD, cy = 0; const chips = [];
-    for (const [k, v] of nats) { const s = `${k} · ${v}`, w = x.measureText(s).width + 30; if (cx + w > W - PAD) { cx = PAD; cy += 46; } chips.push([s, cx, cy, w]); cx += w + 10; }
+    for (const [k, v] of nats) { const s = `${k} · ${v}`, fw = FLAGIMG[k] ? 30 : 0, w = x.measureText(s).width + 30 + fw; if (cx + w > W - PAD) { cx = PAD; cy += 46; } chips.push([s, cx, cy, w, k, fw]); cx += w + 10; }
     const chipsH = nats.length ? cy + 46 + 18 : 0;
-    const H = HEAD + 96 + chipsH + TH + g.length * ROW + 70;
+    const H = HEAD + 96 + chipsH + TH + g.length * ROW + (firstLv >= 0 ? LVH : 0) + 70;
     c.width = W; c.height = H;
     x.fillStyle = '#ffffff'; x.fillRect(0, 0, W, H);
     // header
@@ -336,7 +391,7 @@
     y += 64 + 22;
     // nationality chips
     x.font = F(800, 20);
-    for (const [s, px, py, w] of chips) { x.fillStyle = '#ffffff'; x.strokeStyle = '#d5ddec'; x.lineWidth = 2; roundRect(x, px, y + py, w, 36, 18); x.fill(); x.stroke(); x.fillStyle = '#33456d'; x.fillText(s, px + 15, y + py + 25); }
+    for (const [s, px, py, w, k, fw] of chips) { x.fillStyle = '#ffffff'; x.strokeStyle = '#d5ddec'; x.lineWidth = 2; roundRect(x, px, y + py, w, 36, 18); x.fill(); x.stroke(); if (fw) drawFlag(x, k, px + 14, y + py + 10, 16); x.fillStyle = '#33456d'; x.font = F(800, 20); x.fillText(s, px + 15 + fw, y + py + 25); }
     y += chipsH;
     // table
     const cols = [[PAD + 18, '#'], [PAD + 70, 'Name'], [PAD + 520, 'ID'], [PAD + 640, 'Nationality'], [PAD + 830, 'Gender']];
@@ -344,15 +399,24 @@
     x.fillStyle = '#ffffff'; x.font = F(800, 18); for (const [cx2, l] of cols) x.fillText(l, cx2, y + 33);
     y += TH;
     g.forEach((e, i) => {
+      if (i === firstLv) {
+        x.fillStyle = '#e6f7f4'; x.fillRect(PAD, y, W - PAD * 2, LVH);
+        x.fillStyle = '#0f766e'; x.font = F(900, 19); x.fillText(`🌴 On leave (${g.length - firstLv})`, PAD + 18, y + 30); y += LVH;
+      }
       if (i % 2) { x.fillStyle = '#f7f9fd'; x.fillRect(PAD, y, W - PAD * 2, ROW); }
       x.fillStyle = '#eef2f8'; x.fillRect(PAD, y + ROW - 1, W - PAD * 2, 1);
       const mid = y + ROW / 2 + 7;
       x.fillStyle = '#5b6b8c'; x.font = F(700, 20); x.fillText(String(i + 1), cols[0][0], mid);
       x.fillStyle = col(e.name); x.beginPath(); x.arc(cols[1][0] + 18, y + ROW / 2, 18, 0, 7); x.fill();
       x.fillStyle = '#fff'; x.font = F(800, 18); x.textAlign = 'center'; x.fillText((e.name.trim()[0] || '?').toUpperCase(), cols[1][0] + 18, y + ROW / 2 + 6); x.textAlign = 'left';
-      x.fillStyle = '#13234a'; x.font = F(800, 21); x.fillText(fit(x, title(e.name), 400), cols[1][0] + 48, mid);
+      if (e.leave) {
+        x.font = F(800, 15); const lt = 'On leave · until ' + enD(e.leave.d2), lw = x.measureText(lt).width + 22;
+        x.fillStyle = '#5b6b8c'; x.font = F(800, 21); const nm = fit(x, title(e.name), 392 - lw - 10); x.fillText(nm, cols[1][0] + 48, mid);
+        const lx = cols[1][0] + 48 + x.measureText(nm).width + 10;
+        x.fillStyle = '#e6f7f4'; roundRect(x, lx, y + ROW / 2 - 13, lw, 26, 13); x.fill(); x.fillStyle = '#0f766e'; x.font = F(800, 15); x.fillText(lt, lx + 11, y + ROW / 2 + 5);
+      } else { x.fillStyle = '#13234a'; x.font = F(800, 21); x.fillText(fit(x, title(e.name), 400), cols[1][0] + 48, mid); }
       x.fillStyle = '#5b6b8c'; x.font = F(700, 20); x.fillText('#' + e.code, cols[2][0], mid);
-      x.fillStyle = '#13234a'; x.font = F(600, 19); x.fillText(fit(x, e.nat || '—', 180), cols[3][0], mid);
+      { const fw = drawFlag(x, e.nat, cols[3][0], y + ROW / 2 - 10, 20); x.fillStyle = '#13234a'; x.font = F(600, 19); x.fillText(fit(x, e.nat || '—', 180 - fw), cols[3][0] + fw, mid); }
       const gl = e.gender || '—', gc = e.gender === 'Male' ? ['#e3ecff', '#1d3a9a'] : e.gender === 'Female' ? ['#fde7f1', '#a3195b'] : ['#eef1f6', '#7a879f'];
       x.font = F(800, 17); const gw = x.measureText(gl).width + 26; x.fillStyle = gc[0]; roundRect(x, cols[4][0], y + ROW / 2 - 15, gw, 30, 15); x.fill(); x.fillStyle = gc[1]; x.fillText(gl, cols[4][0] + 13, y + ROW / 2 + 6);
       y += ROW;
@@ -364,7 +428,7 @@
 
   // 📊 the whole staff report (what the filters show) as one WhatsApp picture
   async function reportPicture(list) {
-    try { await document.fonts.ready; } catch (e) {}
+    try { await document.fonts.ready; await flagsReady; } catch (e) {}
     const W = 1080, PAD = 44, F = (w, s) => `${w} ${s}px Cairo, Tahoma, Arial, sans-serif`;
     const n = {}; for (const e of list) if (e.nat) n[e.nat] = (n[e.nat] || 0) + 1;
     const nats = Object.entries(n).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
@@ -382,7 +446,8 @@
       for (const s of parts) { const cand = lines[lines.length - 1] ? lines[lines.length - 1] + ' · ' + s : s; if (x.measureText(cand).width <= NATW || !lines[lines.length - 1]) lines[lines.length - 1] = cand; else lines.push(s); }
       return { id, g, lines, h: lines.length > 1 ? ROW + (lines.length - 1) * 22 : ROW };
     });
-    const H = HEAD + 26 + 64 + 40 + 40 + nats.length * BAR + 40 + 40 + 50 + brRows.reduce((s, r) => s + r.h, 0) + 70;
+    const LV = list.filter(onLeave).sort((a, b) => (order.indexOf(a.br) - order.indexOf(b.br)) || a.leave.d2.localeCompare(b.leave.d2));
+    const H = HEAD + 26 + 64 + 40 + 40 + nats.length * BAR + 40 + 40 + 50 + brRows.reduce((s, r) => s + r.h, 0) + (LV.length ? 60 + 20 + 50 + LV.length * ROW : 0) + 70;
     c.width = W; c.height = H;
     x.fillStyle = '#fff'; x.fillRect(0, 0, W, H);
     const gr = x.createLinearGradient(0, 0, W, HEAD); gr.addColorStop(0, '#0e3a6e'); gr.addColorStop(1, '#081f44');
@@ -407,7 +472,7 @@
     x.fillStyle = '#0c1d55'; x.font = F(900, 24); x.fillText('By nationality', PAD, y); y += 40;
     const maxN = nats.length ? nats[0][1] : 1, LBL = 200, BW = W - PAD * 2 - LBL - 130;
     for (const [k, v] of nats) {
-      x.fillStyle = '#33456d'; x.font = F(800, 19); x.fillText(k, PAD, y + 8);
+      { const fw = drawFlag(x, k, PAD, y - 9, 20); x.fillStyle = '#33456d'; x.font = F(800, 19); x.fillText(fit(x, k, LBL - fw - 8), PAD + fw, y + 8); }
       x.fillStyle = '#eef2f8'; roundRect(x, PAD + LBL, y - 9, BW, 20, 10); x.fill();
       x.fillStyle = '#1d3a9a'; roundRect(x, PAD + LBL, y - 9, Math.max(20, BW * v / maxN), 20, 10); x.fill();
       x.fillStyle = '#13234a'; x.font = F(900, 20); x.fillText(String(v), PAD + LBL + BW + 16, y + 8);
@@ -434,6 +499,26 @@
       lines.forEach((l, k) => x.fillText(l, NATX, ly + k * 22));
       y += h;
     });
+    // on leave: everyone away, with their branch and return date
+    if (LV.length) {
+      y += 60;
+      x.fillStyle = '#0f766e'; x.font = F(900, 24); x.fillText(`🌴 On leave (${LV.length})`, PAD, y); y += 20;
+      const lc = [[PAD + 18, 'Name'], [PAD + 400, 'ID'], [PAD + 500, 'Branch'], [PAD + 760, 'Type'], [PAD + 880, 'Until']];
+      x.fillStyle = '#0f766e'; roundRect(x, PAD, y, W - PAD * 2, 50, 12); x.fill();
+      x.fillStyle = '#fff'; x.font = F(800, 18); for (const [cx, l] of lc) x.fillText(l, cx, y + 32);
+      y += 50;
+      LV.forEach((e, i) => {
+        if (i % 2) { x.fillStyle = '#f3fbf9'; x.fillRect(PAD, y, W - PAD * 2, ROW); }
+        x.fillStyle = '#e3f1ee'; x.fillRect(PAD, y + ROW - 1, W - PAD * 2, 1);
+        const mid = y + ROW / 2 + 7;
+        x.fillStyle = '#13234a'; x.font = F(800, 19); x.fillText(fit(x, title(e.name), 370), lc[0][0], mid);
+        x.fillStyle = '#5b6b8c'; x.font = F(700, 18); x.fillText('#' + e.code, lc[1][0], mid);
+        x.fillStyle = '#13234a'; x.font = F(700, 18); x.fillText(fit(x, brName(e.br), 250), lc[2][0], mid);
+        x.fillStyle = '#5b6b8c'; x.fillText(EN[e.leave.k] || e.leave.k, lc[3][0], mid);
+        x.fillStyle = '#0f766e'; x.font = F(900, 18); x.fillText(enD(e.leave.d2), lc[4][0], mid);
+        y += ROW;
+      });
+    }
     return await new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('Picture failed'))), 'image/png'));
   }
   async function sendPic(blob, name, btn) {
@@ -476,7 +561,8 @@
   document.addEventListener('click', async (ev) => {
     const b = ev.target.closest('button'); if (!b || !b.closest('main')) return;
     const d = b.dataset;
-    if (d.ed) A.edit(find(d.ed)); else if (d.tr) A.transfer(find(d.tr)); else if (d.stop) A.stop(find(d.stop)); else if (d.back) A.back(find(d.back));
+    if (d.lv) A.leave(find(d.lv)); else if (d.lvend) A.leaveEnd(find(d.lvend));
+    else if (d.ed) A.edit(find(d.ed)); else if (d.tr) A.transfer(find(d.tr)); else if (d.stop) A.stop(find(d.stop)); else if (d.back) A.back(find(d.back));
     else if (d.wa) A.wa(find(d.wa)); else if (d.bwa) A.branchWa(d.bwa, b); else if (d.badd) A.add(d.badd);
     else if (d.bcsv) csvOf(rows().filter((e) => e.br === d.bcsv), 'staff-' + brName(d.bcsv).toLowerCase().replace(/[^a-z0-9]+/g, '-'));
     else if (d.fold) { folded.has(d.fold) ? folded.delete(d.fold) : folded.add(d.fold); sessionStorage.setItem('msr-staffinfo-fold', JSON.stringify([...folded])); draw(); }

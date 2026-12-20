@@ -54,19 +54,29 @@ async function whoAmI(req) {
 const json = (d, s = 200) => new Response(JSON.stringify(d), { status: s, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
 
 async function staffData(env, co) {
-  const [emps, br] = await Promise.all([
+  const today = kwDay();
+  const [emps, br, lv] = await Promise.all([
     env.DB.prepare(`SELECT e.id, e.code, e.name, e.br, e.job, e.phone, e.act, e.ord, p.v prof FROM stf_emp e LEFT JOIN stf_prof p ON p.co=e.co AND p.e=e.id WHERE e.co=? ORDER BY e.ord, e.name`).bind(co).all(),
     env.DB.prepare(`SELECT v FROM kv WHERE k=?`).bind(`co:${co}:branches`).first(),
+    env.DB.prepare(`SELECT id, e, k, d1, d2, days, n FROM hr_leave WHERE co=? AND st='ok' AND d2 >= ? ORDER BY d1`).bind(co, today).all(),
   ]);
+  const cur = {}, next = {};
+  for (const l of lv.results) { if (l.d1 <= today) { if (!cur[l.e]) cur[l.e] = l; } else if (!next[l.e]) next[l.e] = l; }
   let branches = [];
   try { branches = JSON.parse(br?.v || '[]').filter((b) => b && b.id).map((b) => ({ id: b.id, name: b.name })); } catch (e) {}
   const all = emps.results.map((e) => {
     let p = {}; try { p = JSON.parse(e.prof || '{}') || {}; } catch (x) {}
-    return { id: e.id, code: e.code || '', name: e.name || '', br: e.br || '', job: e.job || '', phone: e.phone || '', act: e.act ? 1 : 0, nat: String(p.nat || '').toUpperCase(), gender: p.gender || '' };
+    return { id: e.id, code: e.code || '', name: e.name || '', br: e.br || '', job: e.job || '', phone: e.phone || '', act: e.act ? 1 : 0, nat: String(p.nat || '').toUpperCase(), gender: p.gender || '',
+      leave: cur[e.id] || null, nextLeave: next[e.id] || null };
   });
-  return { branches, items: all.filter((e) => e.act), inactive: all.filter((e) => !e.act) };
+  return { today, branches, items: all.filter((e) => e.act), inactive: all.filter((e) => !e.act) };
 }
 
+// Kuwait date (UTC+3) as YYYY-MM-DD, the way hr_leave keeps its days
+const kwDay = (ms = Date.now()) => new Date(ms + 3 * 3600e3).toISOString().slice(0, 10);
+const isDay = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s + 'T00:00:00Z'));
+const dayCount = (a, b) => Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 864e5) + 1;
+const LEAVE_K = ['annual', 'sick', 'emergency', 'unpaid', 'mat'];
 const str = (v, n) => String(v ?? '').replace(/[\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
 const rid = () => [...crypto.getRandomValues(new Uint8Array(7))].map((b) => b.toString(16).padStart(2, '0')).join('');
 
@@ -148,6 +158,32 @@ async function setStatus(env, me, b) {
   }
   return json({ ok: true });
 }
+// 🌴 leave: written to hr_leave as an approved leave (it shows in HR too); ending it early shortens it, or cancels one not started yet
+async function addLeave(env, me, b) {
+  const id = str(b.id, 20), k = LEAVE_K.includes(b.k) ? b.k : 'annual', d1 = str(b.d1, 10), d2 = str(b.d2, 10);
+  if (!isDay(d1) || !isDay(d2) || d2 < d1) return json({ error: 'Check the dates' }, 400);
+  if (dayCount(d1, d2) > 366) return json({ error: 'Leave is too long' }, 400);
+  const emp = await env.DB.prepare('SELECT id FROM stf_emp WHERE co=? AND id=? AND act=1').bind(me.co, id).first();
+  if (!emp) return json({ error: 'Employee not found' }, 404);
+  const clash = await env.DB.prepare(`SELECT d1, d2 FROM hr_leave WHERE co=? AND e=? AND st='ok' AND d1 <= ? AND d2 >= ?`).bind(me.co, id, d2, d1).first();
+  if (clash) return json({ error: `Already on leave ${clash.d1} → ${clash.d2}` }, 409);
+  const now = Date.now();
+  await env.DB.prepare(`INSERT INTO hr_leave (co, id, e, k, d1, d2, days, st, n, src, "by", at, dby, dat, dn) VALUES (?, ?, ?, ?, ?, ?, ?, 'ok', ?, 'hr', ?, ?, ?, ?, '')`)
+    .bind(me.co, rid() + rid().slice(0, 2), id, k, d1, d2, dayCount(d1, d2), str(b.n, 200), me.name, now, me.name, now).run();
+  return json({ ok: true });
+}
+async function endLeave(env, me, b) {
+  const lid = str(b.lid, 24), today = kwDay();
+  const l = await env.DB.prepare(`SELECT id, d1, d2 FROM hr_leave WHERE co=? AND id=? AND st='ok'`).bind(me.co, lid).first();
+  if (!l) return json({ error: 'Leave not found' }, 404);
+  const now = Date.now();
+  if (l.d1 >= today) await env.DB.prepare(`UPDATE hr_leave SET st='no', dby=?, dat=?, dn=? WHERE co=? AND id=?`).bind(me.name, now, 'Cancelled from Staff list', me.co, lid).run();
+  else {
+    const y = kwDay(Date.parse(today + 'T00:00:00Z') - 864e5 - 3 * 3600e3 + 12 * 3600e3);
+    await env.DB.prepare(`UPDATE hr_leave SET d2=?, days=?, dby=?, dat=?, dn=? WHERE co=? AND id=?`).bind(y, dayCount(l.d1, y), me.name, now, 'Back early (Staff list)', me.co, lid).run();
+  }
+  return json({ ok: true });
+}
 // ⇅ order of the staff inside one branch (the order the schedule shows them)
 async function setOrder(env, me, b) {
   const br = str(b.br, 20), ids = Array.isArray(b.ids) ? b.ids.map((x) => str(x, 20)).slice(0, 200) : [];
@@ -176,7 +212,7 @@ export default {
         if (!env.DB) return json({ error: 'Database not linked' }, 500);
         return json({ ...(await staffData(env, me.co)), canEdit: me.edit });
       }
-      if (/^\/api\/x\/staffinfo\/(save|transfer|add|status|order)$/.test(path) && req.method === 'POST') {
+      if (/^\/api\/x\/staffinfo\/(save|transfer|add|status|order|leave|leaveend)$/.test(path) && req.method === 'POST') {
         const origin = req.headers.get('Origin');
         if (origin && origin !== url.origin) return json({ error: 'Bad origin' }, 403);
         const me = await whoAmI(req);
@@ -188,6 +224,8 @@ export default {
         if (act === 'add') return await addEmp(env, me, b);
         if (act === 'status') return await setStatus(env, me, b);
         if (act === 'order') return await setOrder(env, me, b);
+        if (act === 'leave') return await addLeave(env, me, b);
+        if (act === 'leaveend') return await endLeave(env, me, b);
         return await saveEmp(env, me, b, act === 'transfer');
       }
     } catch (e) {
