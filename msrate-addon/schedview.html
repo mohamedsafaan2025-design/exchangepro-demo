@@ -121,6 +121,11 @@
   .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#13234a;color:#fff;padding:10px 18px;border-radius:12px;font-weight:800;z-index:60}
   @media (max-width:700px){ .dd{width:100%} .ddp{min-width:0} .flt input[type=date]{flex:1 1 135px;min-width:135px;padding:0 8px} .flt{grid-template-columns:1fr} .flt select{min-width:0;width:100%} main{padding:18px 12px 50px} }
   @media print{ .tb,.flt,.mini{display:none!important} .card,.bc{box-shadow:none;border:1px solid #dde3ee} }
+  /* 📅 date boxes show DD/MM/YY on every device language (the picker stays the phone's own) */
+  input[type=date][data-d]{position:relative}
+  input[type=date][data-d]::-webkit-datetime-edit{opacity:0}
+  input[type=date][data-d]::before{content:attr(data-d);position:absolute;inset-inline-start:12px;top:50%;transform:translateY(-50%);pointer-events:none;color:inherit;font:inherit;font-variant-numeric:tabular-nums;white-space:nowrap}
+  input[type=date][data-d=""]::before{content:'DD/MM/YY';opacity:.45}
 </style>
 </head>
 <body>
@@ -458,6 +463,8 @@
   };
   load();
 })();
+  // 📅 DD/MM/YY in every date box (values set by code included)
+  setInterval(() => document.querySelectorAll('input[type=date]').forEach((i) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(i.value), v = m ? `${m[3]}/${m[2]}/${m[1].slice(2)}` : ''; if (i.dataset.d !== v) i.dataset.d = v; }), 200);
 </script>
 <script src="/ms.js"></script>
 </body>

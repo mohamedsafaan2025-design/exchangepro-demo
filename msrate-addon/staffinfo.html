@@ -109,6 +109,11 @@
   [dir=rtl] th:first-child{border-radius:0 10px 10px 0} [dir=rtl] th:last-child{border-radius:10px 0 0 10px}
   @media (max-width:700px){ main{padding:12px 10px 40px} .bar{gap:8px;padding:12px} .bar select{flex:1 1 40%} .bar input{max-width:none;flex:1 1 100%} .bar .sp{display:none} .stats{gap:6px;padding:10px 12px} .st{flex:1 1 0;min-width:0;padding:6px 8px} .st b{font-size:18px} .hide-m{display:none} td,th{padding:9px 8px} .sec{padding:0 10px} }
   @media print{ main{max-width:none;padding:0} .bar,.nat{display:none!important} .card{box-shadow:none} .grp{break-inside:avoid} thead tr{background:#ddd!important} th{color:#000} }
+  /* 📅 date boxes show DD/MM/YY on every device language (the picker stays the phone's own) */
+  input[type=date][data-d]{position:relative}
+  input[type=date][data-d]::-webkit-datetime-edit{opacity:0}
+  input[type=date][data-d]::before{content:attr(data-d);position:absolute;inset-inline-start:12px;top:50%;transform:translateY(-50%);pointer-events:none;color:inherit;font:inherit;font-variant-numeric:tabular-nums;white-space:nowrap}
+  input[type=date][data-d=""]::before{content:'DD/MM/YY';opacity:.45}
 </style>
 </head>
 <body>
@@ -710,6 +715,8 @@
   });
   load();
 })();
+  // 📅 DD/MM/YY in every date box (values set by code included)
+  setInterval(() => document.querySelectorAll('input[type=date]').forEach((i) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(i.value), v = m ? `${m[3]}/${m[2]}/${m[1].slice(2)}` : ''; if (i.dataset.d !== v) i.dataset.d = v; }), 200);
 </script>
 <script src="/ms.js"></script>
 </body>

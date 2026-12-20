@@ -149,6 +149,11 @@
   [dir=rtl] .lk{padding:8px 12px 8px 8px}
   @media (max-width:700px){ main{padding:12px 10px 40px} .grid{grid-template-columns:1fr} .tm{width:92px} td,th{padding:7px 8px} .hide-m{display:none} }
   @media print{ .tb,.bar,.bf,.nav{display:none!important} .grid{grid-template-columns:1fr 1fr} .bc,.card{box-shadow:none;border:1px solid #ddd} .bc{break-inside:avoid} .tm{border:0;width:auto} }
+  /* 📅 date boxes show DD/MM/YY on every device language (the picker stays the phone's own) */
+  input[type=date][data-d]{position:relative}
+  input[type=date][data-d]::-webkit-datetime-edit{opacity:0}
+  input[type=date][data-d]::before{content:attr(data-d);position:absolute;inset-inline-start:12px;top:50%;transform:translateY(-50%);pointer-events:none;color:inherit;font:inherit;font-variant-numeric:tabular-nums;white-space:nowrap}
+  input[type=date][data-d=""]::before{content:'DD/MM/YY';opacity:.45}
 </style>
 </head>
 <body>
@@ -637,6 +642,8 @@
   addEventListener('beforeunload', (ev) => { if (Object.keys(edits).length) { ev.preventDefault(); ev.returnValue = ''; } });
   load();
 })();
+  // 📅 DD/MM/YY in every date box (values set by code included)
+  setInterval(() => document.querySelectorAll('input[type=date]').forEach((i) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(i.value), v = m ? `${m[3]}/${m[2]}/${m[1].slice(2)}` : ''; if (i.dataset.d !== v) i.dataset.d = v; }), 200);
 </script>
 <script src="/ms.js"></script>
 </body>
