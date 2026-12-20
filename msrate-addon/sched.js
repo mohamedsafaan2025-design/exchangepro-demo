@@ -15,7 +15,7 @@ const isTime = (s) => typeof s === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(
 const addDays = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
 const str = (v, n) => String(v ?? '').trim().slice(0, n);
 const json = (d, s = 200) => new Response(JSON.stringify(d), { status: s, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
-function token() { const a = new Uint8Array(18); crypto.getRandomValues(a); return [...a].map((b) => 'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b % 57]).join(''); }
+function token(n = 18) { const a = new Uint8Array(n); crypto.getRandomValues(a); return [...a].map((b) => 'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b % 57]).join(''); }
 
 let ready = false;
 async function ensure(env) {
@@ -107,6 +107,40 @@ async function pinOk(env, co, br, pin) {
   return 'bad';
 }
 
+// 👤 a personal link for each branch in charge: x:sched:pl:<co>:<emp> → token (20 chars), x:sched:pt:<token> → {co, e, dev}
+// It opens that person's branch straight away (no branch list, no PIN) and works only on the first phone that opens it (dev).
+async function plinkOf(env, co, e, renew) {
+  const key = `x:sched:pl:${co}:${e}`, cur = await kvGet(env, key);
+  if (cur && !renew) return cur;
+  const tok = token(20), st = [kvSet(env, `x:sched:pt:${tok}`, JSON.stringify({ co, e, dev: '' })), kvSet(env, key, tok)];
+  if (cur) st.unshift(env.DB.prepare('DELETE FROM kv WHERE k=?').bind(`x:sched:pt:${cur}`));
+  await env.DB.batch(st);
+  return tok;
+}
+async function plinkRec(env, tok) {
+  if (!/^[A-Za-z0-9]{20}$/.test(tok || '')) return null;
+  try { const j = JSON.parse((await kvGet(env, `x:sched:pt:${tok}`)) || 'null'); return j && j.co && j.e ? j : null; } catch (e) { return null; }
+}
+export async function personalApi(env, req, url, tok) {
+  const L = await plinkRec(env, tok);
+  if (!L) return json({ error: 'This link is not valid any more. Ask the office for the new one.' }, 404);
+  const dev = str(req.headers.get('X-Dev'), 48);
+  if (!/^[A-Za-z0-9]{16,48}$/.test(dev)) return json({ error: 'Open the link again.' }, 400);
+  const who = await env.DB.prepare('SELECT id, name, br, act FROM stf_emp WHERE co=? AND id=?').bind(L.co, L.e).first();
+  if (!who || !who.act || !who.br) return json({ error: 'This link is not valid any more. Ask the office for the new one.' }, 404);
+  // 📱 the first phone that opens it keeps it; any other phone is refused (the office can free it from the link window)
+  if (!L.dev) { L.dev = dev; L.at = Date.now(); await kvSet(env, `x:sched:pt:${tok}`, JSON.stringify(L)).run(); }
+  else if (L.dev !== dev) return json({ error: 'This link works only on the phone of the person it was sent to. Ask the office for your own link.', lock: 1 }, 403);
+  const brs = await branches(env, L.co), b = brs.find((x) => x.id === who.br);
+  if (!b) return json({ error: 'Branch not found.' }, 404);
+  const today = kwDay(), d = isDay(url.searchParams.get('d')) ? url.searchParams.get('d') : today;
+  if (d < addDays(today, -1) || d > addDays(today, 14)) return json({ error: 'Pick a day from yesterday to two weeks ahead.' }, 400);
+  if (req.method === 'POST') { const body = await req.json().catch(() => ({})); return save(env, L.co, d, b.id, body.rows, who.name + ' (link)'); }
+  const sheet = await day(env, L.co, d, b.id);
+  sheet.staff.forEach((e) => { delete e.br; });
+  return json({ ...sheet, branch: b.name, brId: b.id, me: who.name, shifts: SHIFTS, min: addDays(today, -1), max: addDays(today, 14) });
+}
+
 // 🔗 the one link (no sign-in): GET ?br=&d= with the branch PIN, POST the hours. Days allowed: yesterday … 14 days ahead
 export async function publicApi(env, req, url, tok) {
   const L = await byToken(env, tok);
@@ -143,14 +177,27 @@ export async function adminApi(env, req, url, me, act) {
       link = await linkOf(env, me.co, false);
       for (const b of brs) pins[b.id] = await pinOf(env, me.co, b.id, false);
       // each branch's Branch In charge, with the phone saved in the Staff list (to send the link + PIN on WhatsApp)
-      const r = await env.DB.prepare(`SELECT br, name, phone FROM stf_emp WHERE co=? AND act=1 AND job IN ('Branch In charge', 'BI') ORDER BY ord, name`).bind(me.co).all();
-      for (const x of r.results) (bi[x.br] = bi[x.br] || []).push({ name: x.name || '', phone: x.phone || '' });
+      const r = await env.DB.prepare(`SELECT id, br, name, phone FROM stf_emp WHERE co=? AND act=1 AND job IN ('Branch In charge', 'BI') ORDER BY ord, name`).bind(me.co).all();
+      for (const x of r.results) {
+        const pl = await plinkOf(env, me.co, x.id, false);
+        const rec = await plinkRec(env, pl);
+        (bi[x.br] = bi[x.br] || []).push({ id: x.id, name: x.name || '', phone: x.phone || '', plink: pl, bound: !!(rec && rec.dev) });
+      }
     }
     return json({ ...sheet, branches: brs, link, pins, bi, canEdit: me.edit });
   }
   if (!me.edit) return json({ error: 'No permission to edit' }, 403);
   const body = await req.json().catch(() => ({}));
   if (act === 'link') return json({ ok: true, link: await linkOf(env, me.co, true) });
+  if (act === 'plink' || act === 'unbind') {
+    const e = str(body.e, 20);
+    const x = await env.DB.prepare('SELECT id FROM stf_emp WHERE co=? AND id=? AND act=1').bind(me.co, e).first();
+    if (!x) return json({ error: 'Employee not found' }, 404);
+    if (act === 'plink') return json({ ok: true, plink: await plinkOf(env, me.co, e, true) });
+    const tok = await plinkOf(env, me.co, e, false), rec = await plinkRec(env, tok);
+    if (rec) { rec.dev = ''; await kvSet(env, `x:sched:pt:${tok}`, JSON.stringify(rec)).run(); }
+    return json({ ok: true });
+  }
   if (act === 'pin') {
     const br = str(body.br, 20);
     if (!brs.some((b) => b.id === br)) return json({ error: 'Branch not found' }, 404);

@@ -154,10 +154,14 @@
 <script>
 (function () {
   const tok = location.pathname.split('/').filter(Boolean)[1] || '';
-  const API = '/api/x/sched/' + tok;
+  // 👤 a 20-character token is one branch in charge's own link: their branch only, tied to this phone
+  const PERS = tok.length === 20;
+  const API = (PERS ? '/api/x/sched-p/' : '/api/x/sched/') + tok;
+  let DEV = localStorage.getItem('kx-sched-dev') || '';
+  if (!/^[A-Za-z0-9]{24}$/.test(DEV)) { const a = new Uint8Array(24); crypto.getRandomValues(a); DEV = [...a].map((b) => 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789'[b % 57]).join(''); localStorage.setItem('kx-sched-dev', DEV); }
   let AR = (localStorage.getItem('kx-sched-lang') || '') === 'ar';
   const T = { TEAM: 'الفريق', 'Daily schedule': 'جدول الدوام', 'Choose your branch': 'اختار فرعك', 'Loading…': 'جاري التحميل…', 'Change branch': 'غيّر الفرع',
-    'Enter the branch PIN': 'اكتب رمز الفرع (4 أرقام)', Open: 'فتح', 'Your name': 'اسمك', 'Everyone:': 'للكل:', 'Copy yesterday': 'انسخ أمس', Save: 'حفظ',
+    'Enter the branch PIN': 'اكتب رمز الفرع (4 أرقام)', 'Link not available': 'اللينك غير متاح', 'This link works only on the phone of the person it was sent to. Ask the office for your own link.': 'هذا اللينك يشتغل بس على جوال الشخص اللي انرسل له. اطلب من المكتب لينك خاص فيك.', 'This link is not valid any more. Ask the office for the new one.': 'هذا اللينك ما عاد يشتغل. اطلب من المكتب اللينك الجديد.', Open: 'فتح', 'Your name': 'اسمك', 'Everyone:': 'للكل:', 'Copy yesterday': 'انسخ أمس', Save: 'حفظ',
     Off: 'إجازة أسبوعية', Custom: 'وقت آخر', 'Two shifts': 'شفتين', From: 'من', To: 'إلى', 'On leave': 'في إجازة', until: 'لين', since: 'من', Today: 'اليوم', Tomorrow: 'بكرة', Yesterday: 'أمس',
     set: 'محدد', leave: 'إجازة', missing: 'باقي', 'Saved ✓': 'انحفظ ✓', 'Write your name first.': 'اكتب اسمك أول.', 'Last saved by': 'آخر حفظ:', at: 'الساعة',
     'Nothing saved for yesterday.': 'ما في جدول محفوظ لأمس.', 'Copied from yesterday — press Save.': 'نسخت جدول أمس — اضغط حفظ.', 'Not set': 'ما تحدد', h: 'س',
@@ -183,9 +187,9 @@
   $('bLang').onclick = () => { AR = !AR; localStorage.setItem('kx-sched-lang', AR ? 'ar' : 'en'); applyLang(); if (D) draw(); else if (BRS) drawBranches(); };
 
   async function api(q, opt = {}) {
-    const r = await fetch(API + q, { ...opt, headers: { 'Content-Type': 'application/json', 'X-Pin': PIN, ...(opt.headers || {}) } });
+    const r = await fetch(API + q, { ...opt, headers: { 'Content-Type': 'application/json', 'X-Pin': PIN, 'X-Dev': DEV, ...(opt.headers || {}) } });
     const j = await r.json().catch(() => ({}));
-    if (!r.ok) { const e = new Error(j.error || 'Error ' + r.status); e.pin = j.pin; throw e; }
+    if (!r.ok) { const e = new Error(j.error || 'Error ' + r.status); e.pin = j.pin; e.stop = j.lock || r.status === 404; throw e; }
     return j;
   }
   const kwToday = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10);
@@ -202,6 +206,12 @@
   }
   async function start() {
     applyLang();
+    if (PERS) {
+      document.querySelectorAll('[data-back]').forEach((x) => (x.hidden = true));
+      $('iBy').closest('.fld').hidden = true;
+      BR = { id: '', name: '' };
+      return openDay(kwToday(), true);
+    }
     try { const j = await api(''); BRS = j.branches; SH = j.shifts; drawBranches(); }
     catch (e) { $('brs').innerHTML = `<div class="msg">${esc(e.message)}</div>`; return; }
     // a branch's own link (#b=<branch>&p=<PIN>, sent to its in charge): open that branch's sheet straight away, no branch list
@@ -231,11 +241,12 @@
     if (dirty && !fromPin && !confirm(t('Unsaved changes'))) return;
     try {
       const j = await api(`?br=${encodeURIComponent(BR.id)}&d=${d}`);
-      localStorage.setItem(pinKey(BR.id), PIN);
+      if (PERS) { BR = { id: j.brId, name: j.branch }; $('hsub').textContent = j.branch; } else localStorage.setItem(pinKey(BR.id), PIN);
       D = j; CUR = j.d; SH = j.shifts || SH; dirty = false;
       rows = {}; for (const e of D.staff) rows[e.id] = e.row ? { s: e.row.s, t: e.row.t, s2: e.row.s2 || '', t2: e.row.t2 || '', off: e.row.off } : { s: '', t: '', s2: '', t2: '', off: 0 };
       show('sheet'); draw();
     } catch (e) {
+      if (PERS && (e.stop || !D)) { show('br'); $('vBr').querySelector('h2').textContent = '🔒 ' + t('Link not available'); $('brs').innerHTML = `<div class="msg">${esc(t(e.message))}</div>`; return; }
       if (e.pin) { localStorage.removeItem(pinKey(BR.id)); askPin(t(e.message)); } else toast(e.message);
     }
   }
@@ -306,9 +317,9 @@
     } catch (e) { toast(e.message); }
   };
   $('bSave').onclick = async () => {
-    const by = $('iBy').value.trim();
+    const by = PERS ? D.me : $('iBy').value.trim();
     if (!by) { $('iBy').focus(); return toast(t('Write your name first.')); }
-    localStorage.setItem('kx-sched-by', by);
+    if (!PERS) localStorage.setItem('kx-sched-by', by);
     const b = $('bSave'); b.disabled = true;
     try {
       await api(`?br=${encodeURIComponent(BR.id)}&d=${CUR}`, { method: 'POST', body: JSON.stringify({ by, rows: D.staff.filter((e) => !e.leave).map((e) => ({ e: e.id, ...rows[e.id] })) }) });
