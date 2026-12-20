@@ -24,7 +24,7 @@
   .flt{display:grid;grid-template-columns:auto 1fr;gap:12px 16px;align-items:center;padding:18px}
   .flt > label{font-size:12px;font-weight:800;letter-spacing:1px;color:#5b6b8c;text-transform:uppercase;white-space:nowrap}
   .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-  .chip{height:34px;border-radius:999px;border:1px solid #d5ddec;background:#fff;color:#33456d;font:inherit;font-size:13px;font-weight:800;padding:0 14px;cursor:pointer;white-space:nowrap}
+  .chip{height:32px;border-radius:999px;border:1px solid #d5ddec;background:#fff;color:#33456d;font:inherit;font-size:13px;font-weight:800;padding:0 14px;cursor:pointer;white-space:nowrap}
   .chip:hover{border-color:#1d3a9a;color:#1d3a9a}
   .chip.on{background:#1d3a9a;border-color:#1d3a9a;color:#fff}
   .flt input,.flt select{height:38px;border:1px solid #d5ddec;border-radius:11px;padding:0 12px;font:inherit;font-size:14px;font-weight:700;color:#13234a;background:#fff}
@@ -36,6 +36,28 @@
   .pill{border-radius:999px;padding:3px 11px;font-size:12px;font-weight:800;white-space:nowrap}
   .pill.ok{background:#e7f8ee;color:#15803d} .pill.lv{background:#d3f1ea;color:#0f766e} .pill.off{background:#eef1f6;color:#64748b} .pill.miss{background:#fff1e6;color:#c2410c}
   .list{display:grid;gap:16px;margin-top:16px}
+  .list.g1{grid-template-columns:repeat(auto-fill,minmax(430px,1fr));align-items:start}
+  .kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;padding:14px 18px;background:#f7f9fd;border-top:1px solid #e6ebf5}
+  .kpi{background:#fff;border:1px solid #e1e7f2;border-radius:12px;padding:9px 14px;position:relative;overflow:hidden}
+  .kpi::before{content:"";position:absolute;inset-inline-start:0;top:0;bottom:0;width:4px;background:#1d3a9a}
+  .kpi b{display:block;font-size:22px;font-weight:900;line-height:1.15;color:#1d3a9a}
+  .kpi span{font-size:11.5px;font-weight:800;color:#5b6b8c;letter-spacing:.3px}
+  .kpi.ok::before{background:#16a34a} .kpi.ok b{color:#15803d} .kpi.off::before{background:#94a3b8} .kpi.off b{color:#64748b}
+  .kpi.lv::before{background:#0f766e} .kpi.lv b{color:#0f766e} .kpi.miss::before{background:#ea580c} .kpi.miss b{color:#c2410c} .kpi.hr::before{background:#f7c21e}
+  .rng{display:flex;align-items:center;gap:10px;padding:12px 18px;border-top:1px solid #e6ebf5;font-weight:900;font-size:15px;color:#0c1d55}
+  .rng small{font-size:12px;font-weight:700;color:#7a879f}
+  .bst{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;font-weight:800;color:#5b6b8c}
+  .bst i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-inline-end:4px;vertical-align:1px}
+  .bar5{height:6px;border-radius:3px;background:#eef1f6;overflow:hidden;display:flex;width:100%;margin-top:2px}
+  .bar5 span{height:100%}
+  .bfoot{padding:8px 16px 12px}
+  .ic{width:26px;height:26px;border-radius:8px;border:1px solid #bfe8cf;background:#f3fcf6;color:#15803d;display:inline-flex;align-items:center;justify-content:center;font-size:13px;text-decoration:none;flex:none}
+  .ic.off{border-color:#e6ebf3;background:#fafbfd;color:#c3cbda}
+  .g1 table{table-layout:fixed} .g1 col.h{width:150px} .g1 col.tt{width:62px}
+  .g1 td.who .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .wk td.who,.wk th:first-child{position:sticky;inset-inline-start:0;background:#fff;z-index:1;box-shadow:1px 0 0 #eef2f8}
+  .wk th:first-child{background:#f6f8fc} .wk th{min-width:112px}
+  @media (max-width:900px){ .kpis{grid-template-columns:repeat(3,minmax(0,1fr))} .list.g1{grid-template-columns:1fr} }
   .bc{background:#fff;border-radius:16px;box-shadow:0 10px 30px rgba(5,20,60,.18);overflow:hidden}
   .bh{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid #eef2f8;flex-wrap:wrap}
   .bn{background:#1d3a9a;color:#fff;font-weight:900;font-size:15px;border-radius:11px;padding:6px 14px;border-inline-start:5px solid #f7c21e}
@@ -54,7 +76,7 @@
   td.who{text-align:start;padding-inline-start:16px}
   .who .nm{font-weight:800;font-size:13.5px;line-height:1.25}
   .who .id{font-size:11px;color:#7a879f;font-weight:700}
-  .whoRow{display:flex;align-items:center;gap:8px;justify-content:space-between}
+  .whoRow{display:flex;align-items:center;gap:10px} .whoRow > div{min-width:0}
   .wc{display:inline-block;border-radius:8px;padding:3px 8px;font-size:12.5px;font-weight:800;line-height:1.35;white-space:nowrap;direction:ltr}
   .wc.ok{background:#e7f8ee;color:#15803d} .wc.off{background:#eef1f6;color:#64748b} .wc.lv{background:#d3f1ea;color:#0f766e} .wc.miss{color:#e08a4b}
   .nt{margin-top:3px;font-size:11px;font-weight:700;color:#8a5a00;background:#fff8e6;border-radius:6px;padding:1px 6px;display:inline-block;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -71,7 +93,7 @@
   .qrow .sp{flex:1}
   .close{text-align:end;margin-top:12px}
   .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#13234a;color:#fff;padding:10px 18px;border-radius:12px;font-weight:800;z-index:60}
-  @media (max-width:700px){ .flt{grid-template-columns:1fr} .flt select{min-width:0;width:100%} main{padding:18px 12px 50px} }
+  @media (max-width:700px){ #brs{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin} .flt input[type=date]{flex:1 1 135px;min-width:135px;padding:0 8px} .flt{grid-template-columns:1fr} .flt select{min-width:0;width:100%} main{padding:18px 12px 50px} }
   @media print{ .tb,.flt,.mini{display:none!important} .card,.bc{box-shadow:none;border:1px solid #dde3ee} }
 </style>
 </head>
@@ -104,7 +126,8 @@
       <label data-t="Employee">Employee</label>
       <div class="row"><select id="fEmp"></select></div>
     </div>
-    <div class="sum" id="sum"></div>
+    <div class="rng" id="rng"></div>
+    <div class="kpis" id="sum"></div>
   </div>
   <div class="list" id="list"><div class="card empty" data-t="Loading…">Loading…</div></div>
 </main>
@@ -115,7 +138,7 @@
   const T = { TEAM: 'الفريق', 'View schedule': 'عرض الجدول', sub: 'اختار الأيام أو الفروع أو موظف — وشاركه على الواتساب.', 'Share all': 'شارك الكل', 'Send to each employee': 'أرسل لكل موظف', Print: 'طباعة',
     Days: 'الأيام', Today: 'اليوم', Tomorrow: 'بكرة', 'This week': 'هذا الأسبوع', 'Next 7 days': 'الـ 7 أيام الجاية', to: 'إلى', Branches: 'الفروع', Employee: 'الموظف', 'All branches': 'كل الفروع', 'All staff': 'كل الموظفين',
     'Loading…': 'جاري التحميل…', Working: 'دوام', Off: 'راحة', Leave: 'إجازة', 'Not set': 'ما تحدد', Total: 'المجموع', Hours: 'الساعات', Note: 'ملاحظة', Day: 'اليوم', Share: 'شارك', Send: 'أرسل',
-    'Nothing to show': 'ما في شي يطلع', staff: 'موظف', days: 'أيام', 'No phone': 'ما له رقم', 'Opened': 'انفتح', 'Open next': 'افتح التالي', 'All sent': 'انرسل للكل', Close: 'إغلاق', sent: 'انرسل',
+    'Nothing to show': 'ما في شي يطلع', 'Total hours': 'مجموع الساعات', Staff: 'الموظفين', staff: 'موظف', days: 'أيام', 'No phone': 'ما له رقم', 'Opened': 'انفتح', 'Open next': 'افتح التالي', 'All sent': 'انرسل للكل', Close: 'إغلاق', sent: 'انرسل',
     queueNote: 'كل موظف يوصله جدوله هو بس، على رقمه. اضغط "افتح التالي" وأرسل، وارجع هنا للي بعده.', 'Not included (no phone)': 'ما انضافوا (ما لهم رقم)', 'Picture saved — attach it in WhatsApp': 'انحفظت الصورة — أرفقها في واتساب', h: 'س' };
   const t = (k) => (AR ? T[k] : null) || (k === 'sub' ? 'Pick the days, branches or one employee — then share on WhatsApp.' : k === 'queueNote' ? 'Each employee gets only their own schedule, on their own number. Press “Open next”, send, then come back for the next one.' : k);
   document.querySelectorAll('[data-t]').forEach((el) => { el.textContent = t(el.dataset.t); });
@@ -197,22 +220,35 @@
     const G = groups(), days = D.days, all = G.flatMap((g) => g.people);
     const cnt = { ok: 0, off: 0, lv: 0, miss: 0 }; all.forEach((p) => days.forEach((d) => cnt[kind(cellOf(p, d))]++));
     const range = days.length === 1 ? fmt(days[0], { weekday: 'long', day: 'numeric', month: 'long' }) : `${fmt(days[0], { weekday: 'short', day: 'numeric', month: 'short' })} – ${fmt(days[days.length - 1], { weekday: 'short', day: 'numeric', month: 'short' })}`;
-    $('sum').innerHTML = `<b>${esc(range)}</b><span class="pill off">${all.length} ${t('staff')}${days.length > 1 ? ` · ${days.length} ${t('days')}` : ''}</span><span class="sp"></span><span class="pill ok">${cnt.ok} ${t('Working')}</span><span class="pill off">${cnt.off} ${t('Off')}</span><span class="pill lv">${cnt.lv} ${t('Leave')}</span><span class="pill miss">${cnt.miss} ${t('Not set')}</span>`;
+    const totM = all.reduce((s, p) => s + days.reduce((a, d) => a + mOf(cellOf(p, d)), 0), 0);
+    $('rng').innerHTML = `📅 ${esc(range)}<small>${days.length > 1 ? `${days.length} ${t('days')} · ` : ''}${G.length} ${t('Branches').toLowerCase()}</small>`;
+    $('sum').innerHTML = [['', all.length, t('Staff')], ['ok', cnt.ok, t('Working')], ['off', cnt.off, t('Off')], ['lv', cnt.lv, t('Leave')], ['miss', cnt.miss, t('Not set')], ['hr', totM ? hTxt(totM) + t('h') : '0', t('Total hours')]]
+      .map(([k, n, l]) => `<div class="kpi ${k}"><b>${n}</b><span>${esc(l)}</span></div>`).join('');
     if (!G.length) { $('list').innerHTML = `<div class="card empty">${t('Nothing to show')}</div>`; return; }
-    if (EMP) { $('list').innerHTML = personCard(all[0]); return; }
+    if (EMP) { $('list').className = 'list'; $('list').innerHTML = personCard(all[0]); return; }
+    $('list').className = 'list ' + (days.length === 1 ? 'g1' : 'wk');
     $('list').innerHTML = G.map((g) => branchCard(g)).join('');
   }
-  const sendBtn = (p) => waNum(p.phone) ? `<a class="mini wa" target="_blank" rel="noopener" href="https://wa.me/${waNum(p.phone)}?text=${encodeURIComponent(personMsg(p))}" title="${esc(p.phone)}">✆</a>` : `<span class="mini off" title="${t('No phone')}">✆</span>`;
+  const sendBtn = (p) => waNum(p.phone) ? `<a class="ic" target="_blank" rel="noopener" href="https://wa.me/${waNum(p.phone)}?text=${encodeURIComponent(personMsg(p))}" title="${esc(p.phone)}">✆</a>` : `<span class="ic off" title="${t('No phone')}">✆</span>`;
+  const ORD = { ok: 0, off: 1, lv: 2, miss: 3 };
   function branchCard(g) {
-    const days = D.days, td = kwToday();
-    const head = days.length === 1
-      ? `<tr><th>${t('Employee')}</th><th>${t('Hours')}</th><th>${t('Total')}</th></tr>`
+    const days = D.days, td = kwToday(), one = days.length === 1;
+    // one day: working first (by start time), then off, leave, not set
+    const people = one ? g.people.slice().sort((a, b) => { const ca = cellOf(a, days[0]), cb = cellOf(b, days[0]), ka = kind(ca), kb = kind(cb); return ORD[ka] - ORD[kb] || (ka === 'ok' ? mins(ca.s) - mins(cb.s) : 0) || a.name.localeCompare(b.name); }) : g.people;
+    const c = { ok: 0, off: 0, lv: 0, miss: 0 }; people.forEach((p) => days.forEach((d) => c[kind(cellOf(p, d))]++));
+    const n = people.length * days.length || 1;
+    const head = one
+      ? `<colgroup><col><col class="h"><col class="tt"></colgroup><tr><th>${t('Employee')}</th><th>${t('Hours')}</th><th>${t('Total')}</th></tr>`
       : `<tr><th>${t('Employee')}</th>${days.map((d) => `<th class="${d === td ? 'td' : ''}">${esc(fmt(d, { weekday: 'short' }))}<span class="dm">${esc(fmt(d, { day: 'numeric', month: 'short' }))}</span></th>`).join('')}<th>${t('Total')}</th></tr>`;
-    const body = g.people.map((p) => {
+    const body = people.map((p) => {
       const m = days.reduce((s, d) => s + mOf(cellOf(p, d)), 0);
-      return `<tr><td class="who"><div class="whoRow"><div><div class="nm">${esc(title(p.name))}</div><div class="id">#${esc(p.code)}${p.job ? ' · ' + esc(p.job) : ''}</div></div>${sendBtn(p)}</div></td>${days.map((d) => `<td>${cellHtml(cellOf(p, d))}</td>`).join('')}<td class="tot">${m ? hTxt(m) + t('h') : '—'}</td></tr>`;
+      return `<tr><td class="who"><div class="whoRow">${sendBtn(p)}<div><div class="nm" title="${esc(title(p.name))}">${esc(title(p.name))}</div><div class="id">#${esc(p.code)}${p.job ? ' · ' + esc(p.job) : ''}</div></div></div></td>${days.map((d) => `<td>${cellHtml(cellOf(p, d))}</td>`).join('')}<td class="tot">${m ? hTxt(m) + t('h') : '—'}</td></tr>`;
     }).join('');
-    return `<section class="bc"><div class="bh"><span class="bn">${esc(g.b.name)}</span><span class="pill off">${g.people.length} ${t('staff')}</span><span class="sp"></span><button class="mini wa" data-pic="${esc(g.b.id)}" type="button">✆ ${t('Share')}</button></div><div class="tw"><table>${head}${body}</table></div></section>`;
+    const seg = (k, col) => c[k] ? `<span style="width:${(c[k] / n) * 100}%;background:${col}"></span>` : '';
+    return `<section class="bc"><div class="bh"><span class="bn">${esc(g.b.name)}</span><span class="pill off">${people.length} ${t('staff')}</span><span class="sp"></span><button class="mini wa" data-pic="${esc(g.b.id)}" type="button">✆ ${t('Share')}</button></div>
+      <div class="bfoot"><div class="bst"><span><i style="background:#16a34a"></i>${c.ok} ${t('Working')}</span><span><i style="background:#94a3b8"></i>${c.off} ${t('Off')}</span><span><i style="background:#0f766e"></i>${c.lv} ${t('Leave')}</span><span><i style="background:#ea580c"></i>${c.miss} ${t('Not set')}</span></div>
+      <div class="bar5">${seg('ok', '#16a34a')}${seg('off', '#94a3b8')}${seg('lv', '#0f766e')}${seg('miss', '#fdba74')}</div></div>
+      <div class="tw"><table>${head}${body}</table></div></section>`;
   }
   function personCard(p) {
     const days = D.days, b = D.branches.find((x) => x.id === p.br) || {}, tot = days.reduce((s, d) => s + mOf(cellOf(p, d)), 0);
