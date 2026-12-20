@@ -215,8 +215,8 @@
   const mins = (s) => { const [h, m] = s.split(':').map(Number); return h * 60 + m; };
   const dur = (s, e) => { let x = mins(e) - mins(s); if (x <= 0) x += 1440; return x; };
   const hTxt = (x, en) => { const h = Math.floor(x / 60), m = x % 60, u = en ? 'h' : t('h'); return m ? `${h}${u} ${m}` : `${h}${u}`; };
-  // ⏱ times: 08:00, 08:30 … every half hour until 12:00 midnight (00:00); a saved time off this list is kept as an extra choice
-  const TIMES = (() => { const a = []; for (let m = 8 * 60; m < 24 * 60; m += 30) a.push(String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0')); a.push('00:00'); return a; })();
+  // ⏱ times: 06:00, 06:30 … every half hour until 12:00 midnight (00:00); a saved time off this list is kept as an extra choice
+  const TIMES = (() => { const a = []; for (let m = 6 * 60; m < 24 * 60; m += 30) a.push(String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0')); a.push('00:00'); return a; })();
   // 🕐 12-hour display (8:00 AM, 2:30 PM, 12:00 AM); stored values stay 24-hour (HH:MM)
   const h12 = (v) => { if (!/^\d{1,2}:\d{2}$/.test(v || '')) return v || ''; let [h, m] = v.split(':').map(Number); const ap = h < 12 ? 'AM' : 'PM'; h = h % 12 || 12; return `${h}:${String(m).padStart(2, '0')} ${ap}`; };
   const h12s = (v) => { if (!/^\d{1,2}:\d{2}$/.test(v || '')) return v || ''; let [h, m] = v.split(':').map(Number); const ap = h < 12 ? 'AM' : 'PM'; h = h % 12 || 12; return (m ? `${h}:${String(m).padStart(2, '0')}` : `${h}`) + ap; };
