@@ -337,20 +337,21 @@
 
   // 🔗 the one link + each branch's PIN
   function linkDlg(mode) {
-    const url = location.origin + '/sched/' + D.link;
+    const url = location.origin + '/s/' + D.link;
     const w = document.createElement('div'); w.className = 'dlg'; if (AR) w.dir = 'rtl';
     const REM = mode === 'remind';
     const missing = new Set(D.branches.filter((b) => D.staff.some((e) => e.br === b.id && stOf(e) === 'miss')).map((b) => b.id));
     // x = the branch in charge: their own link (their branch only, works on their phone only); no x = the branch link with its PIN
     // ✉ professional English messages; the link always sits on its own line (WhatsApp keeps it clean)
-    const sign = `\n\nThank you,\n${CO_NAME || 'Management'}`;
+    // ✉ short, professional English; WhatsApp shows the link as a card (company logo + "Click here")
+    const sign = `\n— ${CO_NAME || 'Management'}`;
     const waTxt = (b, x) => encodeURIComponent(REM && x && x.plink
-      ? `Dear ${title(x.name).split(' ')[0]},\n\nThis is a friendly reminder that the staff schedule for *${b.name}* on *${new Date(CUR + 'T00:00:00Z').toLocaleDateString('en-GB', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' })}* is not complete yet.\n\n👉 *Click here to complete it*\n${location.origin}/s/${x.plink}` + sign
+      ? `Dear ${title(x.name).split(' ')[0]},\nReminder: the *${b.name}* schedule for ${new Date(CUR + 'T00:00:00Z').toLocaleDateString('en-GB', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' })} is not complete 👇\n${location.origin}/s/${x.plink}` + sign
       : x && x.plink
-      ? `Dear ${title(x.name).split(' ')[0]},\n\nPlease update the daily staff schedule for *${b.name}*.\n\n👉 *Click here to open your branch schedule*\n${location.origin}/s/${x.plink}\n\nThis link is assigned to you and works on your phone only. Please do not forward it.` + sign
+      ? `Dear ${title(x.name).split(' ')[0]},\nPlease update the *${b.name}* staff schedule 👇\n${location.origin}/s/${x.plink}\n_Personal link · works on your phone only_` + sign
       : b
-      ? `Dear Branch In-Charge,\n\nPlease update the daily staff schedule for *${b.name}*.\n\n👉 *Click here to open your branch schedule*\n${url}#b=${encodeURIComponent(b.id)}&p=${D.pins[b.id]}\n\nBranch PIN: *${D.pins[b.id]}*` + sign
-      : `Dear Team,\n\nPlease update your branch's daily staff schedule. You will need your branch PIN.\n\n👉 *Click here to open the schedule*\n${url}` + sign);
+      ? `Dear Branch In-Charge,\nPlease update the *${b.name}* staff schedule 👇\n${url}#b=${encodeURIComponent(b.id)}&p=${D.pins[b.id]}\nBranch PIN: *${D.pins[b.id]}*` + sign
+      : `Dear Team,\nPlease update your branch staff schedule (branch PIN needed) 👇\n${url}` + sign);
     // Kuwait numbers: 8 digits → 965…; anything else is used as written (digits only)
     const waNum = (p) => { let d = String(p || '').replace(/\D/g, ''); if (d.startsWith('00')) d = d.slice(2); if (d.length === 8) d = '965' + d; return d.length >= 10 ? d : ''; };
     const sendCell = (b) => {
