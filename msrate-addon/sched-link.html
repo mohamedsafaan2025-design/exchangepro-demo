@@ -373,7 +373,7 @@
   };
   // ✆ the branch's day as a picture for WhatsApp (what is saved; unsaved changes are asked to be saved first)
   async function dayPicture() {
-    const W = 1080, PAD = 44, ROW = 70, list = D.staff, H = 250 + list.length * ROW + 90;
+    const W = 1080, PAD = 44, ROW = 80, list = D.staff, H = 250 + list.length * ROW + 90;
     const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
     try { await document.fonts.load('900 20px Cairo'); await document.fonts.load('700 20px Cairo'); } catch (e) {}
     const F = (w, s) => `${w} ${s}px Cairo, Tahoma, sans-serif`;
@@ -400,8 +400,12 @@
       x.fillStyle = bg; rr(right - lw, y + ROW / 2 - 21, lw, 38, 19); x.fill(); x.fillStyle = fg; x.fillText(lab, right - lw + 15, mid + 5);
       if (hrs) { x.fillStyle = '#5b6b8c'; x.font = F(800, 20); x.textAlign = 'right'; x.fillText(hrs, W - PAD, mid + 5); x.textAlign = 'left'; }
       const nw = right - lw - PAD - 70, note = !e.leave && r && r.n ? r.n : '';
-      x.fillStyle = e.leave ? '#5b6b8c' : '#13234a'; x.font = F(800, 25); x.fillText(fit(title(e.name), nw), PAD + 50, note ? mid - 6 : mid + 5);
-      if (note) { x.fillStyle = '#8a5a00'; x.font = F(700, 17); x.fillText(fit('📝 ' + note, nw), PAD + 50, mid + 18); }
+      x.fillStyle = e.leave ? '#5b6b8c' : '#13234a'; x.font = F(800, 25); x.fillText(fit(title(e.name), nw), PAD + 50, mid - 7);
+      // ID · Job, then the note, on the line under the name
+      const sub = [e.code ? '#' + e.code : '', e.job || ''].filter(Boolean).join(' · ');
+      x.font = F(700, 17); let sx = PAD + 50;
+      if (sub) { x.fillStyle = '#6b7a99'; const s = fit(sub, nw); x.fillText(s, sx, mid + 19); sx += x.measureText(s).width + 14; }
+      if (note && nw - (sx - PAD - 50) > 60) { x.fillStyle = '#8a5a00'; x.fillText(fit('📝 ' + note, nw - (sx - PAD - 50)), sx, mid + 19); }
       x.fillStyle = '#9aa6bd'; x.font = F(800, 20); x.fillText(String(i + 1), PAD + 8, mid + 5);
       y += ROW;
     });
