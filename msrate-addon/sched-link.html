@@ -171,7 +171,7 @@
   if (!/^[A-Za-z0-9]{24}$/.test(DEV)) { const a = new Uint8Array(24); crypto.getRandomValues(a); DEV = [...a].map((b) => 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789'[b % 57]).join(''); localStorage.setItem('kx-sched-dev', DEV); }
   let AR = (localStorage.getItem('kx-sched-lang') || '') === 'ar';
   const T = { TEAM: 'الفريق', 'Daily schedule': 'جدول الدوام', 'Choose your branch': 'اختار فرعك', 'Loading…': 'جاري التحميل…', 'Change branch': 'غيّر الفرع',
-    'Enter the branch PIN': 'اكتب رمز الفرع (4 أرقام)', 'Link not available': 'اللينك غير متاح', 'This day only': 'هذا اليوم بس', Filled: 'معبّى', Partly: 'ناقص', 'Not yet': 'ما تعبّى', Note: 'ملاحظة', 'Note (optional) — e.g. training, late, sick': 'ملاحظة (اختياري) — مثلاً تدريب، متأخر، مريض', WhatsApp: 'واتساب', 'Save first, then send.': 'احفظ أول، بعدين أرسل.', 'Picture saved — attach it in WhatsApp': 'انحفظت الصورة — أرفقها في واتساب', '+ the next 6 days': '+ الـ 6 أيام الجاية', '+ the next 13 days': '+ الـ 13 يوم الجاية', days: 'أيام', 'This link works only on the phone of the person it was sent to. Ask the office for your own link.': 'هذا اللينك يشتغل بس على جوال الشخص اللي انرسل له. اطلب من المكتب لينك خاص فيك.', 'This link is not valid any more. Ask the office for the new one.': 'هذا اللينك ما عاد يشتغل. اطلب من المكتب اللينك الجديد.', Open: 'فتح', 'Your name': 'اسمك', 'Everyone:': 'للكل:', 'Copy yesterday': 'انسخ أمس', Save: 'حفظ',
+    'Enter the branch PIN': 'اكتب رمز الفرع (4 أرقام)', 'Link not available': 'اللينك غير متاح', 'Confirm your number': 'أكّد رقمك', 'Your WhatsApp number is not on file yet. Ask the office to add it, then open the link again.': 'رقم الواتساب حقك مو مسجّل عندنا. اطلب من المكتب يضيفه، وبعدين افتح اللينك مرة ثانية.', 'Enter the WhatsApp number this link was sent to': 'اكتب رقم الواتساب اللي وصلك عليه اللينك', 'This number does not match. Use the WhatsApp number this link was sent to.': 'الرقم غير مطابق. اكتب رقم الواتساب اللي وصلك عليه اللينك.', 'Too many wrong numbers. Ask the office for a new link.': 'محاولات خاطئة كثيرة. اطلب من المكتب لينك جديد.', 'This link is not used any more. Ask the office for your own link.': 'هذا اللينك ما عاد يُستخدم. اطلب من المكتب لينكك الخاص.', 'This day only': 'هذا اليوم بس', Filled: 'معبّى', Partly: 'ناقص', 'Not yet': 'ما تعبّى', Note: 'ملاحظة', 'Note (optional) — e.g. training, late, sick': 'ملاحظة (اختياري) — مثلاً تدريب، متأخر، مريض', WhatsApp: 'واتساب', 'Save first, then send.': 'احفظ أول، بعدين أرسل.', 'Picture saved — attach it in WhatsApp': 'انحفظت الصورة — أرفقها في واتساب', '+ the next 6 days': '+ الـ 6 أيام الجاية', '+ the next 13 days': '+ الـ 13 يوم الجاية', days: 'أيام', 'This link works only on the phone of the person it was sent to. Ask the office for your own link.': 'هذا اللينك يشتغل بس على جوال الشخص اللي انرسل له. اطلب من المكتب لينك خاص فيك.', 'This link is not valid any more. Ask the office for the new one.': 'هذا اللينك ما عاد يشتغل. اطلب من المكتب اللينك الجديد.', Open: 'فتح', 'Your name': 'اسمك', 'Everyone:': 'للكل:', 'Copy yesterday': 'انسخ أمس', Save: 'حفظ',
     Off: 'إجازة أسبوعية', Custom: 'وقت آخر', 'Two shifts': 'شفتين', From: 'من', To: 'إلى', 'On leave': 'في إجازة', until: 'لين', since: 'من', Today: 'اليوم', Tomorrow: 'بكرة', Yesterday: 'أمس',
     set: 'محدد', leave: 'إجازة', missing: 'باقي', 'Saved ✓': 'انحفظ ✓', 'Write your name first.': 'اكتب اسمك أول.', 'Last saved by': 'آخر حفظ:', at: 'الساعة',
     'Nothing saved for yesterday.': 'ما في جدول محفوظ لأمس.', 'Copied from yesterday — press Save.': 'نسخت جدول أمس — اضغط حفظ.', 'Not set': 'ما تحدد', h: 'س',
@@ -197,9 +197,9 @@
   $('bLang').onclick = () => { AR = !AR; localStorage.setItem('kx-sched-lang', AR ? 'ar' : 'en'); applyLang(); if (D) draw(); else if (BRS) drawBranches(); };
 
   async function api(q, opt = {}) {
-    const r = await fetch(API + q, { ...opt, headers: { 'Content-Type': 'application/json', 'X-Pin': PIN, 'X-Dev': DEV, ...(opt.headers || {}) } });
+    const r = await fetch(API + q, { ...opt, headers: { 'Content-Type': 'application/json', 'X-Pin': PIN, 'X-Dev': DEV, 'X-Phone': PHONE, ...(opt.headers || {}) } });
     const j = await r.json().catch(() => ({}));
-    if (!r.ok) { const e = new Error(j.error || 'Error ' + r.status); e.pin = j.pin; e.stop = j.lock || r.status === 404; throw e; }
+    if (!r.ok) { const e = new Error(j.error || 'Error ' + r.status); e.pin = j.pin; e.phone = j.phone; e.stop = j.lock || r.status === 404; throw e; }
     return j;
   }
   const kwToday = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10);
@@ -210,7 +210,7 @@
   const hTxt = (x) => { const h = Math.floor(x / 60), m = x % 60; return m ? `${h}${t('h')} ${m}` : `${h}${t('h')}`; };
 
   // 1) branches
-  let BRS = null, LOCK = '';
+  let BRS = null, LOCK = '', PHONE = '';
   function drawBranches() {
     $('brs').innerHTML = BRS.map((b) => `<button class="brb" type="button" data-br="${esc(b.id)}"><i>🏢</i>${esc(b.name)}</button>`).join('');
   }
@@ -230,7 +230,7 @@
       return openDay(kwToday(), true);
     }
     try { const j = await api(''); BRS = j.branches; SH = j.shifts; drawBranches(); }
-    catch (e) { $('brs').innerHTML = `<div class="msg">${esc(e.message)}</div>`; return; }
+    catch (e) { $('vBr').querySelector('h2').textContent = '🔒 ' + t('Link not available'); $('brs').innerHTML = `<div class="msg">${esc(t(e.message))}</div>`; return; }
     // a branch's own link (#b=<branch>&p=<PIN>, sent to its in charge): open that branch's sheet straight away, no branch list
     const h = new URLSearchParams(location.hash.slice(1)), hb = h.get('b'), hp = (h.get('p') || '').replace(/\D/g, '');
     if (hb && BRS.some((b) => b.id === hb)) {
@@ -250,7 +250,15 @@
     if (PIN) openDay(kwToday()); else askPin();
   }
   function askPin(msg) { show('pin'); $('pinBr').textContent = BR.name; $('iPin').value = ''; $('pinMsg').textContent = msg || ''; setTimeout(() => $('iPin').focus(), 50); }
-  $('fPin').onsubmit = async (ev) => { ev.preventDefault(); PIN = $('iPin').value.trim(); await openDay(CUR || kwToday(), true); };
+  // 📱 personal link, first open: confirm the WhatsApp number it was sent to
+  function askPhone(msg) {
+    show('pin'); $('pinBr').textContent = '🔐 ' + t('Confirm your number');
+    const f = $('fPin'), lb = f.querySelector('.muted'), i = $('iPin');
+    lb.removeAttribute('data-t'); lb.textContent = t('Enter the WhatsApp number this link was sent to');
+    i.maxLength = 15; i.placeholder = '9xxxxxxx'; i.style.letterSpacing = '2px'; i.style.fontSize = '22px'; i.type = 'tel'; i.value = ''; i.dir = 'ltr'; $('pinMsg').textContent = msg || '';
+    setTimeout(() => i.focus(), 50);
+  }
+  $('fPin').onsubmit = async (ev) => { ev.preventDefault(); if (PERS) { PHONE = $('iPin').value.trim(); return openDay(kwToday(), true); } PIN = $('iPin').value.trim(); await openDay(CUR || kwToday(), true); };
   document.querySelectorAll('[data-back]').forEach((b) => (b.onclick = () => { if (dirty && !confirm(t('Unsaved changes'))) return; localStorage.removeItem('kx-sched-br'); BR = null; D = null; $('hsub').textContent = ''; show('br'); }));
 
   // 2) the day
@@ -263,6 +271,7 @@
       rows = {}; for (const e of D.staff) rows[e.id] = e.row ? { s: e.row.s, t: e.row.t, s2: e.row.s2 || '', t2: e.row.t2 || '', off: e.row.off, n: e.row.n || '' } : { s: '', t: '', s2: '', t2: '', off: 0, n: '' };
       show('sheet'); draw();
     } catch (e) {
+      if (PERS && e.phone) return askPhone(PHONE ? t(e.message) : '');
       if (PERS && (e.stop || !D)) { show('br'); $('vBr').querySelector('h2').textContent = '🔒 ' + t('Link not available'); $('brs').innerHTML = `<div class="msg">${esc(t(e.message))}</div>`; return; }
       if (e.pin) { localStorage.removeItem(pinKey(BR.id)); askPin(t(e.message)); } else toast(e.message);
     }

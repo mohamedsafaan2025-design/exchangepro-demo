@@ -116,7 +116,7 @@
   .dot{display:inline-block;width:8px;height:8px;border-radius:50%;flex:none;background:#94a3b8} .dot.ok{background:#16a34a} .dot.warn{background:#f59e0b} .dot.bad{background:#dc2626}
   .dlg p.lnote{font-size:12.5px;color:#5b6b8c;margin:6px 0 12px}
   .blist{display:flex;flex-direction:column;gap:8px}
-  .brow{display:grid;grid-template-columns:minmax(0,1fr) 92px 196px;gap:14px;align-items:center;padding:12px 14px;border:1px solid #e6ebf3;border-radius:12px;background:#fff}
+  .mini.off{opacity:.45;cursor:default} .brow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center;padding:12px 14px;border:1px solid #e6ebf3;border-radius:12px;background:#fff}
   .brow:hover{border-color:#c9d6f2;box-shadow:0 4px 14px rgba(12,29,85,.06)}
   .bmain{min-width:0} .bmain .nm{font-size:14px;font-weight:900;color:#0c1d55;margin-bottom:3px}
   .brow .bi{display:flex;align-items:center;gap:7px;min-width:0;margin-top:2px} .brow .bpn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
@@ -127,7 +127,7 @@
   .bact{display:flex;gap:6px;justify-content:flex-end;align-items:center;flex-wrap:wrap}
   .bdev{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:2px 0 4px 15px;font-size:11.5px;font-weight:700} [dir=rtl] .bdev{margin:2px 15px 4px 0} .lkd{color:#1d3a9a} .nlk{color:#7a879f} .lnk{border:0;background:none;padding:0;font:inherit;font-size:11.5px;font-weight:800;color:#1d3a9a;text-decoration:underline;cursor:pointer} .lnk:hover{color:#0c1d55}
   a.mini{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
-  @media (max-width:600px){ .brow{grid-template-columns:1fr auto;grid-template-areas:'m m' 'p a'} .bmain{grid-area:m} .pinc{grid-area:p;width:92px} .bact{grid-area:a} .lhd,.lbody{padding-left:16px;padding-right:16px} }
+  @media (max-width:600px){ .brow{grid-template-columns:1fr;grid-template-areas:'m' 'a'} .bmain{grid-area:m} .bact{grid-area:a} .lhd,.lbody{padding-left:16px;padding-right:16px} }
   .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:3100;background:#0c1d55;color:#fff;border-radius:12px;padding:10px 18px;font-weight:800;box-shadow:0 10px 30px rgba(0,0,0,.3)}
   [hidden]{display:none!important}
   [dir=rtl] .lk{padding:8px 12px 8px 8px}
@@ -144,7 +144,7 @@
       <p class="sub" data-t="sub">Each branch's hours for the day — filled from the schedule link or here.</p>
     </div>
     <div class="tb">
-      <button class="kx-tile gold" id="bLink" type="button" hidden><i>🔗</i><span data-t="Link & PINs">Link & PINs</span></button>
+      <button class="kx-tile gold" id="bLink" type="button" hidden><i>🔗</i><span data-t="Links">Links</span></button>
       <button class="kx-tile" id="bRem" type="button" hidden><i>⏰</i><span data-t="Remind">Remind</span></button>
       <button class="kx-tile wa" id="bWa" type="button"><i>✆</i><span data-t="WhatsApp">WhatsApp</span></button>
       <button class="kx-tile" id="bXls" type="button"><i>⬇</i><span data-t="Week Excel">Week Excel</span></button>
@@ -168,13 +168,13 @@
 <script>
 (function () {
   const AR = (localStorage.getItem('msr-lang') || '') === 'ar';
-  const T = { TEAM: 'الفريق', 'Daily schedule': 'جدول الدوام', sub: 'مواعيد دوام كل فرع لليوم — من لينك الجدول أو من هنا.', 'Link & PINs': 'اللينك والرموز', WhatsApp: 'واتساب', Print: 'طباعة',
+  const T = { TEAM: 'الفريق', 'Daily schedule': 'جدول الدوام', sub: 'مواعيد دوام كل فرع لليوم — من لينك الجدول أو من هنا.', Links: 'اللينكات', WhatsApp: 'واتساب', Print: 'طباعة',
     Today: 'اليوم', 'All branches': 'كل الفروع', 'Loading…': 'جاري التحميل…', Branches: 'الفروع', Filled: 'معبّأة', Working: 'دوام', Off: 'إجازة أسبوعية', 'On leave': 'في إجازة', 'Not set': 'ما تحدد',
     Name: 'الاسم', ID: 'الرقم', From: 'من', To: 'إلى', Hours: 'الساعات', 'Two shifts': 'شفتين', '2nd shift': 'شفت ثاني', 'Add 2nd shift': 'إضافة شفت ثاني', 'Remove 2nd shift': 'حذف الشفت الثاني', 'Filled by': 'عبّأها', 'Not filled': 'ما تعبّت', 'Partly filled': 'ناقصة', Save: 'حفظ', Undo: 'تراجع',
-    Saved: 'انحفظ', until: 'لين', since: 'من', h: 'س', 'Schedule link': 'لينك الجدول', linkText: 'كل مسؤول فرع يوصله لينك باسمه واسم فرعه، يفتح له جدول فرعه على طول. اللينك يشتغل بس على أول جوال يفتحه — لو انحوّل لأحد ثاني ما يشتغل عنده. اللي يحفظه يطلع هنا على طول.', 'General link': 'اللينك العام', Day: 'يوم', Week: 'أسبوع', 'not set': 'ناقص', working: 'يداوم', 'Branch-days filled': 'أيام الفروع المعبّية', 'Total hours': 'مجموع الساعات', staff: 'موظف', 'Nobody working': 'ما أحد يداوم', 'over 12h': 'فوق 12 ساعة', Remind: 'تذكير', 'Week Excel': 'إكسل الأسبوع', remNote: 'هذي الفروع جدولها ناقص لهذا اليوم. «افتح التالي» يفتح واتساب على المسؤول ومعه رسالة تذكير ولينكه.', 'Every branch is filled for this day ✓': 'كل الفروع معبّية جدول هذا اليوم ✓', 'Opened on a phone': 'مفتوح على جوال', 'Free it': 'فك الربط', 'Not opened yet': 'ما انفتح للحين', Done: 'تم', unbindQ: 'يقدر يفتح اللينك من جوال جديد (أول جوال يفتحه ينربط فيه). أكمل؟', plinkQ: 'اللينك القديم لهذا الشخص بيوقف، ولازم ترسل له الجديد. أكمل؟', genNote: 'لكل الفروع — يطلب رمز الفرع', 'Branch links & PINs': 'لينكات الفروع والرموز', ready: 'جاهز للإرسال', 'no phone': 'بدون رقم', 'no BI': 'بدون BI', 'Copy message': 'نسخ الرسالة',
+    Saved: 'انحفظ', until: 'لين', since: 'من', h: 'س', 'Schedule link': 'لينك الجدول', linkText: 'كل مسؤول فرع يوصله لينك باسمه واسم فرعه على الواتساب. أول مرة يفتحه يكتب رقم الواتساب اللي وصله عليه، وبعدها يشتغل بس على جواله — لو انحوّل لأحد ثاني ما يفتح. اللي يحفظه يطلع هنا على طول.', 'General link': 'اللينك العام', Day: 'يوم', Week: 'أسبوع', 'not set': 'ناقص', working: 'يداوم', 'Branch-days filled': 'أيام الفروع المعبّية', 'Total hours': 'مجموع الساعات', staff: 'موظف', 'Nobody working': 'ما أحد يداوم', 'over 12h': 'فوق 12 ساعة', Remind: 'تذكير', 'Week Excel': 'إكسل الأسبوع', remNote: 'هذي الفروع جدولها ناقص لهذا اليوم. «افتح التالي» يفتح واتساب على المسؤول ومعه رسالة تذكير ولينكه.', 'Every branch is filled for this day ✓': 'كل الفروع معبّية جدول هذا اليوم ✓', 'Opened on a phone': 'مفتوح على جوال', 'Free it': 'فك الربط', 'Not opened yet': 'ما انفتح للحين', Done: 'تم', unbindQ: 'يقدر يفتح اللينك من جوال جديد (أول جوال يفتحه ينربط فيه). أكمل؟', plinkQ: 'اللينك القديم لهذا الشخص بيوقف، ولازم ترسل له الجديد. أكمل؟', genNote: 'لكل الفروع — يطلب رمز الفرع', 'Branch in-charge links': 'لينكات مسؤولي الفروع', ready: 'جاهز للإرسال', 'no phone': 'بدون رقم', 'no BI': 'بدون BI', 'Copy message': 'نسخ الرسالة',
     Copy: 'نسخ', Copied: 'انتسخ', 'New link': 'لينك جديد', newLinkQ: 'اللينك القديم بيوقف، ولازم ترسل الجديد لكل الفروع. أكمل؟', 'Branch PINs': 'رموز الفروع', Branch: 'الفرع', PIN: 'الرمز', 'New PIN': 'رمز جديد',
-    newPinQ: 'الرمز القديم لهذا الفرع بيوقف. أكمل؟', Close: 'إغلاق', 'Send': 'إرسال', copiedPic: 'انتسخت الصورة — الصقها في واتساب', savedPic: 'انحفظت الصورة على الجهاز', 'No staff': 'ما في موظفين', 'Unsaved changes': 'في تغييرات ما انحفظت', 'No phone': 'ما له رقم', 'No BI': 'ما في Branch In charge', 'Send to all': 'إرسال للكل', sent: 'انفتحت', 'Open next': 'افتح التالي', 'All sent': 'خلصت كلها', Opened: 'انفتحت', Open: 'فتح', 'Not included': 'ما ينرسل لهم', nobody: 'ما في أحد له رقم. أضف أرقام الـ BI من Staff list ← Edit.', allNote: 'اضغط «افتح التالي»: تنفتح محادثة واتساب والرسالة جاهزة، تضغط إرسال وترجع هنا للي بعده. واتساب ما يسمح يرسل الكل بضغطة وحدة.', biNote: 'زر الإرسال يفتح واتساب على رقم مسؤول الفرع ومعه لينك فرعه. ما له رقم؟ انسخ الرسالة ⧉ وأرسلها، أو أضف رقمه من Staff list ← Edit.' };
-  const t = (k) => (AR ? T[k] : null) || (k === 'sub' ? 'Each branch\'s hours for the day — filled from the schedule link or here.' : k === 'linkText' ? 'Each branch in charge gets a link in their name and their branch\'s — it opens their branch\'s sheet directly, and works only on the first phone that opens it (forwarded, it does not open). What they save shows here straight away.' : k === 'remNote' ? 'These branches still have missing hours for this day. “Open next” opens WhatsApp on their branch in charge with a reminder and their link.' : k === 'unbindQ' ? 'They can open the link on a new phone (the first phone to open it keeps it). Continue?' : k === 'plinkQ' ? 'This person\'s old link stops working and you need to send them the new one. Continue?' : k === 'genNote' ? 'All branches — asks for the branch PIN' : k === 'newLinkQ' ? 'The old link stops working and you need to send the new one to every branch. Continue?' : k === 'newPinQ' ? 'This branch\'s old PIN stops working. Continue?' : k === 'copiedPic' ? 'Picture copied — paste it in WhatsApp' : k === 'savedPic' ? 'Picture saved on this device' : k === 'allNote' ? 'Press “Open next”: the WhatsApp chat opens with the message ready — press Send there, then come back for the next one. WhatsApp does not allow sending to everyone with one press.' : k === 'nobody' ? 'Nobody has a number yet. Add the BI numbers in Staff list → Edit.' : k === 'biNote' ? 'Send opens WhatsApp on the branch in charge\'s number with their branch link. No number? Copy the message ⧉ and send it, or add the number in Staff list → Edit.' : k);
+    newPinQ: 'الرمز القديم لهذا الفرع بيوقف. أكمل؟', Close: 'إغلاق', 'Send': 'إرسال', copiedPic: 'انتسخت الصورة — الصقها في واتساب', savedPic: 'انحفظت الصورة على الجهاز', 'No staff': 'ما في موظفين', 'Unsaved changes': 'في تغييرات ما انحفظت', 'No phone': 'ما له رقم', 'No BI': 'ما في Branch In charge', 'Send to all': 'إرسال للكل', sent: 'انفتحت', 'Open next': 'افتح التالي', 'All sent': 'خلصت كلها', Opened: 'انفتحت', Open: 'فتح', 'Not included': 'ما ينرسل لهم', nobody: 'ما في أحد له رقم. أضف أرقام الـ BI من Staff list ← Edit.', allNote: 'اضغط «افتح التالي»: تنفتح محادثة واتساب والرسالة جاهزة، تضغط إرسال وترجع هنا للي بعده. واتساب ما يسمح يرسل الكل بضغطة وحدة.', biNote: 'زر الإرسال يفتح واتساب على رقم مسؤول الفرع ومعه لينكه. ما له رقم؟ أضف رقمه من Staff list ← Edit — اللينك يشتغل بس مع رقم مسجّل.' };
+  const t = (k) => (AR ? T[k] : null) || (k === 'sub' ? 'Each branch\'s hours for the day — filled from the schedule link or here.' : k === 'linkText' ? 'Each branch in charge gets a link in their name and their branch\'s, on WhatsApp. The first time, they type the WhatsApp number it came to; after that it works only on their phone — forwarded, it does not open. What they save shows here straight away.' : k === 'remNote' ? 'These branches still have missing hours for this day. “Open next” opens WhatsApp on their branch in charge with a reminder and their link.' : k === 'unbindQ' ? 'They can open the link on a new phone (the first phone to open it keeps it). Continue?' : k === 'plinkQ' ? 'This person\'s old link stops working and you need to send them the new one. Continue?' : k === 'genNote' ? 'All branches — asks for the branch PIN' : k === 'newLinkQ' ? 'The old link stops working and you need to send the new one to every branch. Continue?' : k === 'newPinQ' ? 'This branch\'s old PIN stops working. Continue?' : k === 'copiedPic' ? 'Picture copied — paste it in WhatsApp' : k === 'savedPic' ? 'Picture saved on this device' : k === 'allNote' ? 'Press “Open next”: the WhatsApp chat opens with the message ready — press Send there, then come back for the next one. WhatsApp does not allow sending to everyone with one press.' : k === 'nobody' ? 'Nobody has a number yet. Add the BI numbers in Staff list → Edit.' : k === 'biNote' ? 'Send opens WhatsApp on the branch in charge\'s number with their link. No number? Add it in Staff list → Edit — the link works only with a number on file.' : k);
   if (AR) document.documentElement.dir = 'rtl';
   document.querySelectorAll('[data-t]').forEach((el) => { el.textContent = t(el.dataset.t); });
   const $ = (id) => document.getElementById(id);
@@ -392,7 +392,6 @@
   // 🔗 the one link + each branch's PIN
   function linkDlg(mode) {
     ensureCards();
-    const url = location.origin + '/s/' + D.link;
     const w = document.createElement('div'); w.className = 'dlg'; if (AR) w.dir = 'rtl';
     const REM = mode === 'remind';
     const missing = new Set(D.branches.filter((b) => D.staff.some((e) => e.br === b.id && stOf(e) === 'miss')).map((b) => b.id));
@@ -403,17 +402,15 @@
     const waTxt = (b, x) => encodeURIComponent(REM && x && x.plink
       ? `Dear ${title(x.name).split(' ')[0]},\nReminder: the *${b.name}* schedule for ${new Date(CUR + 'T00:00:00Z').toLocaleDateString('en-GB', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' })} is not complete 👇\n${location.origin}/s/${x.plink}` + sign
       : x && x.plink
-      ? `Dear ${title(x.name).split(' ')[0]},\nPlease update the *${b.name}* staff schedule 👇\n${location.origin}/s/${x.plink}\n_Personal link · works on your phone only_` + sign
-      : b
-      ? `Dear Branch In-Charge,\nPlease update the *${b.name}* staff schedule 👇\n${url}#b=${encodeURIComponent(b.id)}&p=${D.pins[b.id]}\nBranch PIN: *${D.pins[b.id]}*` + sign
-      : `Dear Team,\nPlease update your branch staff schedule (branch PIN needed) 👇\n${url}` + sign);
+      ? `Dear ${title(x.name).split(' ')[0]},\nPlease update the *${b.name}* staff schedule 👇\n${location.origin}/s/${x.plink}\n_Personal link · opens with this WhatsApp number only_` + sign
+      : '');
     // Kuwait numbers: 8 digits → 965…; anything else is used as written (digits only)
     const waNum = (p) => { let d = String(p || '').replace(/\D/g, ''); if (d.startsWith('00')) d = d.slice(2); if (d.length === 8) d = '965' + d; return d.length >= 10 ? d : ''; };
     const sendCell = (b) => {
       const list = (D.bi && D.bi[b.id]) || [];
       const withNo = list.filter((x) => waNum(x.phone));
       if (withNo.length) return withNo.map((x) => `<a class="mini wa" target="_blank" rel="noopener" href="https://wa.me/${waNum(x.phone)}?text=${waTxt(b, x)}" title="${esc(x.phone)}">✆ ${esc(title(x.name).split(' ')[0])}</a>`).join(' ');
-      return `<a class="mini wa" target="_blank" rel="noopener" href="https://wa.me/?text=${waTxt(b)}">✆ ${t('Send')}</a>`;
+      return `<span class="mini off" title="${t('No phone')}">✆ —</span>`;
     };
     // everyone to send to: each branch's BI with a phone number
     const queue = () => D.branches.filter((b) => !REM || missing.has(b.id)).flatMap((b) => ((D.bi && D.bi[b.id]) || []).filter((x) => waNum(x.phone)).map((x) => ({ b, x })));
@@ -446,16 +443,11 @@
       <div class="lhd"><div class="lht"><h3>🔗 ${t('Schedule link')}</h3><p>${t('linkText')}</p></div><button class="xbtn" data-x type="button" aria-label="${t('Close')}">✕</button></div>
       <div class="lbody">
         <section class="lsec">
-          <div class="lsh"><b>🌐 ${t('General link')}</b><span class="lmut">${t('genNote')}</span></div>
-          <div class="lk"><code>${esc(url)}</code><button class="mini" data-copy type="button">⧉ ${t('Copy')}</button><a class="mini wa" target="_blank" rel="noopener" href="https://wa.me/?text=${waTxt()}">✆ ${t('Send')}</a><button class="mini ic red" data-newlink type="button" title="${t('New link')}" aria-label="${t('New link')}">↻</button></div>
-        </section>
-        <section class="lsec">
-          <div class="lsh"><b>🔑 ${t('Branch links & PINs')}</b><span class="sp"></span><button class="mini wa big" data-all type="button">✆ ${t('Send to all')} (${queue().length})</button></div>
+          <div class="lsh"><b>👤 ${t('Branch in-charge links')}</b><span class="sp"></span><button class="mini wa big" data-all type="button">✆ ${t('Send to all')} (${queue().length})</button></div>
           <div class="lstat"><span class="lst ok"><i class="dot ok"></i>${cnt.ok} ${t('ready')}</span><span class="lst warn"><i class="dot warn"></i>${cnt.warn} ${t('no phone')}</span><span class="lst bad"><i class="dot bad"></i>${cnt.bad} ${t('no BI')}</span></div>
           <p class="lnote">${t('biNote')}</p>
           <div class="blist">${D.branches.map((b) => `<div class="brow"><div class="bmain"><div class="nm">${esc(b.name)}</div>${biCell(b)}</div>
-            <div class="pinc"><small>${t('PIN')}</small><b>${esc(D.pins[b.id] || '—')}</b></div>
-            <div class="bact">${sendCell(b)}<button class="mini ic" data-bcopy="${esc(b.id)}" type="button" title="${t('Copy message')}" aria-label="${t('Copy message')}">⧉</button><button class="mini ic red" data-newpin="${esc(b.id)}" type="button" title="${t('New PIN')}" aria-label="${t('New PIN')}">↻</button></div></div>`).join('')}</div>
+            <div class="bact">${sendCell(b)}<button class="mini ic" data-bcopy="${esc(b.id)}" type="button" title="${t('Copy message')}" aria-label="${t('Copy message')}">⧉</button></div></div>`).join('')}</div>
         </section>
       </div></div>`;
     w.addEventListener('click', async (ev) => {
@@ -465,9 +457,7 @@
       if (ub) { if (!confirm(t('unbindQ'))) return; try { await api('/unbind', { e: ub.dataset.unbind }); for (const k in D.bi) D.bi[k].forEach((x) => { if (x.id === ub.dataset.unbind) x.bound = false; }); w.remove(); linkDlg(); toast(t('Done')); } catch (e) { toast(e.message); } return; }
       if (pl) { if (!confirm(t('plinkQ'))) return; try { const j = await api('/plink', { e: pl.dataset.plink }); for (const k in D.bi) D.bi[k].forEach((x) => { if (x.id === pl.dataset.plink) { x.plink = j.plink; x.bound = false; } }); w.remove(); linkDlg(); toast(t('Done')); } catch (e) { toast(e.message); } return; }
       const bc = ev.target.closest('[data-bcopy]');
-      if (bc) { const b = D.branches.find((x) => x.id === bc.dataset.bcopy), l = ((D.bi && D.bi[b.id]) || [])[0], m = decodeURIComponent(waTxt(b, l)); try { await navigator.clipboard.writeText(m); toast(t('Copied')); } catch (e) { prompt('', m); } return; }
-      if (ev.target.closest('[data-copy]')) { try { await navigator.clipboard.writeText(url); toast(t('Copied')); } catch (e) { prompt('', url); } }
-      if (ev.target.closest('[data-newlink]')) { if (!confirm(t('newLinkQ'))) return; try { const j = await api('/link', {}); D.link = j.link; w.remove(); linkDlg(); } catch (e) { toast(e.message); } }
+      if (bc) { const b = D.branches.find((x) => x.id === bc.dataset.bcopy), l = ((D.bi && D.bi[b.id]) || [])[0], m = decodeURIComponent(waTxt(b, l)); if (!m) return toast(t('No BI')); try { await navigator.clipboard.writeText(m); toast(t('Copied')); } catch (e) { prompt('', m); } return; }
       const np = ev.target.closest('[data-newpin]');
       if (np) { if (!confirm(t('newPinQ'))) return; try { const j = await api('/pin', { br: np.dataset.newpin }); D.pins[np.dataset.newpin] = j.pin; w.remove(); linkDlg(); } catch (e) { toast(e.message); } }
     });

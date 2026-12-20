@@ -137,10 +137,23 @@ export async function personalApi(env, req, url, tok) {
   if (!L) return json({ error: 'This link is not valid any more. Ask the office for the new one.' }, 404);
   const dev = str(req.headers.get('X-Dev'), 48);
   if (!/^[A-Za-z0-9]{16,48}$/.test(dev)) return json({ error: 'Open the link again.' }, 400);
-  const who = await env.DB.prepare('SELECT id, name, br, act FROM stf_emp WHERE co=? AND id=?').bind(L.co, L.e).first();
+  const who = await env.DB.prepare('SELECT id, name, br, act, phone FROM stf_emp WHERE co=? AND id=?').bind(L.co, L.e).first();
   if (!who || !who.act || !who.br) return json({ error: 'This link is not valid any more. Ask the office for the new one.' }, 404);
-  // 📱 the first phone that opens it keeps it; any other phone is refused (the office can free it from the link window)
-  if (!L.dev) { L.dev = dev; L.at = Date.now(); await kvSet(env, `x:sched:pt:${tok}`, JSON.stringify(L)).run(); }
+  // 📱 first open: the person types the WhatsApp number the link was sent to; it must be the one on file.
+  // Then that phone keeps the link and any other phone is refused (the office can free it from the link window).
+  if (!L.dev) {
+    const want = String(who.phone || '').replace(/\D/g, '').slice(-8);
+    if (want.length < 7) return json({ error: 'Your WhatsApp number is not on file yet. Ask the office to add it, then open the link again.', lock: 1 }, 403);
+    {
+      const fk = `x:sched:fail:p:${tok}`, fails = +(await kvGet(env, fk)) || 0;
+      if (fails >= 5) return json({ error: 'Too many wrong numbers. Ask the office for a new link.', lock: 1 }, 403);
+      const got = String(req.headers.get('X-Phone') || '').replace(/\D/g, '').slice(-8);
+      if (!got) return json({ error: 'Enter your WhatsApp number', phone: 1 }, 401);
+      if (got !== want) { await kvSet(env, fk, String(fails + 1)).run(); return json({ error: 'This number does not match. Use the WhatsApp number this link was sent to.', phone: 1, left: 4 - fails }, 403); }
+      await env.DB.prepare('DELETE FROM kv WHERE k=?').bind(fk).run();
+    }
+    L.dev = dev; L.at = Date.now(); await kvSet(env, `x:sched:pt:${tok}`, JSON.stringify(L)).run();
+  }
   else if (L.dev !== dev) return json({ error: 'This link works only on the phone of the person it was sent to. Ask the office for your own link.', lock: 1 }, 403);
   const brs = await branches(env, L.co), b = brs.find((x) => x.id === who.br);
   if (!b) return json({ error: 'Branch not found.' }, 404);
@@ -223,6 +236,8 @@ export async function linkBrand(env, tok) {
 
 // 🔗 the one link (no sign-in): GET ?br=&d= with the branch PIN, POST the hours. Days allowed: yesterday … 14 days ahead
 export async function publicApi(env, req, url, tok) {
+  // the one link for every branch (with PINs) is switched off: each branch in charge has their own link now
+  return json({ error: 'This link is not used any more. Ask the office for your own link.', lock: 1 }, 410);
   const L = await byToken(env, tok);
   if (!L) return json({ error: 'This link is not valid any more. Ask the office for the new one.' }, 404);
   const brs = await branches(env, L.co);
@@ -290,7 +305,7 @@ export async function adminApi(env, req, url, me, act) {
     if (!x) return json({ error: 'Employee not found' }, 404);
     if (act === 'plink') return json({ ok: true, plink: await plinkOf(env, me.co, e, true) });
     const tok = await plinkOf(env, me.co, e, false), rec = await plinkRec(env, tok);
-    if (rec) { rec.dev = ''; await kvSet(env, `x:sched:pt:${tok}`, JSON.stringify(rec)).run(); }
+    if (rec) { rec.dev = ''; await env.DB.batch([kvSet(env, `x:sched:pt:${tok}`, JSON.stringify(rec)), env.DB.prepare('DELETE FROM kv WHERE k=?').bind(`x:sched:fail:p:${tok}`)]); }
     return json({ ok: true });
   }
   if (act === 'pin') {
