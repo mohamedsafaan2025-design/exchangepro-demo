@@ -345,12 +345,12 @@
     // ✉ professional English messages; the link always sits on its own line (WhatsApp keeps it clean)
     const sign = `\n\nThank you,\n${CO_NAME || 'Management'}`;
     const waTxt = (b, x) => encodeURIComponent(REM && x && x.plink
-      ? `Dear ${title(x.name).split(' ')[0]},\n\nThis is a friendly reminder that the staff schedule for *${b.name}* on *${new Date(CUR + 'T00:00:00Z').toLocaleDateString('en-GB', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' })}* is not complete yet.\n\nPlease complete it using your branch link below.\n\n${location.origin}/sched/${x.plink}` + sign
+      ? `Dear ${title(x.name).split(' ')[0]},\n\nThis is a friendly reminder that the staff schedule for *${b.name}* on *${new Date(CUR + 'T00:00:00Z').toLocaleDateString('en-GB', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' })}* is not complete yet.\n\n👉 *Click here to complete it*\n${location.origin}/sched/${x.plink}` + sign
       : x && x.plink
-      ? `Dear ${title(x.name).split(' ')[0]},\n\nPlease update the daily staff schedule for *${b.name}* using your personal branch link below.\n\n${location.origin}/sched/${x.plink}\n\nThis link is assigned to you and works on your phone only. Please do not forward it.` + sign
+      ? `Dear ${title(x.name).split(' ')[0]},\n\nPlease update the daily staff schedule for *${b.name}*.\n\n👉 *Click here to open your branch schedule*\n${location.origin}/sched/${x.plink}\n\nThis link is assigned to you and works on your phone only. Please do not forward it.` + sign
       : b
-      ? `Dear Branch In-Charge,\n\nPlease update the daily staff schedule for *${b.name}* using the link below.\n\n${url}#b=${encodeURIComponent(b.id)}&p=${D.pins[b.id]}\n\nBranch PIN: *${D.pins[b.id]}*` + sign
-      : `Dear Team,\n\nPlease update your branch's daily staff schedule using the link below. You will need your branch PIN.\n\n${url}` + sign);
+      ? `Dear Branch In-Charge,\n\nPlease update the daily staff schedule for *${b.name}*.\n\n👉 *Click here to open your branch schedule*\n${url}#b=${encodeURIComponent(b.id)}&p=${D.pins[b.id]}\n\nBranch PIN: *${D.pins[b.id]}*` + sign
+      : `Dear Team,\n\nPlease update your branch's daily staff schedule. You will need your branch PIN.\n\n👉 *Click here to open the schedule*\n${url}` + sign);
     // Kuwait numbers: 8 digits → 965…; anything else is used as written (digits only)
     const waNum = (p) => { let d = String(p || '').replace(/\D/g, ''); if (d.startsWith('00')) d = d.slice(2); if (d.length === 8) d = '965' + d; return d.length >= 10 ? d : ''; };
     const sendCell = (b) => {
