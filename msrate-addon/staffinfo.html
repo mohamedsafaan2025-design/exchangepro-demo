@@ -132,6 +132,7 @@
       <select id="fBr"></select>
       <select id="fNat"></select>
       <select id="fGen"></select>
+      <select id="fJob"></select>
       <input id="fQ" type="search" autocomplete="off">
     </div>
     <div class="stats" id="stats"></div>
@@ -144,7 +145,7 @@
   const AR = (localStorage.getItem('msr-lang') || '') === 'ar';
   const T = {
     TEAM: 'الفريق', 'Staff list': 'قائمة الموظفين', sub: 'موظفين كل فرع — الاسم والرقم والجنسية والنوع.', Excel: 'إكسل', Print: 'طباعة',
-    'Loading…': 'جاري التحميل…', 'All branches': 'كل الفروع', 'All nationalities': 'كل الجنسيات', 'All genders': 'ذكور وإناث',
+    'Loading…': 'جاري التحميل…', 'All branches': 'كل الفروع', 'All nationalities': 'كل الجنسيات', 'All genders': 'ذكور وإناث', 'All jobs': 'كل الوظائف',
     Male: 'ذكر', Female: 'أنثى', 'Search name or ID': 'بحث بالاسم أو الرقم', Staff: 'الموظفين', Branches: 'الفروع', Males: 'ذكور', Females: 'إناث',
     Name: 'الاسم', ID: 'الرقم', Branch: 'الفرع', Nationality: 'الجنسية', Gender: 'النوع', Job: 'الوظيفة', Phone: 'الهاتف', 'No staff match': 'لا يوجد موظفين بهذا البحث',
     'No branch': 'بدون فرع', staff: 'موظف', Edit: 'تعديل', Transfer: 'نقل', 'Edit employee': 'تعديل موظف', 'Transfer employee': 'نقل موظف',
@@ -200,8 +201,8 @@
   const flagsReady = Promise.all(Object.keys(FLAGS).map((k) => new Promise((res) => { const i = new Image(); i.onload = () => { FLAGIMG[k] = i; res(); }; i.onerror = res; i.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(flagSvg(k)); })));
   const drawFlag = (x, n, a, b, h) => { const i = FLAGIMG[String(n || '').trim().toUpperCase()]; if (!i) return 0; const w = h * 1.5; x.save(); roundRect(x, a, b, w, h, 3); x.clip(); x.drawImage(i, a, b, w, h); x.restore(); x.strokeStyle = 'rgba(0,0,0,.18)'; x.lineWidth = 1; roundRect(x, a + .5, b + .5, w - 1, h - 1, 3); x.stroke(); return w + 8; };
   function rows() {
-    const br = $('fBr').value, nat = $('fNat').value, g = $('fGen').value, q = $('fQ').value.trim().toLowerCase();
-    return D.items.filter((e) => (!br || e.br === br) && (!nat || e.nat === nat) && (!g || e.gender === g) &&
+    const br = $('fBr').value, nat = $('fNat').value, g = $('fGen').value, jb = $('fJob').value, q = $('fQ').value.trim().toLowerCase();
+    return D.items.filter((e) => (!br || e.br === br) && (!nat || e.nat === nat) && (!g || e.gender === g) && (!jb || (e.job || '') === jb) &&
       (!q || e.name.toLowerCase().includes(q) || String(e.code).includes(q)));
   }
   function stats(list) {
@@ -458,7 +459,7 @@
     const order = D.branches.map((b) => b.id);
     const brs = [...new Set(list.map((e) => e.br))].sort((a, b) => (order.indexOf(a) + 1 || 999) - (order.indexOf(b) + 1 || 999));
     const m = list.filter((e) => e.gender === 'Male').length, f = list.filter((e) => e.gender === 'Female').length;
-    const filt = [$('fBr').value && brName($('fBr').value), $('fNat').value, $('fGen').value].filter(Boolean).join(' · ');
+    const filt = [$('fBr').value && brName($('fBr').value), $('fNat').value, $('fGen').value, $('fJob').value && t($('fJob').value)].filter(Boolean).join(' · ');
     const HEAD = 190, BAR = 44, ROW = 56, NATX = PAD + 550, NATW = W - PAD - NATX - 12;
     const c = document.createElement('canvas'), x = c.getContext('2d');
     // each branch's nationality line, wrapped (a row grows when it needs 2 lines)
@@ -579,7 +580,7 @@
     let tx = PAD;
     if (logo) { const lh = 72, lw = Math.min(130, logo.width * lh / logo.height); x.fillStyle = '#fff'; roundRect(x, PAD - 8, 44, lw + 16, lh + 16, 16); x.fill(); x.drawImage(logo, PAD, 52, lw, lh); tx = PAD + lw + 32; }
     const me = (window.KIECO && window.KIECO.cached && window.KIECO.cached()) || {};
-    const filt = [$('fBr').value && brName($('fBr').value), $('fNat').value, $('fGen').value].filter(Boolean).join(' · ');
+    const filt = [$('fBr').value && brName($('fBr').value), $('fNat').value, $('fGen').value, $('fJob').value && t($('fJob').value)].filter(Boolean).join(' · ');
     x.fillStyle = '#a9bcdc'; x.font = F(800, 20); x.fillText(String(me.coName || 'STAFF').toUpperCase() + ' · TEAM', tx, 74);
     x.fillStyle = '#fff'; x.font = F(900, 46); x.fillText('Staff names', tx, 126);
     x.fillStyle = '#ffd84d'; x.font = F(700, 20);
@@ -642,7 +643,7 @@
     if (btn) btn.disabled = false;
   }
   async function load(again) {
-    const keepF = again ? { br: $('fBr').value, nat: $('fNat').value, g: $('fGen').value } : null;
+    const keepF = again ? { br: $('fBr').value, nat: $('fNat').value, g: $('fGen').value, jb: $('fJob').value } : null;
     try {
       const r = await fetch('/api/x/staffinfo', { credentials: 'same-origin' });
       if (r.status === 401) { location.replace('/?next=staffinfo.html'); return; }
@@ -653,13 +654,15 @@
       const nats = [...new Set(D.items.map((e) => e.nat).filter(Boolean))].sort();
       $('fNat').innerHTML = `<option value="">${t('All nationalities')}</option>` + nats.map((n) => `<option>${esc(n)}</option>`).join('');
       $('fGen').innerHTML = `<option value="">${t('All genders')}</option><option value="Male">${t('Male')}</option><option value="Female">${t('Female')}</option>`;
+      const jobs = ['Teller', 'Branch In charge', 'Marketing'].concat([...new Set(D.items.map((e) => e.job).filter(Boolean))].filter((x) => !['Teller', 'Branch In charge', 'Marketing'].includes(x)).sort());
+      $('fJob').innerHTML = `<option value="">${t('All jobs')}</option>` + jobs.map((x) => `<option value="${esc(x)}">${esc(t(x))}</option>`).join('');
       const keep = sessionStorage.getItem('msr-staffinfo-br'); if (keep && D.branches.some((b) => b.id === keep)) $('fBr').value = keep;
-      if (keepF) { $('fBr').value = keepF.br; $('fNat').value = nats.includes(keepF.nat) ? keepF.nat : ''; $('fGen').value = keepF.g; }
+      if (keepF) { $('fBr').value = keepF.br; $('fNat').value = nats.includes(keepF.nat) ? keepF.nat : ''; $('fGen').value = keepF.g; $('fJob').value = jobs.includes(keepF.jb) ? keepF.jb : ''; }
       ordering = null; draw();
     } catch (e) { $('list').innerHTML = `<div class="card err">${esc(e.message)}</div>`; }
   }
   $('fQ').placeholder = t('Search name or ID');
-  ['fBr', 'fNat', 'fGen'].forEach((id) => $(id).addEventListener('change', () => { if (id === 'fBr') sessionStorage.setItem('msr-staffinfo-br', $('fBr').value); draw(); }));
+  ['fBr', 'fNat', 'fGen', 'fJob'].forEach((id) => $(id).addEventListener('change', () => { if (id === 'fBr') sessionStorage.setItem('msr-staffinfo-br', $('fBr').value); draw(); }));
   $('fQ').addEventListener('input', draw);
   document.addEventListener('click', (ev) => { const c = ev.target.closest('main [data-nat]'); if (!c) return; $('fNat').value = $('fNat').value === c.dataset.nat ? '' : c.dataset.nat; draw(); });
   $('bCsv').addEventListener('click', () => csvOf(rows(), 'staff-list'));
