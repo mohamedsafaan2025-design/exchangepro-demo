@@ -67,6 +67,9 @@
   .cov{padding:10px 16px 12px;border-bottom:1px solid #eef2f8;background:#fbfcfe}
   .cov .cb{display:flex;gap:2px;height:16px} .cov .cb i{flex:1;border-radius:3px;background:#eef2f7;position:relative}
   .cov .cb i.c1{background:#fcd34d} .cov .cb i.c2{background:#4ade80} .cov .cb i.c3{background:#16a34a} .cov .cb i.gap{background:repeating-linear-gradient(135deg,#fecaca 0 4px,#f87171 4px 7px)}
+  .cov .cb i.lo{box-shadow:inset 0 -4px 0 #f59e0b} .cov .cb i.cl{opacity:.35}
+  .fat{display:inline-block;margin-top:3px;margin-inline-start:4px;background:#fdecea;color:#b42318;border-radius:6px;padding:1px 7px;font-size:11px;font-weight:800}
+  .hist{border:0;background:none;color:#64748b;cursor:pointer;font-size:12px;padding:0 4px} .hist:hover{color:#1d3a9a}
   .cov .cb i:hover{outline:2px solid #0c1d55;outline-offset:1px;z-index:1}
   .cov .ax{display:flex;justify-content:space-between;font-size:10.5px;color:#94a3b8;margin-top:4px;direction:ltr}
   .cov .lg{display:flex;gap:12px;flex-wrap:wrap;align-items:center;font-size:11.5px;color:#64748b;margin-bottom:6px}
@@ -122,6 +125,12 @@
   .wbox .wr .wn{flex:1;min-width:0} .wbox .wr .wn b{display:block;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .wbox .wr .wn small{color:#64748b;font-size:11.5px}
   .wbox .dd{display:flex;gap:3px;flex-wrap:wrap} .wbox .dd button{width:40px;height:30px;border-radius:8px;border:1px solid #d5ddec;background:#fff;font:inherit;font-size:11.5px;font-weight:800;color:#33456d;cursor:pointer}
   .wbox .dd button.on{background:#3730a3;border-color:#3730a3;color:#fff} .wbox .dd button.ch{box-shadow:0 0 0 2px #f59e0b}
+  .bcr{border:1px solid #e6ecf5;border-radius:12px;padding:10px 12px;margin:10px 0}
+  .bcr .bcn{font-weight:900;color:#0c1d55;margin-bottom:6px}
+  .bcr .bcf{display:flex;gap:10px;flex-wrap:wrap} .bcr label{display:flex;flex-direction:column;gap:3px;font-size:11.5px;font-weight:800;color:#64748b}
+  .bcr select,.bcr input{height:32px;border:1px solid #d5ddec;border-radius:8px;padding:0 6px;font:inherit;font-size:12.5px} .bcr input[type=number]{width:70px}
+  .bcr .bcs{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:6px;margin-top:8px}
+  .bcr .bss{display:flex;gap:4px} .bcr .bss input{flex:1;min-width:0}
   .wbox .wfoot{display:flex;align-items:center;gap:8px;padding:12px 20px;border-top:1px solid #eef2f8;background:#fbfcfe}
   @media (max-width:640px){ .wbox .wr{flex-wrap:wrap} .wbox .dd button{width:36px} }
   .dlg h3{margin:0 0 4px;font-size:19px;font-weight:900;color:#0c1d55}
@@ -199,6 +208,7 @@
     </div>
     <div class="tb">
       <button class="kx-tile gold" id="bLink" type="button" hidden><i>🔗</i><span data-t="Links">Links</span></button>
+      <button class="kx-tile" id="bCfg" type="button" hidden><i>🏪</i><span data-t="Branches">Branches</span></button>
       <button class="kx-tile" id="bWod" type="button" hidden><i>🗓</i><span data-t="Weekly offs">Weekly offs</span></button>
       <button class="kx-tile" id="bRem" type="button" hidden><i>⏰</i><span data-t="Remind">Remind</span></button>
       <button class="kx-tile wa" id="bWa" type="button"><i><svg class="wai" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg></i><span data-t="WhatsApp">WhatsApp</span></button>
@@ -229,10 +239,10 @@
     autoWarn: 'تنبيه: هذا ضغط تلقائي داخل واتساب ويب وليس طريقة رسمية من واتساب. استخدمه للمديرين فقط وبعدد قليل؛ الإرسال الكثير بهذه الطريقة ممكن يعرّض الرقم للحظر.', selNote: 'علّم على اللي تبي ترسل لهم. اضغط «افتح التالي»، تنفتح المحادثة والرسالة جاهزة، تضغط إرسال وترجع هنا — يكون التالي جاهز، تضغط Enter أو الزر.', 'Select all': 'تحديد الكل', 'Pick at least one': 'اختار واحد على الأقل', Note: 'ملاحظة', 'Edit note': 'عدّل الملاحظة', 'Set the hours or Off first': 'حدد المواعيد أو Off أول', 'Write a note…': 'اكتب ملاحظة…', Remove: 'حذف', 'Half day': 'نصف يوم', 'Weekly off': 'راحة أسبوعية', 'Permission 1h': 'استئذان ساعة', 'Permission 2h': 'استئذان ساعتين', Sick: 'مريض', 'Sick leave': 'إجازة مرضية', 'Public holiday': 'عطلة رسمية', Training: 'تدريب', Late: 'متأخر', 'Daily schedule': 'جدول الدوام', sub: 'مواعيد دوام كل فرع لليوم — من لينك الجدول أو من هنا.', Links: 'اللينكات', WhatsApp: 'واتساب', Print: 'طباعة',
     Today: 'اليوم', 'All branches': 'كل الفروع', 'Loading…': 'جاري التحميل…', Branches: 'الفروع', Filled: 'معبّأة', Working: 'دوام', Off: 'إجازة أسبوعية', 'On leave': 'في إجازة', 'Not set': 'ما تحدد',
     Name: 'الاسم', ID: 'الرقم', From: 'من', To: 'إلى', Hours: 'الساعات', 'Two shifts': 'شفتين', '2nd shift': 'شفت ثاني', 'Add 2nd shift': 'إضافة شفت ثاني', 'Remove 2nd shift': 'حذف الشفت الثاني', 'Filled by': 'عبّأها', 'Not filled': 'ما تعبّت', 'Partly filled': 'ناقصة', Save: 'حفظ', Undo: 'تراجع',
-    Saved: 'انحفظ', 'Weekly offs': 'أيام الراحة', 'Weekly off': 'راحة أسبوعية', 'Apply weekly off': 'طبّق الراحة الأسبوعية', applyTip: 'يحط Off لكل اللي اليوم يوم راحتهم وما لهم مواعيد. بعدها اضغط حفظ.', wodText: 'اختر يوم الراحة الثابت لكل موظف. يوم الراحة يتعبى Off من نفسه في لينك مدير الفرع، ولما ينسخ الجدول لباقي الأسبوع ينحط كل واحد Off في يومه.', changed: 'تعديل', 'Search name or ID…': 'ابحث بالاسم أو الرقم…', Coverage: 'التغطية', Nobody: 'ما في أحد', until: 'لين', since: 'من', h: 'س', 'Schedule link': 'لينك الجدول', linkText: 'كل مسؤول فرع يوصله لينك باسمه واسم فرعه على الواتساب. أول مرة يفتحه يكتب رقم الواتساب اللي وصله عليه، وبعدها يشتغل بس على جواله — لو انحوّل لأحد ثاني ما يفتح. اللي يحفظه يطلع هنا على طول.', 'General link': 'اللينك العام', Day: 'يوم', Week: 'أسبوع', 'not set': 'ناقص', working: 'يداوم', 'Branch-days filled': 'أيام الفروع المعبّية', 'Total hours': 'مجموع الساعات', staff: 'موظف', 'Nobody working': 'ما أحد يداوم', 'over 12h': 'فوق 12 ساعة', Remind: 'تذكير', 'Week Excel': 'إكسل الأسبوع', remNote: 'هذي الفروع جدولها ناقص لهذا اليوم. «افتح التالي» يفتح واتساب على المسؤول ومعه رسالة تذكير ولينكه.', 'Every branch is filled for this day ✓': 'كل الفروع معبّية جدول هذا اليوم ✓', 'Opened on a phone': 'مفتوح على جوال', 'Free it': 'فك الربط', 'Not opened yet': 'ما انفتح للحين', Done: 'تم', unbindQ: 'يقدر يفتح اللينك من جوال جديد (أول جوال يفتحه ينربط فيه). أكمل؟', plinkQ: 'اللينك القديم لهذا الشخص بيوقف، ولازم ترسل له الجديد. أكمل؟', genNote: 'لكل الفروع — يطلب رمز الفرع', 'Branch in-charge links': 'لينكات مسؤولي الفروع', ready: 'جاهز للإرسال', 'no phone': 'بدون رقم', 'no BI': 'بدون BI', 'Copy message': 'نسخ الرسالة',
+    Saved: 'انحفظ', Branches: 'الفروع', 'Branch settings': 'إعدادات الفروع', bcText: 'لكل فرع: وقت الفتح والسكر (شريط التغطية ينبّه لو وقت الدوام ما فيه أحد)، أقل عدد موظفين، وأزرار الشفتات اللي تطلع لمدير الفرع. اتركها فاضية للافتراضي.', Opens: 'يفتح', Closes: 'يسكّر', 'Min staff': 'أقل عدد', Shift: 'شفت', min: 'الأقل', Under: 'أقل من', History: 'السجل', histNote: 'كل تعديل على مواعيده آخر 60 يوم: قبل، بعد، مين عدّل ومتى.', Day: 'اليوم', Before: 'قبل', After: 'بعد', By: 'مين', 'No changes yet': 'ما في تعديلات للحين', 'days no off': 'أيام بدون Off', fatTip: 'داوم 7 أيام ورا بعض بدون Off، أو أكثر من 60 ساعة آخر 7 أيام.', remText: 'لأي يوم تبي تذكّر الفروع اللي ما عبّت الجدول؟', Tomorrow: 'بكرة', days: 'أيام', 'Weekly offs': 'أيام الراحة', 'Weekly off': 'راحة أسبوعية', 'Apply weekly off': 'طبّق الراحة الأسبوعية', applyTip: 'يحط Off لكل اللي اليوم يوم راحتهم وما لهم مواعيد. بعدها اضغط حفظ.', wodText: 'اختر يوم الراحة الثابت لكل موظف. يوم الراحة يتعبى Off من نفسه في لينك مدير الفرع، ولما ينسخ الجدول لباقي الأسبوع ينحط كل واحد Off في يومه.', changed: 'تعديل', 'Search name or ID…': 'ابحث بالاسم أو الرقم…', Coverage: 'التغطية', Nobody: 'ما في أحد', until: 'لين', since: 'من', h: 'س', 'Schedule link': 'لينك الجدول', linkText: 'كل مسؤول فرع يوصله لينك باسمه واسم فرعه على الواتساب. أول مرة يفتحه يكتب رقم الواتساب اللي وصله عليه، وبعدها يشتغل بس على جواله — لو انحوّل لأحد ثاني ما يفتح. اللي يحفظه يطلع هنا على طول.', 'General link': 'اللينك العام', Day: 'يوم', Week: 'أسبوع', 'not set': 'ناقص', working: 'يداوم', 'Branch-days filled': 'أيام الفروع المعبّية', 'Total hours': 'مجموع الساعات', staff: 'موظف', 'Nobody working': 'ما أحد يداوم', 'over 12h': 'فوق 12 ساعة', Remind: 'تذكير', 'Week Excel': 'إكسل الأسبوع', remNote: 'هذي الفروع جدولها ناقص لهذا اليوم. «افتح التالي» يفتح واتساب على المسؤول ومعه رسالة تذكير ولينكه.', 'Every branch is filled for this day ✓': 'كل الفروع معبّية جدول هذا اليوم ✓', 'Opened on a phone': 'مفتوح على جوال', 'Free it': 'فك الربط', 'Not opened yet': 'ما انفتح للحين', Done: 'تم', unbindQ: 'يقدر يفتح اللينك من جوال جديد (أول جوال يفتحه ينربط فيه). أكمل؟', plinkQ: 'اللينك القديم لهذا الشخص بيوقف، ولازم ترسل له الجديد. أكمل؟', genNote: 'لكل الفروع — يطلب رمز الفرع', 'Branch in-charge links': 'لينكات مسؤولي الفروع', ready: 'جاهز للإرسال', 'no phone': 'بدون رقم', 'no BI': 'بدون BI', 'Copy message': 'نسخ الرسالة',
     Copy: 'نسخ', Copied: 'انتسخ', 'New link': 'لينك جديد', newLinkQ: 'اللينك القديم بيوقف، ولازم ترسل الجديد لكل الفروع. أكمل؟', 'Branch PINs': 'رموز الفروع', Branch: 'الفرع', PIN: 'الرمز', 'New PIN': 'رمز جديد',
     newPinQ: 'الرمز القديم لهذا الفرع بيوقف. أكمل؟', Close: 'إغلاق', 'Send': 'إرسال', copiedPic: 'انتسخت الصورة — الصقها في واتساب', savedPic: 'انحفظت الصورة على الجهاز', 'No staff': 'ما في موظفين', 'Unsaved changes': 'في تغييرات ما انحفظت', 'No phone': 'ما له رقم', 'No BI': 'ما في Branch In charge', 'Send to all': 'إرسال للكل', sent: 'انفتحت', 'Open next': 'افتح التالي', 'All sent': 'خلصت كلها', Opened: 'انفتحت', Open: 'فتح', 'Not included': 'ما ينرسل لهم', nobody: 'ما في أحد له رقم. أضف أرقام الـ BI من Staff list ← Edit.', allNote: 'اضغط «افتح التالي»: تنفتح محادثة واتساب والرسالة جاهزة، تضغط إرسال وترجع هنا للي بعده. واتساب ما يسمح يرسل الكل بضغطة وحدة.', biNote: 'زر الإرسال يفتح واتساب على رقم مسؤول الفرع ومعه لينكه. ما له رقم؟ أضف رقمه من Staff list ← Edit — اللينك يشتغل بس مع رقم مسجّل.' };
-  const EN = { wodText: 'Pick each employee\'s fixed day off. On that day the manager\'s link fills Off by itself, and when the week is copied each one gets Off on their own day.', applyTip: 'Sets Off for everyone whose weekly off is today and who has no hours yet. Then press Save.', autoNote: 'Works on a computer with Chrome and WhatsApp Web. The add-on opens each in-charge\'s chat with the message typed, presses Send by itself, one after the other, and reports back here.',
+  const EN = { bcText: 'For each branch: opening and closing time (the coverage bar warns when nobody covers open hours), the minimum staff, and the shift buttons the branch manager sees. Leave empty for the defaults.', histNote: 'Every change to their hours in the last 60 days: before, after, who and when.', fatTip: '7 days in a row without an off, or more than 60 hours in the last 7 days.', remText: 'Which day do you want to remind the branches that have not filled it?', wodText: 'Pick each employee\'s fixed day off. On that day the manager\'s link fills Off by itself, and when the week is copied each one gets Off on their own day.', applyTip: 'Sets Off for everyone whose weekly off is today and who has no hours yet. Then press Save.', autoNote: 'Works on a computer with Chrome and WhatsApp Web. The add-on opens each in-charge\'s chat with the message typed, presses Send by itself, one after the other, and reports back here.',
     autoS1: 'Install the free Tampermonkey extension in Chrome:', autoS2: 'Press and install the MS Rate add-on:', autoS3: 'Open web.whatsapp.com once and sign in with the company number (scan the code from the phone).', autoS4: 'Come back here, refresh the page and press “Send all automatically”.',
     autoWarn: 'Note: this presses Send automatically inside WhatsApp Web; it is not an official WhatsApp feature. Use it for the in-charges only, in small numbers — sending a lot this way can get the number banned.' };
   const t = (k) => (AR ? T[k] : null) || EN[k] || (k === 'selNote' ? 'Tick who gets it. Press “Open next”: the chat opens with the message ready — press Send, come back here and the next one is ready: press Enter or the button.' : k === 'sub' ? 'Each branch\'s hours for the day — filled from the schedule link or here.' : k === 'linkText' ? 'Each branch in charge gets a link in their name and their branch\'s, on WhatsApp. The first time, they type the WhatsApp number it came to; after that it works only on their phone — forwarded, it does not open. What they save shows here straight away.' : k === 'remNote' ? 'These branches still have missing hours for this day. “Open next” opens WhatsApp on their branch in charge with a reminder and their link.' : k === 'unbindQ' ? 'They can open the link on a new phone (the first phone to open it keeps it). Continue?' : k === 'plinkQ' ? 'This person\'s old link stops working and you need to send them the new one. Continue?' : k === 'genNote' ? 'All branches — asks for the branch PIN' : k === 'newLinkQ' ? 'The old link stops working and you need to send the new one to every branch. Continue?' : k === 'newPinQ' ? 'This branch\'s old PIN stops working. Continue?' : k === 'copiedPic' ? 'Picture copied — paste it in WhatsApp' : k === 'savedPic' ? 'Picture saved on this device' : k === 'allNote' ? 'Press “Open next”: the WhatsApp chat opens with the message ready — press Send there, then come back for the next one. WhatsApp does not allow sending to everyone with one press.' : k === 'nobody' ? 'Nobody has a number yet. Add the BI numbers in Staff list → Edit.' : k === 'biNote' ? 'Send opens WhatsApp on the branch in charge\'s number with their link. No number? Add it in Staff list → Edit — the link works only with a number on file.' : k);
@@ -281,7 +291,7 @@
     const keep = $('fBr').value;
     $('fBr').innerHTML = `<option value="">${t('All branches')}</option>` + D.branches.map((b) => `<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('');
     $('fBr').value = keep && D.branches.some((b) => b.id === keep) ? keep : '';
-    $('bLink').hidden = !D.canEdit; $('bRem').hidden = !D.canEdit; $('bWod').hidden = !D.canEdit;
+    $('bLink').hidden = !D.canEdit; $('bRem').hidden = !D.canEdit; $('bWod').hidden = !D.canEdit; $('bCfg').hidden = !D.canEdit;
     draw();
   }
   function groups() {
@@ -403,23 +413,29 @@
   // 📊 who is in the branch through the day (6 AM → midnight, every half hour)
   const CV0 = 360, CV1 = 1440, CVN = (CV1 - CV0) / 30;
   const toM = (v) => { const [h, m] = String(v).split(':').map(Number); return h * 60 + m; };
-  function coverage(g) {
+  function coverage(g, b) {
+    const cfg = (b && D.brcfg && D.brcfg[b.id]) || {};
     const n = new Array(CVN).fill(0), nm = Array.from({ length: CVN }, () => []);
     const add = (s, e, name) => { if (!s || !e) return; let a = toM(s), z = toM(e); if (z <= a) z += 1440; for (let i = 0; i < CVN; i++) { const m = CV0 + i * 30; if (m >= a && m < z) { n[i]++; nm[i].push(name); } } };
     for (const e of g) { if (stOf(e) !== 'ok') continue; const r = rowOf(e), nme = title(e.name).split(' ')[0]; add(r.s, r.t, nme); if (r.s2 && r.t2) add(r.s2, r.t2, nme); }
-    const fst = n.findIndex((x) => x > 0), lst = n.length - 1 - [...n].reverse().findIndex((x) => x > 0);
-    const gaps = []; if (fst >= 0) for (let i = fst; i <= lst; i++) if (!n[i]) { if (gaps.length && gaps[gaps.length - 1][1] === i) gaps[gaps.length - 1][1] = i + 1; else gaps.push([i, i + 1]); }
-    return { n, nm, fst, lst, gaps };
+    let fst = n.findIndex((x) => x > 0), lst = n.length - 1 - [...n].reverse().findIndex((x) => x > 0);
+    // 🏪 with opening hours set, the whole open time must be covered
+    const slot = (v) => Math.max(0, Math.min(CVN, Math.round(((v === '00:00' ? 1440 : toM(v)) - CV0) / 30)));
+    if (cfg.open && cfg.close) { fst = slot(cfg.open); lst = slot(cfg.close) - 1; }
+    const run = (test) => { const out = []; if (fst >= 0) for (let i = fst; i <= lst; i++) if (test(n[i])) { if (out.length && out[out.length - 1][1] === i) out[out.length - 1][1] = i + 1; else out.push([i, i + 1]); } return out; };
+    const gaps = run((k) => !k), low = cfg.min > 1 ? run((k) => k > 0 && k < cfg.min) : [];
+    return { n, nm, fst, lst, gaps, low, min: cfg.min || 0, open: !!(cfg.open && cfg.close) };
   }
   const slotT = (i) => { const m = CV0 + i * 30; return h12s(`${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`); };
-  function covHtml(g) {
-    const C = coverage(g); if (C.fst < 0) return '';
-    const bars = C.n.map((k, i) => { const inGap = C.gaps.some(([a, z]) => i >= a && i < z); const cls = inGap ? 'gap' : k >= 3 ? 'c3' : k === 2 ? 'c2' : k === 1 ? 'c1' : '';
+  function covHtml(g, b) {
+    const C = coverage(g, b); if (C.fst < 0) return '';
+    const bars = C.n.map((k, i) => { const inGap = C.gaps.some(([a, z]) => i >= a && i < z), lo = C.low.some(([a, z]) => i >= a && i < z); const cls = (inGap ? 'gap' : k >= 3 ? 'c3' : k === 2 ? 'c2' : k === 1 ? 'c1' : '') + (lo ? ' lo' : '') + (C.open && (i < C.fst || i > C.lst) ? ' cl' : '');
       return `<i class="${cls}" title="${esc(slotT(i) + '–' + slotT(i + 1) + ' · ' + (k ? k + ' ' + t('staff') + ': ' + C.nm[i].join(', ') : t('Nobody')))}"></i>`; }).join('');
     const ax = [0, 6, 12, 18, 24, 30, 36].map((i) => `<span>${slotT(i)}</span>`).join('');
-    return `<div class="cov"><div class="lg"><b>${t('Coverage')} · ${slotT(C.fst)}–${slotT(C.lst + 1)}</b><span><s style="background:#fcd34d"></s>1</span><span><s style="background:#4ade80"></s>2</span><span><s style="background:#16a34a"></s>3+</span><span><s style="background:repeating-linear-gradient(135deg,#fecaca 0 3px,#f87171 3px 5px)"></s>${t('Nobody')}</span></div><div class="cb">${bars}</div><div class="ax">${ax}</div></div>`;
+    return `<div class="cov"><div class="lg"><b>${t('Coverage')} · ${C.open ? '🏪 ' : ''}${slotT(C.fst)}–${slotT(C.lst + 1)}${C.min > 1 ? ` · ${t('min')} ${C.min}` : ''}</b><span><s style="background:#fcd34d"></s>1</span><span><s style="background:#4ade80"></s>2</span><span><s style="background:#16a34a"></s>3+</span><span><s style="background:repeating-linear-gradient(135deg,#fecaca 0 3px,#f87171 3px 5px)"></s>${t('Nobody')}</span></div><div class="cb">${bars}</div><div class="ax">${ax}</div></div>`;
   }
-  const gapChip = (g) => { const C = coverage(g); return C.gaps.length ? `<span class="gapw" title="${esc(C.gaps.map(([a, z]) => slotT(a) + '–' + slotT(z)).join(', '))}">⚠ ${t('Nobody')} ${C.gaps.map(([a, z]) => slotT(a) + '–' + slotT(z)).join(', ')}</span>` : ''; };
+  const gapChip = (g, b) => { const C = coverage(g, b); if (C.fst < 0) return ''; const tx = (L) => L.map(([a, z]) => slotT(a) + '–' + slotT(z)).join(', ');
+    return (C.gaps.length ? `<span class="gapw" title="${esc(tx(C.gaps))}">⚠ ${t('Nobody')} ${tx(C.gaps)}</span>` : '') + (C.low.length ? `<span class="warn" title="${esc(tx(C.low))}">⚠ ${t('Under')} ${C.min} ${tx(C.low)}</span>` : ''); };
   // 🗓 weekly off days (0 = Sun … 6 = Sat); the week starts on Saturday
   const DORD = [6, 0, 1, 2, 3, 4, 5];
   const DN = (i) => new Date(Date.UTC(2026, 0, 4 + i)).toLocaleDateString(AR ? 'ar-KW' : 'en-GB', { weekday: 'short', timeZone: 'UTC' });
@@ -452,6 +468,40 @@
     });
     document.body.appendChild(w); paint();
   }
+  // 😓 7 days in a row without an off, or more than 60 hours in the last 7 days (up to this day)
+  const fatTag = (e) => { const f = D.fat && D.fat[e.id]; if (!f || e.leave) return ''; const L = []; if (f.streak >= 7) L.push(`${f.streak} ${t('days no off')}`); if (f.mins > 3600) L.push(`${Math.round(f.mins / 60)}${t('h')} / 7 ${t('days')}`); return `<span class="fat" title="${t('fatTip')}">😓 ${L.join(' · ')}</span>`; };
+  // 🕘 who changed this person's hours and when
+  async function histDlg(id) {
+    const e = D.staff.find((x) => x.id === id), w = document.createElement('div'); w.className = 'dlg'; if (AR) w.dir = 'rtl';
+    w.innerHTML = `<div class="box"><h3>🕘 ${t('History')} · ${esc(title(e.name))}</h3><p>${t('histNote')}</p><div class="hl">${t('Loading…')}</div><div class="close"><span style="flex:1"></span><button class="mini" data-x type="button">${t('Close')}</button></div></div>`;
+    w.addEventListener('click', (ev) => { if (ev.target === w || ev.target.closest('[data-x]')) w.remove(); }); document.body.appendChild(w);
+    const fx = (v) => { if (!v) return `<i style="color:#94a3b8">—</i>`; return esc(v.replace(/(\d\d:\d\d)/g, (m) => h12s(m))); };
+    try { const j = await api('/log?e=' + encodeURIComponent(id));
+      w.querySelector('.hl').innerHTML = j.items.length ? `<table class="pins" style="width:100%"><thead><tr><th>${t('Day')}</th><th>${t('Before')}</th><th>${t('After')}</th><th>${t('By')}</th></tr></thead><tbody>${j.items.map((x) => `<tr${x.d === CUR ? ' style="background:#eef4ff"' : ''}><td>${esc(fmt(x.d, { weekday: 'short', day: 'numeric', month: 'short' }))}</td><td>${fx(x.old)}</td><td><b>${fx(x.new)}</b></td><td><small>${esc(x.by || '')}<br>${esc(new Date(x.at).toLocaleString(AR ? 'ar-KW' : 'en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }))}</small></td></tr>`).join('')}</tbody></table>` : `<p>${t('No changes yet')}</p>`;
+    } catch (err) { w.querySelector('.hl').textContent = err.message; }
+  }
+  // 🏪 branch settings: opening hours, minimum staff, the shift buttons the manager sees
+  function brCfgDlg() {
+    const C = JSON.parse(JSON.stringify(D.brcfg || {})), w = document.createElement('div'); w.className = 'dlg'; if (AR) w.dir = 'rtl';
+    const tsel = (k, v) => `<select data-c="${k}"><option value="">—</option>${TIMES.map((x) => `<option value="${x}"${x === v ? ' selected' : ''}>${h12s(x)}</option>`).join('')}</select>`;
+    const row = (b) => { const c = C[b.id] || {}, sh = c.shifts || [];
+      return `<div class="bcr" data-b="${esc(b.id)}"><div class="bcn">${esc(b.name)}</div>
+        <div class="bcf"><label>🏪 ${t('Opens')}${tsel('open', c.open)}</label><label>${t('Closes')}${tsel('close', c.close)}</label><label>👥 ${t('Min staff')}<input type="number" min="0" max="20" data-c="min" value="${c.min || ''}" placeholder="—"></label></div>
+        <div class="bcs">${[0, 1, 2, 3].map((i) => { const s = sh[i] || {}; return `<div class="bss" data-i="${i}"><input data-s="en" maxlength="20" placeholder="${t('Shift')} ${i + 1}" value="${esc(s.en || '')}">${tsel('s' + i, s.s).replace('data-c="s' + i + '"', 'data-s="s"')}${tsel('t' + i, s.t).replace('data-c="t' + i + '"', 'data-s="t"')}</div>`; }).join('')}</div></div>`; };
+    w.innerHTML = `<div class="box wbox"><div class="wh"><h3>🏪 ${t('Branch settings')}</h3><p style="margin:2px 0 0">${t('bcText')}</p></div><div class="wl">${D.branches.map(row).join('')}</div>
+      <div class="wfoot"><span style="flex:1"></span><button class="mini" data-x type="button">${t('Close')}</button><button class="sv" data-ok type="button">${t('Save')}</button></div></div>`;
+    w.addEventListener('click', async (ev) => {
+      if (ev.target === w || ev.target.closest('[data-x]')) return w.remove();
+      if (!ev.target.closest('[data-ok]')) return;
+      const map = {};
+      w.querySelectorAll('.bcr').forEach((r) => { const v = (k) => r.querySelector(`[data-c="${k}"]`).value;
+        const shifts = [...r.querySelectorAll('.bss')].map((x) => ({ en: x.querySelector('[data-s=en]').value.trim(), ar: x.querySelector('[data-s=en]').value.trim(), s: x.querySelector('[data-s=s]').value, t: x.querySelector('[data-s=t]').value })).filter((x) => x.s && x.t);
+        map[r.dataset.b] = { open: v('open'), close: v('close'), min: v('min'), shifts }; });
+      const bt = ev.target.closest('[data-ok]'); bt.disabled = true;
+      try { const j = await api('/brcfg', { map }); D.brcfg = j.brcfg; toast(t('Saved')); w.remove(); draw(); } catch (err) { toast(err.message); bt.disabled = false; }
+    });
+    document.body.appendChild(w);
+  }
   function card({ b, g }) {
     const miss = g.filter((e) => stOf(e) === 'miss').length, rows = g.map((e) => e.row).filter(Boolean).sort((x, y) => y.at - x.at), last = rows[0];
     const pill = miss === 0 ? `<span class="pill ok">✓ ${t('Filled')}</span>` : miss === g.filter((e) => !e.leave).length ? `<span class="pill no">${t('Not filled')}</span>` : `<span class="pill part">${t('Partly filled')} · ${miss}</span>`;
@@ -461,14 +511,14 @@
     const long = g.filter((e) => stOf(e) === 'ok' && totH(rowOf(e)) > 12 * 60).length, lw = long ? `<span class="warn">⚠ ${long} ${t('over 12h')}</span>` : '';
     const woN = D.canEdit ? g.filter((e) => e.isWo && !e.leave && !(edits[b.id] && edits[b.id][e.id]) && (!e.row || (!e.row.off && !e.row.s))).length : 0;
     const ap = woN ? `<button type="button" class="applyw" data-applyw title="${t('applyTip')}">🗓 ${t('Apply weekly off')} · ${woN}</button>` : '';
-    return `<section class="bc" data-br="${esc(b.id)}"><div class="bh"><span class="bn">${esc(b.name)}</span>${pill}${nobody}${lw}${gapChip(g)}${ap}<span class="sp"></span>${by}</div>
-      ${covHtml(g)}<div class="tw"><table><colgroup><col><col class="c-t"><col class="c-t"><col class="c-o"><col class="c-h"></colgroup><thead><tr><th>${t('Name')}</th><th>${t('From')}</th><th>${t('To')}</th><th class="ctr">${t('Off')}</th><th class="end">${t('Hours')}</th></tr></thead><tbody>${g.map((e) => tr(e)).join('')}</tbody></table></div>
+    return `<section class="bc" data-br="${esc(b.id)}"><div class="bh"><span class="bn">${esc(b.name)}</span>${pill}${nobody}${lw}${gapChip(g, b)}${ap}<span class="sp"></span>${by}</div>
+      ${covHtml(g, b)}<div class="tw"><table><colgroup><col><col class="c-t"><col class="c-t"><col class="c-o"><col class="c-h"></colgroup><thead><tr><th>${t('Name')}</th><th>${t('From')}</th><th>${t('To')}</th><th class="ctr">${t('Off')}</th><th class="end">${t('Hours')}</th></tr></thead><tbody>${g.map((e) => tr(e)).join('')}</tbody></table></div>
       ${D.canEdit ? `<div class="bf"${ch ? '' : ' hidden'}><button class="sv ghost" data-undo type="button">${t('Undo')}</button><button class="sv" data-save type="button">${t('Save')}</button></div>` : ''}</section>`;
   }
   function tr(e) {
     const rn = !e.leave ? rowOf(e).n : '', canN = D.canEdit && !e.leave;
     const nt = rn ? (canN ? `<button type="button" class="nt ntb" data-note title="${t('Edit note')}">📝 ${esc(rn)}</button>` : `<div class="nt">📝 ${esc(rn)}</div>`) : canN ? `<button type="button" class="addn" data-note>＋ ${t('Note')}</button>` : '';
-    const nm = `<td class="who"><div class="nm" title="${esc(title(e.name))}">${esc(title(e.name))}</div><div class="id">#${esc(e.code)}${e.job ? ' · ' + esc(e.job) : ''}</div>${e.wod !== null && e.wod !== undefined ? `<span class="wodt${e.isWo ? ' today' : ''}" title="${t('Weekly off')}">🗓 ${t('Off')} · ${esc(DN(e.wod))}</span>` : ''}${nt}</td>`;
+    const nm = `<td class="who"><div class="nm" title="${esc(title(e.name))}">${esc(title(e.name))}</div><div class="id">#${esc(e.code)}${e.job ? ' · ' + esc(e.job) : ''}</div>${e.wod !== null && e.wod !== undefined ? `<span class="wodt${e.isWo ? ' today' : ''}" title="${t('Weekly off')}">🗓 ${t('Off')} · ${esc(DN(e.wod))}</span>` : ''}${fatTag(e)}${D.canEdit ? `<button type="button" class="hist" data-hist title="${t('History')}">🕘</button>` : ''}${nt}</td>`;
     if (e.leave) {
       const l = e.leave, txt = l.away ? (l.d1 < CUR ? ` · ${t('since')} ${fmt(l.d1, { day: 'numeric', month: 'short' })}` : '') : ` · ${t('until')} ${fmt(l.d2, { day: 'numeric', month: 'short' })}`;
       return `<tr class="lv">${nm}<td colspan="4" class="end"><span class="lvt">🌴 ${t('On leave')}${txt}</span></td></tr>`;
@@ -495,6 +545,7 @@
     const c = ev.target.closest('[data-br]'); if (!c) return; const br = c.dataset.br;
     const sb = ev.target.closest('[data-sp]');
     const nb = ev.target.closest('[data-note]'); if (nb) { noteDlg(br, nb.closest('[data-e]').dataset.e); return; }
+    const hb = ev.target.closest('[data-hist]'); if (hb) { histDlg(hb.closest('[data-e]').dataset.e); return; }
     if (sb) { const r = edit(br, sb.closest('[data-e]').dataset.e); if (sb.dataset.sp === '1') { r.split = 1; r.off = 0; if (!r.s2) r.s2 = '16:00'; if (!r.t2) r.t2 = '20:00'; if (!r.s) r.s = '08:00'; if (!r.t) r.t = '12:00'; } else Object.assign(r, { split: 0, s2: '', t2: '' }); draw(); return; }
     if (ev.target.closest('[data-undo]')) { delete edits[br]; draw(); }
     if (ev.target.closest('[data-save]')) {
@@ -649,7 +700,15 @@
   }
   $('bLink').onclick = () => D && linkDlg();
   $('bWod').onclick = () => D && wodDlg();
-  $('bRem').onclick = () => D && linkDlg('remind');
+  $('bCfg').onclick = () => D && brCfgDlg();
+  $('bRem').onclick = () => {
+    if (!D) return; const td = kwToday(), w = document.createElement('div'); w.className = 'dlg'; if (AR) w.dir = 'rtl';
+    w.innerHTML = `<div class="box" style="width:min(420px,100%)"><h3>⏰ ${t('Remind')}</h3><p>${t('remText')}</p><div class="close" style="gap:8px"><button class="mini" data-x type="button">${t('Close')}</button><span style="flex:1"></span><button class="sv ghost" data-d="${td}" type="button">${t('Today')}</button><button class="sv" data-d="${addD(td, 1)}" type="button">${t('Tomorrow')}</button></div></div>`;
+    w.addEventListener('click', async (ev) => { if (ev.target === w || ev.target.closest('[data-x]')) return w.remove(); const b = ev.target.closest('[data-d]'); if (!b) return; w.remove();
+      if (CUR !== b.dataset.d || VIEW !== 'day') { CUR = b.dataset.d; if (VIEW !== 'day') { VIEW = 'day'; [...$('vt').children].forEach((x) => x.classList.toggle('on', x.dataset.v === 'day')); } await load(); }
+      if (D && D.d === b.dataset.d) linkDlg('remind'); });
+    document.body.appendChild(w);
+  };
   // ⬇ the 7 days from the chosen day as an Excel (CSV) sheet: each person's hours per day and the week's total
   $('bXls').onclick = async () => {
     const b = $('bXls'); b.disabled = true;

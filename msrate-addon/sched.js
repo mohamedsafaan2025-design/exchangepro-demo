@@ -4,10 +4,23 @@
    Data: table stf_sched (one row per employee per day); in kv: the link token, and each branch's PIN.
    Anyone on leave that day (hr_leave approved, or "On leave" from the Staff list) is shown as leave and can't be given hours. */
 
+const spanM = (s, e) => { const a = +s.slice(0, 2) * 60 + +s.slice(3); let b = +e.slice(0, 2) * 60 + +e.slice(3); if (b <= a) b += 1440; return b - a; };
 export const SHIFTS = [
   { id: 'm', en: 'Morning', ar: 'صباحي', s: '08:00', t: '16:00' },
   { id: 'e', en: 'Evening', ar: 'مسائي', s: '14:00', t: '22:00' },
 ];
+
+// 🏪 per-branch settings (x:sched:brcfg:<co> → { <br>: { open, close, min, shifts: [{ id, en, ar, s, t }] } })
+const isHM = (s) => typeof s === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(s);
+async function brCfgAll(env, co) { try { return JSON.parse((await env.DB.prepare('SELECT v FROM kv WHERE k=?').bind(`x:sched:brcfg:${co}`).first())?.v || '{}') || {}; } catch (e) { return {}; } }
+const shiftsOf = (cfg) => (cfg && Array.isArray(cfg.shifts) && cfg.shifts.length ? cfg.shifts : SHIFTS);
+function cleanCfg(x) {
+  const o = {}; if (!x || typeof x !== 'object') return o;
+  if (isHM(x.open)) o.open = x.open; if (isHM(x.close) || x.close === '00:00') o.close = x.close;
+  const m = parseInt(x.min, 10); if (m >= 1 && m <= 20) o.min = m;
+  if (Array.isArray(x.shifts)) { const L = x.shifts.slice(0, 6).filter((s) => s && isHM(s.s) && (isHM(s.t) || s.t === '00:00')).map((s, i) => ({ id: 'b' + i, en: String(s.en || s.ar || 'Shift ' + (i + 1)).slice(0, 20), ar: String(s.ar || s.en || 'شفت ' + (i + 1)).slice(0, 20), s: s.s, t: s.t })); if (L.length) o.shifts = L; }
+  return o;
+}
 
 const kwDay = (ms = Date.now()) => new Date(ms + 3 * 3600e3).toISOString().slice(0, 10);
 const isDay = (s) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(Date.parse(s + 'T00:00:00Z'));
@@ -21,7 +34,9 @@ let ready = false;
 async function ensure(env) {
   if (ready) return;
   await env.DB.batch([env.DB.prepare(`CREATE TABLE IF NOT EXISTS stf_sched (co TEXT NOT NULL, d TEXT NOT NULL, e TEXT NOT NULL, br TEXT, s TEXT, t TEXT, off INTEGER DEFAULT 0, n TEXT, "by" TEXT, at INTEGER, PRIMARY KEY (co, d, e))`),
-    env.DB.prepare(`CREATE INDEX IF NOT EXISTS stf_sched_br ON stf_sched (co, br, d)`)]);
+    env.DB.prepare(`CREATE INDEX IF NOT EXISTS stf_sched_br ON stf_sched (co, br, d)`),
+    env.DB.prepare(`CREATE TABLE IF NOT EXISTS stf_sched_log (co TEXT NOT NULL, d TEXT NOT NULL, e TEXT NOT NULL, old TEXT, new TEXT, "by" TEXT, at INTEGER)`),
+    env.DB.prepare(`CREATE INDEX IF NOT EXISTS stf_sched_log_e ON stf_sched_log (co, e, d)`)]);
   // second period for split shifts (added later): add the columns only when they are missing
   const have = new Set((await env.DB.prepare(`SELECT name FROM pragma_table_info('stf_sched')`).all()).results.map((x) => x.name));
   for (const c of ['s2', 't2']) if (!have.has(c)) { try { await env.DB.prepare(`ALTER TABLE stf_sched ADD COLUMN ${c} TEXT`).run(); } catch (e) {} }
@@ -55,6 +70,9 @@ async function day(env, co, d, br) {
 }
 
 // write a branch's (or HR's) hours for one day; leave days and other branches' staff are skipped
+// 🕘 change log: one line per change (old → new, who, when)
+const rowTxt = (r) => (r.off ? 'Off' : r.s && r.t ? `${r.s}-${r.t}` + (r.s2 && r.t2 ? ` + ${r.s2}-${r.t2}` : '') : '') + (r.n ? ` · ${r.n}` : '');
+const logIt = (env, co, d, e, old, nw, by, at) => env.DB.prepare('INSERT INTO stf_sched_log (co, d, e, old, new, "by", at) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(co, d, e, old, nw, by, at);
 async function save(env, co, d, br, list, by) {
   await ensure(env);
   const sheet = await day(env, co, d, br);
@@ -65,11 +83,13 @@ async function save(env, co, d, br, list, by) {
     if (!e || e.leave) continue;
     const off = r.off ? 1 : 0, s = off ? '' : str(r.s, 5), t = off ? '' : str(r.t, 5), n = str(r.n, 80);
     let s2 = off ? '' : str(r.s2, 5), t2 = off ? '' : str(r.t2, 5);
-    if (!off && !s && !t) { st.push(env.DB.prepare('DELETE FROM stf_sched WHERE co=? AND d=? AND e=?').bind(co, d, e.id)); continue; }
+    const was = e.row ? rowTxt(e.row) : '';
+    if (!off && !s && !t) { st.push(env.DB.prepare('DELETE FROM stf_sched WHERE co=? AND d=? AND e=?').bind(co, d, e.id)); if (was) st.push(logIt(env, co, d, e.id, was, '', by, now)); continue; }
     if (!off && (!isTime(s) || !isTime(t))) return json({ error: `Check the hours for ${e.name}` }, 400);
     if (!s2 && !t2) { s2 = ''; t2 = ''; } else if (!isTime(s2) || !isTime(t2)) return json({ error: `Check the second shift for ${e.name}` }, 400);
     st.push(env.DB.prepare(`INSERT INTO stf_sched (co, d, e, br, s, t, s2, t2, off, n, "by", at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT (co, d, e) DO UPDATE SET br=excluded.br, s=excluded.s, t=excluded.t, s2=excluded.s2, t2=excluded.t2, off=excluded.off, n=excluded.n, "by"=excluded."by", at=excluded.at`).bind(co, d, e.id, e.br, s, t, s2, t2, off, n, by, now));
+    const now2 = rowTxt({ s, t, s2, t2, off, n }); if (now2 !== was) st.push(logIt(env, co, d, e.id, was, now2, by, now));
   }
   if (st.length) await env.DB.batch(st);
   return json({ ok: true, saved: st.length });
@@ -170,11 +190,12 @@ export async function personalApi(env, req, url, tok) {
   const brs = await branches(env, L.co), b = brs.find((x) => x.id === who.br);
   if (!b) return json({ error: 'Branch not found.' }, 404);
   const today = kwDay(), d = isDay(url.searchParams.get('d')) ? url.searchParams.get('d') : today;
-  if (d < addDays(today, -1) || d > addDays(today, 14)) return json({ error: 'Pick a day from yesterday to two weeks ahead.' }, 400);
+  if (d < addDays(today, req.method === 'POST' ? -1 : -8) || d > addDays(today, 14)) return json({ error: 'Pick a day from yesterday to two weeks ahead.' }, 400);
   if (req.method === 'POST') { const body = await req.json().catch(() => ({})); return saveDays(env, L.co, d, body.days, b.id, body.rows, who.name + ' (link)', addDays(today, -1), addDays(today, 14)); }
   const sheet = await day(env, L.co, d, b.id);
   sheet.staff.forEach((e) => { delete e.br; });
-  return json({ ...sheet, branch: b.name, brId: b.id, me: who.name, shifts: SHIFTS, min: addDays(today, -1), max: addDays(today, 14), status: await dayStatus(env, L.co, b.id, addDays(today, -1), addDays(today, 14)) });
+  const cfg = (await brCfgAll(env, L.co))[b.id] || {};
+  return json({ ...sheet, branch: b.name, brId: b.id, me: who.name, shifts: shiftsOf(cfg), cfg, min: addDays(today, -1), max: addDays(today, 14), status: await dayStatus(env, L.co, b.id, addDays(today, -1), addDays(today, 14)) });
 }
 
 // 🟢 each day's state for one branch (lo … hi): ok = everyone set, part = some, none = nobody yet (staff on leave do not count)
@@ -261,7 +282,7 @@ export async function publicApi(env, req, url, tok) {
   if (pc === 'locked') return json({ error: 'Too many wrong PINs. Try again in 15 minutes.', pin: 1 }, 429);
   if (pc !== 'ok') return json({ error: 'Wrong PIN for this branch.', pin: 1 }, 403);
   const today = kwDay(), d = isDay(url.searchParams.get('d')) ? url.searchParams.get('d') : today;
-  if (d < addDays(today, -1) || d > addDays(today, 14)) return json({ error: 'Pick a day from yesterday to two weeks ahead.' }, 400);
+  if (d < addDays(today, req.method === 'POST' ? -1 : -8) || d > addDays(today, 14)) return json({ error: 'Pick a day from yesterday to two weeks ahead.' }, 400);
   if (req.method === 'POST') {
     const body = await req.json().catch(() => ({}));
     const by = str(body.by, 40);
@@ -270,7 +291,8 @@ export async function publicApi(env, req, url, tok) {
   }
   const sheet = await day(env, L.co, d, br);
   sheet.staff.forEach((e) => { delete e.br; });
-  return json({ ...sheet, branch: b.name, min: addDays(today, -1), max: addDays(today, 14), status: await dayStatus(env, L.co, br, addDays(today, -1), addDays(today, 14)) });
+  const cfg = (await brCfgAll(env, L.co))[br] || {};
+  return json({ ...sheet, branch: b.name, shifts: shiftsOf(cfg), cfg, min: addDays(today, -1), max: addDays(today, 14), status: await dayStatus(env, L.co, br, addDays(today, -1), addDays(today, 14)) });
 }
 
 // 🗂 inside the system (Team → Daily schedule): every branch for a day, links, and edits
@@ -350,6 +372,12 @@ export async function adminApi(env, req, url, me, act) {
     if (one) return json({ m, m0, m1, last, start, today, person: people.find((x) => x.id === one) || null, detail, phone: (await env.DB.prepare('SELECT phone FROM stf_emp WHERE co=? AND id=?').bind(me.co, one).first())?.phone || '' });
     return json({ m, m0, m1, last, start, today, branches: brs, people, dayHours: 8, annualDays: annualDef });
   }
+  if (req.method === 'GET' && act === 'log') {
+    // 🕘 changes for one employee (?e=) — the last 60 days, newest first
+    await ensure(env);
+    const e = str(url.searchParams.get('e'), 20), r = await env.DB.prepare('SELECT d, old, new, "by", at FROM stf_sched_log WHERE co=? AND e=? AND d >= ? ORDER BY at DESC LIMIT 200').bind(me.co, e, addDays(kwDay(), -60)).all();
+    return json({ items: r.results });
+  }
   if (req.method === 'GET' && act === 'week') {
     // 📊 7 days from ?from= for the Excel sheet: each employee's hours per day
     const from = isDay(url.searchParams.get('from')) ? url.searchParams.get('from') : kwDay();
@@ -361,13 +389,23 @@ export async function adminApi(env, req, url, me, act) {
     const d = isDay(url.searchParams.get('d')) ? url.searchParams.get('d') : kwDay();
     // ⚡ everything at once: a few queries in parallel instead of ~45 one after another
     const kvLike = (pre) => env.DB.prepare('SELECT k, v FROM kv WHERE k >= ? AND k < ?').bind(pre, pre + '\uffff').all().then((r) => Object.fromEntries(r.results.map((x) => [x.k.slice(pre.length), x.v])));
-    const [sheet, link, pinKv, plKv, biR] = await Promise.all([
+    const [sheet, link, pinKv, plKv, biR, brcfg, wk] = await Promise.all([
       day(env, me.co, d, ''),
       me.edit ? linkOf(env, me.co, false) : '',
       me.edit ? kvLike(`x:sched:pin:${me.co}:`) : {},
       me.edit ? kvLike(`x:sched:pl:${me.co}:`) : {},
       me.edit ? env.DB.prepare(`SELECT id, br, name, phone FROM stf_emp WHERE co=? AND act=1 AND job IN ('Branch In charge', 'BI') ORDER BY ord, name`).bind(me.co).all() : { results: [] },
+      brCfgAll(env, me.co),
+      env.DB.prepare('SELECT d, e, s, t, s2, t2, off FROM stf_sched WHERE co=? AND d >= ? AND d <= ?').bind(me.co, addDays(d, -6), d).all(),
     ]);
+    // 😓 fatigue: days in a row working up to this day, and hours in the last 7 days
+    const byE = {}; for (const r of wk.results) (byE[r.e] = byE[r.e] || {})[r.d] = r;
+    const fat = {};
+    for (const [e, m] of Object.entries(byE)) {
+      let streak = 0; for (let i = 0; i < 7; i++) { const r = m[addDays(d, -i)]; if (r && !r.off && r.s && r.t) streak++; else break; }
+      let mins = 0; for (const r of Object.values(m)) if (!r.off && r.s && r.t) mins += spanM(r.s, r.t) + (r.s2 && r.t2 ? spanM(r.s2, r.t2) : 0);
+      if (streak >= 7 || mins > 60 * 60) fat[e] = { streak, mins };
+    }
     const pins = {}, bi = {};
     if (me.edit) {
       await Promise.all(brs.filter((b) => !pinKv[b.id]).map(async (b) => { pinKv[b.id] = await pinOf(env, me.co, b.id, false); }));
@@ -385,11 +423,17 @@ export async function adminApi(env, req, url, me, act) {
         (bi[x.br] = bi[x.br] || []).push({ id: x.id, name: x.name || '', phone: x.phone || '', plink: pl, bound: !!(rec && rec.dev), card: extra[`x:sched:cardsig:${pl}`] || '' });
       }
     }
-    return json({ ...sheet, branches: brs, link, pins, bi, canEdit: me.edit });
+    return json({ ...sheet, branches: brs, link, pins, bi, canEdit: me.edit, brcfg, fat });
   }
   if (!me.edit) return json({ error: 'No permission to edit' }, 403);
   const body = await req.json().catch(() => ({}));
   if (act === 'link') return json({ ok: true, link: await linkOf(env, me.co, true) });
+  if (act === 'brcfg') {
+    const all = await brCfgAll(env, me.co), m = body && typeof body.map === 'object' && body.map ? body.map : {};
+    for (const [br, x] of Object.entries(m)) { if (!brs.some((b) => b.id === br)) continue; const c = cleanCfg(x); if (Object.keys(c).length) all[br] = c; else delete all[br]; }
+    await kvSet(env, `x:sched:brcfg:${me.co}`, JSON.stringify(all)).run();
+    return json({ ok: true, brcfg: all });
+  }
   if (act === 'wod') {
     // 🗓 fixed weekly off day per employee, kept in the staff profile: { map: { <emp id>: 0-6 | null } }
     const map = body && typeof body.map === 'object' && body.map ? body.map : {};
