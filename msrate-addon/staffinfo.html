@@ -534,62 +534,90 @@
     }
     return await new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('Picture failed'))), 'image/png'));
   }
-  // 👥 every name (what the filters show) in one picture, branch by branch
+  // 👥 every name (what the filters show) in one landscape picture: branches side by side in columns
   async function namesPicture(list) {
     try { await document.fonts.ready; await flagsReady; } catch (e) {}
-    const W = 1080, PAD = 40, ROW = 50, HEAD = 170, BH = 54, TH = 40, GAP = 18;
     const F = (w, s) => `${w} ${s}px Cairo, Tahoma, Arial, sans-serif`;
     const order = D.branches.map((b) => b.id);
     const brs = [...new Set(list.map((e) => e.br))].sort((a, b) => (order.indexOf(a) + 1 || 999) - (order.indexOf(b) + 1 || 999));
     const groups = brs.map((id) => { const g = list.filter((e) => e.br === id); return { id, g: g.filter((e) => !onLeave(e)).concat(g.filter(onLeave)) }; });
-    const H = HEAD + 30 + TH + groups.reduce((s, { g }) => s + BH + g.length * ROW + GAP, 0) + 50;
+    const NC = Math.max(1, Math.min(3, groups.length)), CW = 760, GUT = 32, PAD = 44, ROW = 42, BH = 52, GAP = 22, HEAD = 176;
+    const W = PAD * 2 + NC * CW + (NC - 1) * GUT;
+    const gh = (g) => BH + g.length * ROW + GAP;
+    // split the branches (kept in order) into NC columns with the shortest tallest column
+    const hs = groups.map(({ g }) => gh(g)), n = hs.length, pre = [0]; hs.forEach((h, i) => pre.push(pre[i] + h));
+    const best = Array.from({ length: NC + 1 }, () => Array(n + 1).fill(Infinity)), cut = Array.from({ length: NC + 1 }, () => Array(n + 1).fill(0));
+    best[0][0] = 0;
+    for (let k = 1; k <= NC; k++) for (let i = 1; i <= n; i++) for (let j = k - 1; j < i; j++) { const v = Math.max(best[k - 1][j], pre[i] - pre[j]); if (v < best[k][i]) { best[k][i] = v; cut[k][i] = j; } }
+    const cols = []; for (let k = NC, i = n; k > 0; k--) { const j = cut[k][i]; cols.unshift(groups.slice(j, i)); i = j; }
+    const colH = Math.max(...cols.map((c) => c.reduce((s, { g }) => s + gh(g), 0)));
+    // nationality legend
+    const nn = {}; for (const e of list) if (e.nat) nn[e.nat] = (nn[e.nat] || 0) + 1;
+    const nats = Object.entries(nn).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
     const c = document.createElement('canvas'), x = c.getContext('2d');
+    x.font = F(800, 19); let cx = PAD, cy = 0; const chips = [];
+    for (const [k, v] of nats) { const s = `${k} · ${v}`, fw = FLAGIMG[k] ? 30 : 0, w = x.measureText(s).width + 30 + fw; if (cx + w > W - PAD) { cx = PAD; cy += 46; } chips.push([s, cx, cy, w, k, fw]); cx += w + 10; }
+    const chipsH = nats.length ? cy + 36 + 26 : 0;
+    const H = HEAD + 28 + chipsH + colH + 40;
     c.width = W; c.height = H;
     x.fillStyle = '#fff'; x.fillRect(0, 0, W, H);
+    // header: logo, title, date — totals on the right
     const gr = x.createLinearGradient(0, 0, W, HEAD); gr.addColorStop(0, '#0e3a6e'); gr.addColorStop(1, '#081f44');
     x.fillStyle = gr; x.fillRect(0, 0, W, HEAD); x.fillStyle = '#f7c21e'; x.fillRect(0, HEAD - 6, W, 6);
     const logoEl = document.querySelector('.sd-brand img, .kx-brand img, aside img');
     const logo = await loadImg(logoEl ? logoEl.src : '/ms-logo.png');
     let tx = PAD;
-    if (logo) { const lh = 70, lw = Math.min(130, logo.width * lh / logo.height); x.fillStyle = '#fff'; roundRect(x, PAD - 8, 42, lw + 16, lh + 16, 16); x.fill(); x.drawImage(logo, PAD, 50, lw, lh); tx = PAD + lw + 32; }
+    if (logo) { const lh = 72, lw = Math.min(130, logo.width * lh / logo.height); x.fillStyle = '#fff'; roundRect(x, PAD - 8, 44, lw + 16, lh + 16, 16); x.fill(); x.drawImage(logo, PAD, 52, lw, lh); tx = PAD + lw + 32; }
     const me = (window.KIECO && window.KIECO.cached && window.KIECO.cached()) || {};
     const filt = [$('fBr').value && brName($('fBr').value), $('fNat').value, $('fGen').value].filter(Boolean).join(' · ');
-    x.fillStyle = '#a9bcdc'; x.font = F(800, 19); x.fillText(String(me.coName || 'STAFF').toUpperCase() + ' · TEAM', tx, 70);
-    x.fillStyle = '#fff'; x.font = F(900, 42); x.fillText('Staff names', tx, 120);
-    const sw = x.measureText('Staff names').width; x.fillStyle = '#ffd84d'; x.font = F(900, 26); x.fillText(`${list.length} staff · ${groups.length} branches`, tx + sw + 22, 120);
-    x.fillStyle = '#ffd84d'; x.font = F(700, 19);
-    x.fillText(new Date().toLocaleDateString('en-GB', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' }) + (filt ? '  ·  ' + filt : ''), tx, 152);
-    let y = HEAD + 30;
-    const cols = [[PAD + 16, '#'], [PAD + 62, 'Name'], [PAD + 540, 'ID'], [PAD + 650, 'Nationality'], [PAD + 870, 'Gender']];
-    x.fillStyle = '#5b6b8c'; x.font = F(800, 16); for (const [cx, l] of cols) x.fillText(l, cx, y + 24);
-    y += TH;
-    for (const { id, g } of groups) {
-      x.fillStyle = '#1d3a9a'; roundRect(x, PAD, y, W - PAD * 2, BH - 8, 12); x.fill();
-      x.fillStyle = '#f7c21e'; roundRect(x, PAD, y, 8, BH - 8, 4); x.fill();
-      x.fillStyle = '#fff'; x.font = F(900, 21); x.fillText(brName(id), PAD + 24, y + 31);
-      const m = g.filter((e) => e.gender === 'Male').length, lv = g.filter(onLeave).length;
-      const info = `${g.length} staff · M ${m} · F ${g.length - m}` + (lv ? ` · On leave ${lv}` : '');
-      x.font = F(700, 16); x.fillStyle = '#c9d6f2'; x.textAlign = 'right'; x.fillText(info, W - PAD - 18, y + 30); x.textAlign = 'left';
-      y += BH;
-      g.forEach((e, i) => {
-        if (i % 2) { x.fillStyle = '#f7f9fd'; x.fillRect(PAD, y, W - PAD * 2, ROW); }
-        x.fillStyle = '#eef2f8'; x.fillRect(PAD, y + ROW - 1, W - PAD * 2, 1);
-        const mid = y + ROW / 2 + 7;
-        x.fillStyle = '#8a97b0'; x.font = F(700, 17); x.fillText(String(i + 1), cols[0][0], mid);
-        if (e.leave) {
-          x.font = F(800, 14); const lt = lvText(e.leave), lw = x.measureText(lt).width + 20;
-          x.fillStyle = '#5b6b8c'; x.font = F(800, 19); const nm = fit(x, title(e.name), 460 - lw - 10); x.fillText(nm, cols[1][0], mid);
-          const lx = cols[1][0] + x.measureText(nm).width + 10;
-          x.fillStyle = '#e6f7f4'; roundRect(x, lx, y + ROW / 2 - 12, lw, 24, 12); x.fill(); x.fillStyle = '#0f766e'; x.font = F(800, 14); x.fillText(lt, lx + 10, y + ROW / 2 + 5);
-        } else { x.fillStyle = '#13234a'; x.font = F(800, 19); x.fillText(fit(x, title(e.name), 460), cols[1][0], mid); }
-        x.fillStyle = '#5b6b8c'; x.font = F(700, 18); x.fillText('#' + e.code, cols[2][0], mid);
-        { const fw = drawFlag(x, e.nat, cols[3][0], y + ROW / 2 - 9, 18); x.fillStyle = '#13234a'; x.font = F(600, 17); x.fillText(fit(x, e.nat || '—', 210 - fw), cols[3][0] + fw, mid); }
-        const gl = e.gender || '—', gc = e.gender === 'Male' ? ['#e3ecff', '#1d3a9a'] : e.gender === 'Female' ? ['#fde7f1', '#a3195b'] : ['#eef1f6', '#7a879f'];
-        x.font = F(800, 15); const gw = x.measureText(gl).width + 24; x.fillStyle = gc[0]; roundRect(x, cols[4][0], y + ROW / 2 - 13, gw, 26, 13); x.fill(); x.fillStyle = gc[1]; x.fillText(gl, cols[4][0] + 12, y + ROW / 2 + 5);
-        y += ROW;
-      });
-      y += GAP;
+    x.fillStyle = '#a9bcdc'; x.font = F(800, 20); x.fillText(String(me.coName || 'STAFF').toUpperCase() + ' · TEAM', tx, 74);
+    x.fillStyle = '#fff'; x.font = F(900, 46); x.fillText('Staff names', tx, 126);
+    x.fillStyle = '#ffd84d'; x.font = F(700, 20);
+    x.fillText(new Date().toLocaleDateString('en-GB', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' }) + (filt ? '  ·  ' + filt : ''), tx, 158);
+    const m = list.filter((e) => e.gender === 'Male').length, f = list.filter((e) => e.gender === 'Female').length, lv = list.filter(onLeave).length;
+    const tiles = [[list.length, 'Staff'], [groups.length, 'Branches'], [m, 'Males'], [f, 'Females']].concat(lv ? [[lv, 'On leave']] : []);
+    let rx = W - PAD;
+    for (let i = tiles.length - 1; i >= 0; i--) {
+      const [v, l] = tiles[i]; x.font = F(900, 34); const vw = x.measureText(String(v)).width; x.font = F(700, 17); const w = Math.max(vw, x.measureText(l).width) + 40;
+      rx -= w; x.fillStyle = 'rgba(255,255,255,.10)'; roundRect(x, rx, 46, w, 92, 16); x.fill();
+      x.fillStyle = l === 'On leave' ? '#7ee0cf' : '#fff'; x.font = F(900, 34); x.fillText(String(v), rx + 20, 94);
+      x.fillStyle = '#a9bcdc'; x.font = F(700, 17); x.fillText(l, rx + 20, 122); rx -= 12;
     }
+    let y = HEAD + 28;
+    for (const [s, px, py, w, k, fw] of chips) { x.fillStyle = '#fff'; x.strokeStyle = '#d5ddec'; x.lineWidth = 2; roundRect(x, px, y + py, w, 36, 18); x.fill(); x.stroke(); if (fw) drawFlag(x, k, px + 14, y + py + 10, 16); x.fillStyle = '#33456d'; x.font = F(800, 19); x.fillText(s, px + 15 + fw, y + py + 25); }
+    y += chipsH;
+    // columns of branch cards
+    cols.forEach((col, ci) => {
+      const X = PAD + ci * (CW + GUT); let cy2 = y;
+      const C = [X + 14, X + 50, X + 420, X + 520, X + CW - 74];
+      for (const { id, g } of col) {
+        x.fillStyle = '#1d3a9a'; roundRect(x, X, cy2, CW, BH - 6, 12); x.fill();
+        x.fillStyle = '#f7c21e'; roundRect(x, X, cy2, 8, BH - 6, 4); x.fill();
+        x.fillStyle = '#fff'; x.font = F(900, 20); x.fillText(fit(x, brName(id), 420), X + 22, cy2 + 31);
+        const gm = g.filter((e) => e.gender === 'Male').length, gl = g.filter(onLeave).length;
+        x.font = F(700, 16); x.fillStyle = '#c9d6f2'; x.textAlign = 'right';
+        x.fillText(`${g.length} staff · M ${gm} · F ${g.length - gm}` + (gl ? ` · 🌴 ${gl}` : ''), X + CW - 16, cy2 + 30); x.textAlign = 'left';
+        cy2 += BH;
+        g.forEach((e, i) => {
+          if (e.leave) { x.fillStyle = '#eefaf7'; x.fillRect(X, cy2, CW, ROW); } else if (i % 2) { x.fillStyle = '#f6f8fc'; x.fillRect(X, cy2, CW, ROW); }
+          x.fillStyle = '#eef2f8'; x.fillRect(X, cy2 + ROW - 1, CW, 1);
+          const mid = cy2 + ROW / 2 + 6;
+          x.fillStyle = '#8a97b0'; x.font = F(700, 15); x.fillText(String(i + 1), C[0], mid);
+          if (e.leave) {
+            x.font = F(800, 13); const lt = '🌴 ' + lvText(e.leave), lw2 = x.measureText(lt).width + 18;
+            x.fillStyle = '#5b6b8c'; x.font = F(800, 17); const nm = fit(x, title(e.name), 360 - lw2 - 8); x.fillText(nm, C[1], mid);
+            const lx = C[1] + x.measureText(nm).width + 8; x.fillStyle = '#d3f1ea'; roundRect(x, lx, cy2 + ROW / 2 - 11, lw2, 22, 11); x.fill();
+            x.fillStyle = '#0f766e'; x.font = F(800, 13); x.fillText(lt, lx + 9, cy2 + ROW / 2 + 5);
+          } else { x.fillStyle = '#13234a'; x.font = F(800, 17); x.fillText(fit(x, title(e.name), 360), C[1], mid); }
+          x.fillStyle = '#5b6b8c'; x.font = F(700, 16); x.fillText('#' + e.code, C[2], mid);
+          { const fw = drawFlag(x, e.nat, C[3], cy2 + ROW / 2 - 8, 16); x.fillStyle = '#13234a'; x.font = F(700, 15); x.fillText(fit(x, e.nat || '—', C[4] - C[3] - fw - 10), C[3] + fw, mid); }
+          const g2 = e.gender === 'Male' ? ['M', '#e3ecff', '#1d3a9a'] : e.gender === 'Female' ? ['F', '#fde7f1', '#a3195b'] : ['—', '#eef1f6', '#7a879f'];
+          x.fillStyle = g2[1]; roundRect(x, C[4] + 10, cy2 + ROW / 2 - 12, 44, 24, 12); x.fill(); x.fillStyle = g2[2]; x.font = F(900, 14); x.textAlign = 'center'; x.fillText(g2[0], C[4] + 32, cy2 + ROW / 2 + 5); x.textAlign = 'left';
+          cy2 += ROW;
+        });
+        cy2 += GAP;
+      }
+    });
     return await new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('Picture failed'))), 'image/png'));
   }
   async function sendPic(blob, name, btn) {
