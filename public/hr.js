@@ -47,19 +47,25 @@ function formModal(title, form, url, method, done, map) {
 }
 
 // ---------- employees ----------
+const genderAr = (g) => (g === 'Male' ? 'ذكر' : g === 'Female' ? 'أنثى' : '—');
+
 async function viewEmps(main, menuBtn) {
   await hrMeta(true);
   const box = h('div', { class: 'card tbl-wrap' }), alertBox = h('div');
   const brS = sel('br', brOpts(), '', { style: 'width:auto', onchange: () => load() });
   const actS = sel('act', { '1': 'على رأس العمل', '0': 'موقوف', all: 'الكل' }, '1', { style: 'width:auto', onchange: () => load() });
-  let timer;
+  const genS = sel('gender', { '': 'كل الأنواع', Male: 'ذكر', Female: 'أنثى' }, '', { style: 'width:auto', onchange: () => load() });
+  const natS = sel('nat', { '': 'كل الجنسيات' }, '', { style: 'width:auto', onchange: () => load() });
+  let timer, natsDone = false;
   const q = h('input', { placeholder: 'بحث بالاسم أو الرقم أو الهاتف', style: 'max-width:260px', oninput: () => { clearTimeout(timer); timer = setTimeout(load, 250); } });
   async function load() {
-    const { items } = await api(`/api/hr/emps?br=${brS.value}&act=${actS.value}&q=${encodeURIComponent(q.value.trim())}`);
-    rc(box, h('div', { class: 'small muted', style: 'margin-bottom:8px' }, `${items.length} موظف`),
-      h('table', {}, h('thead', {}, h('tr', {}, ['الرقم', 'الاسم', 'الفرع', 'الوظيفة', 'الهاتف', 'تنبيهات', 'الحالة'].map((x) => h('th', {}, x)))),
+    const { items, nats } = await api(`/api/hr/emps?br=${brS.value}&act=${actS.value}&nat=${encodeURIComponent(natS.value)}&gender=${genS.value}&q=${encodeURIComponent(q.value.trim())}`);
+    if (!natsDone && nats) { natsDone = true; for (const n of nats) natS.append(h('option', { value: n }, n)); }
+    const m = items.filter((e) => e.gender === 'Male').length, f = items.filter((e) => e.gender === 'Female').length;
+    rc(box, h('div', { class: 'small muted', style: 'margin-bottom:8px' }, `${items.length} موظف — ذكور ${m} · إناث ${f}`),
+      h('table', {}, h('thead', {}, h('tr', {}, ['الرقم', 'الاسم', 'الفرع', 'الجنسية', 'النوع', 'الوظيفة', 'الهاتف', 'تنبيهات', 'الحالة'].map((x) => h('th', {}, x)))),
         h('tbody', {}, items.map((e) => h('tr', { class: 'click', onclick: () => empDetail(e.id, load) },
-          h('td', {}, e.code || '—'), h('td', {}, h('b', {}, e.name)), h('td', {}, brName(e.br)), h('td', {}, e.job || '—'), h('td', {}, ltr(e.phone || '—')),
+          h('td', {}, e.code || '—'), h('td', {}, h('b', {}, e.name)), h('td', {}, brName(e.br)), h('td', {}, e.nat || '—'), h('td', {}, genderAr(e.gender)), h('td', {}, e.job || '—'), h('td', {}, ltr(e.phone || '—')),
           h('td', {}, e.alerts.map((a) => h('span', { class: 'tag ' + (a.expired ? 'bad' : 'warn'), title: a.d }, `${a.label} ${a.expired ? 'منتهية' : 'تنتهي ' + a.d}`))),
           h('td', {}, e.act ? h('span', { class: 'tag ok' }, 'فعّال') : h('span', { class: 'tag bad' }, 'موقوف')))))));
   }
@@ -72,7 +78,7 @@ async function viewEmps(main, menuBtn) {
         h('ul', { style: 'margin:6px 0' }, al.expiring.map((x) => h('li', {}, `${x.name} — ${x.what}: `, ltr(x.d), x.expired ? ' (منتهية)' : '')))) : null));
   }
   main.append(topBar('الموظفون', menuBtn, canW('hr.edit') && h('button', { class: 'btn', onclick: () => empForm(null, load) }, '+ موظف جديد')),
-    roBanner(), alertBox, h('div', { class: 'row', style: 'margin-bottom:12px' }, brS, actS, q), box);
+    roBanner(), alertBox, h('div', { class: 'row', style: 'margin-bottom:12px' }, brS, actS, natS, genS, q), box);
   await load();
 }
 
@@ -86,7 +92,7 @@ function empForm(d, done) {
     field('الهاتف', inp('phone', e.phone, { dir: 'ltr' })), field('الترتيب', inp('ord', e.ord ?? 0, { type: 'number' })),
     d && h('label', { class: 'chip wide', style: 'width:fit-content' }, h('input', { type: 'checkbox', name: 'act', checked: !!e.act }), 'على رأس العمل'),
     h('h4', { class: 'wide' }, 'البيانات الشخصية'),
-    field('الجنسية', inp('p_nat', p.nat)), field('تاريخ الميلاد', inp('p_dob', p.dob, { type: 'date' })),
+    field('الجنسية', inp('p_nat', p.nat, { list: 'dl-nats' })), field('النوع', sel('p_gender', { '': '—', Male: 'ذكر', Female: 'أنثى' }, p.gender || '')), field('تاريخ الميلاد', inp('p_dob', p.dob, { type: 'date' })),
     field('الرقم المدني', inp('p_civil', p.civil, { dir: 'ltr' })), field('انتهاء البطاقة المدنية', inp('p_civilExp', p.civilExp, { type: 'date' })),
     field('رقم الجواز', inp('p_passport', p.passport, { dir: 'ltr' })), field('انتهاء الجواز', inp('p_passportExp', p.passportExp, { type: 'date' })),
     field('تاريخ التعيين', inp('p_join', p.join, { type: 'date' })), field('البريد', inp('p_email', p.email, { dir: 'ltr', type: 'email' })),
@@ -97,7 +103,7 @@ function empForm(d, done) {
       field('بدل المواصلات', inp('s_transport', pay.transport, { dir: 'ltr', inputmode: 'decimal' })), field('بدلات أخرى', inp('s_other', pay.other, { dir: 'ltr', inputmode: 'decimal' })),
       field('طريقة الصرف', sel('s_method', { bank: 'تحويل بنكي', cash: 'نقداً' }, pay.method || 'bank')), field('البنك', inp('s_bank', pay.bank)),
       field('IBAN', inp('s_iban', pay.iban, { dir: 'ltr' }), true)],
-    jobs);
+    jobs, h('datalist', { id: 'dl-nats' }, ['INDIAN', 'EGYPTIAN', 'PHILIPPINES', 'PAKISTANI', 'BANGLADESHI', 'NEPALESE', 'SRI LANKA', 'JORDANIAN', 'KUWAITI', 'SYRIAN'].map((n) => h('option', { value: n }))));
   const map = (x) => {
     const pick = (pre) => Object.fromEntries(Object.entries(x).filter(([k]) => k.startsWith(pre)).map(([k, v]) => [k.slice(2), v]));
     return { name: x.name, code: x.code, br: x.br, job: x.job, phone: x.phone, ord: x.ord, act: d ? x.act === 'on' : undefined,
@@ -113,7 +119,7 @@ async function empDetail(id, reload) {
   const tabs = {
     'البيانات': () => h('div', {},
       d.alerts.length ? h('div', { class: 'banner warn' }, d.alerts.map((a) => `${a.label} ${a.expired ? 'منتهية' : 'تنتهي'} ${a.d}`).join(' — ')) : null,
-      kv([['الرقم الوظيفي', e.code], ['الفرع', brName(e.br)], ['الوظيفة', e.job], ['الهاتف', e.phone && ltr(e.phone)], ['الجنسية', p.nat], ['تاريخ الميلاد', p.dob],
+      kv([['الرقم الوظيفي', e.code], ['الفرع', brName(e.br)], ['الوظيفة', e.job], ['الهاتف', e.phone && ltr(e.phone)], ['الجنسية', p.nat], ['النوع', p.gender && genderAr(p.gender)], ['تاريخ الميلاد', p.dob],
         ['الرقم المدني', p.civil && ltr(p.civil)], ['انتهاء البطاقة', p.civilExp], ['الجواز', p.passport && ltr(p.passport)], ['انتهاء الجواز', p.passportExp],
         ['تاريخ التعيين', p.join], ['البريد', p.email], ['العنوان', p.addr], ['للطوارئ', p.emergency], ['ملاحظات', p.notes]]),
       d.pay && [h('h4', {}, 'الراتب'), kv([['الأساسي', ltr(kwd(d.pay.basic))], ['السكن', ltr(kwd(d.pay.housing))], ['المواصلات', ltr(kwd(d.pay.transport))],
