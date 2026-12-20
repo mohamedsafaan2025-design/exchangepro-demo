@@ -15,3 +15,7 @@ node build.mjs     # يبني dist/_worker.js
 رفع تجربة (ما يأثر على الموقع): فرع `staff-test` ← https://staff-test.ms-rate.pages.dev
 الرفع النهائي: نفس الملف على الفرع `main`.
 الرجوع: في Cloudflare ← ms-rate ← Deployments ← نسخة edf44739 ← Rollback.
+
+## الحالة
+- 2026-12-20: انرفعت على الموقع الأساسي (نسخة 4921b5a3). النسخة القديمة اللي تتمرر لها الطلبات: edf44739.
+- الرجوع: Cloudflare ← Workers & Pages ← ms-rate ← Deployments ← edf44739 ← Rollback to this deployment.
