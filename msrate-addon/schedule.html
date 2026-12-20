@@ -45,8 +45,8 @@
   tr:last-child td{border-bottom:0}
   .nm{font-weight:800}
   .id{color:#5b6b8c;font-weight:700;font-variant-numeric:tabular-nums;font-size:13px}
-  .tm{height:34px;border:1px solid #d5ddec;border-radius:9px;padding:0 6px;font:inherit;font-size:14px;font-weight:800;color:#13234a;background:#fff;width:108px}
-  .tm:disabled{background:#f4f6fa;color:#9aa6bd}
+  .tm{height:34px;cursor:pointer;border:1px solid #d5ddec;border-radius:9px;padding:0 6px;font:inherit;font-size:14px;font-weight:800;color:#13234a;background:#fff;width:108px}
+  .tm:disabled{cursor:default;background:#f4f6fa;color:#9aa6bd}
   .tx{font-weight:900;font-variant-numeric:tabular-nums}
   .h{font-weight:900;color:#16a34a;font-size:13px} .h.off{color:#64748b} .h.miss{color:#c2410c}
   .offc{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:800;color:#33456d;cursor:pointer}
@@ -133,6 +133,10 @@
   const mins = (s) => { const [h, m] = s.split(':').map(Number); return h * 60 + m; };
   const dur = (s, e) => { let x = mins(e) - mins(s); if (x <= 0) x += 1440; return x; };
   const hTxt = (x, en) => { const h = Math.floor(x / 60), m = x % 60, u = en ? 'h' : t('h'); return m ? `${h}${u} ${m}` : `${h}${u}`; };
+  // ⏱ times: 08:00, 08:30 … every half hour until 12:00 midnight (00:00); a saved time off this list is kept as an extra choice
+  const TIMES = (() => { const a = []; for (let m = 8 * 60; m < 24 * 60; m += 30) a.push(String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0')); a.push('00:00'); return a; })();
+  const tLabel = (v) => v === '00:00' ? (AR ? '12:00 ليلاً' : '12:00 AM') : v;
+  const timeSel = (f, v, dis, cls) => { const list = v && !TIMES.includes(v) ? [v].concat(TIMES) : TIMES; return `<select class="${cls || ''}" data-f="${f}"${dis ? ' disabled' : ''}><option value="">--:--</option>${list.map((x) => `<option value="${x}"${x === v ? ' selected' : ''}>${tLabel(x)}</option>`).join('')}</select>`; };
   let D = null, CUR = new URLSearchParams(location.search).get('d') || kwToday(), edits = {};
 
   async function api(path, body) {
@@ -187,7 +191,7 @@
     }
     const r = rowOf(e), h = r.off ? `<span class="h off">—</span>` : r.s && r.t ? `<span class="h">${hTxt(dur(r.s, r.t))}</span>` : `<span class="h miss">${t('Not set')}</span>`;
     if (!D.canEdit) return `<tr>${nm}<td class="tx">${r.off ? '' : esc(r.s)}</td><td class="tx">${r.off ? '' : esc(r.t)}</td><td>${r.off ? `<span class="offt">${t('Off')}</span>` : ''}</td><td>${h}</td></tr>`;
-    return `<tr data-e="${esc(e.id)}">${nm}<td><input class="tm" type="time" data-f="s" value="${esc(r.off ? '' : r.s)}"${r.off ? ' disabled' : ''}></td><td><input class="tm" type="time" data-f="t" value="${esc(r.off ? '' : r.t)}"${r.off ? ' disabled' : ''}></td>` +
+    return `<tr data-e="${esc(e.id)}">${nm}<td>${timeSel('s', r.off ? '' : r.s, r.off, 'tm')}</td><td>${timeSel('t', r.off ? '' : r.t, r.off, 'tm')}</td>` +
       `<td><label class="offc"><input type="checkbox" data-f="off"${r.off ? ' checked' : ''}></label></td><td>${h}</td></tr>`;
   }
   function edit(br, id) { edits[br] = edits[br] || {}; if (!edits[br][id]) { const e = D.staff.find((x) => x.id === id); edits[br][id] = { ...rowOf(e) }; } return edits[br][id]; }

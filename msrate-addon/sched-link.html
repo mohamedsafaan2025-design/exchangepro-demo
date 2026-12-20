@@ -86,8 +86,8 @@
   .seg button.on{background:#1d3a9a;color:#fff;box-shadow:0 3px 8px rgba(29,58,154,.25)} .seg button.on small{color:#c9d6f2}
   .seg button.off.on{background:#64748b;box-shadow:none}
   .tm{display:flex;align-items:center;gap:6px}
-  .tm input{flex:1;min-width:0;height:40px;border:1px solid #d5ddec;border-radius:10px;padding:0 8px;font:inherit;font-size:14px;font-weight:800;color:#13234a;background:#fff}
-  .tm input:disabled{background:#f1f4f9;color:#b6c0d3;border-color:#e6ebf3}
+  .tm select{flex:1;min-width:0;height:40px;border:1px solid #d5ddec;border-radius:10px;padding:0 8px;font:inherit;font-size:14px;font-weight:800;color:#13234a;background:#fff}
+  .tm select:disabled{background:#f1f4f9;color:#b6c0d3;border-color:#e6ebf3}
   .tm .ar{color:#9aa6bd;font-weight:900}
   .hrs{text-align:end;font-weight:900;font-size:14px;color:#16a34a;white-space:nowrap}
   .hrs.off{color:#64748b} .hrs.miss{color:#c2410c;font-size:12px}
@@ -166,6 +166,10 @@
   const title = (s) => String(s || '').toLowerCase().replace(/(^|[\s(.-])([a-z])/g, (m, a, b) => a + b.toUpperCase());
   const col = (s) => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return `hsl(${h} 55% 45%)`; };
   function toast(s) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = s; document.body.appendChild(d); setTimeout(() => d.remove(), 2600); }
+  // ⏱ times: 08:00, 08:30 … every half hour until 12:00 midnight (00:00); a saved time off this list is kept as an extra choice
+  const TIMES = (() => { const a = []; for (let m = 8 * 60; m < 24 * 60; m += 30) a.push(String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0')); a.push('00:00'); return a; })();
+  const tLabel = (v) => v === '00:00' ? (AR ? '12:00 ليلاً' : '12:00 AM') : v;
+  const timeSel = (f, v, dis, cls) => { const list = v && !TIMES.includes(v) ? [v].concat(TIMES) : TIMES; return `<select class="${cls || ''}" data-f="${f}"${dis ? ' disabled' : ''}><option value="">--:--</option>${list.map((x) => `<option value="${x}"${x === v ? ' selected' : ''}>${tLabel(x)}</option>`).join('')}</select>`; };
   const pinKey = (br) => 'kx-sched-pin-' + br;
   let BR = null, PIN = '', D = null, CUR = '', rows = {}, dirty = false, SH = [];
 
@@ -240,7 +244,7 @@
       `<button type="button" data-k="c" class="${k === 'c' ? 'on' : ''}">${t('Custom')}<small>✎</small></button><button type="button" data-k="off" class="off${k === 'off' ? ' on' : ''}">${t('Off')}<small>—</small></button>`;
     const dis = r.off ? ' disabled' : '';
     return `<div class="emp${k ? ' done' : ''}" data-e="${esc(e.id)}">${head(col(e.name))}<div class="seg">${seg}</div>
-      <div class="tm"><input type="time" data-f="s" value="${esc(r.off ? '' : r.s)}" aria-label="${t('From')}"${dis}><span class="ar">→</span><input type="time" data-f="t" value="${esc(r.off ? '' : r.t)}" aria-label="${t('To')}"${dis}></div>${hr}</div>`;
+      <div class="tm">${timeSel('s', r.off ? '' : r.s, r.off)}<span class="ar">→</span>${timeSel('t', r.off ? '' : r.t, r.off)}</div>${hr}</div>`;
   }
   function draw() {
     applyLang();
@@ -273,10 +277,9 @@
     else if (k === 'c') { r.off = 0; }
     else { const x = SH.find((y) => y.id === k); r.off = 0; r.s = x.s; r.t = x.t; }
     dirty = true; redrawRow(id);
-    if (k === 'c') { const i = document.querySelector(`.emp[data-e="${CSS.escape(id)}"] input[data-f="s"]`); if (i) { i.focus(); try { i.showPicker(); } catch (x) {} } }
+    if (k === 'c') { const i = document.querySelector(`.emp[data-e="${CSS.escape(id)}"] select[data-f="s"]`); if (i) i.focus(); }
   };
-  $('emps').oninput = (ev) => { const i = ev.target.closest('input[data-f]'); if (!i) return; const id = i.closest('[data-e]').dataset.e; rows[id][i.dataset.f] = i.value; rows[id].off = 0; dirty = true; summary(); };
-  $('emps').onchange = (ev) => { const i = ev.target.closest('input[data-f]'); if (i) redrawRow(i.closest('[data-e]').dataset.e); };
+  $('emps').onchange = (ev) => { const i = ev.target.closest('select[data-f]'); if (!i) return; const id = i.closest('[data-e]').dataset.e; rows[id][i.dataset.f] = i.value; rows[id].off = 0; dirty = true; redrawRow(id); };
   $('allBtns').onclick = (ev) => {
     const b = ev.target.closest('[data-all]'); if (!b) return; const k = b.dataset.all, x = SH.find((y) => y.id === k);
     for (const e of D.staff) if (!e.leave) rows[e.id] = k === 'off' ? { s: '', t: '', off: 1 } : { s: x.s, t: x.t, off: 0 };
