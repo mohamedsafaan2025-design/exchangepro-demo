@@ -64,6 +64,14 @@
   .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(520px,1fr));gap:16px;margin-top:16px}
   .bc{background:#fff;border-radius:16px;box-shadow:0 10px 30px rgba(5,20,60,.18);overflow:hidden;display:flex;flex-direction:column}
   .bh{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid #eef2f8;flex-wrap:wrap}
+  .cov{padding:10px 16px 12px;border-bottom:1px solid #eef2f8;background:#fbfcfe}
+  .cov .cb{display:flex;gap:2px;height:16px} .cov .cb i{flex:1;border-radius:3px;background:#eef2f7;position:relative}
+  .cov .cb i.c1{background:#fcd34d} .cov .cb i.c2{background:#4ade80} .cov .cb i.c3{background:#16a34a} .cov .cb i.gap{background:repeating-linear-gradient(135deg,#fecaca 0 4px,#f87171 4px 7px)}
+  .cov .cb i:hover{outline:2px solid #0c1d55;outline-offset:1px;z-index:1}
+  .cov .ax{display:flex;justify-content:space-between;font-size:10.5px;color:#94a3b8;margin-top:4px;direction:ltr}
+  .cov .lg{display:flex;gap:12px;flex-wrap:wrap;align-items:center;font-size:11.5px;color:#64748b;margin-bottom:6px}
+  .cov .lg b{color:#0c1d55;font-size:12px;margin-inline-end:auto} .cov .lg s{display:inline-block;width:12px;height:10px;border-radius:2px;vertical-align:-1px;margin-inline-end:4px;text-decoration:none}
+  .gapw{background:#fdecea;color:#b42318;border-radius:999px;padding:3px 11px;font-size:12px;font-weight:800;white-space:nowrap}
   .bn{background:#1d3a9a;color:#fff;font-weight:900;font-size:15px;border-radius:11px;padding:6px 14px;border-inline-start:5px solid #f7c21e}
   .pill{border-radius:999px;padding:3px 11px;font-size:12px;font-weight:800;white-space:nowrap}
   .pill.ok{background:#e7f8ee;color:#15803d} .pill.no{background:#fff1e6;color:#c2410c} .pill.part{background:#fff7e0;color:#9a6b00}
@@ -203,7 +211,7 @@
     autoWarn: 'تنبيه: هذا ضغط تلقائي داخل واتساب ويب وليس طريقة رسمية من واتساب. استخدمه للمديرين فقط وبعدد قليل؛ الإرسال الكثير بهذه الطريقة ممكن يعرّض الرقم للحظر.', selNote: 'علّم على اللي تبي ترسل لهم. اضغط «افتح التالي»، تنفتح المحادثة والرسالة جاهزة، تضغط إرسال وترجع هنا — يكون التالي جاهز، تضغط Enter أو الزر.', 'Select all': 'تحديد الكل', 'Pick at least one': 'اختار واحد على الأقل', Note: 'ملاحظة', 'Edit note': 'عدّل الملاحظة', 'Set the hours or Off first': 'حدد المواعيد أو Off أول', 'Write a note…': 'اكتب ملاحظة…', Remove: 'حذف', 'Half day': 'نصف يوم', 'Weekly off': 'راحة أسبوعية', 'Permission 1h': 'استئذان ساعة', 'Permission 2h': 'استئذان ساعتين', Sick: 'مريض', 'Sick leave': 'إجازة مرضية', 'Public holiday': 'عطلة رسمية', Training: 'تدريب', Late: 'متأخر', 'Daily schedule': 'جدول الدوام', sub: 'مواعيد دوام كل فرع لليوم — من لينك الجدول أو من هنا.', Links: 'اللينكات', WhatsApp: 'واتساب', Print: 'طباعة',
     Today: 'اليوم', 'All branches': 'كل الفروع', 'Loading…': 'جاري التحميل…', Branches: 'الفروع', Filled: 'معبّأة', Working: 'دوام', Off: 'إجازة أسبوعية', 'On leave': 'في إجازة', 'Not set': 'ما تحدد',
     Name: 'الاسم', ID: 'الرقم', From: 'من', To: 'إلى', Hours: 'الساعات', 'Two shifts': 'شفتين', '2nd shift': 'شفت ثاني', 'Add 2nd shift': 'إضافة شفت ثاني', 'Remove 2nd shift': 'حذف الشفت الثاني', 'Filled by': 'عبّأها', 'Not filled': 'ما تعبّت', 'Partly filled': 'ناقصة', Save: 'حفظ', Undo: 'تراجع',
-    Saved: 'انحفظ', until: 'لين', since: 'من', h: 'س', 'Schedule link': 'لينك الجدول', linkText: 'كل مسؤول فرع يوصله لينك باسمه واسم فرعه على الواتساب. أول مرة يفتحه يكتب رقم الواتساب اللي وصله عليه، وبعدها يشتغل بس على جواله — لو انحوّل لأحد ثاني ما يفتح. اللي يحفظه يطلع هنا على طول.', 'General link': 'اللينك العام', Day: 'يوم', Week: 'أسبوع', 'not set': 'ناقص', working: 'يداوم', 'Branch-days filled': 'أيام الفروع المعبّية', 'Total hours': 'مجموع الساعات', staff: 'موظف', 'Nobody working': 'ما أحد يداوم', 'over 12h': 'فوق 12 ساعة', Remind: 'تذكير', 'Week Excel': 'إكسل الأسبوع', remNote: 'هذي الفروع جدولها ناقص لهذا اليوم. «افتح التالي» يفتح واتساب على المسؤول ومعه رسالة تذكير ولينكه.', 'Every branch is filled for this day ✓': 'كل الفروع معبّية جدول هذا اليوم ✓', 'Opened on a phone': 'مفتوح على جوال', 'Free it': 'فك الربط', 'Not opened yet': 'ما انفتح للحين', Done: 'تم', unbindQ: 'يقدر يفتح اللينك من جوال جديد (أول جوال يفتحه ينربط فيه). أكمل؟', plinkQ: 'اللينك القديم لهذا الشخص بيوقف، ولازم ترسل له الجديد. أكمل؟', genNote: 'لكل الفروع — يطلب رمز الفرع', 'Branch in-charge links': 'لينكات مسؤولي الفروع', ready: 'جاهز للإرسال', 'no phone': 'بدون رقم', 'no BI': 'بدون BI', 'Copy message': 'نسخ الرسالة',
+    Saved: 'انحفظ', Coverage: 'التغطية', Nobody: 'ما في أحد', until: 'لين', since: 'من', h: 'س', 'Schedule link': 'لينك الجدول', linkText: 'كل مسؤول فرع يوصله لينك باسمه واسم فرعه على الواتساب. أول مرة يفتحه يكتب رقم الواتساب اللي وصله عليه، وبعدها يشتغل بس على جواله — لو انحوّل لأحد ثاني ما يفتح. اللي يحفظه يطلع هنا على طول.', 'General link': 'اللينك العام', Day: 'يوم', Week: 'أسبوع', 'not set': 'ناقص', working: 'يداوم', 'Branch-days filled': 'أيام الفروع المعبّية', 'Total hours': 'مجموع الساعات', staff: 'موظف', 'Nobody working': 'ما أحد يداوم', 'over 12h': 'فوق 12 ساعة', Remind: 'تذكير', 'Week Excel': 'إكسل الأسبوع', remNote: 'هذي الفروع جدولها ناقص لهذا اليوم. «افتح التالي» يفتح واتساب على المسؤول ومعه رسالة تذكير ولينكه.', 'Every branch is filled for this day ✓': 'كل الفروع معبّية جدول هذا اليوم ✓', 'Opened on a phone': 'مفتوح على جوال', 'Free it': 'فك الربط', 'Not opened yet': 'ما انفتح للحين', Done: 'تم', unbindQ: 'يقدر يفتح اللينك من جوال جديد (أول جوال يفتحه ينربط فيه). أكمل؟', plinkQ: 'اللينك القديم لهذا الشخص بيوقف، ولازم ترسل له الجديد. أكمل؟', genNote: 'لكل الفروع — يطلب رمز الفرع', 'Branch in-charge links': 'لينكات مسؤولي الفروع', ready: 'جاهز للإرسال', 'no phone': 'بدون رقم', 'no BI': 'بدون BI', 'Copy message': 'نسخ الرسالة',
     Copy: 'نسخ', Copied: 'انتسخ', 'New link': 'لينك جديد', newLinkQ: 'اللينك القديم بيوقف، ولازم ترسل الجديد لكل الفروع. أكمل؟', 'Branch PINs': 'رموز الفروع', Branch: 'الفرع', PIN: 'الرمز', 'New PIN': 'رمز جديد',
     newPinQ: 'الرمز القديم لهذا الفرع بيوقف. أكمل؟', Close: 'إغلاق', 'Send': 'إرسال', copiedPic: 'انتسخت الصورة — الصقها في واتساب', savedPic: 'انحفظت الصورة على الجهاز', 'No staff': 'ما في موظفين', 'Unsaved changes': 'في تغييرات ما انحفظت', 'No phone': 'ما له رقم', 'No BI': 'ما في Branch In charge', 'Send to all': 'إرسال للكل', sent: 'انفتحت', 'Open next': 'افتح التالي', 'All sent': 'خلصت كلها', Opened: 'انفتحت', Open: 'فتح', 'Not included': 'ما ينرسل لهم', nobody: 'ما في أحد له رقم. أضف أرقام الـ BI من Staff list ← Edit.', allNote: 'اضغط «افتح التالي»: تنفتح محادثة واتساب والرسالة جاهزة، تضغط إرسال وترجع هنا للي بعده. واتساب ما يسمح يرسل الكل بضغطة وحدة.', biNote: 'زر الإرسال يفتح واتساب على رقم مسؤول الفرع ومعه لينكه. ما له رقم؟ أضف رقمه من Staff list ← Edit — اللينك يشتغل بس مع رقم مسجّل.' };
   const EN = { autoNote: 'Works on a computer with Chrome and WhatsApp Web. The add-on opens each in-charge\'s chat with the message typed, presses Send by itself, one after the other, and reports back here.',
@@ -374,6 +382,26 @@
   }
   // 👆 the list behind a count: [{br, name, x}] grouped by branch
   const tipHtml = (list) => { if (!list.length) return `<div class="tip"><p class="none">—</p></div>`; const by = new Map(); list.forEach((r) => { if (!by.has(r.br)) by.set(r.br, []); by.get(r.br).push(r); }); return `<div class="tip">${[...by].map(([br, rs]) => `<h5>${esc(br)} · ${rs.length}</h5>` + rs.map((r) => `<div><span>${esc(title(r.name))}</span>${r.x ? `<small>${esc(r.x)}</small>` : ''}</div>`).join('')).join('')}</div>`; };
+  // 📊 who is in the branch through the day (6 AM → midnight, every half hour)
+  const CV0 = 360, CV1 = 1440, CVN = (CV1 - CV0) / 30;
+  const toM = (v) => { const [h, m] = String(v).split(':').map(Number); return h * 60 + m; };
+  function coverage(g) {
+    const n = new Array(CVN).fill(0), nm = Array.from({ length: CVN }, () => []);
+    const add = (s, e, name) => { if (!s || !e) return; let a = toM(s), z = toM(e); if (z <= a) z += 1440; for (let i = 0; i < CVN; i++) { const m = CV0 + i * 30; if (m >= a && m < z) { n[i]++; nm[i].push(name); } } };
+    for (const e of g) { if (stOf(e) !== 'ok') continue; const r = rowOf(e), nme = title(e.name).split(' ')[0]; add(r.s, r.t, nme); if (r.s2 && r.t2) add(r.s2, r.t2, nme); }
+    const fst = n.findIndex((x) => x > 0), lst = n.length - 1 - [...n].reverse().findIndex((x) => x > 0);
+    const gaps = []; if (fst >= 0) for (let i = fst; i <= lst; i++) if (!n[i]) { if (gaps.length && gaps[gaps.length - 1][1] === i) gaps[gaps.length - 1][1] = i + 1; else gaps.push([i, i + 1]); }
+    return { n, nm, fst, lst, gaps };
+  }
+  const slotT = (i) => { const m = CV0 + i * 30; return h12s(`${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`); };
+  function covHtml(g) {
+    const C = coverage(g); if (C.fst < 0) return '';
+    const bars = C.n.map((k, i) => { const inGap = C.gaps.some(([a, z]) => i >= a && i < z); const cls = inGap ? 'gap' : k >= 3 ? 'c3' : k === 2 ? 'c2' : k === 1 ? 'c1' : '';
+      return `<i class="${cls}" title="${esc(slotT(i) + '–' + slotT(i + 1) + ' · ' + (k ? k + ' ' + t('staff') + ': ' + C.nm[i].join(', ') : t('Nobody')))}"></i>`; }).join('');
+    const ax = [0, 6, 12, 18, 24, 30, 36].map((i) => `<span>${slotT(i)}</span>`).join('');
+    return `<div class="cov"><div class="lg"><b>${t('Coverage')} · ${slotT(C.fst)}–${slotT(C.lst + 1)}</b><span><s style="background:#fcd34d"></s>1</span><span><s style="background:#4ade80"></s>2</span><span><s style="background:#16a34a"></s>3+</span><span><s style="background:repeating-linear-gradient(135deg,#fecaca 0 3px,#f87171 3px 5px)"></s>${t('Nobody')}</span></div><div class="cb">${bars}</div><div class="ax">${ax}</div></div>`;
+  }
+  const gapChip = (g) => { const C = coverage(g); return C.gaps.length ? `<span class="gapw" title="${esc(C.gaps.map(([a, z]) => slotT(a) + '–' + slotT(z)).join(', '))}">⚠ ${t('Nobody')} ${C.gaps.map(([a, z]) => slotT(a) + '–' + slotT(z)).join(', ')}</span>` : ''; };
   function card({ b, g }) {
     const miss = g.filter((e) => stOf(e) === 'miss').length, rows = g.map((e) => e.row).filter(Boolean).sort((x, y) => y.at - x.at), last = rows[0];
     const pill = miss === 0 ? `<span class="pill ok">✓ ${t('Filled')}</span>` : miss === g.filter((e) => !e.leave).length ? `<span class="pill no">${t('Not filled')}</span>` : `<span class="pill part">${t('Partly filled')} · ${miss}</span>`;
@@ -381,8 +409,8 @@
     const ch = !!edits[b.id], st = g.map(stOf);
     const nobody = !st.includes('ok') && !st.includes('miss') && st.includes('off') ? `<span class="warn">⚠ ${t('Nobody working')}</span>` : '';
     const long = g.filter((e) => stOf(e) === 'ok' && totH(rowOf(e)) > 12 * 60).length, lw = long ? `<span class="warn">⚠ ${long} ${t('over 12h')}</span>` : '';
-    return `<section class="bc" data-br="${esc(b.id)}"><div class="bh"><span class="bn">${esc(b.name)}</span>${pill}${nobody}${lw}<span class="sp"></span>${by}</div>
-      <div class="tw"><table><colgroup><col><col class="c-t"><col class="c-t"><col class="c-o"><col class="c-h"></colgroup><thead><tr><th>${t('Name')}</th><th>${t('From')}</th><th>${t('To')}</th><th class="ctr">${t('Off')}</th><th class="end">${t('Hours')}</th></tr></thead><tbody>${g.map((e) => tr(e)).join('')}</tbody></table></div>
+    return `<section class="bc" data-br="${esc(b.id)}"><div class="bh"><span class="bn">${esc(b.name)}</span>${pill}${nobody}${lw}${gapChip(g)}<span class="sp"></span>${by}</div>
+      ${covHtml(g)}<div class="tw"><table><colgroup><col><col class="c-t"><col class="c-t"><col class="c-o"><col class="c-h"></colgroup><thead><tr><th>${t('Name')}</th><th>${t('From')}</th><th>${t('To')}</th><th class="ctr">${t('Off')}</th><th class="end">${t('Hours')}</th></tr></thead><tbody>${g.map((e) => tr(e)).join('')}</tbody></table></div>
       ${D.canEdit ? `<div class="bf"${ch ? '' : ' hidden'}><button class="sv ghost" data-undo type="button">${t('Undo')}</button><button class="sv" data-save type="button">${t('Save')}</button></div>` : ''}</section>`;
   }
   function tr(e) {
