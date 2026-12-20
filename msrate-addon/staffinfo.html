@@ -19,7 +19,6 @@
   .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:16px 18px;border-bottom:1px solid #e6ebf5}
   .bar select,.bar input{height:40px;border:1px solid #d5ddec;border-radius:11px;padding:0 12px;font:inherit;font-size:14px;font-weight:700;color:#13234a;background:#fff}
   .bar input{min-width:220px;flex:1 1 220px;max-width:320px;font-weight:600}
-  .bar .sp{flex:1}
   .stats{display:flex;flex-wrap:wrap;gap:10px;padding:14px 18px;border-bottom:1px solid #e6ebf5;background:#f7f9fd}
   .st{background:#fff;border:1px solid #e1e7f2;border-radius:12px;padding:8px 14px;min-width:96px}
   .st b{display:block;font-size:22px;font-weight:900;color:#1d3a9a;line-height:1.15}
@@ -45,6 +44,52 @@
   .g.m{background:#e3ecff;color:#1d3a9a} .g.f{background:#fde7f1;color:#a3195b} .g.x{background:#eef1f6;color:#7a879f}
   .empty{padding:40px;text-align:center;color:#5b6b8c;font-weight:700}
   .err{padding:30px;text-align:center;color:#b42318;font-weight:800}
+  .act{display:flex;gap:6px;justify-content:flex-end}
+  .ib{height:30px;border-radius:9px;border:1px solid #d5ddec;background:#fff;color:#1d3a9a;font:inherit;font-size:12px;font-weight:800;padding:0 10px;cursor:pointer;white-space:nowrap}
+  .ib:hover{background:#1d3a9a;color:#fff;border-color:#1d3a9a}
+  .ib.tr{color:#9a6b00;border-color:#f3d98a;background:#fffaf0} .ib.tr:hover{background:#f7c21e;color:#0c2a8a;border-color:#f7c21e}
+  .dlg{position:fixed;inset:0;z-index:3000;background:rgba(6,18,48,.55);display:grid;place-items:center;padding:16px}
+  .dlg form{background:#fff;border-radius:16px;width:min(520px,100%);max-height:92vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.35);padding:20px}
+  .dlg h3{margin:0 0 4px;font-size:19px;font-weight:900;color:#0c1d55}
+  .dlg .who{color:#5b6b8c;font-weight:700;font-size:13px;margin-bottom:14px}
+  .dlg .g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .dlg label{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:800;color:#33456d}
+  .dlg label.w{grid-column:1/-1}
+  .dlg input,.dlg select{height:42px;border:1px solid #d5ddec;border-radius:11px;padding:0 12px;font:inherit;font-size:14px;font-weight:700;color:#13234a;background:#fff}
+  .dlg .from{display:flex;align-items:center;gap:10px;font-weight:900;color:#0c1d55;margin:4px 0 14px;flex-wrap:wrap}
+  .dlg .from span{background:#eef2fb;border-radius:10px;padding:6px 12px}
+  .dlg .btns{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
+  .dlg .btns button{height:42px;border-radius:11px;font:inherit;font-weight:800;font-size:14px;padding:0 18px;cursor:pointer;border:1px solid #d5ddec;background:#fff;color:#33456d}
+  .dlg .btns .ok{background:#1d3a9a;border-color:#1d3a9a;color:#fff} .dlg .btns .ok:disabled{opacity:.6}
+  .dlg .msg{color:#b42318;font-weight:800;font-size:13px;margin-top:10px;min-height:1em}
+  .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:3100;background:#0c1d55;color:#fff;border-radius:12px;padding:10px 18px;font-weight:800;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+  @media (max-width:700px){ .dlg .g2{grid-template-columns:1fr} .ib{padding:0 8px} }
+  @media print{ .act,.th-act{display:none!important} }
+  .tb{display:flex;gap:8px;flex-wrap:wrap}
+  .kx-tile{height:38px;border-radius:11px;border:1px solid rgba(255,255,255,.16);background:#1d3a9a;color:#fff;font:inherit;font-weight:800;font-size:13px;padding:0 14px;display:inline-flex;align-items:center;gap:7px;cursor:pointer}
+  .kx-tile > i{font-style:normal;color:#ffd84d}
+  .kx-tile.wa{background:#16a34a} .kx-tile.wa > i{color:#fff} .kx-tile.bk-ok{background:#059669} .kx-tile.bk-ok > i{color:#fff}
+  .kx-tile.on{background:#f7c21e;color:#0c2a8a}
+  .card + .card,#off .card,#list .card{margin-top:16px}
+  .grp{padding:0 0 10px}
+  .gh{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 18px}
+  .gname{background:#1d3a9a;color:#fff;font-weight:900;font-size:16px;border-radius:11px;padding:9px 16px;border-left:5px solid #f7c21e;letter-spacing:.3px}
+  .gname.red{background:#b42318}
+  [dir=rtl] .gname{border-left:0;border-right:5px solid #f7c21e}
+  .pill{background:#eef2fb;color:#33456d;border-radius:999px;padding:5px 12px;font-size:12px;font-weight:800}
+  .gh .sp{flex:1}
+  .gtools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .ib em{font-style:normal}
+  .ib.wa{color:#15803d;border-color:#bbe5c8;background:#f0fbf3} .ib.wa:hover{background:#16a34a;color:#fff;border-color:#16a34a}
+  .ib.del{color:#b42318;border-color:#f5c2bd;background:#fff5f4} .ib.del:hover{background:#dc2626;color:#fff;border-color:#dc2626}
+  .ib.ok{color:#047857;border-color:#a7e3c9;background:#effaf5} .ib.ok:hover{background:#059669;color:#fff;border-color:#059669}
+  .ib:disabled{opacity:.35;cursor:default;pointer-events:none}
+  .dlg .btns .ok.red{background:#dc2626;border-color:#dc2626}
+  .dlg .note{color:#33456d;font-weight:600;line-height:1.7;margin:6px 0 0}
+  .off{opacity:.97}
+  @media (max-width:900px){ .ib em{display:none} }
+  @media (max-width:700px){ .gh{padding:12px} .gtools{width:100%} .tb{width:100%} }
+  @media print{ .tb,.gtools,#off{display:none!important} .card{margin-top:8px!important} }
   [dir=rtl] th,[dir=rtl] td{text-align:right} [dir=rtl] .av{margin:0 0 0 9px}
   [dir=rtl] th:first-child{border-radius:0 10px 10px 0} [dir=rtl] th:last-child{border-radius:10px 0 0 10px}
   @media (max-width:700px){ main{padding:12px 10px 40px} .bar{gap:8px;padding:12px} .bar select{flex:1 1 40%} .bar input{max-width:none;flex:1 1 100%} .bar .sp{display:none} .stats{gap:6px;padding:10px 12px} .st{flex:1 1 0;min-width:0;padding:6px 8px} .st b{font-size:18px} .hide-m{display:none} td,th{padding:9px 8px} .sec{padding:0 10px} }
@@ -59,6 +104,12 @@
       <h1 data-t="Staff list">Staff list</h1>
       <p class="sub" data-t="sub">Every branch's staff — name, ID, nationality and gender.</p>
     </div>
+    <div class="tb">
+      <button class="kx-tile addc" id="bAdd" type="button" hidden><i>+</i><span data-t="Add employee">Add employee</span></button>
+      <button class="kx-tile" id="bOff" type="button"><i>⛔</i><span id="offTxt">Stopped</span></button>
+      <button class="kx-tile" id="bCsv" type="button"><i>⬇</i><span data-t="Excel">Excel</span></button>
+      <button class="kx-tile" id="bPrint" type="button"><i>🖨</i><span data-t="Print">Print</span></button>
+    </div>
   </div>
   <div class="card">
     <div class="bar">
@@ -66,13 +117,11 @@
       <select id="fNat"></select>
       <select id="fGen"></select>
       <input id="fQ" type="search" autocomplete="off">
-      <span class="sp"></span>
-      <button class="kx-tile" id="bCsv" type="button"><i>⬇</i><span data-t="Excel">Excel</span></button>
-      <button class="kx-tile" id="bPrint" type="button"><i>🖨</i><span data-t="Print">Print</span></button>
     </div>
     <div class="stats" id="stats"></div>
-    <div id="list"><div class="empty" data-t="Loading…">Loading…</div></div>
   </div>
+  <div id="off"></div>
+  <div id="list"><div class="card empty" data-t="Loading…">Loading…</div></div>
 </main>
 <script>
 (function () {
@@ -81,10 +130,16 @@
     TEAM: 'الفريق', 'Staff list': 'قائمة الموظفين', sub: 'موظفين كل فرع — الاسم والرقم والجنسية والنوع.', Excel: 'إكسل', Print: 'طباعة',
     'Loading…': 'جاري التحميل…', 'All branches': 'كل الفروع', 'All nationalities': 'كل الجنسيات', 'All genders': 'ذكور وإناث',
     Male: 'ذكر', Female: 'أنثى', 'Search name or ID': 'بحث بالاسم أو الرقم', Staff: 'الموظفين', Branches: 'الفروع', Males: 'ذكور', Females: 'إناث',
-    Name: 'الاسم', ID: 'الرقم', Branch: 'الفرع', Nationality: 'الجنسية', Gender: 'النوع', Job: 'الوظيفة', 'No staff match': 'لا يوجد موظفين بهذا البحث',
-    'No branch': 'بدون فرع', staff: 'موظف',
+    Name: 'الاسم', ID: 'الرقم', Branch: 'الفرع', Nationality: 'الجنسية', Gender: 'النوع', Job: 'الوظيفة', Phone: 'الهاتف', 'No staff match': 'لا يوجد موظفين بهذا البحث',
+    'No branch': 'بدون فرع', staff: 'موظف', Edit: 'تعديل', Transfer: 'نقل', 'Edit employee': 'تعديل موظف', 'Transfer employee': 'نقل موظف',
+    Save: 'حفظ', Cancel: 'إلغاء', 'To branch': 'إلى فرع', Saved: 'تم الحفظ', 'Transferred to': 'اتنقل إلى',
+    'Add employee': 'إضافة موظف', 'New employee': 'موظف جديد', Added: 'تمت الإضافة', Stop: 'إيقاف', Stopped: 'الموقوفين',
+    'Stop work': 'إيقاف عن العمل', 'stopText': 'يطلع من الفرع ومن الجدول، وبياناته وسجلّه يظلون محفوظين. تقدر ترجّعه متى ما بغيت.',
+    'Return to work': 'إرجاع للعمل', Returned: 'رجع للعمل', 'Stopped staff': 'الموظفين الموقوفين', 'No stopped staff': 'ما فيه موظفين موقوفين',
+    Order: 'الترتيب', 'Save order': 'حفظ الترتيب', 'Order saved': 'انحفظ الترتيب', WhatsApp: 'واتساب', 'No phone': 'ما فيه رقم',
+    Collapse: 'طي', 'In branch': 'في فرع', Expand: 'فتح',
   };
-  const EN = { sub: "Every branch's staff — name, ID, nationality and gender." };
+  const EN = { sub: "Every branch's staff — name, ID, nationality and gender.", stopText: 'They leave the branch and the schedule; their file and history stay saved. You can bring them back any time.' };
   const t = (k) => (AR ? T[k] : EN[k]) || k;
   if (AR) { document.documentElement.lang = 'ar'; document.documentElement.dir = 'rtl'; }
   document.querySelectorAll('[data-t]').forEach((el) => { el.textContent = t(el.dataset.t); });
@@ -93,64 +148,177 @@
   const COLORS = ['#4f46e5', '#0891b2', '#16a34a', '#9333ea', '#ea580c', '#2563eb', '#db2777', '#0d9488'];
   const col = (s) => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return COLORS[h % COLORS.length]; };
   const title = (s) => String(s).toLowerCase().replace(/(^|[\s(.-])([a-z])/g, (m, a, b) => a + b.toUpperCase());
-  let D = { branches: [], items: [] }, natPick = '';
+  let D = { branches: [], items: [], inactive: [], canEdit: false };
+  const folded = new Set(JSON.parse(sessionStorage.getItem('msr-staffinfo-fold') || '[]'));
+  let ordering = null;            // branch id in "order" mode, with its working list
+  let showOff = false;
   const brName = (id) => (D.branches.find((b) => b.id === id) || {}).name || t('No branch');
   const gen = (g) => g === 'Male' ? `<span class="g m">${t('Male')}</span>` : g === 'Female' ? `<span class="g f">${t('Female')}</span>` : '<span class="g x">—</span>';
+  const waNum = (p) => { let d = String(p || '').replace(/\D/g, ''); if (d.startsWith('00')) d = d.slice(2); if (d.length === 8) d = '965' + d; return d; };
+  const waOpen = (num, text) => window.open(`https://wa.me/${num || ''}${text ? '?text=' + encodeURIComponent(text) : ''}`, '_blank');
 
   function rows() {
     const br = $('fBr').value, nat = $('fNat').value, g = $('fGen').value, q = $('fQ').value.trim().toLowerCase();
     return D.items.filter((e) => (!br || e.br === br) && (!nat || e.nat === nat) && (!g || e.gender === g) &&
       (!q || e.name.toLowerCase().includes(q) || String(e.code).includes(q)));
   }
-  function draw() {
-    const list = rows();
+  function stats(list) {
     const m = list.filter((e) => e.gender === 'Male').length, f = list.filter((e) => e.gender === 'Female').length;
-    const brs = new Set(list.map((e) => e.br));
     const nats = {}; for (const e of list) if (e.nat) nats[e.nat] = (nats[e.nat] || 0) + 1;
-    $('stats').innerHTML = `<div class="st"><b>${list.length}</b><span>${t('Staff')}</span></div><div class="st"><b>${brs.size}</b><span>${t('Branches')}</span></div>` +
+    $('stats').innerHTML = `<div class="st"><b>${list.length}</b><span>${t('Staff')}</span></div><div class="st"><b>${new Set(list.map((e) => e.br)).size}</b><span>${t('Branches')}</span></div>` +
       `<div class="st"><b>${m}</b><span>${t('Males')}</span></div><div class="st"><b>${f}</b><span>${t('Females')}</span></div>` +
       `<div class="nat">${Object.entries(nats).sort((a, b) => b[1] - a[1]).map(([n, c]) => `<button class="chip${$('fNat').value === n ? ' on' : ''}" data-nat="${esc(n)}">${esc(n)} · ${c}</button>`).join('')}</div>`;
-    if (!list.length) { $('list').innerHTML = `<div class="empty">${t('No staff match')}</div>`; return; }
-    const order = D.branches.map((b) => b.id);
-    const groups = [...brs].sort((a, b) => (order.indexOf(a) + 1 || 999) - (order.indexOf(b) + 1 || 999));
-    $('list').innerHTML = groups.map((id) => {
-      const g = list.filter((e) => e.br === id);
-      const gm = g.filter((e) => e.gender === 'Male').length, gf = g.filter((e) => e.gender === 'Female').length;
-      return `<div class="grp"><div class="gh">${esc(brName(id))} <span class="n">${g.length}</span><small>${t('Males')} ${gm} · ${t('Females')} ${gf}</small></div>
-        <div class="sec"><table><thead><tr><th>#</th><th>${t('Name')}</th><th>${t('ID')}</th><th>${t('Nationality')}</th><th>${t('Gender')}</th><th class="hide-m">${t('Job')}</th></tr></thead><tbody>` +
-        g.map((e, i) => `<tr><td class="id">${i + 1}</td><td><span class="av" style="background:${col(e.name)}">${esc(e.name.trim()[0] || '?').toUpperCase()}</span><span class="nm">${esc(title(e.name))}</span></td>` +
-          `<td class="id">#${esc(e.code)}</td><td>${esc(e.nat || '—')}</td><td>${gen(e.gender)}</td><td class="hide-m">${esc(e.job || '—')}</td></tr>`).join('') +
-        '</tbody></table></div></div>';
-    }).join('');
   }
-  function csv() {
-    const list = rows(), q = (s) => `"${String(s ?? '').replace(/"/g, '""')}"`;
-    const lines = [['Branch', 'ID', 'Name', 'Nationality', 'Gender', 'Job'].join(',')].concat(list.map((e) => [brName(e.br), e.code, e.name, e.nat, e.gender, e.job].map(q).join(',')));
+  function rowHtml(e, i, br) {
+    const ord = ordering && ordering.br === br;
+    const acts = ord ? `<td class="act"><button class="ib" data-up="${esc(e.id)}" ${i === 0 ? 'disabled' : ''}>▲</button><button class="ib" data-dn="${esc(e.id)}">▼</button></td>`
+      : D.canEdit ? `<td class="act"><button class="ib" data-ed="${esc(e.id)}" title="${t('Edit')}">✎ <em>${t('Edit')}</em></button><button class="ib tr" data-tr="${esc(e.id)}" title="${t('Transfer')}">⇄ <em>${t('Transfer')}</em></button>` +
+        `<button class="ib wa" data-wa="${esc(e.id)}" title="${t('WhatsApp')}"${e.phone ? '' : ' disabled'}>✆</button><button class="ib del" data-stop="${esc(e.id)}" title="${t('Stop')}">⛔</button></td>`
+      : `<td class="act"><button class="ib wa" data-wa="${esc(e.id)}"${e.phone ? '' : ' disabled'}>✆</button></td>`;
+    return `<tr><td class="id">${i + 1}</td><td><span class="av" style="background:${col(e.name)}">${esc(e.name.trim()[0] || '?').toUpperCase()}</span><span class="nm">${esc(title(e.name))}</span></td>` +
+      `<td class="id">#${esc(e.code)}</td><td>${esc(e.nat || '—')}</td><td>${gen(e.gender)}</td><td class="hide-m">${esc(e.job || '—')}</td>${acts}</tr>`;
+  }
+  function branchCard(id, g) {
+    const gm = g.filter((e) => e.gender === 'Male').length, gf = g.filter((e) => e.gender === 'Female').length;
+    const ord = ordering && ordering.br === id, fold = folded.has(id) && !ord;
+    const list = ord ? ordering.ids.map((x) => g.find((e) => e.id === x) || D.items.find((e) => e.id === x)).filter(Boolean) : g;
+    const tools = ord
+      ? `<button class="kx-tile bk-ok" data-osave="${esc(id)}"><i>✔</i><span>${t('Save order')}</span></button><button class="kx-tile" data-ocancel><i>✕</i><span>${t('Cancel')}</span></button>`
+      : `<button class="kx-tile wa" data-bwa="${esc(id)}"><i>✆</i><span>${t('WhatsApp')}</span></button>` +
+        (D.canEdit ? `<button class="kx-tile" data-ord="${esc(id)}"><i>⇅</i><span>${t('Order')}</span></button><button class="kx-tile addc" data-badd="${esc(id)}"><i>+</i><span>${t('Add employee')}</span></button>` : '') +
+        `<button class="kx-tile" data-bcsv="${esc(id)}"><i>⬇</i><span>${t('Excel')}</span></button><button class="kx-tile kx-ico" data-fold="${esc(id)}" title="${t(fold ? 'Expand' : 'Collapse')}"><i>${fold ? '▼' : '▲'}</i></button>`;
+    return `<section class="card grp" data-br="${esc(id)}"><div class="gh"><div class="gname">${esc(brName(id))}</div>` +
+      `<span class="pill">${g.length} ${t('staff')} · ${t('Males')} ${gm} · ${t('Females')} ${gf}</span><span class="sp"></span><div class="gtools">${tools}</div></div>` +
+      (fold ? '' : `<div class="sec"><table><thead><tr><th>#</th><th>${t('Name')}</th><th>${t('ID')}</th><th>${t('Nationality')}</th><th>${t('Gender')}</th><th class="hide-m">${t('Job')}</th><th class="th-act"></th></tr></thead><tbody>` +
+        list.map((e, i) => rowHtml(e, i, id)).join('') + '</tbody></table></div>') + '</section>';
+  }
+  function draw() {
+    const list = rows();
+    stats(list);
+    $('offTxt').textContent = `${t('Stopped')} (${D.inactive.length})`;
+    $('bOff').classList.toggle('on', showOff);
+    drawOff();
+    if (!list.length) { $('list').innerHTML = `<div class="card empty">${t('No staff match')}</div>`; return; }
+    const order = D.branches.map((b) => b.id), brs = [...new Set(list.map((e) => e.br))];
+    brs.sort((a, b) => (order.indexOf(a) + 1 || 999) - (order.indexOf(b) + 1 || 999));
+    $('list').innerHTML = brs.map((id) => branchCard(id, list.filter((e) => e.br === id))).join('');
+  }
+  function drawOff() {
+    if (!showOff) { $('off').innerHTML = ''; return; }
+    const q = $('fQ').value.trim().toLowerCase();
+    const l = D.inactive.filter((e) => !q || e.name.toLowerCase().includes(q) || String(e.code).includes(q));
+    $('off').innerHTML = `<section class="card grp off"><div class="gh"><div class="gname red">${t('Stopped staff')}</div><span class="pill">${D.inactive.length}</span></div>` +
+      (l.length ? `<div class="sec"><table><thead><tr><th>#</th><th>${t('Name')}</th><th>${t('ID')}</th><th>${t('Nationality')}</th><th>${t('Gender')}</th><th class="hide-m">${t('Job')}</th><th class="th-act"></th></tr></thead><tbody>` +
+        l.map((e, i) => `<tr><td class="id">${i + 1}</td><td><span class="av" style="background:#94a3b8">${esc(e.name.trim()[0] || '?').toUpperCase()}</span><span class="nm">${esc(title(e.name))}</span></td><td class="id">#${esc(e.code)}</td><td>${esc(e.nat || '—')}</td><td>${gen(e.gender)}</td><td class="hide-m">${esc(e.job || '—')}</td>` +
+          `<td class="act">${D.canEdit ? `<button class="ib ok" data-back="${esc(e.id)}">↩ <em>${t('Return to work')}</em></button>` : ''}</td></tr>`).join('') + '</tbody></table></div>'
+        : `<div class="empty">${t('No stopped staff')}</div>`) + '</section>';
+  }
+  const csvOf = (list, name) => {
+    const q = (s) => `"${String(s ?? '').replace(/"/g, '""')}"`;
+    const lines = [['Branch', 'ID', 'Name', 'Nationality', 'Gender', 'Job', 'Phone'].join(',')].concat(list.map((e) => [brName(e.br), e.code, e.name, e.nat, e.gender, e.job, e.phone].map(q).join(',')));
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }));
-    a.download = `staff-list-${new Date().toISOString().slice(0, 10)}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    a.download = `${name}-${new Date().toISOString().slice(0, 10)}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  };
+  function toast(s) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = s; document.body.appendChild(d); setTimeout(() => d.remove(), 2600); }
+  function modal(html, onSubmit, okText, danger) {
+    const w = document.createElement('div'); w.className = 'dlg';
+    w.innerHTML = `<form autocomplete="off">${html}<div class="msg"></div><div class="btns"><button type="button" data-x>${t('Cancel')}</button><button class="ok${danger ? ' red' : ''}" type="submit">${okText || t('Save')}</button></div></form>`;
+    if (AR) w.dir = 'rtl';
+    const f = w.querySelector('form'), close = () => { w.remove(); removeEventListener('keydown', k); };
+    function k(ev) { if (ev.key === 'Escape') close(); }
+    addEventListener('keydown', k);
+    w.addEventListener('click', (ev) => { if (ev.target === w || ev.target.hasAttribute('data-x')) close(); });
+    f.addEventListener('submit', async (ev) => {
+      ev.preventDefault(); const ok = f.querySelector('.ok'); ok.disabled = true; f.querySelector('.msg').textContent = '';
+      try { await onSubmit(Object.fromEntries(new FormData(f))); close(); } catch (e) { f.querySelector('.msg').textContent = e.message; ok.disabled = false; }
+    });
+    document.body.appendChild(w); const first = f.querySelector('input,select'); if (first) first.focus();
   }
-  async function load() {
+  async function post(path, body) {
+    const r = await fetch('/api/x/staffinfo/' + path, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const j = await r.json().catch(() => ({}));
+    if (r.status === 401) { location.replace('/?next=staffinfo.html'); throw new Error('…'); }
+    if (!r.ok) throw new Error(j.error || ('Error ' + r.status));
+    return j;
+  }
+  const brOpts = (cur, skip) => D.branches.filter((b) => b.id !== skip).map((b) => `<option value="${esc(b.id)}"${b.id === cur ? ' selected' : ''}>${esc(b.name)}</option>`).join('');
+  function empFields(e) {
+    const nats = [...new Set(D.items.concat(D.inactive).map((x) => x.nat).concat(['INDIAN', 'EGYPTIAN', 'PHILIPPINES', 'PAKISTANI', 'BANGLADESHI', 'NEPALESE', 'SRI LANKA', 'JORDANIAN', 'KUWAITI', 'SYRIAN']).filter(Boolean))].sort();
+    const jobs = [...new Set(D.items.map((x) => x.job).concat(['Teller', 'BI']).filter(Boolean))].sort();
+    return `<div class="g2">
+      <label class="w">${t('Name')}<input name="name" required maxlength="80" value="${esc(e.name)}"></label>
+      <label>${t('ID')}<input name="code" maxlength="20" dir="ltr" value="${esc(e.code)}"></label>
+      <label>${t('Job')}<input name="job" maxlength="40" list="dlJobs" value="${esc(e.job)}"><datalist id="dlJobs">${jobs.map((j) => `<option value="${esc(j)}">`).join('')}</datalist></label>
+      <label>${t('Nationality')}<input name="nat" maxlength="40" list="dlNats" value="${esc(e.nat)}" style="text-transform:uppercase"><datalist id="dlNats">${nats.map((n) => `<option value="${esc(n)}">`).join('')}</datalist></label>
+      <label>${t('Gender')}<select name="gender"><option value="">—</option><option value="Male"${e.gender === 'Male' ? ' selected' : ''}>${t('Male')}</option><option value="Female"${e.gender === 'Female' ? ' selected' : ''}>${t('Female')}</option></select></label>
+      <label>${t('Phone')}<input name="phone" maxlength="30" dir="ltr" inputmode="tel" value="${esc(e.phone)}"></label>
+      <label>${t('Branch')}<select name="br">${brOpts(e.br)}</select></label></div>`;
+  }
+  const find = (id) => D.items.find((x) => x.id === id) || D.inactive.find((x) => x.id === id);
+  const A = {
+    edit(e) { modal(`<h3>${t('Edit employee')}</h3><div class="who">#${esc(e.code)} · ${esc(brName(e.br))}</div>${empFields(e)}`,
+      async (v) => { const r = await post('save', { id: e.id, ...v }); await load(true); toast(r.moved ? `${t('Transferred to')} ${brName(v.br)}` : t('Saved')); }); },
+    transfer(e) { modal(`<h3>${t('Transfer employee')}</h3><div class="who">${esc(title(e.name))} · #${esc(e.code)}</div>
+        <div class="from"><span>${esc(brName(e.br))}</span> ${AR ? '←' : '→'}</div>
+        <label>${t('To branch')}<select name="br" required><option value="">—</option>${brOpts('', e.br)}</select></label>`,
+      async (v) => { if (!v.br) throw new Error(t('To branch')); await post('transfer', { id: e.id, br: v.br }); await load(true); toast(`${t('Transferred to')} ${brName(v.br)}`); }, t('Transfer')); },
+    add(br) { modal(`<h3>${t('New employee')}</h3><div class="who">${t('In branch')} ${esc(brName(br || $('fBr').value || (D.branches[0] || {}).id))}</div>${empFields({ name: '', code: '', job: 'Teller', nat: '', gender: '', phone: '', br: br || $('fBr').value || (D.branches[0] || {}).id })}`,
+      async (v) => { await post('add', v); await load(true); toast(t('Added')); }, t('Add employee')); },
+    stop(e) { modal(`<h3>${t('Stop work')}</h3><div class="who">${esc(title(e.name))} · #${esc(e.code)} · ${esc(brName(e.br))}</div><p class="note">${t('stopText')}</p>`,
+      async () => { await post('status', { id: e.id, act: 0 }); await load(true); toast(`${t('Stopped')}: ${title(e.name)}`); }, t('Stop'), true); },
+    back(e) { modal(`<h3>${t('Return to work')}</h3><div class="who">${esc(title(e.name))} · #${esc(e.code)}</div>
+        <label>${t('To branch')}<select name="br" required><option value="">—</option>${brOpts('')}</select></label>`,
+      async (v) => { if (!v.br) throw new Error(t('To branch')); await post('status', { id: e.id, act: 1, br: v.br }); await load(true); toast(`${t('Returned')} · ${brName(v.br)}`); }, t('Return to work')); },
+    wa(e) { if (!e.phone) return toast(t('No phone')); waOpen(waNum(e.phone)); },
+    branchWa(br) {
+      const g = rows().filter((e) => e.br === br);
+      const txt = `*${brName(br)}* — ${t('Staff')} (${g.length})\n` + g.map((e, i) => `${i + 1}. ${title(e.name)} (#${e.code})${e.nat ? ' — ' + e.nat : ''}${e.gender ? ', ' + t(e.gender) : ''}`).join('\n');
+      waOpen('', txt);
+    },
+  };
+  async function load(again) {
+    const keepF = again ? { br: $('fBr').value, nat: $('fNat').value, g: $('fGen').value } : null;
     try {
       const r = await fetch('/api/x/staffinfo', { credentials: 'same-origin' });
       if (r.status === 401) { location.replace('/?next=staffinfo.html'); return; }
       const j = await r.json(); if (!r.ok) throw new Error(j.error || r.status);
-      D = j;
-      const used = new Set(D.items.map((e) => e.br));
-      $('fBr').innerHTML = `<option value="">${t('All branches')}</option>` + D.branches.filter((b) => used.has(b.id)).map((b) => `<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('');
+      D = Object.assign({ inactive: [] }, j);
+      $('bAdd').hidden = !D.canEdit;
+      $('fBr').innerHTML = `<option value="">${t('All branches')}</option>` + D.branches.map((b) => `<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('');
       const nats = [...new Set(D.items.map((e) => e.nat).filter(Boolean))].sort();
       $('fNat').innerHTML = `<option value="">${t('All nationalities')}</option>` + nats.map((n) => `<option>${esc(n)}</option>`).join('');
       $('fGen').innerHTML = `<option value="">${t('All genders')}</option><option value="Male">${t('Male')}</option><option value="Female">${t('Female')}</option>`;
-      const keep = sessionStorage.getItem('msr-staffinfo-br'); if (keep && used.has(keep)) $('fBr').value = keep;
-      draw();
-    } catch (e) { $('list').innerHTML = `<div class="err">${esc(e.message)}</div>`; }
+      const keep = sessionStorage.getItem('msr-staffinfo-br'); if (keep && D.branches.some((b) => b.id === keep)) $('fBr').value = keep;
+      if (keepF) { $('fBr').value = keepF.br; $('fNat').value = nats.includes(keepF.nat) ? keepF.nat : ''; $('fGen').value = keepF.g; }
+      ordering = null; draw();
+    } catch (e) { $('list').innerHTML = `<div class="card err">${esc(e.message)}</div>`; }
   }
   $('fQ').placeholder = t('Search name or ID');
   ['fBr', 'fNat', 'fGen'].forEach((id) => $(id).addEventListener('change', () => { if (id === 'fBr') sessionStorage.setItem('msr-staffinfo-br', $('fBr').value); draw(); }));
   $('fQ').addEventListener('input', draw);
   $('stats').addEventListener('click', (ev) => { const c = ev.target.closest('[data-nat]'); if (!c) return; $('fNat').value = $('fNat').value === c.dataset.nat ? '' : c.dataset.nat; draw(); });
-  $('bCsv').addEventListener('click', csv);
+  $('bCsv').addEventListener('click', () => csvOf(rows(), 'staff-list'));
   $('bPrint').addEventListener('click', () => print());
+  $('bAdd').addEventListener('click', () => A.add());
+  $('bOff').addEventListener('click', () => { showOff = !showOff; draw(); if (showOff) $('off').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+  document.addEventListener('click', async (ev) => {
+    const b = ev.target.closest('button'); if (!b || !b.closest('main')) return;
+    const d = b.dataset;
+    if (d.ed) A.edit(find(d.ed)); else if (d.tr) A.transfer(find(d.tr)); else if (d.stop) A.stop(find(d.stop)); else if (d.back) A.back(find(d.back));
+    else if (d.wa) A.wa(find(d.wa)); else if (d.bwa) A.branchWa(d.bwa); else if (d.badd) A.add(d.badd);
+    else if (d.bcsv) csvOf(rows().filter((e) => e.br === d.bcsv), 'staff-' + brName(d.bcsv).toLowerCase().replace(/[^a-z0-9]+/g, '-'));
+    else if (d.fold) { folded.has(d.fold) ? folded.delete(d.fold) : folded.add(d.fold); sessionStorage.setItem('msr-staffinfo-fold', JSON.stringify([...folded])); draw(); }
+    else if (d.ord) { ordering = { br: d.ord, ids: D.items.filter((e) => e.br === d.ord).map((e) => e.id) }; draw(); }
+    else if (d.ocancel !== undefined) { ordering = null; draw(); }
+    else if (d.up || d.dn) {
+      const ids = ordering.ids, i = ids.indexOf(d.up || d.dn), j = d.up ? i - 1 : i + 1;
+      if (j >= 0 && j < ids.length) { [ids[i], ids[j]] = [ids[j], ids[i]]; draw(); }
+    } else if (d.osave) {
+      b.disabled = true;
+      try { await post('order', { br: d.osave, ids: ordering.ids }); await load(true); toast(t('Order saved')); } catch (e) { toast(e.message); b.disabled = false; }
+    }
+  });
   load();
 })();
 </script>

@@ -7,7 +7,8 @@
    Roll back = redeploy/rollback ms-rate to the UPSTREAM deployment in Cloudflare. */
 import PAGE from './staffinfo.html';
 
-let UPSTREAM = 'edf44739.ms-rate.pages.dev';   // the ms-rate deployment live on 2026-12-20 (env UPSTREAM overrides, for local tests)
+let UPSTREAM = 'edf44739.ms-rate.pages.dev';
+let UP_ORIGIN = 'https://' + UPSTREAM;  // the ms-rate deployment live on 2026-12-20 (env UPSTREAM overrides it for local tests)
 
 const PATCHES = [
   ["{ id: 'reports', href: 'reports.html'",
@@ -27,7 +28,7 @@ function patchMs(src) {
 }
 
 async function pass(req, url) {
-  const up = new URL(url.pathname + url.search, 'https://' + UPSTREAM);
+  const up = new URL(url.pathname + url.search, UP_ORIGIN);
   const h = new Headers(req.headers);
   h.set('X-Forwarded-Host', url.host);
   const ip = req.headers.get('CF-Connecting-IP');
@@ -35,40 +36,130 @@ async function pass(req, url) {
   const r = await fetch(up, { method: req.method, headers: h, body: ['GET', 'HEAD'].includes(req.method) ? undefined : req.body, redirect: 'manual' });
   const rh = new Headers(r.headers);
   const loc = rh.get('Location');
-  if (loc && loc.includes(UPSTREAM)) rh.set('Location', loc.split('https://' + UPSTREAM).join('https://' + url.host));
+  if (loc && loc.includes(UPSTREAM)) rh.set('Location', loc.split(UP_ORIGIN).join('https://' + url.host));
   const cookies = r.headers.getSetCookie ? r.headers.getSetCookie() : [];
   if (cookies.length) { rh.delete('Set-Cookie'); for (const c of cookies) rh.append('Set-Cookie', c.replace(/;\s*Domain=[^;]*/i, '')); }
   return { r, rh };
 }
 
 async function whoAmI(req) {
-  const r = await fetch('https://' + UPSTREAM + '/api/me', { headers: { Cookie: req.headers.get('Cookie') || '', Accept: 'application/json' } });
+  const r = await fetch(UP_ORIGIN + '/api/me', { headers: { Cookie: req.headers.get('Cookie') || '', Accept: 'application/json' } });
   if (!r.ok) return null;
   const j = await r.json().catch(() => null);
   if (!j || !j.me) return null;
-  const ok = j.me.role === 'admin' || (j.me.perms || []).includes('hr');
-  return { ok, co: String(j.co || '1001'), u: j.me.u };
+  const perms = j.me.perms || [], admin = j.me.role === 'admin';
+  return { ok: admin || perms.includes('hr'), edit: admin || perms.includes('hr.edit'), co: String(j.co || '1001'), u: j.me.u, name: j.me.name || j.me.u };
 }
 
 const json = (d, s = 200) => new Response(JSON.stringify(d), { status: s, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
 
 async function staffData(env, co) {
   const [emps, br] = await Promise.all([
-    env.DB.prepare(`SELECT e.id, e.code, e.name, e.br, e.job, e.ord, p.v prof FROM stf_emp e LEFT JOIN stf_prof p ON p.co=e.co AND p.e=e.id WHERE e.co=? AND e.act=1 ORDER BY e.ord, e.name`).bind(co).all(),
+    env.DB.prepare(`SELECT e.id, e.code, e.name, e.br, e.job, e.phone, e.act, e.ord, p.v prof FROM stf_emp e LEFT JOIN stf_prof p ON p.co=e.co AND p.e=e.id WHERE e.co=? ORDER BY e.ord, e.name`).bind(co).all(),
     env.DB.prepare(`SELECT v FROM kv WHERE k=?`).bind(`co:${co}:branches`).first(),
   ]);
   let branches = [];
   try { branches = JSON.parse(br?.v || '[]').filter((b) => b && b.id).map((b) => ({ id: b.id, name: b.name })); } catch (e) {}
-  const items = emps.results.map((e) => {
+  const all = emps.results.map((e) => {
     let p = {}; try { p = JSON.parse(e.prof || '{}') || {}; } catch (x) {}
-    return { code: e.code || '', name: e.name || '', br: e.br || '', job: e.job || '', nat: String(p.nat || '').toUpperCase(), gender: p.gender || '' };
+    return { id: e.id, code: e.code || '', name: e.name || '', br: e.br || '', job: e.job || '', phone: e.phone || '', act: e.act ? 1 : 0, nat: String(p.nat || '').toUpperCase(), gender: p.gender || '' };
   });
-  return { branches, items };
+  return { branches, items: all.filter((e) => e.act), inactive: all.filter((e) => !e.act) };
+}
+
+const str = (v, n) => String(v ?? '').replace(/[\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
+const rid = () => [...crypto.getRandomValues(new Uint8Array(7))].map((b) => b.toString(16).padStart(2, '0')).join('');
+
+// ✏️ edit one employee (name, ID, job, nationality, gender, branch) and 🔁 transfer (branch only); a branch change is written to stf_hist
+async function saveEmp(env, me, b, onlyBranch) {
+  const id = str(b.id, 20);
+  const emp = await env.DB.prepare('SELECT id, code, name, br, job, phone FROM stf_emp WHERE co=? AND id=? AND act=1').bind(me.co, id).first();
+  if (!emp) return json({ error: 'Employee not found' }, 404);
+  const brRow = await env.DB.prepare('SELECT v FROM kv WHERE k=?').bind(`co:${me.co}:branches`).first();
+  let branches = []; try { branches = JSON.parse(brRow?.v || '[]'); } catch (e) {}
+  const br = str(b.br, 20);
+  if (!branches.some((x) => x && x.id === br)) return json({ error: 'Choose a branch' }, 400);
+  const now = Date.now(), st = [];
+  let next = { name: emp.name, code: emp.code, job: emp.job, phone: emp.phone };
+  if (!onlyBranch) {
+    next = { name: str(b.name, 80), code: str(b.code, 20).replace(/[^\w-]/g, ''), job: str(b.job, 40), phone: str(b.phone, 30).replace(/[^\d+]/g, '') };
+    if (!next.name) return json({ error: 'Name is required' }, 400);
+    if (next.code) {
+      const dup = await env.DB.prepare('SELECT name FROM stf_emp WHERE co=? AND code=? AND id<>? AND act=1').bind(me.co, next.code, id).first();
+      if (dup) return json({ error: `ID ${next.code} is already used by ${dup.name}` }, 409);
+    }
+    const nat = str(b.nat, 40).toUpperCase(), gender = b.gender === 'Male' || b.gender === 'Female' ? b.gender : '';
+    st.push(env.DB.prepare(`INSERT INTO stf_prof (co, e, v, "by", at) VALUES (?, ?, json_object('nat', ?, 'gender', ?), ?, ?)
+      ON CONFLICT (co, e) DO UPDATE SET v = json_set(CASE WHEN json_valid(stf_prof.v) THEN stf_prof.v ELSE '{}' END, '$.nat', json_extract(excluded.v, '$.nat'), '$.gender', json_extract(excluded.v, '$.gender')), "by" = excluded."by", at = excluded.at`)
+      .bind(me.co, id, nat, gender, me.name, now));
+  }
+  const moved = br !== emp.br;
+  st.push(env.DB.prepare(`UPDATE stf_emp SET name=?, code=?, job=?, phone=?, br=?, ord=CASE WHEN ? THEN coalesce((SELECT MAX(ord) + 1 FROM stf_emp WHERE co=? AND br=?), 0) ELSE ord END, at=? WHERE co=? AND id=?`)
+    .bind(next.name, next.code, next.job, next.phone, br, moved ? 1 : 0, me.co, br, now, me.co, id));
+  if (moved) st.push(env.DB.prepare('INSERT INTO stf_hist (co, id, e, at, k, a, b, "by") VALUES (?, ?, ?, ?, ?, ?, ?, ?)').bind(me.co, rid(), id, now, 'transfer', emp.br || '', br, me.name));
+  await env.DB.batch(st);
+  return json({ ok: true, moved });
+}
+
+async function branchesOf(env, co) {
+  const r = await env.DB.prepare('SELECT v FROM kv WHERE k=?').bind(`co:${co}:branches`).first();
+  try { return JSON.parse(r?.v || '[]').filter((x) => x && x.id); } catch (e) { return []; }
+}
+async function codeFree(env, co, code, id) {
+  if (!code) return null;
+  const dup = await env.DB.prepare('SELECT name FROM stf_emp WHERE co=? AND code=? AND id<>? AND act=1').bind(co, code, id || '').first();
+  return dup ? `ID ${code} is already used by ${dup.name}` : null;
+}
+// ➕ new employee in a branch (same shape ms-rate uses: 10-hex id, a "join" line in stf_hist)
+async function addEmp(env, me, b) {
+  const br = str(b.br, 20), name = str(b.name, 80), code = str(b.code, 20).replace(/[^\w-]/g, '');
+  if (!name) return json({ error: 'Name is required' }, 400);
+  if (!(await branchesOf(env, me.co)).some((x) => x.id === br)) return json({ error: 'Choose a branch' }, 400);
+  const dup = await codeFree(env, me.co, code); if (dup) return json({ error: dup }, 409);
+  const id = rid().slice(0, 10), now = Date.now();
+  const nat = str(b.nat, 40).toUpperCase(), gender = b.gender === 'Male' || b.gender === 'Female' ? b.gender : '';
+  await env.DB.batch([
+    env.DB.prepare(`INSERT INTO stf_emp (co, id, code, name, br, job, phone, act, ord, at) VALUES (?, ?, ?, ?, ?, ?, ?, 1, coalesce((SELECT MAX(ord) + 1 FROM stf_emp WHERE co=? AND br=?), 0), ?)`)
+      .bind(me.co, id, code, name, br, str(b.job, 40), str(b.phone, 30).replace(/[^\d+]/g, ''), me.co, br, now),
+    env.DB.prepare(`INSERT INTO stf_prof (co, e, v, "by", at) VALUES (?, ?, json_object('nat', ?, 'gender', ?), ?, ?)`).bind(me.co, id, nat, gender, me.name, now),
+    env.DB.prepare('INSERT INTO stf_hist (co, id, e, at, k, a, b, "by") VALUES (?, ?, ?, ?, ?, ?, ?, ?)').bind(me.co, rid(), id, now, 'join', '', br, me.name),
+  ]);
+  return json({ ok: true, id });
+}
+// ⛔ stop (leaves the branch, kept with all history) / ✅ back to work in a branch
+async function setStatus(env, me, b) {
+  const id = str(b.id, 20), act = b.act ? 1 : 0, now = Date.now();
+  const emp = await env.DB.prepare('SELECT id, br, act, code FROM stf_emp WHERE co=? AND id=?').bind(me.co, id).first();
+  if (!emp) return json({ error: 'Employee not found' }, 404);
+  if (act) {
+    const br = str(b.br, 20);
+    if (!(await branchesOf(env, me.co)).some((x) => x.id === br)) return json({ error: 'Choose a branch' }, 400);
+    const dup = await codeFree(env, me.co, emp.code, id); if (dup) return json({ error: dup }, 409);
+    await env.DB.batch([
+      env.DB.prepare('UPDATE stf_emp SET act=1, br=?, ord=coalesce((SELECT MAX(ord) + 1 FROM stf_emp WHERE co=? AND br=?), 0), at=? WHERE co=? AND id=?').bind(br, me.co, br, now, me.co, id),
+      env.DB.prepare('INSERT INTO stf_hist (co, id, e, at, k, a, b, "by") VALUES (?, ?, ?, ?, ?, ?, ?, ?)').bind(me.co, rid(), id, now, 'join', '', br, me.name),
+    ]);
+  } else {
+    if (!emp.act) return json({ ok: true });
+    await env.DB.batch([
+      env.DB.prepare('UPDATE stf_emp SET act=0, br=NULL, at=? WHERE co=? AND id=?').bind(now, me.co, id),
+      env.DB.prepare('INSERT INTO stf_hist (co, id, e, at, k, a, b, "by") VALUES (?, ?, ?, ?, ?, ?, ?, ?)').bind(me.co, rid(), id, now, 'leave', emp.br || '', '', me.name),
+    ]);
+  }
+  return json({ ok: true });
+}
+// ⇅ order of the staff inside one branch (the order the schedule shows them)
+async function setOrder(env, me, b) {
+  const br = str(b.br, 20), ids = Array.isArray(b.ids) ? b.ids.map((x) => str(x, 20)).slice(0, 200) : [];
+  if (!ids.length) return json({ error: 'Nothing to order' }, 400);
+  const now = Date.now();
+  await env.DB.batch(ids.map((id, i) => env.DB.prepare('UPDATE stf_emp SET ord=?, at=? WHERE co=? AND id=? AND br=? AND act=1').bind(i, now, me.co, id, br)));
+  return json({ ok: true });
 }
 
 export default {
   async fetch(req, env) {
-    if (env.UPSTREAM) UPSTREAM = env.UPSTREAM;
+    if (env.UPSTREAM) { UP_ORIGIN = env.UPSTREAM.includes('://') ? env.UPSTREAM : 'https://' + env.UPSTREAM; UPSTREAM = new URL(UP_ORIGIN).host; }
     const url = new URL(req.url);
     const path = url.pathname.toLowerCase();
     try {
@@ -83,7 +174,21 @@ export default {
         if (!me) return json({ error: 'Sign in again' }, 401);
         if (!me.ok) return json({ error: 'No permission' }, 403);
         if (!env.DB) return json({ error: 'Database not linked' }, 500);
-        return json(await staffData(env, me.co));
+        return json({ ...(await staffData(env, me.co)), canEdit: me.edit });
+      }
+      if (/^\/api\/x\/staffinfo\/(save|transfer|add|status|order)$/.test(path) && req.method === 'POST') {
+        const origin = req.headers.get('Origin');
+        if (origin && origin !== url.origin) return json({ error: 'Bad origin' }, 403);
+        const me = await whoAmI(req);
+        if (!me) return json({ error: 'Sign in again' }, 401);
+        if (!me.ok || !me.edit) return json({ error: 'No permission to edit staff' }, 403);
+        if (!env.DB) return json({ error: 'Database not linked' }, 500);
+        const b = await req.json().catch(() => ({}));
+        const act = path.split('/').pop();
+        if (act === 'add') return await addEmp(env, me, b);
+        if (act === 'status') return await setStatus(env, me, b);
+        if (act === 'order') return await setOrder(env, me, b);
+        return await saveEmp(env, me, b, act === 'transfer');
       }
     } catch (e) {
       return json({ error: 'Staff list error' }, 500);
