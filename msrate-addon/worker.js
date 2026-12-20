@@ -67,7 +67,7 @@ async function staffData(env, co) {
   const all = emps.results.map((e) => {
     let p = {}; try { p = JSON.parse(e.prof || '{}') || {}; } catch (x) {}
     return { id: e.id, code: e.code || '', name: e.name || '', br: e.br || '', job: e.job || '', phone: e.phone || '', act: e.act ? 1 : 0, nat: String(p.nat || '').toUpperCase(), gender: p.gender || '',
-      leave: cur[e.id] || null, nextLeave: next[e.id] || null };
+      leave: cur[e.id] || (isDay(p.away) ? { id: 'away', away: 1, k: 'annual', d1: p.away, d2: '' } : null), nextLeave: next[e.id] || null };
   });
   return { today, branches, items: all.filter((e) => e.act), inactive: all.filter((e) => !e.act) };
 }
@@ -158,6 +158,16 @@ async function setStatus(env, me, b) {
   }
   return json({ ok: true });
 }
+// 🌴 one press: on leave now / back now (kept on the employee's profile, no dates needed)
+async function setAway(env, me, b) {
+  const id = str(b.id, 20), on = !!b.on, now = Date.now();
+  const emp = await env.DB.prepare('SELECT id FROM stf_emp WHERE co=? AND id=? AND act=1').bind(me.co, id).first();
+  if (!emp) return json({ error: 'Employee not found' }, 404);
+  if (on) await env.DB.prepare(`INSERT INTO stf_prof (co, e, v, "by", at) VALUES (?, ?, json_object('away', ?), ?, ?)
+      ON CONFLICT (co, e) DO UPDATE SET v = json_set(CASE WHEN json_valid(stf_prof.v) THEN stf_prof.v ELSE '{}' END, '$.away', ?), "by" = excluded."by", at = excluded.at`).bind(me.co, id, kwDay(), me.name, now, kwDay()).run();
+  else await env.DB.prepare(`UPDATE stf_prof SET v = json_remove(v, '$.away'), "by" = ?, at = ? WHERE co=? AND e=? AND json_valid(v)`).bind(me.name, now, me.co, id).run();
+  return json({ ok: true });
+}
 // 🌴 leave: written to hr_leave as an approved leave (it shows in HR too); ending it early shortens it, or cancels one not started yet
 async function addLeave(env, me, b) {
   const id = str(b.id, 20), k = LEAVE_K.includes(b.k) ? b.k : 'annual', d1 = str(b.d1, 10), d2 = str(b.d2, 10);
@@ -212,7 +222,7 @@ export default {
         if (!env.DB) return json({ error: 'Database not linked' }, 500);
         return json({ ...(await staffData(env, me.co)), canEdit: me.edit });
       }
-      if (/^\/api\/x\/staffinfo\/(save|transfer|add|status|order|leave|leaveend)$/.test(path) && req.method === 'POST') {
+      if (/^\/api\/x\/staffinfo\/(save|transfer|add|status|order|leave|leaveend|away)$/.test(path) && req.method === 'POST') {
         const origin = req.headers.get('Origin');
         if (origin && origin !== url.origin) return json({ error: 'Bad origin' }, 403);
         const me = await whoAmI(req);
@@ -224,6 +234,7 @@ export default {
         if (act === 'add') return await addEmp(env, me, b);
         if (act === 'status') return await setStatus(env, me, b);
         if (act === 'order') return await setOrder(env, me, b);
+        if (act === 'away') return await setAway(env, me, b);
         if (act === 'leave') return await addLeave(env, me, b);
         if (act === 'leaveend') return await endLeave(env, me, b);
         return await saveEmp(env, me, b, act === 'transfer');

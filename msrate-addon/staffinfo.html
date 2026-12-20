@@ -151,7 +151,7 @@
     'Stop work': 'إيقاف عن العمل', 'stopText': 'يطلع من الفرع ومن الجدول، وبياناته وسجلّه يظلون محفوظين. تقدر ترجّعه متى ما بغيت.',
     'Return to work': 'إرجاع للعمل', Returned: 'رجع للعمل', 'Stopped staff': 'الموظفين الموقوفين', 'No stopped staff': 'ما فيه موظفين موقوفين',
     Order: 'الترتيب', 'Save order': 'حفظ الترتيب', 'Order saved': 'انحفظ الترتيب', WhatsApp: 'واتساب', 'No phone': 'ما فيه رقم',
-    copiedPic: 'انتسخت الصورة — الصقها في واتساب (Ctrl+V)', savedPic: 'انحفظت الصورة على الجهاز', 'WhatsApp report': 'تقرير واتساب', 'WhatsApp names': 'واتساب الأسماء', 'No staff': 'ما في موظفين', Leave: 'إجازة', 'On leave': 'في إجازة', 'Add leave': 'إضافة إجازة', 'End leave': 'إنهاء الإجازة', until: 'لين',
+    copiedPic: 'انتسخت الصورة — الصقها في واتساب (Ctrl+V)', savedPic: 'انحفظت الصورة على الجهاز', 'WhatsApp report': 'تقرير واتساب', 'WhatsApp names': 'واتساب الأسماء', 'No staff': 'ما في موظفين', Leave: 'إجازة', since: 'من', 'On leave': 'في إجازة', 'Add leave': 'إضافة إجازة', 'End leave': 'إنهاء الإجازة', until: 'لين',
     'Leave from': 'إجازة من', From: 'من', To: 'إلى', Type: 'النوع', Note: 'ملاحظة', annual: 'سنوية', sick: 'مرضية', emergency: 'طارئة', unpaid: 'بدون راتب', mat: 'أمومة',
     'Leave saved': 'انحفظت الإجازة', 'Leave ended': 'انتهت الإجازة', endText: 'الإجازة تنتهي أمس، ويرجع الموظف للدوام من اليوم. لو الإجازة ما بدأت، تنلغي.', Back: 'رجع', 'Branch In charge': 'مسؤول الفرع', Marketing: 'تسويق', Collapse: 'طي', 'In branch': 'في فرع', Expand: 'فتح',
   };
@@ -175,6 +175,7 @@
 
   const fmtD = (d) => { try { return new Date(d + 'T00:00:00Z').toLocaleDateString(AR ? 'ar-KW' : 'en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }); } catch (e) { return d; } };
   const onLeave = (e) => !!e.leave;
+  const lvText = (l) => l.away ? 'On leave' + (l.d1 < D.today ? ' · since ' + enD(l.d1) : '') : 'On leave · until ' + enD(l.d2);
   const enD = (d) => new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
   // 🏳 small flag for each nationality (drawn here, so it shows the same on Windows, phones and in the pictures)
   const star = (cx, cy, r, f) => { let s = ''; for (let i = 0; i < 10; i++) { const a = Math.PI / 5 * i - Math.PI / 2, q = i % 2 ? r * 0.4 : r; s += (cx + q * Math.cos(a)).toFixed(2) + ',' + (cy + q * Math.sin(a)).toFixed(2) + ' '; } return `<polygon points="${s}" fill="${f}"/>`; };
@@ -215,7 +216,7 @@
       : D.canEdit ? `<td class="act">${e.leave ? `<button class="ib lvb on" data-lvend="${esc(e.id)}" title="${t('End leave')}">↩ <em>${t('Back')}</em></button>` : `<button class="ib lvb" data-lv="${esc(e.id)}" title="${t('Add leave')}">🌴 <em>${t('Leave')}</em></button>`}<button class="ib" data-ed="${esc(e.id)}" title="${t('Edit')}">✎ <em>${t('Edit')}</em></button><button class="ib tr" data-tr="${esc(e.id)}" title="${t('Transfer')}">⇄ <em>${t('Transfer')}</em></button>` +
         `${e.phone ? `<button class="ib wa" data-wa="${esc(e.id)}" title="${t('WhatsApp')}">✆</button>` : ''}<button class="ib del" data-stop="${esc(e.id)}" title="${t('Stop')}">⛔</button></td>`
       : `<td class="act">${e.phone ? `<button class="ib wa" data-wa="${esc(e.id)}">✆</button>` : ''}</td>`;
-    const tag = e.leave ? `<span class="lt">🌴 ${t(e.leave.k)} · ${t('until')} ${fmtD(e.leave.d2)}</span>` : e.nextLeave ? `<span class="lt nx">${t('Leave from')} ${fmtD(e.nextLeave.d1)}</span>` : '';
+    const tag = e.leave ? `<span class="lt">🌴 ${e.leave.away ? t('On leave') + (e.leave.d1 < D.today ? ` · ${t('since')} ${fmtD(e.leave.d1)}` : '') : `${t(e.leave.k)} · ${t('until')} ${fmtD(e.leave.d2)}`}</span>` : e.nextLeave ? `<span class="lt nx">${t('Leave from')} ${fmtD(e.nextLeave.d1)}</span>` : '';
     return `<tr${e.leave ? ' class="onlv"' : ''}><td class="id">${i + 1}</td><td><span class="av" style="background:${e.leave ? '#94a3b8' : col(e.name)}">${esc(e.name.trim()[0] || '?').toUpperCase()}</span><span class="nm">${esc(title(e.name))}</span>${tag}</td>` +
       `<td class="id">#${esc(e.code)}</td><td class="natc">${flag(e.nat)}${esc(e.nat || '—')}</td><td>${gen(e.gender)}</td><td class="hide-m">${esc(e.job || '—')}</td>${acts}</tr>`;
   }
@@ -328,8 +329,17 @@
         <label class="w">${t('Note')}<input name="n" maxlength="200"></label></div>`,
       async (v) => { if (v.d2 < v.d1) throw new Error(t('To') + ' < ' + t('From')); await post('leave', { id: e.id, ...v }); await load(true); toast(t('Leave saved')); }, t('Add leave'));
     },
-    leaveEnd(e) {
+    async away(e, btn) {
+      if (btn) btn.disabled = true;
+      try { await post('away', { id: e.id, on: true }); await load(true); toast(title(e.name) + ' · ' + t('On leave')); } catch (x) { toast(x.message); if (btn) btn.disabled = false; }
+    },
+    async leaveEnd(e, btn) {
       if (!e.leave) return;
+      if (e.leave.away) {
+        if (btn) btn.disabled = true;
+        try { await post('away', { id: e.id, on: false }); await load(true); toast(title(e.name) + ' · ' + t('Back')); } catch (x) { toast(x.message); if (btn) btn.disabled = false; }
+        return;
+      }
       modal(`<h3>${t('End leave')}</h3><div class="who">${esc(title(e.name))} · 🌴 ${t(e.leave.k)} ${fmtD(e.leave.d1)} → ${fmtD(e.leave.d2)}</div><p class="note">${t('endText')}</p>`,
       async () => { await post('leaveend', { lid: e.leave.id }); await load(true); toast(t('Leave ended')); }, t('End leave'));
     },
@@ -411,7 +421,7 @@
       x.fillStyle = col(e.name); x.beginPath(); x.arc(cols[1][0] + 18, y + ROW / 2, 18, 0, 7); x.fill();
       x.fillStyle = '#fff'; x.font = F(800, 18); x.textAlign = 'center'; x.fillText((e.name.trim()[0] || '?').toUpperCase(), cols[1][0] + 18, y + ROW / 2 + 6); x.textAlign = 'left';
       if (e.leave) {
-        x.font = F(800, 15); const lt = 'On leave · until ' + enD(e.leave.d2), lw = x.measureText(lt).width + 22;
+        x.font = F(800, 15); const lt = lvText(e.leave), lw = x.measureText(lt).width + 22;
         x.fillStyle = '#5b6b8c'; x.font = F(800, 21); const nm = fit(x, title(e.name), 392 - lw - 10); x.fillText(nm, cols[1][0] + 48, mid);
         const lx = cols[1][0] + 48 + x.measureText(nm).width + 10;
         x.fillStyle = '#e6f7f4'; roundRect(x, lx, y + ROW / 2 - 13, lw, 26, 13); x.fill(); x.fillStyle = '#0f766e'; x.font = F(800, 15); x.fillText(lt, lx + 11, y + ROW / 2 + 5);
@@ -447,7 +457,7 @@
       for (const s of parts) { const cand = lines[lines.length - 1] ? lines[lines.length - 1] + ' · ' + s : s; if (x.measureText(cand).width <= NATW || !lines[lines.length - 1]) lines[lines.length - 1] = cand; else lines.push(s); }
       return { id, g, lines, h: lines.length > 1 ? ROW + (lines.length - 1) * 22 : ROW };
     });
-    const LV = list.filter(onLeave).sort((a, b) => (order.indexOf(a.br) - order.indexOf(b.br)) || a.leave.d2.localeCompare(b.leave.d2));
+    const LV = list.filter(onLeave).sort((a, b) => (order.indexOf(a.br) - order.indexOf(b.br)) || (a.leave.d1 || '').localeCompare(b.leave.d1 || ''));
     const H = HEAD + 26 + 64 + 40 + 40 + nats.length * BAR + 40 + 40 + 50 + brRows.reduce((s, r) => s + r.h, 0) + (LV.length ? 60 + 20 + 50 + LV.length * ROW : 0) + 70;
     c.width = W; c.height = H;
     x.fillStyle = '#fff'; x.fillRect(0, 0, W, H);
@@ -504,7 +514,7 @@
     if (LV.length) {
       y += 60;
       x.fillStyle = '#0f766e'; x.font = F(900, 24); x.fillText(`🌴 On leave (${LV.length})`, PAD, y); y += 20;
-      const lc = [[PAD + 18, 'Name'], [PAD + 400, 'ID'], [PAD + 500, 'Branch'], [PAD + 760, 'Type'], [PAD + 880, 'Until']];
+      const lc = [[PAD + 18, 'Name'], [PAD + 400, 'ID'], [PAD + 500, 'Branch'], [PAD + 760, 'Since'], [PAD + 880, 'Until']];
       x.fillStyle = '#0f766e'; roundRect(x, PAD, y, W - PAD * 2, 50, 12); x.fill();
       x.fillStyle = '#fff'; x.font = F(800, 18); for (const [cx, l] of lc) x.fillText(l, cx, y + 32);
       y += 50;
@@ -515,8 +525,8 @@
         x.fillStyle = '#13234a'; x.font = F(800, 19); x.fillText(fit(x, title(e.name), 370), lc[0][0], mid);
         x.fillStyle = '#5b6b8c'; x.font = F(700, 18); x.fillText('#' + e.code, lc[1][0], mid);
         x.fillStyle = '#13234a'; x.font = F(700, 18); x.fillText(fit(x, brName(e.br), 250), lc[2][0], mid);
-        x.fillStyle = '#5b6b8c'; x.fillText(EN[e.leave.k] || e.leave.k, lc[3][0], mid);
-        x.fillStyle = '#0f766e'; x.font = F(900, 18); x.fillText(enD(e.leave.d2), lc[4][0], mid);
+        x.fillStyle = '#5b6b8c'; x.fillText(enD(e.leave.d1), lc[3][0], mid);
+        x.fillStyle = '#0f766e'; x.font = F(900, 18); x.fillText(e.leave.d2 ? enD(e.leave.d2) : '—', lc[4][0], mid);
         y += ROW;
       });
     }
@@ -565,7 +575,7 @@
         const mid = y + ROW / 2 + 7;
         x.fillStyle = '#8a97b0'; x.font = F(700, 17); x.fillText(String(i + 1), cols[0][0], mid);
         if (e.leave) {
-          x.font = F(800, 14); const lt = 'On leave · until ' + enD(e.leave.d2), lw = x.measureText(lt).width + 20;
+          x.font = F(800, 14); const lt = lvText(e.leave), lw = x.measureText(lt).width + 20;
           x.fillStyle = '#5b6b8c'; x.font = F(800, 19); const nm = fit(x, title(e.name), 460 - lw - 10); x.fillText(nm, cols[1][0], mid);
           const lx = cols[1][0] + x.measureText(nm).width + 10;
           x.fillStyle = '#e6f7f4'; roundRect(x, lx, y + ROW / 2 - 12, lw, 24, 12); x.fill(); x.fillStyle = '#0f766e'; x.font = F(800, 14); x.fillText(lt, lx + 10, y + ROW / 2 + 5);
@@ -621,7 +631,7 @@
   document.addEventListener('click', async (ev) => {
     const b = ev.target.closest('button'); if (!b || !b.closest('main')) return;
     const d = b.dataset;
-    if (d.lv) A.leave(find(d.lv)); else if (d.lvend) A.leaveEnd(find(d.lvend));
+    if (d.lv) A.away(find(d.lv), ev.target.closest('button')); else if (d.lvend) A.leaveEnd(find(d.lvend), ev.target.closest('button'));
     else if (d.ed) A.edit(find(d.ed)); else if (d.tr) A.transfer(find(d.tr)); else if (d.stop) A.stop(find(d.stop)); else if (d.back) A.back(find(d.back));
     else if (d.wa) A.wa(find(d.wa)); else if (d.bwa) A.branchWa(d.bwa, b); else if (d.badd) A.add(d.badd);
     else if (d.bcsv) csvOf(rows().filter((e) => e.br === d.bcsv), 'staff-' + brName(d.bcsv).toLowerCase().replace(/[^a-z0-9]+/g, '-'));
