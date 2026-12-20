@@ -38,7 +38,13 @@
   .wt td.tot{font-weight:900;color:#13234a;font-size:13px;white-space:nowrap}
   .warn{background:#fff4e5;color:#b45309;border-radius:999px;padding:3px 11px;font-size:12px;font-weight:800;white-space:nowrap}
   .h.long{color:#b42318}
-  .nq{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 10px} .nq button{height:30px;border-radius:999px;border:1px solid #f1d58a;background:#fffaf0;color:#8a5a00;font:inherit;font-size:12.5px;font-weight:800;padding:0 12px;cursor:pointer} .nq button.on{background:#f7c21e;border-color:#f7c21e;color:#3d2a00}
+  .nq{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:6px;margin:8px 0 10px}
+  .nq button{--c:#64748b;--bg:#f8fafc;display:flex;align-items:center;gap:6px;height:30px;border-radius:8px;border:1px solid #e2e8f0;background:#fff;color:#334155;font:inherit;font-size:12px;font-weight:700;padding:0 9px;cursor:pointer;text-align:start;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:background .12s,border-color .12s}
+  .nq button::before{content:'';flex:none;width:8px;height:8px;border-radius:50%;background:var(--c)}
+  .nq button:hover{border-color:var(--c);background:var(--bg)}
+  .nq button.on{background:var(--bg);border-color:var(--c);color:var(--c);box-shadow:inset 0 0 0 1px var(--c)}
+  .nq button.on::before{content:'✓';width:auto;height:auto;background:none;color:var(--c);font-weight:900;font-size:12px}
+  .nq .sk{--c:#c0392b;--bg:#fdecea} .nq .ph{--c:#6d28d9;--bg:#f3eefe} .nq .wo{--c:#1d4ed8;--bg:#eaf1ff} .nq .hd{--c:#b45309;--bg:#fff6e5} .nq .pm{--c:#0f766e;--bg:#e8f7f5} .nq .tr{--c:#4338ca;--bg:#eef0ff} .nq .lt{--c:#64748b;--bg:#f1f5f9}
   .nin{width:100%;height:42px;border:1px solid #d5ddec;border-radius:11px;padding:0 12px;font:inherit;font-size:14px;font-weight:700;color:#13234a;box-sizing:border-box} .nin:focus{outline:0;border-color:#1d3a9a;box-shadow:0 0 0 3px rgba(29,58,154,.12)}
   .nbox .close{display:flex;gap:8px;align-items:center;margin-top:14px}
   .addn{margin-top:4px;border:0;background:none;padding:0;font:inherit;font-size:11.5px;font-weight:800;color:#1d3a9a;cursor:pointer;opacity:.75} .addn:hover{opacity:1}
@@ -176,7 +182,7 @@
 <script>
 (function () {
   const AR = (localStorage.getItem('msr-lang') || '') === 'ar';
-  const T = { TEAM: 'الفريق', selNote: 'علّم على اللي تبي ترسل لهم. اضغط «افتح التالي»، تنفتح المحادثة والرسالة جاهزة، تضغط إرسال وترجع هنا — يكون التالي جاهز، تضغط Enter أو الزر.', 'Select all': 'تحديد الكل', 'Pick at least one': 'اختار واحد على الأقل', Note: 'ملاحظة', 'Edit note': 'عدّل الملاحظة', 'Set the hours or Off first': 'حدد المواعيد أو Off أول', 'Write a note…': 'اكتب ملاحظة…', Remove: 'حذف', 'Half day': 'نصف يوم', 'Weekly off': 'راحة أسبوعية', 'Permission 1h': 'استئذان ساعة', 'Permission 2h': 'استئذان ساعتين', Sick: 'مريض', Training: 'تدريب', Late: 'متأخر', 'Daily schedule': 'جدول الدوام', sub: 'مواعيد دوام كل فرع لليوم — من لينك الجدول أو من هنا.', Links: 'اللينكات', WhatsApp: 'واتساب', Print: 'طباعة',
+  const T = { TEAM: 'الفريق', selNote: 'علّم على اللي تبي ترسل لهم. اضغط «افتح التالي»، تنفتح المحادثة والرسالة جاهزة، تضغط إرسال وترجع هنا — يكون التالي جاهز، تضغط Enter أو الزر.', 'Select all': 'تحديد الكل', 'Pick at least one': 'اختار واحد على الأقل', Note: 'ملاحظة', 'Edit note': 'عدّل الملاحظة', 'Set the hours or Off first': 'حدد المواعيد أو Off أول', 'Write a note…': 'اكتب ملاحظة…', Remove: 'حذف', 'Half day': 'نصف يوم', 'Weekly off': 'راحة أسبوعية', 'Permission 1h': 'استئذان ساعة', 'Permission 2h': 'استئذان ساعتين', Sick: 'مريض', 'Sick leave': 'إجازة مرضية', 'Public holiday': 'عطلة رسمية', Training: 'تدريب', Late: 'متأخر', 'Daily schedule': 'جدول الدوام', sub: 'مواعيد دوام كل فرع لليوم — من لينك الجدول أو من هنا.', Links: 'اللينكات', WhatsApp: 'واتساب', Print: 'طباعة',
     Today: 'اليوم', 'All branches': 'كل الفروع', 'Loading…': 'جاري التحميل…', Branches: 'الفروع', Filled: 'معبّأة', Working: 'دوام', Off: 'إجازة أسبوعية', 'On leave': 'في إجازة', 'Not set': 'ما تحدد',
     Name: 'الاسم', ID: 'الرقم', From: 'من', To: 'إلى', Hours: 'الساعات', 'Two shifts': 'شفتين', '2nd shift': 'شفت ثاني', 'Add 2nd shift': 'إضافة شفت ثاني', 'Remove 2nd shift': 'حذف الشفت الثاني', 'Filled by': 'عبّأها', 'Not filled': 'ما تعبّت', 'Partly filled': 'ناقصة', Save: 'حفظ', Undo: 'تراجع',
     Saved: 'انحفظ', until: 'لين', since: 'من', h: 'س', 'Schedule link': 'لينك الجدول', linkText: 'كل مسؤول فرع يوصله لينك باسمه واسم فرعه على الواتساب. أول مرة يفتحه يكتب رقم الواتساب اللي وصله عليه، وبعدها يشتغل بس على جواله — لو انحوّل لأحد ثاني ما يفتح. اللي يحفظه يطلع هنا على طول.', 'General link': 'اللينك العام', Day: 'يوم', Week: 'أسبوع', 'not set': 'ناقص', working: 'يداوم', 'Branch-days filled': 'أيام الفروع المعبّية', 'Total hours': 'مجموع الساعات', staff: 'موظف', 'Nobody working': 'ما أحد يداوم', 'over 12h': 'فوق 12 ساعة', Remind: 'تذكير', 'Week Excel': 'إكسل الأسبوع', remNote: 'هذي الفروع جدولها ناقص لهذا اليوم. «افتح التالي» يفتح واتساب على المسؤول ومعه رسالة تذكير ولينكه.', 'Every branch is filled for this day ✓': 'كل الفروع معبّية جدول هذا اليوم ✓', 'Opened on a phone': 'مفتوح على جوال', 'Free it': 'فك الربط', 'Not opened yet': 'ما انفتح للحين', Done: 'تم', unbindQ: 'يقدر يفتح اللينك من جوال جديد (أول جوال يفتحه ينربط فيه). أكمل؟', plinkQ: 'اللينك القديم لهذا الشخص بيوقف، ولازم ترسل له الجديد. أكمل؟', genNote: 'لكل الفروع — يطلب رمز الفرع', 'Branch in-charge links': 'لينكات مسؤولي الفروع', ready: 'جاهز للإرسال', 'no phone': 'بدون رقم', 'no BI': 'بدون BI', 'Copy message': 'نسخ الرسالة',
@@ -391,13 +397,14 @@
     }
   });
   // 📝 a note for one person on this day: one-tap choices or free text (kept with their hours; saved with the branch's Save)
-  const NOTES = ['Half day', 'Weekly off', 'Permission 1h', 'Permission 2h', 'Sick', 'Training', 'Late'];
+  const NOTES = ['Sick leave', 'Public holiday', 'Weekly off', 'Half day', 'Permission 1h', 'Permission 2h', 'Training', 'Late'];
+  const NOTE_C = { 'Sick leave': 'sk', 'Public holiday': 'ph', 'Weekly off': 'wo', 'Half day': 'hd', 'Permission 1h': 'pm', 'Permission 2h': 'pm', Training: 'tr', Late: 'lt' };
   function noteDlg(br, id) {
     const e = D.staff.find((x) => x.id === id), cur = rowOf(e);
     if (!cur.off && !(cur.s && cur.t)) return toast(t('Set the hours or Off first'));
     const w = document.createElement('div'); w.className = 'dlg'; if (AR) w.dir = 'rtl';
     w.innerHTML = `<div class="box nbox"><h3>📝 ${t('Note')} · ${esc(title(e.name))}</h3><p>${esc(fmt(CUR, { weekday: 'long', day: 'numeric', month: 'long' }))}</p>
-      <div class="nq">${NOTES.map((x) => `<button type="button" data-nq="${esc(x)}" class="${cur.n === x ? 'on' : ''}">${esc(t(x))}</button>`).join('')}</div>
+      <div class="nq">${NOTES.map((x) => `<button type="button" data-nq="${esc(x)}" title="${esc(t(x))}" class="${NOTE_C[x]} ${cur.n === x ? 'on' : ''}">${esc(t(x))}</button>`).join('')}</div>
       <input class="nin" maxlength="80" value="${esc(cur.n || '')}" placeholder="${t('Write a note…')}">
       <div class="close"><button class="mini" data-clr type="button">${t('Remove')}</button><span style="flex:1"></span><button class="mini" data-x type="button">${t('Close')}</button><button class="sv" data-ok type="button">${t('Done')}</button></div></div>`;
     const inp = w.querySelector('.nin');
