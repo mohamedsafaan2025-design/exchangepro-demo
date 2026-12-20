@@ -53,8 +53,9 @@
   .bfoot{padding:8px 16px 12px}
   .ic{width:26px;height:26px;border-radius:8px;border:1px solid #bfe8cf;background:#f3fcf6;color:#15803d;display:inline-flex;align-items:center;justify-content:center;font-size:13px;text-decoration:none;flex:none}
   .ic.off{border-color:#e6ebf3;background:#fafbfd;color:#c3cbda}
-  .g1 table{table-layout:fixed} .g1 col.h{width:168px} .g1 col.tt{width:62px}
-  .g1 td.who .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .g1 table{table-layout:fixed} .g1 col.h{width:96px} .ft{font-weight:800;font-size:13px;color:#15803d;line-height:1.5;white-space:nowrap;direction:ltr} td.ft2{padding-inline:4px}
+  .who .nt{margin:3px 0 0} .g1 col.tt{width:62px}
+  .g1 td.who .nm,.g1 td.who .id{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .wk td.who,.wk th:first-child{position:sticky;inset-inline-start:0;background:#fff;z-index:1;box-shadow:1px 0 0 #eef2f8}
   .wk th:first-child{background:#f6f8fc} .wk th{min-width:112px}
   @media (max-width:900px){ .kpis{grid-template-columns:repeat(3,minmax(0,1fr))} .list.g1{grid-template-columns:1fr} }
@@ -138,7 +139,7 @@
   const T = { TEAM: 'الفريق', 'View schedule': 'عرض الجدول', sub: 'اختار الأيام أو الفروع أو موظف — وشاركه على الواتساب.', 'Share all': 'شارك الكل', 'Send to each employee': 'أرسل لكل موظف', Print: 'طباعة',
     Days: 'الأيام', Today: 'اليوم', Tomorrow: 'بكرة', 'This week': 'هذا الأسبوع', 'Next 7 days': 'الـ 7 أيام الجاية', to: 'إلى', Branches: 'الفروع', Employee: 'الموظف', 'All branches': 'كل الفروع', 'All staff': 'كل الموظفين',
     'Loading…': 'جاري التحميل…', Working: 'دوام', Off: 'راحة', Leave: 'إجازة', 'Not set': 'ما تحدد', Total: 'المجموع', Hours: 'الساعات', Note: 'ملاحظة', Day: 'اليوم', Share: 'شارك', Send: 'أرسل',
-    'Nothing to show': 'ما في شي يطلع', 'Total hours': 'مجموع الساعات', Staff: 'الموظفين', staff: 'موظف', days: 'أيام', 'No phone': 'ما له رقم', 'Opened': 'انفتح', 'Open next': 'افتح التالي', 'All sent': 'انرسل للكل', Close: 'إغلاق', sent: 'انرسل',
+    'Nothing to show': 'ما في شي يطلع', From: 'من', To: 'إلى', 'Total hours': 'مجموع الساعات', Staff: 'الموظفين', staff: 'موظف', days: 'أيام', 'No phone': 'ما له رقم', 'Opened': 'انفتح', 'Open next': 'افتح التالي', 'All sent': 'انرسل للكل', Close: 'إغلاق', sent: 'انرسل',
     queueNote: 'كل موظف يوصله جدوله هو بس، على رقمه. اضغط "افتح التالي" وأرسل، وارجع هنا للي بعده.', 'Not included (no phone)': 'ما انضافوا (ما لهم رقم)', 'Picture saved — attach it in WhatsApp': 'انحفظت الصورة — أرفقها في واتساب', h: 'س' };
   const t = (k) => (AR ? T[k] : null) || (k === 'sub' ? 'Pick the days, branches or one employee — then share on WhatsApp.' : k === 'queueNote' ? 'Each employee gets only their own schedule, on their own number. Press “Open next”, send, then come back for the next one.' : k);
   document.querySelectorAll('[data-t]').forEach((el) => { el.textContent = t(el.dataset.t); });
@@ -234,6 +235,12 @@
   }
   const sendBtn = (p) => waNum(p.phone) ? `<a class="ic" target="_blank" rel="noopener" href="https://wa.me/${waNum(p.phone)}?text=${encodeURIComponent(personMsg(p))}" title="${esc(p.phone)}">✆</a>` : `<span class="ic off" title="${t('No phone')}">✆</span>`;
   const ORD = { ok: 0, off: 1, lv: 2, miss: 3 };
+  // one day: the hours as two columns (From / To); off, leave and not set across both
+  const ftCells = (c) => { const k = kind(c);
+    if (k !== 'ok') return `<td colspan="2"><span class="wc ${k}">${k === 'off' ? t('Off') : k === 'lv' ? t('Leave') : '—'}</span></td>`;
+    const sp = c.s2 && c.t2;
+    return `<td class="ft2"><div class="ft">${esc(h12(c.s))}${sp ? '<br>' + esc(h12(c.s2)) : ''}</div></td><td class="ft2"><div class="ft">${esc(h12(c.t))}${sp ? '<br>' + esc(h12(c.t2)) : ''}</div></td>`; };
+  const noteTag = (c) => c && c.n ? `<div class="nt" title="${esc(c.n)}">📝 ${esc(c.n)}</div>` : '';
   function branchCard(g) {
     const days = D.days, td = kwToday(), one = days.length === 1;
     // one day: working first (by start time), then off, leave, not set
@@ -241,11 +248,11 @@
     const c = { ok: 0, off: 0, lv: 0, miss: 0 }; people.forEach((p) => days.forEach((d) => c[kind(cellOf(p, d))]++));
     const n = people.length * days.length || 1;
     const head = one
-      ? `<colgroup><col><col class="h"><col class="tt"></colgroup><tr><th>${t('Employee')}</th><th>${t('Hours')}</th><th>${t('Total')}</th></tr>`
+      ? `<colgroup><col><col class="h"><col class="h"><col class="tt"></colgroup><tr><th>${t('Employee')}</th><th>${t('From')}</th><th>${t('To')}</th><th>${t('Total')}</th></tr>`
       : `<tr><th>${t('Employee')}</th>${days.map((d) => `<th class="${d === td ? 'td' : ''}">${esc(fmt(d, { weekday: 'short' }))}<span class="dm">${esc(fmt(d, { day: 'numeric', month: 'short' }))}</span></th>`).join('')}<th>${t('Total')}</th></tr>`;
     const body = people.map((p) => {
       const m = days.reduce((s, d) => s + mOf(cellOf(p, d)), 0);
-      return `<tr><td class="who"><div class="whoRow">${sendBtn(p)}<div><div class="nm" title="${esc(title(p.name))}">${esc(title(p.name))}</div><div class="id">#${esc(p.code)}${p.job ? ' · ' + esc(p.job) : ''}</div></div></div></td>${days.map((d) => `<td>${cellHtml(cellOf(p, d))}</td>`).join('')}<td class="tot">${m ? hTxt(m) + t('h') : '—'}</td></tr>`;
+      return `<tr><td class="who"><div class="whoRow">${sendBtn(p)}<div><div class="nm" title="${esc(title(p.name))}">${esc(title(p.name))}</div><div class="id">#${esc(p.code)}${p.job ? ' · ' + esc(p.job) : ''}</div>${one ? noteTag(cellOf(p, days[0])) : ''}</div></div></td>${one ? ftCells(cellOf(p, days[0])) : days.map((d) => `<td>${cellHtml(cellOf(p, d))}</td>`).join('')}<td class="tot">${m ? hTxt(m) + t('h') : '—'}</td></tr>`;
     }).join('');
     const seg = (k, col) => c[k] ? `<span style="width:${(c[k] / n) * 100}%;background:${col}"></span>` : '';
     return `<section class="bc"><div class="bh"><span class="bn">${esc(g.b.name)}</span><span class="pill off">${people.length} ${t('staff')}</span><span class="sp"></span><button class="mini wa" data-pic="${esc(g.b.id)}" type="button">✆ ${t('Share')}</button></div>
@@ -258,9 +265,9 @@
     return `<section class="bc"><div class="bh"><span class="bn">${esc(title(p.name))}</span><span class="pill off">#${esc(p.code)} · ${esc(b.name || '')}${p.job ? ' · ' + esc(p.job) : ''}</span><span class="sp"></span>
       ${waNum(p.phone) ? `<a class="mini wa" target="_blank" rel="noopener" href="https://wa.me/${waNum(p.phone)}?text=${encodeURIComponent(personMsg(p))}">✆ ${t('Send')} · ${esc(p.phone)}</a>` : `<span class="mini off">✆ ${t('No phone')}</span>`}
       <button class="mini wa" data-pic="${esc(p.br)}" type="button">🖼 ${t('Share')}</button></div>
-      <div class="tw"><table class="one"><tr><th>${t('Day')}</th><th>${t('Hours')}</th><th>${t('Total')}</th><th>${t('Note')}</th></tr>
-      ${days.map((d) => { const c = cellOf(p, d), m = mOf(c); return `<tr><td class="who"><div class="nm">${esc(fmt(d, { weekday: 'long' }))}</div><div class="id">${esc(fmt(d, { day: 'numeric', month: 'long' }))}</div></td><td class="c">${cellHtml(c ? { ...c, n: '' } : c)}</td><td class="c tot">${m ? hTxt(m) + t('h') : '—'}</td><td>${c && c.n ? esc(c.n) : ''}</td></tr>`; }).join('')}
-      <tr><td class="who"><div class="nm">${t('Total')}</div></td><td></td><td class="c tot">${tot ? hTxt(tot) + t('h') : '—'}</td><td></td></tr></table></div></section>`;
+      <div class="tw"><table class="one"><tr><th>${t('Day')}</th><th>${t('From')}</th><th>${t('To')}</th><th>${t('Total')}</th><th>${t('Note')}</th></tr>
+      ${days.map((d) => { const c = cellOf(p, d), m = mOf(c); return `<tr><td class="who"><div class="nm">${esc(fmt(d, { weekday: 'long' }))}</div><div class="id">${esc(fmt(d, { day: 'numeric', month: 'long' }))}</div></td>${ftCells(c).replace(/<td/g, '<td align="center"')}<td class="c tot">${m ? hTxt(m) + t('h') : '—'}</td><td>${c && c.n ? esc(c.n) : ''}</td></tr>`; }).join('')}
+      <tr><td class="who"><div class="nm">${t('Total')}</div></td><td></td><td></td><td class="c tot">${tot ? hTxt(tot) + t('h') : '—'}</td><td></td></tr></table></div></section>`;
   }
   // ✉ one employee's own schedule as a short WhatsApp message (English)
   function personMsg(p) {
@@ -274,8 +281,8 @@
   function fitT(x, s, w) { if (x.measureText(s).width <= w) return s; while (s.length > 1 && x.measureText(s + '…').width > w) s = s.slice(0, -1); return s + '…'; }
   async function picture(G) {
     const days = D.days, one = days.length === 1, S = 2;
-    const NW = 300, CW = one ? 300 : 150, TW = 90, PAD = 40, RH = 46, BH = 54;
-    const W = Math.max(1100, PAD * 2 + NW + CW * days.length + TW);
+    const NW = 300, CW = one ? 170 : 150, TW = 90, PAD = 40, RH = 46, BH = 54, NC = one ? 2 : days.length;
+    const W = Math.max(1100, PAD * 2 + NW + CW * NC + TW), NX = PAD + NW + CW * NC + TW + 16;
     let H = 150 + 46; G.forEach((g) => { H += BH + RH * g.people.length + 22; }); H += 40;
     const c = document.createElement('canvas'); c.width = W * S; c.height = H * S; const x = c.getContext('2d'); x.scale(S, S);
     try { await document.fonts.load('800 20px Cairo'); } catch (e) {}
@@ -294,8 +301,10 @@
     x.fillStyle = '#5b6b8c'; x.font = F(800, 14);
     x.fillText('EMPLOYEE', PAD + 14, y + 26);
     x.textAlign = 'center';
-    days.forEach((d, i) => { const cx = PAD + NW + CW * i + CW / 2; x.fillText(one ? 'HOURS' : fmtEn(d, { weekday: 'short' }).toUpperCase(), cx, y + (one ? 26 : 18)); if (!one) { x.font = F(700, 12); x.fillText(fmtEn(d, { day: 'numeric', month: 'short' }), cx, y + 36); x.font = F(800, 14); } });
-    x.fillText('TOTAL', PAD + NW + CW * days.length + TW / 2, y + 26); x.textAlign = 'left';
+    if (one) { x.fillText('FROM', PAD + NW + CW / 2, y + 26); x.fillText('TO', PAD + NW + CW * 1.5, y + 26); }
+    else days.forEach((d, i) => { const cx = PAD + NW + CW * i + CW / 2; x.fillText(fmtEn(d, { weekday: 'short' }).toUpperCase(), cx, y + 18); x.font = F(700, 12); x.fillText(fmtEn(d, { day: 'numeric', month: 'short' }), cx, y + 36); x.font = F(800, 14); });
+    x.fillText('TOTAL', PAD + NW + CW * NC + TW / 2, y + 26); x.textAlign = 'left';
+    if (one) x.fillText('NOTE', NX, y + 26);
     y += 46;
     const col = { ok: ['#e7f8ee', '#15803d'], off: ['#eef1f6', '#64748b'], lv: ['#d3f1ea', '#0f766e'], miss: [null, '#e08a4b'] };
     for (const g of G) {
@@ -310,7 +319,22 @@
         x.fillStyle = '#13234a'; x.font = F(800, 15); x.fillText(fitT(x, title(p.name), NW - 30), PAD + 14, y + 21);
         x.fillStyle = '#7a879f'; x.font = F(700, 11.5); x.fillText(fitT(x, `#${p.code}${p.job ? ' · ' + p.job : ''}`, NW - 30), PAD + 14, y + 37);
         let tot = 0;
-        days.forEach((d, i) => {
+        if (one) {
+          const cc = cellOf(p, days[0]), k = kind(cc); tot += mOf(cc);
+          if (k === 'ok') {
+            const sp = cc.s2 && cc.t2; x.fillStyle = '#15803d'; x.font = F(800, sp ? 13.5 : 15); x.textAlign = 'center';
+            const a = PAD + NW + CW / 2, b2 = PAD + NW + CW * 1.5;
+            if (sp) { x.fillText(h12(cc.s), a, y + 20); x.fillText(h12(cc.s2), a, y + 37); x.fillText(h12(cc.t), b2, y + 20); x.fillText(h12(cc.t2), b2, y + 37); }
+            else { x.fillText(h12(cc.s), a, y + 28); x.fillText(h12(cc.t), b2, y + 28); }
+            x.textAlign = 'left';
+          } else {
+            const s = k === 'off' ? 'Off' : k === 'lv' ? 'Leave' : '—', cx = PAD + NW + CW; x.font = F(800, 13.5); const w = x.measureText(s).width + 22;
+            if (col[k][0]) { x.fillStyle = col[k][0]; rr(x, cx - w / 2, y + 9, w, 26, 8); x.fill(); }
+            x.fillStyle = col[k][1]; x.textAlign = 'center'; x.fillText(s, cx, y + 27); x.textAlign = 'left';
+          }
+          if (cc && cc.n) { x.font = F(700, 13); const s = fitT(x, cc.n, W - PAD - 16 - NX - 14), w = x.measureText(s).width + 16; x.fillStyle = '#fff4d6'; rr(x, NX - 8, y + 10, w, 25, 7); x.fill(); x.fillStyle = '#8a5a00'; x.fillText(s, NX, y + 27); }
+        }
+        if (!one) days.forEach((d, i) => {
           const cc = cellOf(p, d), k = kind(cc), s = one ? cellTxt(cc) : cellTxt(cc).replace(/(\d{1,2}):(\d{2}) (AM|PM)/g, (m0, h, mm, ap) => (mm === '00' ? h : h + ':' + mm) + ap), cx = PAD + NW + CW * i + CW / 2; tot += mOf(cc);
           const two = k === 'ok' && cc.s2 && cc.t2 && !one;
           if (two) {
@@ -323,7 +347,7 @@
             x.fillStyle = col[k][1]; x.textAlign = 'center'; x.fillText(fitT(x, s, CW - 20), cx, y + 27); x.textAlign = 'left';
           }
         });
-        x.fillStyle = '#13234a'; x.font = F(900, 14); x.textAlign = 'center'; x.fillText(tot ? hTxt(tot) + 'h' : '—', PAD + NW + CW * days.length + TW / 2, y + 27); x.textAlign = 'left';
+        x.fillStyle = '#13234a'; x.font = F(900, 14); x.textAlign = 'center'; x.fillText(tot ? hTxt(tot) + 'h' : '—', PAD + NW + CW * NC + TW / 2, y + 27); x.textAlign = 'left';
         y += RH;
       });
       y += 22;
