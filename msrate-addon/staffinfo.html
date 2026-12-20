@@ -78,6 +78,8 @@
   [dir=rtl] .gname{border-left:0;border-right:5px solid #f7c21e}
   .pill{background:#eef2fb;color:#33456d;border-radius:999px;padding:5px 12px;font-size:12px;font-weight:800}
   .gh .sp{flex:1}
+  .bnat{display:flex;flex-wrap:wrap;gap:6px;padding:0 18px 12px}
+  @media print{ .bnat .chip{border-color:#999} }
   .gtools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
   .ib em{font-style:normal}
   .ib.wa{color:#15803d;border-color:#bbe5c8;background:#f0fbf3} .ib.wa:hover{background:#16a34a;color:#fff;border-color:#16a34a}
@@ -178,6 +180,11 @@
     return `<tr><td class="id">${i + 1}</td><td><span class="av" style="background:${col(e.name)}">${esc(e.name.trim()[0] || '?').toUpperCase()}</span><span class="nm">${esc(title(e.name))}</span></td>` +
       `<td class="id">#${esc(e.code)}</td><td>${esc(e.nat || '—')}</td><td>${gen(e.gender)}</td><td class="hide-m">${esc(e.job || '—')}</td>${acts}</tr>`;
   }
+  function natChips(g) {
+    const n = {}; for (const e of g) if (e.nat) n[e.nat] = (n[e.nat] || 0) + 1;
+    const l = Object.entries(n).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+    return l.length ? `<div class="bnat">${l.map(([k, c]) => `<button class="chip${$('fNat').value === k ? ' on' : ''}" data-nat="${esc(k)}">${esc(k)} · ${c}</button>`).join('')}</div>` : '';
+  }
   function branchCard(id, g) {
     const gm = g.filter((e) => e.gender === 'Male').length, gf = g.filter((e) => e.gender === 'Female').length;
     const ord = ordering && ordering.br === id, fold = folded.has(id) && !ord;
@@ -188,7 +195,7 @@
         (D.canEdit ? `<button class="kx-tile" data-ord="${esc(id)}"><i>⇅</i><span>${t('Order')}</span></button><button class="kx-tile addc" data-badd="${esc(id)}"><i>+</i><span>${t('Add employee')}</span></button>` : '') +
         `<button class="kx-tile" data-bcsv="${esc(id)}"><i>⬇</i><span>${t('Excel')}</span></button><button class="kx-tile kx-ico" data-fold="${esc(id)}" title="${t(fold ? 'Expand' : 'Collapse')}"><i>${fold ? '▼' : '▲'}</i></button>`;
     return `<section class="card grp" data-br="${esc(id)}"><div class="gh"><div class="gname">${esc(brName(id))}</div>` +
-      `<span class="pill">${g.length} ${t('staff')} · ${t('Males')} ${gm} · ${t('Females')} ${gf}</span><span class="sp"></span><div class="gtools">${tools}</div></div>` +
+      `<span class="pill">${g.length} ${t('staff')} · ${t('Males')} ${gm} · ${t('Females')} ${gf}</span><span class="sp"></span><div class="gtools">${tools}</div></div>` + natChips(g) +
       (fold ? '' : `<div class="sec"><table><thead><tr><th>#</th><th>${t('Name')}</th><th>${t('ID')}</th><th>${t('Nationality')}</th><th>${t('Gender')}</th><th class="hide-m">${t('Job')}</th><th class="th-act"></th></tr></thead><tbody>` +
         list.map((e, i) => rowHtml(e, i, id)).join('') + '</tbody></table></div>') + '</section>';
   }
@@ -297,7 +304,7 @@
   $('fQ').placeholder = t('Search name or ID');
   ['fBr', 'fNat', 'fGen'].forEach((id) => $(id).addEventListener('change', () => { if (id === 'fBr') sessionStorage.setItem('msr-staffinfo-br', $('fBr').value); draw(); }));
   $('fQ').addEventListener('input', draw);
-  $('stats').addEventListener('click', (ev) => { const c = ev.target.closest('[data-nat]'); if (!c) return; $('fNat').value = $('fNat').value === c.dataset.nat ? '' : c.dataset.nat; draw(); });
+  document.addEventListener('click', (ev) => { const c = ev.target.closest('main [data-nat]'); if (!c) return; $('fNat').value = $('fNat').value === c.dataset.nat ? '' : c.dataset.nat; draw(); });
   $('bCsv').addEventListener('click', () => csvOf(rows(), 'staff-list'));
   $('bPrint').addEventListener('click', () => print());
   $('bAdd').addEventListener('click', () => A.add());
