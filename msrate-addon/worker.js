@@ -18,7 +18,10 @@ const PATCHES = [
     "{ id: 'staffinfo', href: 'staffinfo.html', en: 'Staff list', short: 'Staff list', ic: '<circle cx=\"8\" cy=\"8\" r=\"3\"/><path d=\"M2.5 19c.5-3 2.7-4.8 5.5-4.8s5 1.8 5.5 4.8\"/><path d=\"M15 7h6M15 11h6M15 15h4\"/>' },\n    { id: 'schedule', href: 'schedule.html', en: 'Daily schedule', short: 'Schedule', ic: '<rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 10h18M8 3v4M16 3v4\"/><path d=\"M12 13v3l2 1.5\"/>' },\n    { id: 'reports', href: 'reports.html'"],
   ["incentive: 'staff', hr: 'staff',", "incentive: 'staff', hr: 'staff', staffinfo: 'staff', schedule: 'staff',"],
   ["p.id === 'dash' || p.id === 'customers' || p.id === 'staff'", "(p.id === 'staffinfo' || p.id === 'schedule') ? (m.perms || []).includes('hr') : p.id === 'dash' || p.id === 'customers' || p.id === 'staff'"],
-  ["['Team', ['staff', 'hr', 'incentive']]", "['Team', ['staff', 'hr', 'staffinfo', 'schedule', 'incentive']]"],
+  ["['Team', ['staff', 'hr', 'incentive']]", "['Team', ['hr', 'staffinfo', 'schedule', 'incentive']]"],
+  // the old "Staff schedule" (staff.html) is hidden from the menus and search; the page itself still works
+  ["const links = PAGES.filter(p => mayOpen(m, p))", "const links = PAGES.filter(p => p.id !== 'staff' && mayOpen(m, p))"],
+  ["PAGES.filter(p => mayOpen(m, p)).forEach(p => out.push(", "PAGES.filter(p => p.id !== 'staff' && mayOpen(m, p)).forEach(p => out.push("],
   ["'Staff incentive': 'حوافز الموظفين',", "'Staff incentive': 'حوافز الموظفين', 'Staff list': 'قائمة الموظفين', 'Daily schedule': 'جدول الدوام',"],
 ];
 function patchMs(src) {
