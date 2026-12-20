@@ -583,7 +583,8 @@
     const F = (w, s) => `${w} ${s}px Cairo, Tahoma, Arial, sans-serif`, G = groups();
     const NC = Math.max(1, Math.min(3, G.length)), CW = 700, GUT = 30, PAD = 44, ROW = 42, BH = 52, GAP = 22, HEAD = 176;
     const W = Math.max(1200, PAD * 2 + NC * CW + (NC - 1) * GUT), cw = NC === 1 ? W - PAD * 2 : CW;
-    const gh = (g) => BH + g.length * ROW + GAP, hs = G.map(({ g }) => gh(g)), n = hs.length, pre = [0]; hs.forEach((h, i) => pre.push(pre[i] + h));
+    const ROW2 = 66, rh = (e) => (stOf(e) === 'ok' && isSp(rowOf(e)) ? ROW2 : ROW);
+    const gh = (g) => BH + g.reduce((s, e) => s + rh(e), 0) + GAP, hs = G.map(({ g }) => gh(g)), n = hs.length, pre = [0]; hs.forEach((h, i) => pre.push(pre[i] + h));
     const best = Array.from({ length: NC + 1 }, () => Array(n + 1).fill(Infinity)), cut = Array.from({ length: NC + 1 }, () => Array(n + 1).fill(0)); best[0][0] = 0;
     for (let k = 1; k <= NC; k++) for (let i = 1; i <= n; i++) for (let j = k - 1; j < i; j++) { const v = Math.max(best[k - 1][j], pre[i] - pre[j]); if (v < best[k][i]) { best[k][i] = v; cut[k][i] = j; } }
     const cols = []; for (let k = NC, i = n; k > 0; k--) { const j = cut[k][i]; cols.unshift(G.slice(j, i)); i = j; }
@@ -610,20 +611,20 @@
         const wk = g.filter((e) => stOf(e) === 'ok').length; x.font = F(700, 16); x.fillStyle = '#c9d6f2'; x.textAlign = 'right'; x.fillText(`${wk} working · ${g.length} staff`, X + cw - 16, y + 30); x.textAlign = 'left';
         y += BH;
         g.forEach((e, i) => {
-          const s = stOf(e), r = rowOf(e);
-          if (s === 'lv') { x.fillStyle = '#eefaf7'; x.fillRect(X, y, cw, ROW); } else if (i % 2) { x.fillStyle = '#f6f8fc'; x.fillRect(X, y, cw, ROW); }
-          x.fillStyle = '#eef2f8'; x.fillRect(X, y + ROW - 1, cw, 1);
-          const mid = y + ROW / 2 + 6, right = X + cw - 14;
+          const s = stOf(e), r = rowOf(e), RH = rh(e), two = RH === ROW2;
+          if (s === 'lv') { x.fillStyle = '#eefaf7'; x.fillRect(X, y, cw, RH); } else if (i % 2) { x.fillStyle = '#f6f8fc'; x.fillRect(X, y, cw, RH); }
+          x.fillStyle = '#eef2f8'; x.fillRect(X, y + RH - 1, cw, 1);
+          const mid = y + RH / 2 + 6, right = X + cw - 14;
           let lab, bg, fg;
-          if (s === 'ok') { lab = isSp(r) ? `${h12s(r.s)}–${h12s(r.t)} · ${h12s(r.s2)}–${h12s(r.t2)}` : `${h12(r.s)} – ${h12(r.t)}`; bg = '#e7f8ee'; fg = '#15803d'; }
+          if (s === 'ok') { lab = two ? [`${h12(r.s)} – ${h12(r.t)}`, `${h12(r.s2)} – ${h12(r.t2)}`] : `${h12(r.s)} – ${h12(r.t)}`; bg = '#e7f8ee'; fg = '#15803d'; }
           else if (s === 'off') { lab = 'Off'; bg = '#eef1f6'; fg = '#475569'; }
           else if (s === 'lv') { lab = '🌴 On leave'; bg = '#d3f1ea'; fg = '#0f766e'; }
           else { lab = 'Not set'; bg = '#fff1e6'; fg = '#c2410c'; }
-          x.font = F(900, 15); const lw = x.measureText(lab).width + 24, hx = s === 'ok' ? right - 52 : right;
+          x.font = F(900, 15); const labs = Array.isArray(lab) ? lab : [lab], lw = Math.max(...labs.map((l) => x.measureText(l).width)) + 24, hx = s === 'ok' ? right - 52 : right;
           x.fillStyle = s === 'lv' ? '#5b6b8c' : '#13234a'; x.font = F(800, 17); x.fillText(fit(x, title(e.name), hx - lw - X - 30), X + 14, mid); x.font = F(900, 15);
-          x.fillStyle = bg; rr(x, hx - lw, y + ROW / 2 - 13, lw, 26, 13); x.fill(); x.fillStyle = fg; x.fillText(lab, hx - lw + 12, y + ROW / 2 + 5);
-          if (s === 'ok') { x.fillStyle = '#5b6b8c'; x.font = F(800, 14); x.textAlign = 'right'; x.fillText(hTxt(totH(r), true), right, y + ROW / 2 + 5); x.textAlign = 'left'; }
-          y += ROW;
+          labs.forEach((l, k) => { const py = y + RH / 2 - (labs.length * 26 + (labs.length - 1) * 4) / 2 + k * 30; x.fillStyle = bg; rr(x, hx - lw, py, lw, 26, 13); x.fill(); x.fillStyle = fg; x.textAlign = 'center'; x.fillText(l, hx - lw / 2, py + 18); x.textAlign = 'left'; });
+          if (s === 'ok') { x.fillStyle = '#5b6b8c'; x.font = F(800, 14); x.textAlign = 'right'; x.fillText(hTxt(totH(r), true), right, y + RH / 2 + 5); x.textAlign = 'left'; }
+          y += RH;
         });
         y += GAP;
       }
