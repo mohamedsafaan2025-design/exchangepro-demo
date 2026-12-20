@@ -20,10 +20,11 @@ function token(n = 18) { const a = new Uint8Array(n); crypto.getRandomValues(a);
 let ready = false;
 async function ensure(env) {
   if (ready) return;
-  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS stf_sched (co TEXT NOT NULL, d TEXT NOT NULL, e TEXT NOT NULL, br TEXT, s TEXT, t TEXT, off INTEGER DEFAULT 0, n TEXT, "by" TEXT, at INTEGER, PRIMARY KEY (co, d, e))`).run();
-  await env.DB.prepare(`CREATE INDEX IF NOT EXISTS stf_sched_br ON stf_sched (co, br, d)`).run();
-  // second period for split shifts (added later; ignore "duplicate column" when it is already there)
-  for (const c of ['s2', 't2']) { try { await env.DB.prepare(`ALTER TABLE stf_sched ADD COLUMN ${c} TEXT`).run(); } catch (e) {} }
+  await env.DB.batch([env.DB.prepare(`CREATE TABLE IF NOT EXISTS stf_sched (co TEXT NOT NULL, d TEXT NOT NULL, e TEXT NOT NULL, br TEXT, s TEXT, t TEXT, off INTEGER DEFAULT 0, n TEXT, "by" TEXT, at INTEGER, PRIMARY KEY (co, d, e))`),
+    env.DB.prepare(`CREATE INDEX IF NOT EXISTS stf_sched_br ON stf_sched (co, br, d)`)]);
+  // second period for split shifts (added later): add the columns only when they are missing
+  const have = new Set((await env.DB.prepare(`SELECT name FROM pragma_table_info('stf_sched')`).all()).results.map((x) => x.name));
+  for (const c of ['s2', 't2']) if (!have.has(c)) { try { await env.DB.prepare(`ALTER TABLE stf_sched ADD COLUMN ${c} TEXT`).run(); } catch (e) {} }
   ready = true;
 }
 
@@ -342,22 +343,35 @@ export async function adminApi(env, req, url, me, act) {
     // 📊 7 days from ?from= for the Excel sheet: each employee's hours per day
     const from = isDay(url.searchParams.get('from')) ? url.searchParams.get('from') : kwDay();
     const days = [...Array(7)].map((_, i) => addDays(from, i)), out = [];
-    for (const d of days) out.push(await day(env, me.co, d, ''));
+    out.push(...(await Promise.all(days.map((d) => day(env, me.co, d, '')))));
     return json({ days, branches: brs, sheets: out.map((s) => s.staff.map((e) => ({ id: e.id, code: e.code, name: e.name, br: e.br, job: e.job, leave: !!e.leave, row: e.row }))) });
   }
   if (req.method === 'GET') {
     const d = isDay(url.searchParams.get('d')) ? url.searchParams.get('d') : kwDay();
-    const sheet = await day(env, me.co, d, '');
-    let link = '', pins = {}, bi = {};
+    // ⚡ everything at once: a few queries in parallel instead of ~45 one after another
+    const kvLike = (pre) => env.DB.prepare('SELECT k, v FROM kv WHERE k >= ? AND k < ?').bind(pre, pre + '\uffff').all().then((r) => Object.fromEntries(r.results.map((x) => [x.k.slice(pre.length), x.v])));
+    const [sheet, link, pinKv, plKv, biR] = await Promise.all([
+      day(env, me.co, d, ''),
+      me.edit ? linkOf(env, me.co, false) : '',
+      me.edit ? kvLike(`x:sched:pin:${me.co}:`) : {},
+      me.edit ? kvLike(`x:sched:pl:${me.co}:`) : {},
+      me.edit ? env.DB.prepare(`SELECT id, br, name, phone FROM stf_emp WHERE co=? AND act=1 AND job IN ('Branch In charge', 'BI') ORDER BY ord, name`).bind(me.co).all() : { results: [] },
+    ]);
+    const pins = {}, bi = {};
     if (me.edit) {
-      link = await linkOf(env, me.co, false);
-      for (const b of brs) pins[b.id] = await pinOf(env, me.co, b.id, false);
-      // each branch's Branch In charge, with the phone saved in the Staff list (to send the link + PIN on WhatsApp)
-      const r = await env.DB.prepare(`SELECT id, br, name, phone FROM stf_emp WHERE co=? AND act=1 AND job IN ('Branch In charge', 'BI') ORDER BY ord, name`).bind(me.co).all();
-      for (const x of r.results) {
-        const pl = await plinkOf(env, me.co, x.id, false);
-        const rec = await plinkRec(env, pl);
-        (bi[x.br] = bi[x.br] || []).push({ id: x.id, name: x.name || '', phone: x.phone || '', plink: pl, bound: !!(rec && rec.dev), card: await kvGet(env, `x:sched:cardsig:${pl}`) });
+      await Promise.all(brs.filter((b) => !pinKv[b.id]).map(async (b) => { pinKv[b.id] = await pinOf(env, me.co, b.id, false); }));
+      for (const b of brs) pins[b.id] = pinKv[b.id];
+      // each branch's Branch In charge, with the phone saved in the Staff list (to send their link on WhatsApp)
+      await Promise.all(biR.results.filter((x) => !plKv[x.id]).map(async (x) => { plKv[x.id] = await plinkOf(env, me.co, x.id, false); }));
+      const toks = biR.results.map((x) => plKv[x.id]).filter(Boolean), extra = {};
+      for (let i = 0; i < toks.length; i += 40) {
+        const part = toks.slice(i, i + 40), keys = part.flatMap((k) => [`x:sched:pt:${k}`, `x:sched:cardsig:${k}`]);
+        const r = await env.DB.prepare(`SELECT k, v FROM kv WHERE k IN (${keys.map(() => '?').join(',')})`).bind(...keys).all();
+        for (const x of r.results) extra[x.k] = x.v;
+      }
+      for (const x of biR.results) {
+        const pl = plKv[x.id]; let rec = null; try { rec = JSON.parse(extra[`x:sched:pt:${pl}`] || 'null'); } catch (e) {}
+        (bi[x.br] = bi[x.br] || []).push({ id: x.id, name: x.name || '', phone: x.phone || '', plink: pl, bound: !!(rec && rec.dev), card: extra[`x:sched:cardsig:${pl}`] || '' });
       }
     }
     return json({ ...sheet, branches: brs, link, pins, bi, canEdit: me.edit });
