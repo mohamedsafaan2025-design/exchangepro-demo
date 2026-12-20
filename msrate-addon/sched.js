@@ -322,7 +322,7 @@ export async function adminApi(env, req, url, me, act) {
     let cfg = {}; try { cfg = JSON.parse((await kvGet(env, `v2:co:${me.co}:hrcfg`)) || '{}') || {}; } catch (e) {}
     const annualDef = Number.isFinite(+cfg.annualDays) && cfg.annualDays !== '' && cfg.annualDays != null ? +cfg.annualDays : 30;
     const [emps, rows, lv, used, bal, ot, first] = await Promise.all([
-      env.DB.prepare('SELECT e.id, e.code, e.name, e.br, e.job, e.wo, e.po, e.hrs, p.v prof FROM stf_emp e LEFT JOIN stf_prof p ON p.co=e.co AND p.e=e.id WHERE e.co=? AND e.act=1 ORDER BY e.ord, e.name').bind(me.co).all(),
+      env.DB.prepare('SELECT e.id, e.code, e.name, e.br, e.job, e.phone, e.wo, e.po, e.hrs, p.v prof FROM stf_emp e LEFT JOIN stf_prof p ON p.co=e.co AND p.e=e.id WHERE e.co=? AND e.act=1 ORDER BY e.ord, e.name').bind(me.co).all(),
       env.DB.prepare('SELECT e, d, s, t, s2, t2, off, n FROM stf_sched WHERE co=? AND d>=? AND d<=?').bind(me.co, m0, m1).all(),
       env.DB.prepare("SELECT e, k, d1, d2 FROM hr_leave WHERE co=? AND st='ok' AND d1<=? AND d2>=?").bind(me.co, m1, m0).all(),
       env.DB.prepare("SELECT e, COALESCE(SUM(days),0) n FROM hr_leave WHERE co=? AND k='annual' AND st='ok' AND substr(d1,1,4)=? GROUP BY e").bind(me.co, y).all(),
@@ -340,16 +340,20 @@ export async function adminApi(env, req, url, me, act) {
     const rowBy = {}; rows.results.forEach((r) => ((rowBy[r.e] = rowBy[r.e] || {})[r.d] = r));
     const lvBy = {}; lv.results.forEach((l) => (lvBy[l.e] = lvBy[l.e] || []).push(l));
     const days = []; for (let d = m0; d <= m1; d = addDays(d, 1)) days.push(d);
-    const one = url.searchParams.get('e') || '', detail = [];
+    const one = url.searchParams.get('e') || '', detail = [], grid = url.searchParams.get('grid') === '1';
     const people = emps.results.map((e) => {
       let p = {}; try { p = JSON.parse(e.prof || '{}') || {}; } catch (x) {}
       const R = { id: e.id, code: e.code || '', name: e.name || '', br: e.br || '', job: e.job || '', woSys: +e.wo || 0, poSys: +e.po || 0, hrsSys: +e.hrs || 0,
         workDays: 0, workM: 0, extraM: 0, extraDays: 0, splitDays: 0, off: 0, weeklyOff: 0, permM: 0, permN: 0, half: 0, sick: 0, holiday: 0, late: 0, training: 0,
-        leaveDays: 0, leaveBy: {}, notSet: 0, otHr: otBy[e.id] || 0, lvUpto: 0 };
+        leaveDays: 0, leaveBy: {}, notSet: 0, otHr: otBy[e.id] || 0, lvUpto: 0, phone: e.phone || '', maxRun: 0 };
+      let run = 0; const cells = grid ? [] : null;
       for (const d of days) {
         const l = (lvBy[e.id] || []).find((x) => x.d1 <= d && x.d2 >= d) || (isDay(p.away) && p.away <= d ? { k: 'annual' } : null);
         const r = (rowBy[e.id] || {})[d];
         if (e.id === one) detail.push(l ? { d, lv: l.k } : r ? { d, s: r.s || '', t: r.t || '', s2: r.s2 || '', t2: r.t2 || '', off: r.off ? 1 : 0, n: r.n || '' } : { d });
+        // 😓 longest run of working days in a row this month
+        if (!l && r && !r.off && r.s && r.t) { run++; if (run > R.maxRun) R.maxRun = run; } else run = 0;
+        if (cells) cells.push(l ? 'Leave' + (l.k ? ' (' + l.k + ')' : '') : !r ? '' : r.off ? 'Off' + (r.n ? ' · ' + r.n : '') : r.s && r.t ? `${r.s}-${r.t}` + (r.s2 && r.t2 ? ` + ${r.s2}-${r.t2}` : '') + (r.n ? ' · ' + r.n : '') : '');
         if (l) { R.leaveDays++; R.leaveBy[l.k] = (R.leaveBy[l.k] || 0) + 1; if (d <= last && d >= start) R.lvUpto++; continue; }
         if (r) {
           const n = r.n || '';
@@ -364,6 +368,7 @@ export async function adminApi(env, req, url, me, act) {
       // offs: one a week is due, counting the days up to today (or the whole month if it is over), leave days left out;
       // a day off marked sick leave or public holiday is not the weekly off
       const upto = days.filter((d) => d <= last && d >= start).length - R.lvUpto;
+      if (cells) R.cells = cells;
       R.offDue = Math.floor(Math.max(0, upto) / 7); R.offMissed = Math.max(0, R.offDue - R.weeklyOff); R.offPending = +(R.woSys + R.offMissed).toFixed(1);
       const b = balBy[e.id] || {}, ent = (b.annual ?? annualDef) + (+b.carry || 0);
       R.annual = { ent, used: usedBy[e.id] || 0, left: +(ent - (usedBy[e.id] || 0)).toFixed(1) };

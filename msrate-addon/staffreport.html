@@ -93,6 +93,18 @@
   .dl .pl.off{background:#475569;color:#fff} .dl .pl.lv{background:#0f766e;color:#fff} .dl .pl.ns{border:1.5px dashed #f59e0b;color:#b45309} .dl .pl.hr{background:#e0ecff;color:#1d4ed8} .dl .pl.ex{background:#fff1e6;color:#c2410c}
   .dl .t2{display:block;color:#64748b;font-size:12px}
   @media (max-width:640px){ .dl .mk{grid-template-columns:repeat(3,1fr)} .dl .hd{flex-wrap:wrap} .dl td,.dl th{padding:6px 5px;font-size:12px} }
+  .vt{display:inline-flex;background:#eef2f8;border-radius:12px;padding:3px;gap:2px} .vt button{border:0;background:none;border-radius:9px;padding:7px 14px;font:inherit;font-size:13px;font-weight:800;color:#33456d;cursor:pointer} .vt button.on{background:#1d3a9a;color:#fff}
+  .kx-tile.wa{background:#16a34a!important;border-color:#16a34a!important;color:#fff!important}
+  .bv{background:#fff;border-radius:16px;box-shadow:0 10px 30px rgba(6,18,48,.18);overflow:auto}
+  .bv table{width:100%;min-width:900px} .bv td,.bv th{padding:10px 12px;text-align:center} .bv td:first-child,.bv th:first-child{text-align:start}
+  .bv tbody td:first-child{position:static;min-width:170px;box-shadow:none;font-weight:800}
+  .hb{display:flex;align-items:center;gap:8px;min-width:220px} .hb i{display:block;height:12px;border-radius:0 4px 4px 0;background:#2563eb} .hb span{font-weight:800;font-size:12.5px;white-space:nowrap}
+  .run7{background:#fdecea!important;color:#b42318!important}
+  .sq{display:grid;gap:6px;max-height:52vh;overflow:auto;padding:4px 18px 12px}
+  .sq label{display:flex;align-items:center;gap:10px;border:1px solid #eef2f8;border-radius:10px;padding:8px 10px;cursor:pointer} .sq label.sent{background:#ecfdf3;border-color:#bbf7d0}
+  .sq label b{flex:1;font-size:13.5px} .sq label small{color:#64748b} .sq .ok{color:#15803d;font-weight:800;font-size:12px}
+  .sqf{display:flex;gap:8px;align-items:center;padding:12px 18px;border-top:1px solid #eef2f8;background:#fbfcfe}
+  .sqf .go svg{width:16px;height:16px} .sqf .go{display:inline-flex;align-items:center;gap:6px;border:0;background:#16a34a;color:#fff;border-radius:10px;padding:9px 14px;font:inherit;font-weight:800;cursor:pointer} .sqf .go:disabled{opacity:.5}
 </style>
 </head>
 <body>
@@ -104,7 +116,9 @@
       <p class="sub" data-t="sub">Each employee's month: hours, extra hours, permissions, offs owed, leave and the annual balance.</p>
     </div>
     <div class="tb">
+      <button class="kx-tile wa" id="bSend" type="button"><i>✉</i><span data-t="WhatsApp to staff">WhatsApp to staff</span></button>
       <button class="kx-tile" id="bXls" type="button"><i>⬇</i><span data-t="Excel">Excel</span></button>
+      <button class="kx-tile" id="bXlsD" type="button"><i>📅</i><span data-t="Excel day by day">Excel day by day</span></button>
       <button class="kx-tile" id="bPrint" type="button"><i>🖨</i><span data-t="Print">Print</span></button>
     </div>
   </div>
@@ -112,6 +126,7 @@
     <div class="flt">
       <label data-t="Month">Month</label>
       <button class="nav" id="mPrev" type="button">‹</button><input type="month" id="fM"><button class="nav" id="mNext" type="button">›</button>
+      <div class="vt" id="vt"><button type="button" data-v="staff" class="on" data-t="Staff">Staff</button><button type="button" data-v="br" data-t="Branches">Branches</button></div>
       <span class="sp"></span>
       <select id="fBr"><option value="" data-t="All branches">All branches</option></select>
       <input id="fQ" type="search" placeholder="Search name or ID…" data-ph="Search name or ID…">
@@ -128,11 +143,12 @@
   const T = { TEAM: 'الفريق', 'Staff report': 'تقرير الموظفين', sub: 'شهر كل موظف: الساعات، الساعات الإضافية، الاستئذان، أيام الـ Off المعلقة، الإجازات ورصيد السنوية.', Excel: 'إكسل', Print: 'طباعة', Month: 'الشهر', 'All branches': 'كل الفروع', 'Search name or ID…': 'ابحث بالاسم أو الرقم…', 'Loading…': 'جاري التحميل…',
     Staff: 'الموظفين', 'Hours worked': 'ساعات الدوام', 'Extra hours': 'ساعات إضافية', 'Permission hours': 'ساعات الاستئذان', 'Offs pending': 'Off معلّقة', 'Leave days': 'أيام الإجازة',
     Employee: 'الموظف', Work: 'الدوام', Days: 'أيام', Hours: 'ساعات', Avg: 'المعدل', Extra: 'إضافي', 'Over 8h': 'فوق 8س', 'Days >8h': 'أيام >8س', Permission: 'الاستئذان', Times: 'مرات', 'Off days': 'أيام الـ Off', Taken: 'أخذها', Due: 'المستحقة', Missed: 'ما أخذها', 'From system': 'من السيستم', Pending: 'المعلّقة',
-    Leave: 'الإجازات', 'This month': 'هذا الشهر', 'Annual left': 'باقي السنوية', Other: 'أخرى', Sick: 'مرضية', 'Half day': 'نصف يوم', 'Public holiday': 'عطلة رسمية', Late: 'تأخير', 'Not set': 'ما تحدد', 'HR OT': 'OT بالـ HR', 'Counted from': 'الحساب من', startNote: '(أول يوم انستخدم فيه الجدول).', Total: 'المجموع', Date: 'التاريخ', 'Days worked': 'أيام الدوام', From: 'من', To: 'إلى', Note: 'ملاحظة', Off: 'Off', 'On leave': 'إجازة', 'Day by day': 'يوم بيوم', 'Send on WhatsApp': 'إرسال واتساب', 'No phone number': 'ما في رقم جوال', 'Click a name to see the day-by-day month. Click a column title to sort.': 'اضغط على اسم الموظف تشوف شهره يوم بيوم. واضغط عنوان أي عمود للترتيب.', 'Offs pending (system + missed)': 'Off معلّقة (السيستم + اللي ما أخذها)', 'Annual leave left': 'باقي الإجازة السنوية', 'Nothing to show': 'ما في شي يطلع', of: 'من', h: 'س',
+    Leave: 'الإجازات', 'This month': 'هذا الشهر', 'Annual left': 'باقي السنوية', Other: 'أخرى', Sick: 'مرضية', 'Half day': 'نصف يوم', 'Public holiday': 'عطلة رسمية', Late: 'تأخير', 'Not set': 'ما تحدد', 'HR OT': 'OT بالـ HR', 'Counted from': 'الحساب من', startNote: '(أول يوم انستخدم فيه الجدول).', Total: 'المجموع', Date: 'التاريخ', 'WhatsApp to staff': 'واتساب للموظفين', 'Excel day by day': 'إكسل يوم بيوم', Branches: 'الفروع', 'In a row': 'ورا بعض', 'Most days in a row without an off': 'أكثر أيام دوام ورا بعض بدون Off', Branch: 'الفرع', 'Hours per person': 'ساعات لكل موظف', 'Hours worked by branch': 'ساعات الدوام لكل فرع', 'Monthly summary to each employee': 'ملخص الشهر لكل موظف', sendNote: 'اختر الموظفين واضغط «افتح التالي»: تنفتح محادثة الموظف والرسالة جاهزة، اضغط إرسال وارجع هنا للي بعده.', 'Select all': 'اختيار الكل', 'Open next': 'افتح التالي', Sent: 'انفتح', 'with phone': 'لهم رقم', 'No phone number on file': 'ما له رقم جوال', 'All done': 'خلصت', 'Days worked': 'أيام الدوام', From: 'من', To: 'إلى', Note: 'ملاحظة', Off: 'Off', 'On leave': 'إجازة', 'Day by day': 'يوم بيوم', 'Send on WhatsApp': 'إرسال واتساب', 'No phone number': 'ما في رقم جوال', 'Click a name to see the day-by-day month. Click a column title to sort.': 'اضغط على اسم الموظف تشوف شهره يوم بيوم. واضغط عنوان أي عمود للترتيب.', 'Offs pending (system + missed)': 'Off معلّقة (السيستم + اللي ما أخذها)', 'Annual leave left': 'باقي الإجازة السنوية', 'Nothing to show': 'ما في شي يطلع', of: 'من', h: 'س',
     noteTxt: '<b>طريقة الحساب:</b> الساعات من جدول الدوام. <b>الإضافي</b> = اللي فوق 8 ساعات في اليوم. <b>الاستئذان</b> من ملاحظات Permission 1h / 2h. <b>الـ Off المستحقة</b> = يوم كل 7 أيام لين اليوم؛ <b>المعلّقة</b> = رصيد السيستم + اللي ما أخذها هذا الشهر. <b>باقي السنوية</b> = رصيد السنة (افتراضي {A} يوم + المرحّل) ناقص الإجازات السنوية الموافق عليها هالسنة. الأيام اللي ما انحطت فيها مواعيد ما تنحسب.' };
   const EN = { sub: 'Each employee\'s month: hours, extra hours, permissions, offs owed, leave and the annual balance.',
     noteTxt: '<b>How it is counted:</b> hours come from the daily schedule. <b>Extra</b> = time over 8 hours in a day. <b>Permission</b> from the notes Permission 1h / 2h. <b>Offs due</b> = one every 7 days up to today; <b>pending</b> = the system balance + the ones not taken this month. <b>Annual left</b> = the year\'s balance ({A} days by default + carried over) minus approved annual leave this year. Days with no hours set are not counted.' };
   EN.startNote = '(the first day the schedule was used).';
+  Object.assign(EN, { sendNote: 'Tick who gets it and press “Open next”: the chat opens with the message ready — press Send, come back here for the next one.' });
   const t = (k) => (AR ? T[k] : null) || EN[k] || k;
   document.querySelectorAll('[data-t]').forEach((el) => { el.textContent = t(el.dataset.t); });
   document.querySelectorAll('[data-ph]').forEach((el) => { el.placeholder = t(el.dataset.ph); });
@@ -170,6 +186,16 @@
   // 👆 hover lists for the tiles
   const tipHtml = (list) => { if (!list.length) return `<div class="tip"><p class="none">—</p></div>`; const by = new Map(); list.forEach((r) => { if (!by.has(r.br)) by.set(r.br, []); by.get(r.br).push(r); }); return `<div class="tip">${[...by].map(([br, rs]) => `<h5>${esc(br)} · ${rs.length}</h5>` + rs.map((r) => `<div><span>${esc(title(r.name))}</span><small>${esc(r.x)}</small></div>`).join('')).join('')}</div>`; };
   const lvTxt = (p) => Object.entries(p.leaveBy).map(([k, n]) => `${AR ? LKAR[k] || k : LK[k] || k} ${n}`).join(' · ');
+  let VIEW = 'staff';
+  $('vt').onclick = (ev) => { const b = ev.target.closest('[data-v]'); if (!b) return; VIEW = b.dataset.v; [...$('vt').children].forEach((x) => x.classList.toggle('on', x === b)); draw(); };
+  // 🏪 one row per branch: totals for the month, with a bar of hours worked (longest = full width)
+  function drawBranches(L) {
+    const G = D.branches.map((b) => ({ b, L: L.filter((p) => p.br === b.id) })).filter((g) => g.L.length);
+    const S = (A, f) => A.reduce((s, p) => s + f(p), 0), mx = Math.max(1, ...G.map((g) => S(g.L, (p) => p.workM)));
+    const rowsH = G.sort((a, z) => S(z.L, (p) => p.workM) - S(a.L, (p) => p.workM)).map(({ b, L: A }) => { const w = S(A, (p) => p.workM);
+      return `<tr><td>${esc(b.name)}</td><td>${A.length}</td><td><div class="hb"><i style="width:${Math.max(2, w / mx * 160)}px"></i><span>${H(w)}${t('h')}</span></div></td><td>${H(Math.round(w / A.length))}</td><td>${H(S(A, (p) => p.extraM))}</td><td>${H(S(A, (p) => p.permM))}</td><td>${num(S(A, (p) => p.offPending))}</td><td>${S(A, (p) => p.leaveDays)}</td><td>${S(A, (p) => p.sick)}</td><td>${S(A, (p) => p.notSet) ? `<span class="b ns">${S(A, (p) => p.notSet)}</span>` : 0}</td><td>${A.filter((p) => p.maxRun >= 7).length ? `<span class="b run7">${A.filter((p) => p.maxRun >= 7).length}</span>` : 0}</td></tr>`; }).join('');
+    $('tw').innerHTML = `<div class="bv"><table><thead><tr class="h"><th>${t('Branch')}</th><th>${t('Staff')}</th><th>${t('Hours worked')}</th><th>${t('Hours per person')}</th><th>${t('Extra hours')}</th><th>${t('Permission hours')}</th><th>${t('Offs pending')}</th><th>${t('Leave days')}</th><th>${t('Sick')}</th><th>${t('Not set')}</th><th title="${t('Most days in a row without an off')}">😓 7+</th></tr></thead><tbody>${rowsH}</tbody></table></div>`;
+  }
   function draw() {
     const L = rows(), S = (f) => L.reduce((s, p) => s + f(p), 0), who = (f, x) => L.filter((p) => f(p) > 0).sort((a, b) => f(b) - f(a)).map((p) => ({ br: brName(p.br), name: p.name, x: x(p) }));
     const tiles = [['', L.length, t('Staff'), null], ['ok', H(S((p) => p.workM)), t('Hours worked'), who((p) => p.workM, (p) => H(p.workM) + t('h'))], ['ex', H(S((p) => p.extraM)), t('Extra hours'), who((p) => p.extraM, (p) => H(p.extraM) + t('h'))],
@@ -177,12 +203,13 @@
     $('sum').innerHTML = tiles.map(([k, n, l, w]) => `<div class="kpi ${k}${w ? ' has-tip' : ''}"${w ? ' tabindex="0"' : ''}><b>${n}</b><span>${esc(l)}</span>${w ? tipHtml(w) : ''}</div>`).join('');
     $('note').innerHTML = t('noteTxt').replace('{A}', D.annualDays) + (D.start > D.m0 ? ` <b>${t('Counted from')} ${esc(new Date(D.start + 'T00:00:00Z').toLocaleDateString(AR ? 'ar-KW' : 'en-GB', { timeZone: 'UTC', day: 'numeric', month: 'long' }))}</b> ${t('startNote')}` : '');
     $('note').innerHTML += `<div class="sm" style="margin-top:6px">👆 ${t('Click a name to see the day-by-day month. Click a column title to sort.')}</div>`;
+    if (L.length && VIEW === 'br') return drawBranches(L);
     if (!L.length) { $('tw').innerHTML = `<div style="padding:30px;text-align:center">${t('Nothing to show')}</div>`; return; }
     const z = (v, cls, txt) => (v ? `<span class="b ${cls}">${txt ?? v}</span>` : '<span class="z">0</span>');
     const zv = (v, txt) => (v ? `<span class="v">${txt ?? v}</span>` : '<span class="z">0</span>');
     let lastBr = null, body = '';
     for (const p of L) {
-      if (!SK && p.br !== lastBr) { lastBr = p.br; const n = L.filter((x) => x.br === p.br).length; body += `<tr class="brh"><td colspan="21">${esc(brName(p.br))} · ${n}</td></tr>`; }
+      if (!SK && p.br !== lastBr) { lastBr = p.br; const n = L.filter((x) => x.br === p.br).length; body += `<tr class="brh"><td colspan="22">${esc(brName(p.br))} · ${n}</td></tr>`; }
       const avg = p.workDays ? p.workM / p.workDays : 0;
       body += `<tr data-e="${esc(p.id)}"><td><div class="nm">${esc(title(p.name))}</div><div class="sm">${SK ? esc(brName(p.br)) + ' · ' : ''}${p.code ? '#' + esc(p.code) + ' · ' : ''}${esc(p.job || '')}</div></td>
         <td class="grp">${zv(p.workDays)}</td><td>${z(p.workM, 'ok', H(p.workM))}</td><td>${avg ? H(Math.round(avg)) : '<span class="z">—</span>'}</td>
@@ -190,18 +217,18 @@
         <td class="grp">${z(p.permM, 'pm', H(p.permM))}</td><td>${zv(p.permN)}</td>
         <td class="grp">${zv(p.weeklyOff)}</td><td>${zv(p.offDue)}</td><td>${z(p.offMissed, 'wo')}</td><td>${zv(num(p.woSys) === '0' ? 0 : num(p.woSys))}</td><td>${z(p.offPending, 'wo', num(p.offPending))}</td>
         <td class="grp" title="${esc(lvTxt(p))}">${z(p.leaveDays, 'lv')}</td><td><span class="v">${num(p.annual.left)}</span> <span class="sm">/ ${num(p.annual.ent)}</span><div class="bar"><i style="width:${Math.max(0, Math.min(100, p.annual.ent ? p.annual.left / p.annual.ent * 100 : 0))}%"></i></div></td>
-        <td class="grp">${zv(p.sick)}</td><td>${zv(p.half)}</td><td>${zv(p.holiday)}</td><td>${zv(p.late)}</td><td>${p.notSet ? `<span class="b ns">${p.notSet}</span>` : '<span class="z">0</span>'}</td><td>${zv(p.otHr ? num(p.otHr) : 0)}</td></tr>`;
+        <td class="grp">${zv(p.sick)}</td><td>${zv(p.half)}</td><td>${zv(p.holiday)}</td><td>${zv(p.late)}</td><td>${p.notSet ? `<span class="b ns">${p.notSet}</span>` : '<span class="z">0</span>'}</td><td>${zv(p.otHr ? num(p.otHr) : 0)}</td><td title="${t('Most days in a row without an off')}">${p.maxRun >= 7 ? `<span class="b run7">${p.maxRun}</span>` : zv(p.maxRun)}</td></tr>`;
     }
     const foot = `<tr><td>${t('Total')} · ${L.length}</td><td class="grp">${S((p) => p.workDays)}</td><td>${H(S((p) => p.workM))}</td><td></td><td class="grp">${H(S((p) => p.extraM))}</td><td>${S((p) => p.extraDays)}</td><td class="grp">${H(S((p) => p.permM))}</td><td>${S((p) => p.permN)}</td>
       <td class="grp">${S((p) => p.weeklyOff)}</td><td>${S((p) => p.offDue)}</td><td>${S((p) => p.offMissed)}</td><td>${num(S((p) => p.woSys))}</td><td>${num(S((p) => p.offPending))}</td><td class="grp">${S((p) => p.leaveDays)}</td><td></td>
-      <td class="grp">${S((p) => p.sick)}</td><td>${S((p) => p.half)}</td><td>${S((p) => p.holiday)}</td><td>${S((p) => p.late)}</td><td>${S((p) => p.notSet)}</td><td>${num(S((p) => p.otHr))}</td></tr>`;
-    $('tw').innerHTML = `<table><thead><tr class="g"><th rowspan="2">${t('Employee')}</th><th class="grp" colspan="3">${t('Work')}</th><th class="grp" colspan="2">${t('Extra')}</th><th class="grp" colspan="2">${t('Permission')}</th><th class="grp" colspan="5">${t('Off days')}</th><th class="grp" colspan="2">${t('Leave')}</th><th class="grp" colspan="6">${t('Other')}</th></tr>
-      <tr class="h">${[['grp', 'Days', 'workDays'], ['', 'Hours', 'workM'], ['', 'Avg', 'avg'], ['grp', 'Over 8h', 'extraM'], ['', 'Days >8h', 'extraDays'], ['grp', 'Hours', 'permM'], ['', 'Times', 'permN'], ['grp', 'Taken', 'weeklyOff'], ['', 'Due', 'offDue'], ['', 'Missed', 'offMissed'], ['', 'From system', 'woSys'], ['', 'Pending', 'offPending'], ['grp', 'This month', 'leaveDays'], ['', 'Annual left', 'annual'], ['grp', 'Sick', 'sick'], ['', 'Half day', 'half'], ['', 'Public holiday', 'holiday'], ['', 'Late', 'late'], ['', 'Not set', 'notSet'], ['', 'HR OT', 'otHr']].map(([c, l, k]) => `<th class="${c}${SK === k ? ' srt' : ''}" data-k="${k}">${t(l)}${SK === k ? `<span class="ar">${SD > 0 ? '▲' : '▼'}</span>` : ''}</th>`).join('')}</tr></thead><tbody>${body}</tbody><tfoot>${foot}</tfoot></table>`;
+      <td class="grp">${S((p) => p.sick)}</td><td>${S((p) => p.half)}</td><td>${S((p) => p.holiday)}</td><td>${S((p) => p.late)}</td><td>${S((p) => p.notSet)}</td><td>${num(S((p) => p.otHr))}</td><td></td></tr>`;
+    $('tw').innerHTML = `<table><thead><tr class="g"><th rowspan="2">${t('Employee')}</th><th class="grp" colspan="3">${t('Work')}</th><th class="grp" colspan="2">${t('Extra')}</th><th class="grp" colspan="2">${t('Permission')}</th><th class="grp" colspan="5">${t('Off days')}</th><th class="grp" colspan="2">${t('Leave')}</th><th class="grp" colspan="7">${t('Other')}</th></tr>
+      <tr class="h">${[['grp', 'Days', 'workDays'], ['', 'Hours', 'workM'], ['', 'Avg', 'avg'], ['grp', 'Over 8h', 'extraM'], ['', 'Days >8h', 'extraDays'], ['grp', 'Hours', 'permM'], ['', 'Times', 'permN'], ['grp', 'Taken', 'weeklyOff'], ['', 'Due', 'offDue'], ['', 'Missed', 'offMissed'], ['', 'From system', 'woSys'], ['', 'Pending', 'offPending'], ['grp', 'This month', 'leaveDays'], ['', 'Annual left', 'annual'], ['grp', 'Sick', 'sick'], ['', 'Half day', 'half'], ['', 'Public holiday', 'holiday'], ['', 'Late', 'late'], ['', 'Not set', 'notSet'], ['', 'HR OT', 'otHr'], ['', 'In a row', 'maxRun']].map(([c, l, k]) => `<th class="${c}${SK === k ? ' srt' : ''}" data-k="${k}">${t(l)}${SK === k ? `<span class="ar">${SD > 0 ? '▲' : '▼'}</span>` : ''}</th>`).join('')}</tr></thead><tbody>${body}</tbody><tfoot>${foot}</tfoot></table>`;
   }
   $('bXls').onclick = () => {
     if (!D) return; const L = rows(), q = (s) => `"${String(s ?? '').replace(/"/g, '""')}"`, hr = (m) => (m / 60).toFixed(2);
-    const head = ['Branch', 'ID', 'Name', 'Job', 'Days worked', 'Hours worked', 'Extra hours (over 8h/day)', 'Days over 8h', 'Permission hours', 'Permissions (times)', 'Offs taken', 'Offs due', 'Offs missed', 'Offs owed (system)', 'Offs pending', 'Leave days (month)', 'Leave by type', 'Annual entitled', 'Annual used (year)', 'Annual left', 'Sick', 'Half day', 'Public holiday', 'Late', 'Not set days', 'HR OT hours'];
-    const lines = [head.map(q).join(',')].concat(L.map((p) => [brName(p.br), p.code, title(p.name), p.job, p.workDays, hr(p.workM), hr(p.extraM), p.extraDays, hr(p.permM), p.permN, p.weeklyOff, p.offDue, p.offMissed, p.woSys, p.offPending, p.leaveDays, Object.entries(p.leaveBy).map(([k, n]) => `${LK[k] || k} ${n}`).join('; '), p.annual.ent, p.annual.used, p.annual.left, p.sick, p.half, p.holiday, p.late, p.notSet, p.otHr].map(q).join(',')));
+    const head = ['Branch', 'ID', 'Name', 'Job', 'Days worked', 'Hours worked', 'Extra hours (over 8h/day)', 'Days over 8h', 'Permission hours', 'Permissions (times)', 'Offs taken', 'Offs due', 'Offs missed', 'Offs owed (system)', 'Offs pending', 'Leave days (month)', 'Leave by type', 'Annual entitled', 'Annual used (year)', 'Annual left', 'Sick', 'Half day', 'Public holiday', 'Late', 'Not set days', 'HR OT hours', 'Most days in a row'];
+    const lines = [head.map(q).join(',')].concat(L.map((p) => [brName(p.br), p.code, title(p.name), p.job, p.workDays, hr(p.workM), hr(p.extraM), p.extraDays, hr(p.permM), p.permN, p.weeklyOff, p.offDue, p.offMissed, p.woSys, p.offPending, p.leaveDays, Object.entries(p.leaveBy).map(([k, n]) => `${LK[k] || k} ${n}`).join('; '), p.annual.ent, p.annual.used, p.annual.left, p.sick, p.half, p.holiday, p.late, p.notSet, p.otHr, p.maxRun].map(q).join(',')));
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' })); a.download = `staff-report-${D.m}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   };
   $('bPrint').onclick = () => print();
@@ -210,6 +237,43 @@
     if (th) { const k = th.dataset.k; if (SK !== k) { SK = k; SD = -1; } else if (SD < 0) SD = 1; else SK = ''; draw(); return; }
     const tr = ev.target.closest('tr[data-e]'); if (tr) person(tr.dataset.e);
   });
+  const mLabel = () => new Date(D.m0 + 'T00:00:00Z').toLocaleDateString('en-GB', { timeZone: 'UTC', month: 'long', year: 'numeric' });
+  const sumTxt = (p, mName) => [`Dear ${title(p.name).split(' ')[0]},`, `Your summary for *${mName}*${p.code ? ' (#' + p.code + ')' : ''}:`, '',
+    `• Days worked: ${p.workDays}`, `• Hours worked: ${H(p.workM)}`, `• Extra hours: ${H(p.extraM)}`, `• Permission hours: ${H(p.permM)}`, `• Offs pending: ${num(p.offPending)}`, `• Leave days: ${p.leaveDays}`, `• Annual leave left: ${num(p.annual.left)}`, '', `— ${brName(p.br)}`].join('\n');
+  // ✉ the month's summary to each employee on WhatsApp, one chat after the other
+  $('bSend').onclick = () => {
+    if (!D) return; const L = rows(), ok = L.filter((p) => waNum(p.phone)), sent = new Set();
+    const ov = document.createElement('div'); ov.className = 'ov';
+    ov.innerHTML = `<div class="dl"><div class="hd"><div><h3>✉ ${t('Monthly summary to each employee')}</h3><div class="sm">${esc(mLabel())} · ${ok.length} ${t('with phone')} / ${L.length}</div></div><span class="sp"></span><button class="x" type="button">×</button></div>
+      <p class="sm" style="padding:10px 18px 0;margin:0">${t('sendNote')}</p>
+      <div style="padding:8px 18px"><label style="font-weight:800;font-size:13px"><input type="checkbox" data-all checked> ${t('Select all')}</label></div>
+      <div class="sq">${L.map((p) => { const n = waNum(p.phone); return `<label data-e="${esc(p.id)}"><input type="checkbox" ${n ? 'checked' : 'disabled'}><b>${esc(title(p.name))}</b><small>${esc(brName(p.br))}${n ? ' · ' + esc(p.phone) : ' · ' + t('No phone number on file')}</small><span class="ok"></span></label>`; }).join('')}</div>
+      <div class="sqf"><span class="sm cnt"></span><span class="sp" style="flex:1"></span><button class="go" type="button">${WAI} ${t('Open next')}</button></div></div>`;
+    const boxes = () => [...ov.querySelectorAll('.sq label')].filter((l) => l.querySelector('input:checked') && !sent.has(l.dataset.e));
+    const upd = () => { const n = boxes().length; ov.querySelector('.cnt').textContent = `${sent.size} ${t('Sent')} · ${n}`; ov.querySelector('.go').disabled = !n; if (!n && sent.size) ov.querySelector('.go').textContent = '✓ ' + t('All done'); };
+    ov.addEventListener('change', (e) => { if (e.target.matches('[data-all]')) ov.querySelectorAll('.sq input:not(:disabled)').forEach((c) => (c.checked = e.target.checked)); upd(); });
+    ov.addEventListener('click', (e) => {
+      if (e.target === ov || e.target.closest('.x')) return ov.remove();
+      if (!e.target.closest('.go')) return; const l = boxes()[0]; if (!l) return; const p = D.people.find((x) => x.id === l.dataset.e);
+      window.open(`https://wa.me/${waNum(p.phone)}?text=${encodeURIComponent(sumTxt(p, mLabel()))}`, '_blank', 'noopener');
+      sent.add(p.id); l.classList.add('sent'); l.querySelector('.ok').textContent = '✓ ' + t('Sent'); upd(); l.scrollIntoView({ block: 'nearest' });
+    });
+    document.body.appendChild(ov); upd();
+  };
+  // 📅 Excel: each employee's hours for every day of the month
+  $('bXlsD').onclick = async () => {
+    const b = $('bXlsD'); b.disabled = true;
+    try {
+      const r = await fetch(`/api/x/sched-admin/report?m=${M}&grid=1`, { credentials: 'same-origin' }); const j = await r.json(); if (!r.ok) throw new Error(j.error || r.status);
+      const br = $('fBr').value, q = (s) => `"${String(s ?? '').replace(/"/g, '""')}"`, days = []; for (let d = j.m0; d <= j.m1; d = new Date(Date.parse(d + 'T00:00:00Z') + 864e5).toISOString().slice(0, 10)) days.push(d);
+      const bn = (id) => (j.branches.find((x) => x.id === id) || {}).name || '', ord = j.branches.map((x) => x.id);
+      const L = j.people.filter((p) => !br || p.br === br).sort((a, z) => ord.indexOf(a.br) - ord.indexOf(z.br));
+      const head = ['Branch', 'ID', 'Name', 'Job'].concat(days.map((d) => new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { timeZone: 'UTC', weekday: 'short', day: '2-digit', month: '2-digit' }))).concat(['Days worked', 'Hours worked', 'Extra hours', 'Permission hours', 'Offs', 'Leave days']);
+      const lines = [head.map(q).join(',')].concat(L.map((p) => [bn(p.br), p.code, title(p.name), p.job].concat(p.cells.map((c) => c.replace(/(\d\d:\d\d)/g, (m) => h12(m)))).concat([p.workDays, (p.workM / 60).toFixed(2), (p.extraM / 60).toFixed(2), (p.permM / 60).toFixed(2), p.off, p.leaveDays]).map(q).join(',')));
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' })); a.download = `staff-days-${j.m}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    } catch (e) { toast(e.message); }
+    b.disabled = false;
+  };
   // 👤 one employee's month, day by day
   async function person(id) {
     const ov = document.createElement('div'); ov.className = 'ov'; ov.innerHTML = `<div class="dl"><div style="padding:30px;text-align:center">${t('Loading…')}</div></div>`;
