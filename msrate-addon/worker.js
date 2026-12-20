@@ -8,7 +8,7 @@
 import PAGE from './staffinfo.html';
 import SCHED_PAGE from './schedule.html';
 import LINK_PAGE from './sched-link.html';
-import { publicApi, adminApi, personalApi } from './sched.js';
+import { publicApi, adminApi, personalApi, linkBrand } from './sched.js';
 
 let UPSTREAM = 'edf44739.ms-rate.pages.dev';
 let UP_ORIGIN = 'https://' + UPSTREAM;  // the ms-rate deployment live on 2026-12-20 (env UPSTREAM overrides it for local tests)
@@ -253,6 +253,8 @@ export default {
         if (!env.DB) return json({ error: 'Database not linked' }, 500);
         return await publicApi(env, req, url, sp[1]);
       }
+      const pb = url.pathname.match(/^\/api\/x\/sched-brand\/([A-Za-z0-9]{18}|[A-Za-z0-9]{20})$/);
+      if (pb) { if (!env.DB) return json({}, 500); return await linkBrand(env, pb[1]); }
       const pp = url.pathname.match(/^\/api\/x\/sched-p\/([A-Za-z0-9]{20})$/);
       if (pp) {
         if (req.method === 'POST') { const o = req.headers.get('Origin'); if (o && o !== url.origin) return json({ error: 'Bad origin' }, 403); }

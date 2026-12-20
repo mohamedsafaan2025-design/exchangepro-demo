@@ -123,7 +123,7 @@
 </head>
 <body>
 <header class="hero"><div class="hin">
-  <div class="logo"><img src="/ms-logo.png" alt=""></div>
+  <div class="logo"><img id="coLogo" src="/ms-logo.png" alt=""></div>
   <div><div class="eb" data-t="TEAM">TEAM</div><div class="ht" data-t="Daily schedule">Daily schedule</div><div class="hs" id="hsub"></div></div>
   <span class="sp"></span><button class="lang" id="bLang" type="button">عربي</button>
 </div></header>
@@ -208,6 +208,13 @@
   function drawBranches() {
     $('brs').innerHTML = BRS.map((b) => `<button class="brb" type="button" data-br="${esc(b.id)}"><i>🏢</i>${esc(b.name)}</button>`).join('');
   }
+  // 🏷 this company's logo and name instead of MS
+  let BRAND = null;
+  fetch('/api/x/sched-brand/' + tok).then((r) => (r.ok ? r.json() : null)).then((b) => {
+    if (!b) return; BRAND = b;
+    if (b.logo) { $('coLogo').src = b.logo; const f = document.querySelector('link[rel~="icon"]') || document.head.appendChild(Object.assign(document.createElement('link'), { rel: 'icon' })); f.href = b.logo; }
+    if (b.name) { document.title = `${b.name} — Daily schedule`; const eb = document.querySelector('.eb'); eb.removeAttribute('data-t'); eb.textContent = b.name; }
+  }).catch(() => {});
   async function start() {
     applyLang();
     if (PERS) {
@@ -345,8 +352,8 @@
     x.fillStyle = '#f4f7fc'; x.fillRect(0, 0, W, H);
     const g = x.createLinearGradient(0, 0, W, 200); g.addColorStop(0, '#0c1d55'); g.addColorStop(1, '#1d3a9a'); x.fillStyle = g; x.fillRect(0, 0, W, 200);
     x.fillStyle = '#f7c21e'; x.fillRect(0, 200, W, 6);
-    try { const im = new Image(); im.src = '/ms-logo.png'; await im.decode(); x.fillStyle = '#fff'; rr(PAD, 46, 108, 108, 24); x.fill(); x.drawImage(im, PAD + 10, 56, 88, 88); } catch (e) {}
-    x.fillStyle = '#9fb3e6'; x.font = F(800, 22); x.fillText('DAILY SCHEDULE', PAD + 136, 80);
+    try { const im = new Image(); im.src = (BRAND && BRAND.logo) || '/ms-logo.png'; await im.decode(); x.fillStyle = '#fff'; rr(PAD, 46, 108, 108, 24); x.fill(); x.drawImage(im, PAD + 10, 56, 88, 88); } catch (e) {}
+    x.fillStyle = '#9fb3e6'; x.font = F(800, 22); x.fillText(fit(((BRAND && BRAND.name) ? BRAND.name + ' · ' : '') + 'DAILY SCHEDULE', W - PAD * 2 - 140).toUpperCase(), PAD + 136, 80);
     x.fillStyle = '#fff'; x.font = F(900, 44); x.fillText(fit(BR.name, W - PAD * 2 - 140), PAD + 136, 128);
     x.fillStyle = '#ffd84d'; x.font = F(800, 24); x.fillText(new Date(CUR + 'T00:00:00Z').toLocaleDateString('en-GB', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }), PAD + 136, 166);
     let y = 236;
@@ -368,7 +375,7 @@
     });
     const by = D.staff.map((e) => e.row).filter(Boolean).sort((a, b) => b.at - a.at)[0];
     x.fillStyle = '#7a879f'; x.font = F(700, 19); x.fillText(by ? `Filled by ${by.by.replace(/ \(link\)$/, '')}` : '', PAD, H - 36);
-    x.textAlign = 'right'; x.fillText('MS Rate · Daily schedule', W - PAD, H - 36); x.textAlign = 'left';
+    x.textAlign = 'right'; x.fillText(`${(BRAND && BRAND.name) || 'MS Rate'} · Daily schedule`, W - PAD, H - 36); x.textAlign = 'left';
     return await new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('Picture failed'))), 'image/png'));
   }
   const hTxtEn = (m) => { const h = Math.floor(m / 60), r = m % 60; return r ? `${h}h ${r}` : `${h}h`; };

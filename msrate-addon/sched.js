@@ -152,6 +152,15 @@ export async function personalApi(env, req, url, tok) {
   return json({ ...sheet, branch: b.name, brId: b.id, me: who.name, shifts: SHIFTS, min: addDays(today, -1), max: addDays(today, 14) });
 }
 
+// 🏷 the company's own name and logo (Settings → brand) for the link page and its picture
+export async function linkBrand(env, tok) {
+  const L = tok.length === 20 ? await plinkRec(env, tok) : await byToken(env, tok);
+  if (!L) return json({}, 404);
+  let b = {}; try { b = JSON.parse((await kvGet(env, `co:${L.co}:brand`)) || '{}') || {}; } catch (e) {}
+  const logo = /^data:image\/(png|jpe?g|webp|gif|svg\+xml);base64,/.test(b.logo || '') ? b.logo : '';
+  return new Response(JSON.stringify({ name: String(b.name || '').slice(0, 60), sub: String(b.sub || '').slice(0, 80), logo }), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'private, max-age=600' } });
+}
+
 // 🔗 the one link (no sign-in): GET ?br=&d= with the branch PIN, POST the hours. Days allowed: yesterday … 14 days ahead
 export async function publicApi(env, req, url, tok) {
   const L = await byToken(env, tok);
