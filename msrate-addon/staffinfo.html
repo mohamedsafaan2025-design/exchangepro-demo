@@ -118,6 +118,7 @@
     </div>
     <div class="tb">
       <button class="kx-tile wa" id="bRep" type="button"><i>✆</i><span data-t="WhatsApp report">WhatsApp report</span></button>
+      <button class="kx-tile wa" id="bNames" type="button"><i>✆</i><span data-t="WhatsApp names">WhatsApp names</span></button>
       <button class="kx-tile addc" id="bAdd" type="button" hidden><i>+</i><span data-t="Add employee">Add employee</span></button>
       <button class="kx-tile" id="bOff" type="button"><i>⛔</i><span id="offTxt">Stopped</span></button>
       <button class="kx-tile" id="bCsv" type="button"><i>⬇</i><span data-t="Excel">Excel</span></button>
@@ -150,7 +151,7 @@
     'Stop work': 'إيقاف عن العمل', 'stopText': 'يطلع من الفرع ومن الجدول، وبياناته وسجلّه يظلون محفوظين. تقدر ترجّعه متى ما بغيت.',
     'Return to work': 'إرجاع للعمل', Returned: 'رجع للعمل', 'Stopped staff': 'الموظفين الموقوفين', 'No stopped staff': 'ما فيه موظفين موقوفين',
     Order: 'الترتيب', 'Save order': 'حفظ الترتيب', 'Order saved': 'انحفظ الترتيب', WhatsApp: 'واتساب', 'No phone': 'ما فيه رقم',
-    copiedPic: 'انتسخت الصورة — الصقها في واتساب (Ctrl+V)', savedPic: 'انحفظت الصورة على الجهاز', 'WhatsApp report': 'تقرير واتساب', Leave: 'إجازة', 'On leave': 'في إجازة', 'Add leave': 'إضافة إجازة', 'End leave': 'إنهاء الإجازة', until: 'لين',
+    copiedPic: 'انتسخت الصورة — الصقها في واتساب (Ctrl+V)', savedPic: 'انحفظت الصورة على الجهاز', 'WhatsApp report': 'تقرير واتساب', 'WhatsApp names': 'واتساب الأسماء', 'No staff': 'ما في موظفين', Leave: 'إجازة', 'On leave': 'في إجازة', 'Add leave': 'إضافة إجازة', 'End leave': 'إنهاء الإجازة', until: 'لين',
     'Leave from': 'إجازة من', From: 'من', To: 'إلى', Type: 'النوع', Note: 'ملاحظة', annual: 'سنوية', sick: 'مرضية', emergency: 'طارئة', unpaid: 'بدون راتب', mat: 'أمومة',
     'Leave saved': 'انحفظت الإجازة', 'Leave ended': 'انتهت الإجازة', endText: 'الإجازة تنتهي أمس، ويرجع الموظف للدوام من اليوم. لو الإجازة ما بدأت، تنلغي.', Back: 'رجع', 'Branch In charge': 'مسؤول الفرع', Marketing: 'تسويق', Collapse: 'طي', 'In branch': 'في فرع', Expand: 'فتح',
   };
@@ -521,6 +522,64 @@
     }
     return await new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('Picture failed'))), 'image/png'));
   }
+  // 👥 every name (what the filters show) in one picture, branch by branch
+  async function namesPicture(list) {
+    try { await document.fonts.ready; await flagsReady; } catch (e) {}
+    const W = 1080, PAD = 40, ROW = 50, HEAD = 170, BH = 54, TH = 40, GAP = 18;
+    const F = (w, s) => `${w} ${s}px Cairo, Tahoma, Arial, sans-serif`;
+    const order = D.branches.map((b) => b.id);
+    const brs = [...new Set(list.map((e) => e.br))].sort((a, b) => (order.indexOf(a) + 1 || 999) - (order.indexOf(b) + 1 || 999));
+    const groups = brs.map((id) => { const g = list.filter((e) => e.br === id); return { id, g: g.filter((e) => !onLeave(e)).concat(g.filter(onLeave)) }; });
+    const H = HEAD + 30 + TH + groups.reduce((s, { g }) => s + BH + g.length * ROW + GAP, 0) + 50;
+    const c = document.createElement('canvas'), x = c.getContext('2d');
+    c.width = W; c.height = H;
+    x.fillStyle = '#fff'; x.fillRect(0, 0, W, H);
+    const gr = x.createLinearGradient(0, 0, W, HEAD); gr.addColorStop(0, '#0e3a6e'); gr.addColorStop(1, '#081f44');
+    x.fillStyle = gr; x.fillRect(0, 0, W, HEAD); x.fillStyle = '#f7c21e'; x.fillRect(0, HEAD - 6, W, 6);
+    const logoEl = document.querySelector('.sd-brand img, .kx-brand img, aside img');
+    const logo = await loadImg(logoEl ? logoEl.src : '/ms-logo.png');
+    let tx = PAD;
+    if (logo) { const lh = 70, lw = Math.min(130, logo.width * lh / logo.height); x.fillStyle = '#fff'; roundRect(x, PAD - 8, 42, lw + 16, lh + 16, 16); x.fill(); x.drawImage(logo, PAD, 50, lw, lh); tx = PAD + lw + 32; }
+    const me = (window.KIECO && window.KIECO.cached && window.KIECO.cached()) || {};
+    const filt = [$('fBr').value && brName($('fBr').value), $('fNat').value, $('fGen').value].filter(Boolean).join(' · ');
+    x.fillStyle = '#a9bcdc'; x.font = F(800, 19); x.fillText(String(me.coName || 'STAFF').toUpperCase() + ' · TEAM', tx, 70);
+    x.fillStyle = '#fff'; x.font = F(900, 42); x.fillText('Staff names', tx, 120);
+    const sw = x.measureText('Staff names').width; x.fillStyle = '#ffd84d'; x.font = F(900, 26); x.fillText(`${list.length} staff · ${groups.length} branches`, tx + sw + 22, 120);
+    x.fillStyle = '#ffd84d'; x.font = F(700, 19);
+    x.fillText(new Date().toLocaleDateString('en-GB', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' }) + (filt ? '  ·  ' + filt : ''), tx, 152);
+    let y = HEAD + 30;
+    const cols = [[PAD + 16, '#'], [PAD + 62, 'Name'], [PAD + 540, 'ID'], [PAD + 650, 'Nationality'], [PAD + 870, 'Gender']];
+    x.fillStyle = '#5b6b8c'; x.font = F(800, 16); for (const [cx, l] of cols) x.fillText(l, cx, y + 24);
+    y += TH;
+    for (const { id, g } of groups) {
+      x.fillStyle = '#1d3a9a'; roundRect(x, PAD, y, W - PAD * 2, BH - 8, 12); x.fill();
+      x.fillStyle = '#f7c21e'; roundRect(x, PAD, y, 8, BH - 8, 4); x.fill();
+      x.fillStyle = '#fff'; x.font = F(900, 21); x.fillText(brName(id), PAD + 24, y + 31);
+      const m = g.filter((e) => e.gender === 'Male').length, lv = g.filter(onLeave).length;
+      const info = `${g.length} staff · M ${m} · F ${g.length - m}` + (lv ? ` · On leave ${lv}` : '');
+      x.font = F(700, 16); x.fillStyle = '#c9d6f2'; x.textAlign = 'right'; x.fillText(info, W - PAD - 18, y + 30); x.textAlign = 'left';
+      y += BH;
+      g.forEach((e, i) => {
+        if (i % 2) { x.fillStyle = '#f7f9fd'; x.fillRect(PAD, y, W - PAD * 2, ROW); }
+        x.fillStyle = '#eef2f8'; x.fillRect(PAD, y + ROW - 1, W - PAD * 2, 1);
+        const mid = y + ROW / 2 + 7;
+        x.fillStyle = '#8a97b0'; x.font = F(700, 17); x.fillText(String(i + 1), cols[0][0], mid);
+        if (e.leave) {
+          x.font = F(800, 14); const lt = 'On leave · until ' + enD(e.leave.d2), lw = x.measureText(lt).width + 20;
+          x.fillStyle = '#5b6b8c'; x.font = F(800, 19); const nm = fit(x, title(e.name), 460 - lw - 10); x.fillText(nm, cols[1][0], mid);
+          const lx = cols[1][0] + x.measureText(nm).width + 10;
+          x.fillStyle = '#e6f7f4'; roundRect(x, lx, y + ROW / 2 - 12, lw, 24, 12); x.fill(); x.fillStyle = '#0f766e'; x.font = F(800, 14); x.fillText(lt, lx + 10, y + ROW / 2 + 5);
+        } else { x.fillStyle = '#13234a'; x.font = F(800, 19); x.fillText(fit(x, title(e.name), 460), cols[1][0], mid); }
+        x.fillStyle = '#5b6b8c'; x.font = F(700, 18); x.fillText('#' + e.code, cols[2][0], mid);
+        { const fw = drawFlag(x, e.nat, cols[3][0], y + ROW / 2 - 9, 18); x.fillStyle = '#13234a'; x.font = F(600, 17); x.fillText(fit(x, e.nat || '—', 210 - fw), cols[3][0] + fw, mid); }
+        const gl = e.gender || '—', gc = e.gender === 'Male' ? ['#e3ecff', '#1d3a9a'] : e.gender === 'Female' ? ['#fde7f1', '#a3195b'] : ['#eef1f6', '#7a879f'];
+        x.font = F(800, 15); const gw = x.measureText(gl).width + 24; x.fillStyle = gc[0]; roundRect(x, cols[4][0], y + ROW / 2 - 13, gw, 26, 13); x.fill(); x.fillStyle = gc[1]; x.fillText(gl, cols[4][0] + 12, y + ROW / 2 + 5);
+        y += ROW;
+      });
+      y += GAP;
+    }
+    return await new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('Picture failed'))), 'image/png'));
+  }
   async function sendPic(blob, name, btn) {
     if (btn) btn.disabled = true;
     try {
@@ -556,6 +615,7 @@
   $('bCsv').addEventListener('click', () => csvOf(rows(), 'staff-list'));
   $('bPrint').addEventListener('click', () => print());
   $('bAdd').addEventListener('click', () => A.add());
+  $('bNames').addEventListener('click', async (ev) => { const b = ev.currentTarget; try { const l = rows(); if (!l.length) return toast(t('No staff')); await sendPic(await namesPicture(l), `staff-names-${new Date().toISOString().slice(0, 10)}.png`, b); } catch (e) { toast(e.message); } });
   $('bRep').addEventListener('click', async (ev) => { const b = ev.currentTarget; try { await sendPic(await reportPicture(rows()), `staff-report-${new Date().toISOString().slice(0, 10)}.png`, b); } catch (e) { toast(e.message); } });
   $('bOff').addEventListener('click', () => { showOff = !showOff; draw(); if (showOff) $('off').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   document.addEventListener('click', async (ev) => {
