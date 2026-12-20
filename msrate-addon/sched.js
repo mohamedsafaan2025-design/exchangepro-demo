@@ -71,6 +71,17 @@ async function save(env, co, d, br, list, by) {
   return json({ ok: true, saved: st.length });
 }
 
+// 📆 the same hours on more days (e.g. the rest of the week): the first day as sent; on the other days an empty row
+// does not wipe what is already there, and staff on leave that day are skipped (save() does that)
+async function saveDays(env, co, d, extra, br, list, by, lo, hi) {
+  const first = await save(env, co, d, br, list, by);
+  if (first.status !== 200) return first;
+  const days = [...new Set((Array.isArray(extra) ? extra : []).filter((x) => isDay(x) && x !== d && x >= lo && x <= hi))].slice(0, 14);
+  const keep = (Array.isArray(list) ? list : []).filter((r) => r && (r.off || (r.s && r.t)));
+  for (const x of days) { const r = await save(env, co, x, br, keep, by); if (r.status !== 200) return r; }
+  return json({ ok: true, days: 1 + days.length });
+}
+
 const kvGet = async (env, k) => (await env.DB.prepare('SELECT v FROM kv WHERE k=?').bind(k).first())?.v || '';
 const kvSet = (env, k, v) => env.DB.prepare('INSERT INTO kv (k, v) VALUES (?, ?) ON CONFLICT (k) DO UPDATE SET v=excluded.v').bind(k, v);
 // one private link for the whole company: x:sched:link:<co> → token, x:sched:tok:<token> → {co}
@@ -135,7 +146,7 @@ export async function personalApi(env, req, url, tok) {
   if (!b) return json({ error: 'Branch not found.' }, 404);
   const today = kwDay(), d = isDay(url.searchParams.get('d')) ? url.searchParams.get('d') : today;
   if (d < addDays(today, -1) || d > addDays(today, 14)) return json({ error: 'Pick a day from yesterday to two weeks ahead.' }, 400);
-  if (req.method === 'POST') { const body = await req.json().catch(() => ({})); return save(env, L.co, d, b.id, body.rows, who.name + ' (link)'); }
+  if (req.method === 'POST') { const body = await req.json().catch(() => ({})); return saveDays(env, L.co, d, body.days, b.id, body.rows, who.name + ' (link)', addDays(today, -1), addDays(today, 14)); }
   const sheet = await day(env, L.co, d, b.id);
   sheet.staff.forEach((e) => { delete e.br; });
   return json({ ...sheet, branch: b.name, brId: b.id, me: who.name, shifts: SHIFTS, min: addDays(today, -1), max: addDays(today, 14) });
@@ -159,7 +170,7 @@ export async function publicApi(env, req, url, tok) {
     const body = await req.json().catch(() => ({}));
     const by = str(body.by, 40);
     if (!by) return json({ error: 'Write your name first.' }, 400);
-    return save(env, L.co, d, br, body.rows, by + ' (link)');
+    return saveDays(env, L.co, d, body.days, br, body.rows, by + ' (link)', addDays(today, -1), addDays(today, 14));
   }
   const sheet = await day(env, L.co, d, br);
   sheet.staff.forEach((e) => { delete e.br; });
@@ -169,6 +180,13 @@ export async function publicApi(env, req, url, tok) {
 // 🗂 inside the system (Team → Daily schedule): every branch for a day, links, and edits
 export async function adminApi(env, req, url, me, act) {
   const brs = await branches(env, me.co);
+  if (req.method === 'GET' && act === 'week') {
+    // 📊 7 days from ?from= for the Excel sheet: each employee's hours per day
+    const from = isDay(url.searchParams.get('from')) ? url.searchParams.get('from') : kwDay();
+    const days = [...Array(7)].map((_, i) => addDays(from, i)), out = [];
+    for (const d of days) out.push(await day(env, me.co, d, ''));
+    return json({ days, branches: brs, sheets: out.map((s) => s.staff.map((e) => ({ id: e.id, code: e.code, name: e.name, br: e.br, job: e.job, leave: !!e.leave, row: e.row }))) });
+  }
   if (req.method === 'GET') {
     const d = isDay(url.searchParams.get('d')) ? url.searchParams.get('d') : kwDay();
     const sheet = await day(env, me.co, d, '');
@@ -207,7 +225,7 @@ export async function adminApi(env, req, url, me, act) {
     const d = str(body.d, 10), br = str(body.br, 20);
     if (!isDay(d)) return json({ error: 'Check the date' }, 400);
     if (!brs.some((b) => b.id === br)) return json({ error: 'Branch not found' }, 404);
-    return save(env, me.co, d, br, body.rows, me.name);
+    return saveDays(env, me.co, d, body.days, br, body.rows, me.name, addDays(kwDay(), -31), addDays(kwDay(), 62));
   }
   return json({ error: 'Unknown action' }, 404);
 }

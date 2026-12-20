@@ -107,6 +107,10 @@
     .kpis{width:100%} .kpi{flex:1}
   }
   .bar{position:fixed;left:0;right:0;bottom:0;background:#fff;box-shadow:0 -8px 30px rgba(5,20,60,.15);padding:10px 12px calc(10px + env(safe-area-inset-bottom));z-index:20}
+  .wab{height:44px;border-radius:12px;border:1px solid #b9e6c9;background:#effbf3;color:#15803d;font:inherit;font-size:13px;font-weight:900;padding:0 12px;cursor:pointer;white-space:nowrap}
+  .wab:hover{background:#16a34a;color:#fff}
+  @media (max-width:520px){ .wab span{display:none} .sum{display:none} .rep{flex:1;max-width:none} .bar .btn{min-width:96px;padding:0 14px} }
+  .rep{height:44px;border:1px solid #d5ddec;border-radius:12px;padding:0 10px;font:inherit;font-size:13px;font-weight:800;color:#13234a;background:#f6f8fd;max-width:46vw}
   .bin{max-width:1140px;margin:0 auto;display:flex;align-items:center;gap:10px}
   .sum{flex:1;font-size:12px;font-weight:800;color:#5b6b8c;line-height:1.4}
   .sum b{color:#13234a}
@@ -150,7 +154,7 @@
     </section>
   </div>
 </div>
-<div class="bar" id="bar" hidden><div class="bin"><div class="sum" id="sum"></div><button class="btn" id="bSave" type="button" data-t="Save">Save</button></div></div>
+<div class="bar" id="bar" hidden><div class="bin"><div class="sum" id="sum"></div><button class="wab" id="bWa" type="button" title="WhatsApp" aria-label="WhatsApp">✆ <span data-t="WhatsApp">WhatsApp</span></button><select id="rep" class="rep" aria-label="Repeat"></select><button class="btn" id="bSave" type="button" data-t="Save">Save</button></div></div>
 <script>
 (function () {
   const tok = location.pathname.split('/').filter(Boolean)[1] || '';
@@ -161,7 +165,7 @@
   if (!/^[A-Za-z0-9]{24}$/.test(DEV)) { const a = new Uint8Array(24); crypto.getRandomValues(a); DEV = [...a].map((b) => 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789'[b % 57]).join(''); localStorage.setItem('kx-sched-dev', DEV); }
   let AR = (localStorage.getItem('kx-sched-lang') || '') === 'ar';
   const T = { TEAM: 'الفريق', 'Daily schedule': 'جدول الدوام', 'Choose your branch': 'اختار فرعك', 'Loading…': 'جاري التحميل…', 'Change branch': 'غيّر الفرع',
-    'Enter the branch PIN': 'اكتب رمز الفرع (4 أرقام)', 'Link not available': 'اللينك غير متاح', 'This link works only on the phone of the person it was sent to. Ask the office for your own link.': 'هذا اللينك يشتغل بس على جوال الشخص اللي انرسل له. اطلب من المكتب لينك خاص فيك.', 'This link is not valid any more. Ask the office for the new one.': 'هذا اللينك ما عاد يشتغل. اطلب من المكتب اللينك الجديد.', Open: 'فتح', 'Your name': 'اسمك', 'Everyone:': 'للكل:', 'Copy yesterday': 'انسخ أمس', Save: 'حفظ',
+    'Enter the branch PIN': 'اكتب رمز الفرع (4 أرقام)', 'Link not available': 'اللينك غير متاح', 'This day only': 'هذا اليوم بس', WhatsApp: 'واتساب', 'Save first, then send.': 'احفظ أول، بعدين أرسل.', 'Picture saved — attach it in WhatsApp': 'انحفظت الصورة — أرفقها في واتساب', '+ the next 6 days': '+ الـ 6 أيام الجاية', '+ the next 13 days': '+ الـ 13 يوم الجاية', days: 'أيام', 'This link works only on the phone of the person it was sent to. Ask the office for your own link.': 'هذا اللينك يشتغل بس على جوال الشخص اللي انرسل له. اطلب من المكتب لينك خاص فيك.', 'This link is not valid any more. Ask the office for the new one.': 'هذا اللينك ما عاد يشتغل. اطلب من المكتب اللينك الجديد.', Open: 'فتح', 'Your name': 'اسمك', 'Everyone:': 'للكل:', 'Copy yesterday': 'انسخ أمس', Save: 'حفظ',
     Off: 'إجازة أسبوعية', Custom: 'وقت آخر', 'Two shifts': 'شفتين', From: 'من', To: 'إلى', 'On leave': 'في إجازة', until: 'لين', since: 'من', Today: 'اليوم', Tomorrow: 'بكرة', Yesterday: 'أمس',
     set: 'محدد', leave: 'إجازة', missing: 'باقي', 'Saved ✓': 'انحفظ ✓', 'Write your name first.': 'اكتب اسمك أول.', 'Last saved by': 'آخر حفظ:', at: 'الساعة',
     'Nothing saved for yesterday.': 'ما في جدول محفوظ لأمس.', 'Copied from yesterday — press Save.': 'نسخت جدول أمس — اضغط حفظ.', 'Not set': 'ما تحدد', h: 'س',
@@ -280,6 +284,9 @@
     $('emps').innerHTML = D.staff.length ? D.staff.map(rowHtml).join('') : `<div class="muted emptyrow">${t('No staff in this branch.')}</div>`;
     const last = D.staff.map((e) => e.row).filter(Boolean).sort((a, b) => b.at - a.at)[0];
     $('savedAt').textContent = last && last.at ? `${t('Last saved by')} ${last.by} · ${new Date(last.at).toLocaleTimeString(AR ? 'ar-KW' : 'en-GB', { hour: '2-digit', minute: '2-digit' })}` : '';
+    const rp = $('rep'), keepR = rp.value || '0', left = Math.round((Date.parse(D.max) - Date.parse(CUR)) / 864e5);
+    rp.innerHTML = [[0, t('This day only')], [6, t('+ the next 6 days')], [13, t('+ the next 13 days')]].filter(([n]) => n <= left).map(([n, l]) => `<option value="${n}">${l}</option>`).join('');
+    rp.value = [...rp.options].some((o) => o.value === keepR) ? keepR : '0';
     summary();
   }
   function summary() {
@@ -322,9 +329,58 @@
     if (!PERS) localStorage.setItem('kx-sched-by', by);
     const b = $('bSave'); b.disabled = true;
     try {
-      await api(`?br=${encodeURIComponent(BR.id)}&d=${CUR}`, { method: 'POST', body: JSON.stringify({ by, rows: D.staff.filter((e) => !e.leave).map((e) => ({ e: e.id, ...rows[e.id] })) }) });
-      dirty = false; toast(t('Saved ✓')); await openDay(CUR, true);
+      await api(`?br=${encodeURIComponent(BR.id)}&d=${CUR}`, { method: 'POST', body: JSON.stringify({ by, days: [...Array(+$('rep').value || 0)].map((_, i) => addD(CUR, i + 1)), rows: D.staff.filter((e) => !e.leave).map((e) => ({ e: e.id, ...rows[e.id] })) }) });
+      const nd = +$('rep').value || 0; dirty = false; toast(nd ? `${t('Saved ✓')} · ${nd + 1} ${t('days')}` : t('Saved ✓')); await openDay(CUR, true);
     } catch (e) { toast(t(e.message)); }
+    b.disabled = false;
+  };
+  // ✆ the branch's day as a picture for WhatsApp (what is saved; unsaved changes are asked to be saved first)
+  async function dayPicture() {
+    const W = 1080, PAD = 44, ROW = 70, list = D.staff, H = 250 + list.length * ROW + 90;
+    const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+    try { await document.fonts.load('900 20px Cairo'); await document.fonts.load('700 20px Cairo'); } catch (e) {}
+    const F = (w, s) => `${w} ${s}px Cairo, Tahoma, sans-serif`;
+    const rr = (X, Y, w, h, r) => { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); };
+    const fit = (s, w) => { if (x.measureText(s).width <= w) return s; while (s.length > 1 && x.measureText(s + '…').width > w) s = s.slice(0, -1); return s + '…'; };
+    x.fillStyle = '#f4f7fc'; x.fillRect(0, 0, W, H);
+    const g = x.createLinearGradient(0, 0, W, 200); g.addColorStop(0, '#0c1d55'); g.addColorStop(1, '#1d3a9a'); x.fillStyle = g; x.fillRect(0, 0, W, 200);
+    x.fillStyle = '#f7c21e'; x.fillRect(0, 200, W, 6);
+    try { const im = new Image(); im.src = '/ms-logo.png'; await im.decode(); x.fillStyle = '#fff'; rr(PAD, 46, 108, 108, 24); x.fill(); x.drawImage(im, PAD + 10, 56, 88, 88); } catch (e) {}
+    x.fillStyle = '#9fb3e6'; x.font = F(800, 22); x.fillText('DAILY SCHEDULE', PAD + 136, 80);
+    x.fillStyle = '#fff'; x.font = F(900, 44); x.fillText(fit(BR.name, W - PAD * 2 - 140), PAD + 136, 128);
+    x.fillStyle = '#ffd84d'; x.font = F(800, 24); x.fillText(new Date(CUR + 'T00:00:00Z').toLocaleDateString('en-GB', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }), PAD + 136, 166);
+    let y = 236;
+    list.forEach((e, i) => {
+      const r = e.leave ? null : (e.row || null);
+      if (i % 2 === 0) { x.fillStyle = '#fff'; rr(PAD - 10, y, W - PAD * 2 + 20, ROW - 6, 14); x.fill(); }
+      const mid = y + ROW / 2 + 4;
+      let lab, bg, fg, hrs = '';
+      if (e.leave) { lab = '🌴 On leave'; bg = '#d3f1ea'; fg = '#0f766e'; }
+      else if (r && r.off) { lab = 'Off'; bg = '#eef1f6'; fg = '#475569'; }
+      else if (r && r.s && r.t) { lab = r.s2 && r.t2 ? `${r.s}–${r.t} · ${r.s2}–${r.t2}` : `${r.s} – ${r.t}`; bg = '#e7f8ee'; fg = '#15803d'; hrs = hTxtEn(totH(r)); }
+      else { lab = 'Not set'; bg = '#fff1e6'; fg = '#c2410c'; }
+      x.font = F(900, 22); const lw = x.measureText(lab).width + 30, right = W - PAD - (hrs ? 86 : 4);
+      x.fillStyle = bg; rr(right - lw, y + ROW / 2 - 21, lw, 38, 19); x.fill(); x.fillStyle = fg; x.fillText(lab, right - lw + 15, mid + 5);
+      if (hrs) { x.fillStyle = '#5b6b8c'; x.font = F(800, 20); x.textAlign = 'right'; x.fillText(hrs, W - PAD, mid + 5); x.textAlign = 'left'; }
+      x.fillStyle = e.leave ? '#5b6b8c' : '#13234a'; x.font = F(800, 25); x.fillText(fit(title(e.name), right - lw - PAD - 70), PAD + 50, mid + 5);
+      x.fillStyle = '#9aa6bd'; x.font = F(800, 20); x.fillText(String(i + 1), PAD + 8, mid + 5);
+      y += ROW;
+    });
+    const by = D.staff.map((e) => e.row).filter(Boolean).sort((a, b) => b.at - a.at)[0];
+    x.fillStyle = '#7a879f'; x.font = F(700, 19); x.fillText(by ? `Filled by ${by.by.replace(/ \(link\)$/, '')}` : '', PAD, H - 36);
+    x.textAlign = 'right'; x.fillText('MS Rate · Daily schedule', W - PAD, H - 36); x.textAlign = 'left';
+    return await new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('Picture failed'))), 'image/png'));
+  }
+  const hTxtEn = (m) => { const h = Math.floor(m / 60), r = m % 60; return r ? `${h}h ${r}` : `${h}h`; };
+  $('bWa').onclick = async () => {
+    if (dirty) return toast(t('Save first, then send.'));
+    const b = $('bWa'); b.disabled = true;
+    try {
+      const blob = await dayPicture(), name = `schedule-${BR.name.replace(/[^\w-]+/g, '-')}-${CUR}.png`, file = new File([blob], name, { type: 'image/png' });
+      const txt = `📅 ${BR.name} — ${new Date(CUR + 'T00:00:00Z').toLocaleDateString('en-GB', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'short' })}`;
+      if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], text: txt }); } catch (e) { if (e.name !== 'AbortError') throw e; } }
+      else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 3000); toast(t('Picture saved — attach it in WhatsApp')); }
+    } catch (e) { toast(e.message); }
     b.disabled = false;
   };
   addEventListener('beforeunload', (ev) => { if (dirty) { ev.preventDefault(); ev.returnValue = ''; } });
