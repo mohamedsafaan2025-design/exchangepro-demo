@@ -222,6 +222,7 @@
     const f = $('fBr').value;
     return D.branches.filter((b) => !f || b.id === f).map((b) => ({ b, g: D.staff.filter((e) => e.br === b.id) })).filter((x) => x.g.length);
   }
+  let CO_NAME = ''; fetch('/api/brand', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : {})).then((b) => { CO_NAME = (b && b.name) || ''; }).catch(() => {});
   // 📆 day / week view
   let VIEW = 'day', W = null;
   const weekStart = (d) => addD(d, -new Date(d + 'T00:00:00Z').getUTCDay());   // Sunday → Saturday
@@ -341,11 +342,15 @@
     const REM = mode === 'remind';
     const missing = new Set(D.branches.filter((b) => D.staff.some((e) => e.br === b.id && stOf(e) === 'miss')).map((b) => b.id));
     // x = the branch in charge: their own link (their branch only, works on their phone only); no x = the branch link with its PIN
+    // ✉ professional English messages; the link always sits on its own line (WhatsApp keeps it clean)
+    const sign = `\n\nThank you,\n${CO_NAME || 'Management'}`;
     const waTxt = (b, x) => encodeURIComponent(REM && x && x.plink
-      ? `⏰ Reminder — Hi ${title(x.name).split(' ')[0]},\n${b.name}: the staff hours for ${fmt(CUR, { weekday: 'long', day: 'numeric', month: 'short' })} are not complete yet.\nPlease fill them here:\n${location.origin}/sched/${x.plink}`
+      ? `Dear ${title(x.name).split(' ')[0]},\n\nThis is a friendly reminder that the staff schedule for *${b.name}* on *${new Date(CUR + 'T00:00:00Z').toLocaleDateString('en-GB', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' })}* is not complete yet.\n\nPlease complete it using your branch link below.\n\n${location.origin}/sched/${x.plink}` + sign
       : x && x.plink
-      ? `Hi ${title(x.name).split(' ')[0]},\n📅 ${b.name} — Daily schedule / جدول الدوام\nBranch in charge: ${title(x.name)}\nPlease fill your branch's staff hours every day:\n${location.origin}/sched/${x.plink}\n🔒 This link is for you only — it works on your phone only.`
-      : `📅 ${b ? b.name + ' — ' : ''}Daily schedule / جدول الدوام\nPlease fill your branch's staff hours every day:\n${b ? `${url}#b=${encodeURIComponent(b.id)}&p=${D.pins[b.id]}` : url}` + (b ? `\nBranch PIN: ${D.pins[b.id]}` : ''));
+      ? `Dear ${title(x.name).split(' ')[0]},\n\nPlease update the daily staff schedule for *${b.name}* using your personal branch link below.\n\n${location.origin}/sched/${x.plink}\n\nThis link is assigned to you and works on your phone only. Please do not forward it.` + sign
+      : b
+      ? `Dear Branch In-Charge,\n\nPlease update the daily staff schedule for *${b.name}* using the link below.\n\n${url}#b=${encodeURIComponent(b.id)}&p=${D.pins[b.id]}\n\nBranch PIN: *${D.pins[b.id]}*` + sign
+      : `Dear Team,\n\nPlease update your branch's daily staff schedule using the link below. You will need your branch PIN.\n\n${url}` + sign);
     // Kuwait numbers: 8 digits → 965…; anything else is used as written (digits only)
     const waNum = (p) => { let d = String(p || '').replace(/\D/g, ''); if (d.startsWith('00')) d = d.slice(2); if (d.length === 8) d = '965' + d; return d.length >= 10 ? d : ''; };
     const sendCell = (b) => {
