@@ -69,6 +69,8 @@
   .kx-tile{height:38px;border-radius:11px;border:1px solid rgba(255,255,255,.16);background:#1d3a9a;color:#fff;font:inherit;font-weight:800;font-size:13px;padding:0 14px;display:inline-flex;align-items:center;gap:7px;cursor:pointer}
   .kx-tile > i{font-style:normal;color:#ffd84d}
   .kx-tile.wa{background:#16a34a} .kx-tile.wa > i{color:#fff} .kx-tile.bk-ok{background:#059669} .kx-tile.bk-ok > i{color:#fff}
+  .kx-chk{height:38px;border-radius:11px;background:#fff;border:1px solid #d5ddec;color:#33456d;font-weight:800;font-size:13px;padding:0 14px;display:inline-flex;align-items:center;gap:8px;cursor:pointer;user-select:none}
+  .kx-chk input{width:17px;height:17px;margin:0;accent-color:#16a34a;cursor:pointer}
   .kx-tile.on{background:#f7c21e;color:#0c2a8a}
   .card + .card,#off .card,#list .card{margin-top:16px}
   .grp{padding:0 0 10px}
@@ -117,8 +119,8 @@
       <p class="sub" data-t="sub">Every branch's staff — name, ID, nationality and gender.</p>
     </div>
     <div class="tb">
-      <button class="kx-tile wa" id="bRep" type="button"><i>✆</i><span data-t="WhatsApp report">WhatsApp report</span></button>
-      <button class="kx-tile wa" id="bNames" type="button"><i>✆</i><span data-t="WhatsApp names">WhatsApp names</span></button>
+      <label class="kx-chk"><input type="checkbox" id="cNames"><span data-t="Names in WhatsApp">Names in WhatsApp</span></label>
+      <button class="kx-tile wa" id="bRep" type="button"><i>✆</i><span data-t="WhatsApp">WhatsApp</span></button>
       <button class="kx-tile addc" id="bAdd" type="button" hidden><i>+</i><span data-t="Add employee">Add employee</span></button>
       <button class="kx-tile" id="bOff" type="button"><i>⛔</i><span id="offTxt">Stopped</span></button>
       <button class="kx-tile" id="bCsv" type="button"><i>⬇</i><span data-t="Excel">Excel</span></button>
@@ -151,7 +153,7 @@
     'Stop work': 'إيقاف عن العمل', 'stopText': 'يطلع من الفرع ومن الجدول، وبياناته وسجلّه يظلون محفوظين. تقدر ترجّعه متى ما بغيت.',
     'Return to work': 'إرجاع للعمل', Returned: 'رجع للعمل', 'Stopped staff': 'الموظفين الموقوفين', 'No stopped staff': 'ما فيه موظفين موقوفين',
     Order: 'الترتيب', 'Save order': 'حفظ الترتيب', 'Order saved': 'انحفظ الترتيب', WhatsApp: 'واتساب', 'No phone': 'ما فيه رقم',
-    copiedPic: 'انتسخت الصورة — الصقها في واتساب (Ctrl+V)', savedPic: 'انحفظت الصورة على الجهاز', 'WhatsApp report': 'تقرير واتساب', 'WhatsApp names': 'واتساب الأسماء', 'No staff': 'ما في موظفين', Leave: 'إجازة', since: 'من', 'On leave': 'في إجازة', 'Add leave': 'إضافة إجازة', 'End leave': 'إنهاء الإجازة', until: 'لين',
+    copiedPic: 'انتسخت الصورة — الصقها في واتساب (Ctrl+V)', savedPic: 'انحفظت الصورة على الجهاز', 'WhatsApp report': 'تقرير واتساب', 'WhatsApp names': 'واتساب الأسماء', 'Names in WhatsApp': 'الأسماء في الواتساب', 'No staff': 'ما في موظفين', Leave: 'إجازة', since: 'من', 'On leave': 'في إجازة', 'Add leave': 'إضافة إجازة', 'End leave': 'إنهاء الإجازة', until: 'لين',
     'Leave from': 'إجازة من', From: 'من', To: 'إلى', Type: 'النوع', Note: 'ملاحظة', annual: 'سنوية', sick: 'مرضية', emergency: 'طارئة', unpaid: 'بدون راتب', mat: 'أمومة',
     'Leave saved': 'انحفظت الإجازة', 'Leave ended': 'انتهت الإجازة', endText: 'الإجازة تنتهي أمس، ويرجع الموظف للدوام من اليوم. لو الإجازة ما بدأت، تنلغي.', Back: 'رجع', 'Branch In charge': 'مسؤول الفرع', Marketing: 'تسويق', Collapse: 'طي', 'In branch': 'في فرع', Expand: 'فتح',
   };
@@ -625,8 +627,17 @@
   $('bCsv').addEventListener('click', () => csvOf(rows(), 'staff-list'));
   $('bPrint').addEventListener('click', () => print());
   $('bAdd').addEventListener('click', () => A.add());
-  $('bNames').addEventListener('click', async (ev) => { const b = ev.currentTarget; try { const l = rows(); if (!l.length) return toast(t('No staff')); await sendPic(await namesPicture(l), `staff-names-${new Date().toISOString().slice(0, 10)}.png`, b); } catch (e) { toast(e.message); } });
-  $('bRep').addEventListener('click', async (ev) => { const b = ev.currentTarget; try { await sendPic(await reportPicture(rows()), `staff-report-${new Date().toISOString().slice(0, 10)}.png`, b); } catch (e) { toast(e.message); } });
+  // ✆ one WhatsApp button: the report, or — with "Names in WhatsApp" ticked — every name branch by branch
+  try { $('cNames').checked = localStorage.getItem('kx-wa-names') === '1'; } catch (e) {}
+  $('cNames').addEventListener('change', () => { try { localStorage.setItem('kx-wa-names', $('cNames').checked ? '1' : '0'); } catch (e) {} });
+  $('bRep').addEventListener('click', async (ev) => {
+    const b = ev.currentTarget, day = new Date().toISOString().slice(0, 10);
+    try {
+      const l = rows(); if (!l.length) return toast(t('No staff'));
+      if ($('cNames').checked) await sendPic(await namesPicture(l), `staff-names-${day}.png`, b);
+      else await sendPic(await reportPicture(l), `staff-report-${day}.png`, b);
+    } catch (e) { toast(e.message); }
+  });
   $('bOff').addEventListener('click', () => { showOff = !showOff; draw(); if (showOff) $('off').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   document.addEventListener('click', async (ev) => {
     const b = ev.target.closest('button'); if (!b || !b.closest('main')) return;
