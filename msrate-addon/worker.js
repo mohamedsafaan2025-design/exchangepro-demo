@@ -52,14 +52,19 @@ const TABS_CSS = `<style>
   .kx-tabs a.on{background:linear-gradient(135deg,#ffe066,#f7c21e);color:#0c1d55;box-shadow:0 4px 14px rgba(247,194,30,.35)}
   .kx-tabs i{font-style:normal;font-size:15px;line-height:1}
   .kx-tabs span{line-height:1.2} .kx-tabs .sh{display:none}
-  @media (max-width:700px){ .kx-tabs{width:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-bottom:12px}
+  .kx-tabs .sep{width:1px;align-self:stretch;margin:6px 2px;background:rgba(255,255,255,.18)}
+  .kx-tabs a.cfg{color:#ffe7a3}
+  @media (max-width:700px){ .kx-tabs{width:100%;display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:4px;margin-bottom:12px} .kx-tabs .sep{display:none}
     .kx-tabs a{flex-direction:column;justify-content:center;height:54px;gap:3px;padding:4px 2px;font-size:11.5px} .kx-tabs span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
     .kx-tabs .ln{display:none} .kx-tabs .sh{display:block} }
   @media print{ .kx-tabs{display:none!important} }
 </style>`;
-function withTabs(html, on) {
-  const nav = `<nav class="kx-tabs">${TEAM_TABS.map(([id, href, ic, en, ar, se, sa]) => `<a href="${href}"${id === on ? ' class="on" aria-current="page"' : ''} data-ar="${ar}" data-sa="${sa}"><i>${ic}</i><span class="ln">${en}</span><span class="sh">${se}</span></a>`).join('')}</nav>`
-    + `<script>(()=>{if((localStorage.getItem('msr-lang')||'')==='ar')document.querySelectorAll('.kx-tabs a').forEach((a)=>{a.querySelector('.ln').textContent=a.dataset.ar;a.querySelector('.sh').textContent=a.dataset.sa;});})();</script>`;
+// 🏪 Branch hours sits in the tabs row for whoever can edit the schedule (opens Branch settings in Daily schedule)
+function withTabs(html, on, me) {
+  const cfg = me && me.edit ? `<span class="sep"></span><a href="schedule.html?cfg=1" class="cfg" data-cfg data-ar="ساعات الفروع" data-sa="الساعات"><i>🏪</i><span class="ln">Branch hours</span><span class="sh">Hours</span></a>` : '';
+  const nav = `<nav class="kx-tabs" style="--n:${cfg ? 5 : 4}">${TEAM_TABS.map(([id, href, ic, en, ar, se, sa]) => `<a href="${href}"${id === on ? ' class="on" aria-current="page"' : ''} data-ar="${ar}" data-sa="${sa}"><i>${ic}</i><span class="ln">${en}</span><span class="sh">${se}</span></a>`).join('')}${cfg}</nav>`
+    + `<script>(()=>{if((localStorage.getItem('msr-lang')||'')==='ar')document.querySelectorAll('.kx-tabs a').forEach((a)=>{a.querySelector('.ln').textContent=a.dataset.ar;a.querySelector('.sh').textContent=a.dataset.sa;});`
+    + `const c=document.querySelector('.kx-tabs [data-cfg]');if(c)c.addEventListener('click',(e)=>{const b=document.getElementById('bCfg');if(b&&!b.hidden){e.preventDefault();b.click();}});})();</script>`;
   if (html.split('<main>').length !== 2) return html;
   return html.replace('</head>', TABS_CSS + '</head>').replace('<main>', '<main>' + nav);
 }
@@ -285,25 +290,25 @@ export default {
         const me = await whoAmI(req);
         if (!me) return Response.redirect(url.origin + '/?next=staffreport.html', 302);
         if (!me.ok) return Response.redirect(url.origin + '/', 302);
-        return new Response(withTabs(REPORT_PAGE, 'staffreport'), { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Frame-Options': 'SAMEORIGIN', 'Referrer-Policy': 'same-origin' } });
+        return new Response(withTabs(REPORT_PAGE, 'staffreport', me), { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Frame-Options': 'SAMEORIGIN', 'Referrer-Policy': 'same-origin' } });
       }
       if (path === '/team' || path === '/team.html') {
         const me = await whoAmI(req);
         if (!me) return Response.redirect(url.origin + '/?next=team.html', 302);
         if (!me.ok) return Response.redirect(url.origin + '/', 302);
-        return new Response(withTabs(TEAM_PAGE, 'team'), { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Frame-Options': 'SAMEORIGIN', 'Referrer-Policy': 'same-origin' } });
+        return new Response(withTabs(TEAM_PAGE, 'team', me), { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Frame-Options': 'SAMEORIGIN', 'Referrer-Policy': 'same-origin' } });
       }
       if (path === '/schedview' || path === '/schedview.html') {
         const me = await whoAmI(req);
         if (!me) return Response.redirect(url.origin + '/?next=schedview.html', 302);
         if (!me.ok) return Response.redirect(url.origin + '/', 302);
-        return new Response(withTabs(VIEW_PAGE, 'schedview'), { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Frame-Options': 'SAMEORIGIN', 'Referrer-Policy': 'same-origin' } });
+        return new Response(withTabs(VIEW_PAGE, 'schedview', me), { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Frame-Options': 'SAMEORIGIN', 'Referrer-Policy': 'same-origin' } });
       }
       if (path === '/schedule' || path === '/schedule.html') {
         const me = await whoAmI(req);
         if (!me) return Response.redirect(url.origin + '/?next=schedule.html', 302);
         if (!me.ok) return Response.redirect(url.origin + '/', 302);
-        return new Response(withTabs(SCHED_PAGE, 'schedule'), { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Frame-Options': 'SAMEORIGIN', 'Referrer-Policy': 'same-origin' } });
+        return new Response(withTabs(SCHED_PAGE, 'schedule', me), { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Frame-Options': 'SAMEORIGIN', 'Referrer-Policy': 'same-origin' } });
       }
       const sa = path.match(/^\/api\/x\/sched-admin(?:\/(save|link|pin|plink|unbind|week|card|range|report|wod|brcfg|log|holidays|lend|elinks|otok|bal|team))?$/);
       if (sa) {

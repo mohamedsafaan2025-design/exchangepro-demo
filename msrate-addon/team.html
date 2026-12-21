@@ -285,7 +285,7 @@
     const maxN = Math.max(1, ...rows.flatMap((c) => hrs.map((hh) => hourOf(c.L, hh).n)));
     const shade = (n) => { if (!n) return ''; const k = n / maxN; const L = 92 - k * 52; return `background:hsl(222 70% ${L}%);color:${L < 62 ? '#fff' : '#1e3a8a'}`; };
     h += `<div class="grid"><div class="col">
-      <div class="card" id="hm"><div class="ch"><h2>🕒 ${t('Through the day')}</h2><span style="font-size:12px;color:#7a879f;font-weight:700">${t('people working each hour, per branch')}</span><div class="cha">${A.canEdit ? `<a class="btn b-gh" href="schedule.html?cfg=1" title="${t('Branch hours')}">🏪<span class="lb">${t('Branch hours')}</span></a>` : ''}<button class="btn b-wa" type="button" data-share>${WAI}<span class="lb">${t('Share')}</span></button></div></div>
+      <div class="card" id="hm"><div class="ch"><h2>🕒 ${t('Through the day')}</h2><span style="font-size:12px;color:#7a879f;font-weight:700">${t('people working each hour, per branch')}</span><div class="cha"><button class="btn b-wa" type="button" data-share>${WAI}<span class="lb">${t('Share')}</span></button></div></div>
       <div class="hm"><table><thead><tr><th class="bn"></th>${hrs.map((hh) => `<th class="${hh === nowH ? 'now' : ''}">${h12(String(hh % 24).padStart(2, '0') + ':00').replace(' ', '')}</th>`).join('')}</tr></thead><tbody>
       ${rows.map((c) => `<tr><td class="bn" data-tl="${esc(c.b.id)}" title="${esc(title(c.b.name))}">${esc(title(c.b.name))}</td>${hrs.map((hh) => {
         const m = hh * 60 + 30, HO = hourOf(c.L, hh), L = HO.who, n = HO.n, op = isOpen(c.b, m);
