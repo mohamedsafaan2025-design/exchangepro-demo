@@ -239,7 +239,7 @@ async function balApi(env, req, co, br, by) {
       const wo = num(it.wo, 0, 365), hrs = num(it.hrs, -2000, 5000);
       if (wo == null || hrs == null) return json({ error: `Check the numbers for ${e.name}.` }, 400);
       st.push(env.DB.prepare('UPDATE stf_emp SET wo=?, hrs=? WHERE co=? AND id=? AND br=?').bind(wo, hrs, co, e.id, br));
-      locks[e.id] = { wo, hrs, wo0: +e.wo || 0, hrs0: +e.hrs || 0, by, at: now };
+      locks[e.id] = { wo, hrs, wo0: +e.wo || 0, hrs0: +e.hrs || 0, by, at: now, upto: addDays(kwDay(), -1) };  // the balance is up to yesterday
     }
     if (!st.length) return json({ error: 'Nothing to save.' }, 400);
     st.push(kvSet(env, `x:sched:bal:${co}`, JSON.stringify(locks)));
