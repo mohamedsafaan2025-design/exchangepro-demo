@@ -104,7 +104,7 @@
   .who .id{font-size:11px;color:#7a879f;font-weight:700}
   .who .id .cd{color:#1d4ed8;font-weight:900} .who .id .jb{color:#0f766e;font-weight:800}
   .blt{display:flex;gap:4px;flex-wrap:wrap;margin-top:3px} .blt span,.kt{font-size:10.5px;font-weight:900;border-radius:6px;padding:1px 6px;white-space:nowrap}
-  .kt{background:#f7c21e;color:#0c1d55} .kt.sm{display:inline-block;margin-top:3px;font-size:10px} .blt .bp{background:#ea580c;color:#fff} .blt .bx{background:#6d28d9;color:#fff}
+  .kt{background:#f7c21e;color:#0c1d55} .kt.sm{display:inline-block;margin-top:3px;font-size:10px} .blt .bp{background:#fff4e6;color:#c2410c;box-shadow:inset 0 0 0 1px #fdba74} .blt .bx{background:#f4f0ff;color:#6d28d9;box-shadow:inset 0 0 0 1px #c4b5fd}
   .whoRow{display:flex;align-items:center;gap:10px} .whoRow > div{min-width:0}
   .wc{display:inline-block;border-radius:8px;padding:3px 8px;font-size:12.5px;font-weight:800;line-height:1.35;white-space:nowrap;direction:ltr}
   .wc.ok{background:#e7f8ee;color:#15803d} .wc.off{background:#eef1f6;color:#64748b} .wc.lv{background:#d3f1ea;color:#0f766e} .wc.miss{color:#e08a4b}
@@ -399,15 +399,15 @@
   const tagPills = (x, F, p, d, sx, baseY, maxX, fs) => {
     const k = d ? keyOf(p, d) : '', L = [];
     if (k) L.push([`KEY ${k}`, '#f7c21e', '#0c1d55']);
-    if (+p.wo) L.push([`${numS(p.wo)}d pending`, '#ea580c', '#ffffff']);
-    if (+p.hrs) L.push([`${numS(p.hrs)}h extra`, '#6d28d9', '#ffffff']);
+    if (+p.wo) L.push([`${numS(p.wo)}d pending`, '#fff4e6', '#c2410c', '#fdba74']);
+    if (+p.hrs) L.push([`${numS(p.hrs)}h extra`, '#f4f0ff', '#6d28d9', '#c4b5fd']);
     // shrink the pills a little if they would not all fit
     const wAll = (f) => { x.font = F(900, f); return L.reduce((s, [q]) => s + x.measureText(q).width + f + 5, 0); };
     while (fs > 8 && sx + wAll(fs) > maxX) fs -= 0.5;
     x.font = F(900, fs);
-    for (const [s, bg, fg] of L) {
+    for (const [s, bg, fg, bd] of L) {
       const w = x.measureText(s).width + fs, h = fs + 7; if (sx + w > maxX) break;
-      x.fillStyle = bg; rr(x, sx, baseY - fs - 1, w, h, h / 2); x.fill(); x.fillStyle = fg; x.fillText(s, sx + fs / 2, baseY + 1); sx += w + 5;
+      x.fillStyle = bg; rr(x, sx, baseY - fs - 1, w, h, h / 2); x.fill(); if (bd) { x.strokeStyle = bd; x.lineWidth = 1.2; x.stroke(); } x.fillStyle = fg; x.fillText(s, sx + fs / 2, baseY + 1); sx += w + 5;
     }
     return sx;
   };

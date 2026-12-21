@@ -110,7 +110,7 @@
   .es .cd{color:#1d4ed8;font-weight:900} .es .jb{color:#0f766e;font-weight:800}
   .kb{flex:1;height:28px;border:1px dashed #c3cde0;background:#fff;color:#7a879f;border-radius:8px;font:inherit;font-size:11.5px;font-weight:900;cursor:pointer;padding:0 6px;white-space:nowrap}
   .kb:hover{border-color:#b7791f;color:#92400e} .kb.on{border:1px solid #e0a800;background:#f7c21e;color:#0c1d55;box-shadow:0 2px 6px rgba(247,194,30,.35)}
-  .nb span{font-size:11px;font-weight:900;border-radius:6px;padding:2px 6px;white-space:nowrap} .nb .bp{background:#ea580c;color:#fff} .nb .bx{background:#6d28d9;color:#fff} .nb .b0{background:#f1f5f9;color:#94a3b8}
+  .nb span{font-size:11px;font-weight:900;border-radius:6px;padding:2px 6px;white-space:nowrap} .nb .bp{background:#fff4e6;color:#c2410c;box-shadow:inset 0 0 0 1px #fdba74} .nb .bx{background:#f4f0ff;color:#6d28d9;box-shadow:inset 0 0 0 1px #c4b5fd} .nb .b0{background:#f1f5f9;color:#94a3b8}
   .keyl{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0 0;font-size:12.5px;font-weight:800;color:#5b6b8c} .keyl b{background:#fff8db;border:1px solid #f3d66b;color:#7a5200;border-radius:8px;padding:3px 9px} .keyl b.miss{background:#fff1f0;border-color:#fecaca;color:#b42318}
   .swp{margin-inline-start:auto;align-self:flex-start;border:1px solid #d5ddec;background:#fff;color:#1d3a9a;border-radius:9px;font:inherit;font-size:11.5px;font-weight:800;padding:5px 9px;cursor:pointer;white-space:nowrap} .swp:hover{background:#1d3a9a;color:#fff}
   .sdlg{position:fixed;inset:0;z-index:3000;background:rgba(6,18,48,.55);display:grid;place-items:center;padding:16px}
@@ -672,9 +672,9 @@
       x.font = F(700, 17); let sx = PAD + 50;
       if (sub) { sx = codeJob(x, F, e.code, e.job, sx, mid + 19, PAD + 50 + nw, 17) + 14; }
       // ⏳ pending off days · ⏱ extra hours (the balance kept in the system)
-      for (const [v, lb, bg2, fg2] of [[+e.wo || 0, 'd pending', '#ea580c', '#ffffff'], [+e.hrs || 0, 'h extra', '#6d28d9', '#ffffff']]) {
+      for (const [v, lb, bg2, fg2, bd2] of [[+e.wo || 0, 'd pending', '#fff4e6', '#c2410c', '#fdba74'], [+e.hrs || 0, 'h extra', '#f4f0ff', '#6d28d9', '#c4b5fd']]) {
         if (!v) continue; x.font = F(800, 15); const s = `${numS(v)}${lb}`, w2 = x.measureText(s).width + 16;
-        if (sx + w2 > PAD + 50 + nw) break; x.fillStyle = bg2; rr(sx, mid + 3, w2, 23, 7); x.fill(); x.fillStyle = fg2; x.fillText(s, sx + 8, mid + 20); sx += w2 + 8;
+        if (sx + w2 > PAD + 50 + nw) break; x.fillStyle = bg2; rr(sx, mid + 3, w2, 23, 7); x.fill(); x.strokeStyle = bd2; x.lineWidth = 1.5; x.stroke(); x.fillStyle = fg2; x.fillText(s, sx + 8, mid + 20); sx += w2 + 8;
       }
       x.font = F(700, 17);
       if (note && nw - (sx - PAD - 50) > 60) { x.fillStyle = '#8a5a00'; x.fillText(fit('📝 ' + note, nw - (sx - PAD - 50)), sx, mid + 19); }
