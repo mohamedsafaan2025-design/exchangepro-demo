@@ -169,7 +169,7 @@
 <script>
 (function () {
   const AR = (localStorage.getItem('msr-lang') || '') === 'ar';
-  const T = { Balance: 'الرصيد', 'Pending days': 'الأيام المعلقة', 'Extra hours': 'الساعات الزيادة', d: 'ي', h: 'س',
+  const T = { pending: 'معلّقة', extra: 'زيادة', Balance: 'الرصيد', 'Pending days': 'الأيام المعلقة', 'Extra hours': 'الساعات الزيادة', d: 'ي', h: 'س',
     TEAM: 'الفريق', 'Staff list': 'قائمة الموظفين', sub: 'موظفين كل فرع — الاسم والرقم والجنسية والنوع.', Excel: 'إكسل', Print: 'طباعة',
     'Loading…': 'جاري التحميل…', 'All branches': 'كل الفروع', 'All nationalities': 'كل الجنسيات', 'All genders': 'ذكور وإناث', 'All jobs': 'كل الوظائف',
     Male: 'ذكر', Female: 'أنثى', 'Search name or ID': 'بحث بالاسم أو الرقم', Staff: 'الموظفين', Branches: 'الفروع', Males: 'ذكور', Females: 'إناث',
@@ -241,7 +241,7 @@
   }
   // 🧮 current balance: ⏳ pending off days · ⏱ extra hours (manager's figure + what the schedule added since)
   const nS = (v) => String(Math.round(+v * 100) / 100);
-  const balTd = (e) => `<td class="balc">${+e.wo ? `<span class="bp" title="${t('Pending days')}">⏳ ${nS(e.wo)} ${t('d')}</span>` : ''}${+e.hrs ? `<span class="bx" title="${t('Extra hours')}">⏱ ${nS(e.hrs)}${t('h')}</span>` : ''}${!+e.wo && !+e.hrs ? '<span class="b0">—</span>' : ''}</td>`;
+  const balTd = (e) => `<td class="balc">${+e.wo ? `<span class="bp" title="${t('Pending days')}">⏳ ${nS(e.wo)}${t('d')} ${t('pending')}</span>` : ''}${+e.hrs ? `<span class="bx" title="${t('Extra hours')}">⏱ ${nS(e.hrs)}${t('h')} ${t('extra')}</span>` : ''}${!+e.wo && !+e.hrs ? '<span class="b0">—</span>' : ''}</td>`;
   function rowHtml(e, i, br, flat) {
     const ord = ordering && ordering.br === br;
     const acts = ord ? `<td class="act"><button class="ib" data-up="${esc(e.id)}" ${i === 0 ? 'disabled' : ''}>▲</button><button class="ib" data-dn="${esc(e.id)}">▼</button></td>`

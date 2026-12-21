@@ -107,6 +107,7 @@
   .thd,.emp{display:grid;grid-template-columns:minmax(180px,1fr) 128px minmax(340px,1.8fr) 250px 70px;gap:12px;align-items:center}
   /* 🔑 key holders (S1 · S2) and the balance column: pending off days · extra hours */
   .bl{display:flex;flex-direction:column;gap:5px} .bl .ks{display:flex;gap:4px} .bl .nb{display:flex;gap:4px;flex-wrap:wrap}
+  .es .cd{color:#1d4ed8;font-weight:900} .es .jb{color:#0f766e;font-weight:800}
   .kb{flex:1;height:28px;border:1px dashed #c3cde0;background:#fff;color:#7a879f;border-radius:8px;font:inherit;font-size:11.5px;font-weight:900;cursor:pointer;padding:0 6px;white-space:nowrap}
   .kb:hover{border-color:#b7791f;color:#92400e} .kb.on{border:1px solid #e0a800;background:#f7c21e;color:#0c1d55;box-shadow:0 2px 6px rgba(247,194,30,.35)}
   .nb span{font-size:11px;font-weight:900;border-radius:6px;padding:2px 6px;white-space:nowrap} .nb .bp{background:#ea580c;color:#fff} .nb .bx{background:#6d28d9;color:#fff} .nb .b0{background:#f1f5f9;color:#94a3b8}
@@ -265,7 +266,7 @@
     'Wrong PIN for this branch.': 'الرمز غلط لهذا الفرع.', 'No staff in this branch.': 'ما في موظفين في هذا الفرع.', 'Unsaved changes': 'في تغييرات ما انحفظت', Employee: 'الموظف', Shift: 'الشفت', 'Hours from – to': 'الدوام من – إلى', Total: 'المجموع', Set: 'محدد' };
   const EN2 = { holNote: 'staff who work today earn a day in lieu (note it as “Day in lieu” on the day they take it).', swapText: 'pick who takes this day\'s hours in exchange:' };
   const t = (k) => (AR ? T[k] : null) || EN2[k] || k;
-  Object.assign(T, { 'Key · Balance': 'المفتاح · الرصيد', 'Pending days': 'الأيام المعلقة', 'Extra hours': 'الساعات الزيادة', d: 'ي', 'Key holder': 'مع مين المفتاح', 'Keys today': 'المفاتيح', 'not chosen': 'ما انختار' });
+  Object.assign(T, { pending: 'معلّقة', extra: 'زيادة', 'Key · Balance': 'المفتاح · الرصيد', 'Pending days': 'الأيام المعلقة', 'Extra hours': 'الساعات الزيادة', d: 'ي', 'Key holder': 'مع مين المفتاح', 'Keys today': 'المفاتيح', 'not chosen': 'ما انختار' });
   Object.assign(T, { 'Previous balance': 'الرصيد السابق', balTx: 'اكتب لكل موظف الساعات الزيادة وأيام الـ Off المعلقة لين أمس ({y}). مرة وحدة بس، ومن اليوم الجدول يحسب لحاله.', balOk: 'انكتب الرصيد السابق لكل الموظفين ✓', 'Enter now': 'اكتبه الحين', View: 'عرض', 'Extra hours': 'ساعات زيادة', 'Pending days': 'أيام معلقة', balNote: 'يتحفظ مرة وحدة. بعد الحفظ ما يتغيّر إلا من الإدارة.', 'Save once': 'احفظ (مرة وحدة)', balQ: 'متأكد من الأرقام؟ بعد الحفظ ما تقدر تغيّرها.', 'Saved by': 'كتبه', left: 'باقي', Close: 'إغلاق', 'Nothing to save.': 'ما في شي جديد تحفظه.', 'Check the numbers': 'راجع الأرقام', Employee: 'الموظف', 'Check the coverage': 'راجع التغطية', covQ: 'فيه ساعات الفرع فيها ناقص. تبي تعدّل ولا تحفظ كذا؟', 'Fix it': 'أعدّل', 'Save anyway': 'احفظ كذا', 'Nobody in': 'ما في أحد', 'Only': 'أقل من الحد الأدنى', 'people': 'موظفين' });
   Object.assign(EN2, { balTx: 'Write each employee\'s extra hours and pending off days up to yesterday ({y}). Once only; from today the schedule counts by itself.', balOk: 'Previous balance entered for everyone ✓', balNote: 'Saved once. After that only the office can change it.', balQ: 'Are the numbers right? You cannot change them after saving.', covQ: 'Some hours have fewer staff than needed. Fix them, or save as it is?', 'Nobody in': 'Nobody in the branch', Only: 'Under the minimum' });
   const $ = (id) => document.getElementById(id);
@@ -384,9 +385,9 @@
     const ini = esc((e.name.trim()[0] || '?').toUpperCase()), job = e.job ? ' · ' + esc(e.job) : '';
     const gt = e.guest ? `<span class="wodt gst">🔁 ${t('From')} ${esc(e.fromName || '')}</span>` : '';
     const wt = gt + (e.wod !== null && e.wod !== undefined && !e.leave ? `<span class="wodt${e.isWo ? ' today' : ''}">🗓 ${t('Off')} · ${esc(new Date(Date.UTC(2026, 0, 4 + e.wod)).toLocaleDateString(AR ? 'ar-KW' : 'en-GB', { weekday: 'short', timeZone: 'UTC' }))}${rows[e.id] && rows[e.id].auto ? ' · ' + t('auto') : ''}</span>` : '');
-    const head = (bg) => `<div class="eh"><span class="av" style="background:${bg}">${ini}</span><div><div class="en">${esc(title(e.name))}</div><div class="es">#${esc(e.code)}${job}</div>${wt}</div>${e.leave || e.at ? '' : `<button type="button" class="swp" data-swap title="${t('Swap hours with someone')}">⇄ ${t('Swap')}</button>`}</div>`;
-    const nbx = (v, cls, sfx) => `<span class="${+v ? cls : 'b0'}">${cls === 'bp' ? '⏳' : '⏱'} ${+v ? numS(v) : 0}${sfx}</span>`;
-    const nb = `<div class="nb" title="${t('Pending days')} · ${t('Extra hours')}">${nbx(e.wo, 'bp', ' ' + t('d'))}${nbx(e.hrs, 'bx', t('h'))}</div>`;
+    const head = (bg) => `<div class="eh"><span class="av" style="background:${bg}">${ini}</span><div><div class="en">${esc(title(e.name))}</div><div class="es"><span class="cd">#${esc(e.code)}</span>${e.job ? ` · <span class="jb">${esc(e.job)}</span>` : ''}</div>${wt}</div>${e.leave || e.at ? '' : `<button type="button" class="swp" data-swap title="${t('Swap hours with someone')}">⇄ ${t('Swap')}</button>`}</div>`;
+    const nbx = (v, cls, sfx) => `<span class="${+v ? cls : 'b0'}">${cls === 'bp' ? '⏳' : '⏱'} ${+v ? numS(v) : 0}${sfx} ${t(cls === 'bp' ? 'pending' : 'extra')}</span>`;
+    const nb = `<div class="nb" title="${t('Pending days')} · ${t('Extra hours')}">${nbx(e.wo, 'bp', t('d'))}${nbx(e.hrs, 'bx', t('h'))}</div>`;
     const canKey = !e.leave && !e.at;
     const bl = `<div class="bl">${canKey ? `<div class="ks">${['k1', 'k2'].map((k) => `<button type="button" class="kb${KEYS[k] === e.id ? ' on' : ''}" data-key="${k}" title="${t('Key holder')}">🔑 S${k[1]}</button>`).join('')}</div>` : ''}${nb}</div>`;
     if (e.leave) {
@@ -607,6 +608,12 @@
     b.disabled = false;
   };
   // ✆ the branch's day as a picture for WhatsApp (what is saved; unsaved changes are asked to be saved first)
+  // #ID in blue, job title in teal (pictures); returns where the next text starts
+  const codeJob = (x, F, code, job, sx, y, maxX, fs) => {
+    const parts = [code ? ['#' + code, '#1d4ed8', 900] : null, code && job ? [' · ', '#9aa6bd', 700] : null, job ? [job, '#0f766e', 800] : null].filter(Boolean);
+    for (const [s, c, w] of parts) { x.font = F(w, fs); let u = s; if (sx + x.measureText(u).width > maxX) { while (u.length > 1 && sx + x.measureText(u + '…').width > maxX) u = u.slice(0, -1); u += '…'; } x.fillStyle = c; x.fillText(u, sx, y); sx += x.measureText(u).width; if (u !== s) break; }
+    return sx;
+  };
   async function dayPicture() {
     const W = 1080, PAD = 44, ROW = 80, list = D.staff, H = 250 + list.length * ROW + 90;
     const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
@@ -654,7 +661,7 @@
       // ID · Job, then the note, on the line under the name
       const sub = [e.code ? '#' + e.code : '', e.job || ''].filter(Boolean).join(' · ');
       x.font = F(700, 17); let sx = PAD + 50;
-      if (sub) { x.fillStyle = '#6b7a99'; const s = fit(sub, nw); x.fillText(s, sx, mid + 19); sx += x.measureText(s).width + 14; }
+      if (sub) { sx = codeJob(x, F, e.code, e.job, sx, mid + 19, PAD + 50 + nw, 17) + 14; }
       // ⏳ pending off days · ⏱ extra hours (the balance kept in the system)
       for (const [v, lb, bg2, fg2] of [[+e.wo || 0, 'd pending', '#ea580c', '#ffffff'], [+e.hrs || 0, 'h extra', '#6d28d9', '#ffffff']]) {
         if (!v) continue; x.font = F(800, 15); const s = `${numS(v)}${lb}`, w2 = x.measureText(s).width + 16;
