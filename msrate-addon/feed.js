@@ -1,0 +1,85 @@
+// 🏢 Al Muzaini rates sent in from a computer in Kuwait (their servers stopped answering from abroad, so the site's own reader fails).
+//   POST /api/x/feed/muzaini  (header X-Feed-Key)  { rates: { INR: 294.5, ... } }   ← the reader script on the office computer
+//   GET  /api/x/feed/muzaini-setup  (admin, signed in)                               → downloads that script with its key inside
+//   the answer of GET /api/comp-rates gets the latest rates sent in (when fresh) and Al Muzaini marked as read
+const FRESH = 20 * 60e3;
+const kvGet = async (env, k) => (await env.DB.prepare('SELECT v FROM kv WHERE k=?').bind(k).first())?.v ?? null;
+const kvSet = (env, k, v) => env.DB.prepare('INSERT INTO kv (k, v) VALUES (?, ?) ON CONFLICT (k) DO UPDATE SET v=excluded.v').bind(k, v).run();
+const J = (d, s = 200) => new Response(JSON.stringify(d), { status: s, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
+const same = (a, b) => { if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false; let x = 0; for (let i = 0; i < a.length; i++) x |= a.charCodeAt(i) ^ b.charCodeAt(i); return x === 0; };
+
+async function keyOf(env, make) {
+  let k = await kvGet(env, 'x:feed:key:MUZAINI');
+  if (!k && make) { const b = crypto.getRandomValues(new Uint8Array(24)); k = btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); await kvSet(env, 'x:feed:key:MUZAINI', k); }
+  return k;
+}
+
+export async function feedIn(req, env) {
+  if (req.method !== 'POST') return J({ error: 'POST only' }, 405);
+  const key = await keyOf(env, false);
+  if (!key || !same(req.headers.get('X-Feed-Key') || '', key)) return J({ error: 'Wrong key' }, 403);
+  const b = await req.json().catch(() => null), src = b && b.rates && typeof b.rates === 'object' ? b.rates : null;
+  if (!src) return J({ error: 'No rates' }, 400);
+  const rates = {};
+  for (const [c, v] of Object.entries(src).slice(0, 80)) { const n = +v; if (/^[A-Z]{3}$/.test(c) && Number.isFinite(n) && n > 0 && n < 1e7) rates[c] = n; }
+  if (!Object.keys(rates).length) return J({ error: 'No valid rates' }, 400);
+  const at = new Date().toISOString();
+  await kvSet(env, 'x:feed:MUZAINI', JSON.stringify({ rates, at, n: Object.keys(rates).length, from: req.headers.get('CF-Connecting-IP') ? 'kw-pc' : '' }));
+  return J({ ok: true, n: Object.keys(rates).length, at });
+}
+
+// the comp-rates answer with Al Muzaini filled in from the office computer (only while what it sent is fresh)
+export async function compRates(env, r) {
+  const raw = await kvGet(env, 'x:feed:MUZAINI'); if (!raw) return null;
+  let f; try { f = JSON.parse(raw); } catch (e) { return null; }
+  if (!f || !f.rates || Date.now() - Date.parse(f.at) > FRESH) return null;
+  let j; try { j = await r.clone().json(); } catch (e) { return null; }
+  if (!j || typeof j.rates !== 'object') return null;
+  j.rates.MUZAINI = { ...f.rates };
+  if (!Array.isArray(j.ok)) j.ok = [];
+  if (!j.ok.includes('MUZAINI')) j.ok.push('MUZAINI');
+  j.muzAt = f.at;
+  return j;
+}
+
+export async function feedSetup(env, origin) {
+  const key = await keyOf(env, true);
+  const ps = `
+$ErrorActionPreference = 'Continue'
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+$key  = '${key}'
+$dest = '${origin}/api/x/feed/muzaini'
+$src  = 'https://cms.muzaini.com/api/CurrencyRate/GetCurrencyListAsync'
+Write-Host 'MS Rate - Al Muzaini reader. Keep this window open (it can be minimized).' -ForegroundColor Cyan
+while ($true) {
+  try {
+    $list = Invoke-RestMethod -Uri $src -Headers @{ Origin = 'https://www.muzaini.com'; Referer = 'https://www.muzaini.com/' } -UserAgent 'Mozilla/5.0' -TimeoutSec 40
+    $rates = @{}
+    foreach ($x in @($list)) { $v = 0.0; if ([double]::TryParse([string]$x.fcAmount, [Globalization.NumberStyles]::Float, [Globalization.CultureInfo]::InvariantCulture, [ref]$v) -and $v -gt 0) { $rates[[string]$x.currencyCode] = $v } }
+    if ($rates.Count -eq 0) { throw 'Al Muzaini sent no rates' }
+    $body = @{ rates = $rates } | ConvertTo-Json -Compress
+    $r = Invoke-RestMethod -Uri $dest -Method Post -Body $body -ContentType 'application/json' -Headers @{ 'X-Feed-Key' = $key } -TimeoutSec 40
+    Write-Host ((Get-Date -Format 'HH:mm:ss') + '  sent ' + $r.n + ' currencies') -ForegroundColor Green
+  } catch {
+    Write-Host ((Get-Date -Format 'HH:mm:ss') + '  could not read or send: ' + $_.Exception.Message) -ForegroundColor Yellow
+  }
+  Start-Sleep -Seconds 120
+}
+`;
+  const bat = `@echo off
+title MS Rate - Al Muzaini reader
+rem Reads Al Muzaini's public price list every 2 minutes and sends it to MS Rate.
+rem Runs by itself after Windows starts (a copy is put in the Startup folder). To stop: close this window and delete
+rem "ms-rate-muzaini.bat" from the Startup folder (Win+R, then shell:startup).
+set "SU=%APPDATA%\\Microsoft\\Windows\\Start Menu\\Programs\\Startup\\ms-rate-muzaini.bat"
+if /i not "%~f0"=="%SU%" copy /y "%~f0" "%SU%" >nul
+powershell -NoProfile -ExecutionPolicy Bypass -Command "iex ((Get-Content -Raw -LiteralPath '%~f0') -split ('#'+'PS'+'#'))[1]"
+exit /b
+#PS#${ps}`;
+  return new Response(bat.replace(/\r?\n/g, '\r\n'), { headers: { 'Content-Type': 'application/octet-stream', 'Content-Disposition': 'attachment; filename="ms-rate-muzaini.bat"', 'Cache-Control': 'no-store' } });
+}
+
+export async function feedStatus(env) {
+  const raw = await kvGet(env, 'x:feed:MUZAINI'); let f = null; try { f = JSON.parse(raw || 'null'); } catch (e) {}
+  return J({ at: f ? f.at : null, n: f ? f.n : 0, fresh: !!(f && Date.now() - Date.parse(f.at) <= FRESH), rates: f ? f.rates : null });
+}

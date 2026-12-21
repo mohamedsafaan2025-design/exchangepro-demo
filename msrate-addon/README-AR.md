@@ -17,5 +17,5 @@ node build.mjs     # يبني dist/_worker.js
 الرجوع: في Cloudflare ← ms-rate ← Deployments ← نسخة edf44739 ← Rollback.
 
 ## الحالة
-- 2026-12-20: انرفعت على الموقع الأساسي (آخر نسخة 08b8ad38). النسخة القديمة اللي تتمرر لها الطلبات: edf44739.
+- 2026-12-20: انرفعت على الموقع الأساسي (آخر نسخة 7069452b). النسخة القديمة اللي تتمرر لها الطلبات: edf44739.
 - الرجوع: Cloudflare ← Workers & Pages ← ms-rate ← Deployments ← edf44739 ← Rollback to this deployment.

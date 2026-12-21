@@ -12,6 +12,7 @@ import REPORT_PAGE from './staffreport.html';
 import WA_AUTO from './wa-auto.userscript';
 import LINK_PAGE from './sched-link.html';
 import MY_PAGE from './myschedule.html';
+import { feedIn, feedSetup, feedStatus, compRates } from './feed.js';
 import { publicApi, adminApi, personalApi, myApi, linkBrand, linkPage, linkLogo, linkCard } from './sched.js';
 
 let UPSTREAM = 'edf44739.ms-rate.pages.dev';
@@ -58,7 +59,7 @@ async function whoAmI(req) {
   const j = await r.json().catch(() => null);
   if (!j || !j.me) return null;
   const perms = j.me.perms || [], admin = j.me.role === 'admin';
-  return { ok: admin || perms.includes('hr'), edit: admin || perms.includes('hr.edit'), co: String(j.co || '1001'), u: j.me.u, name: j.me.name || j.me.u };
+  return { ok: admin || perms.includes('hr'), edit: admin || perms.includes('hr.edit'), admin, co: String(j.co || '1001'), u: j.me.u, name: j.me.name || j.me.u };
 }
 
 const json = (d, s = 200) => new Response(JSON.stringify(d), { status: s, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
@@ -215,7 +216,7 @@ async function setOrder(env, me, b) {
 }
 
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     if (env.UPSTREAM) { UP_ORIGIN = env.UPSTREAM.includes('://') ? env.UPSTREAM : 'https://' + env.UPSTREAM; UPSTREAM = new URL(UP_ORIGIN).host; }
     const url = new URL(req.url);
     const path = url.pathname.toLowerCase();
@@ -225,6 +226,18 @@ export default {
         if (!me) return Response.redirect(url.origin + '/?next=staffinfo.html', 302);
         if (!me.ok) return Response.redirect(url.origin + '/', 302);
         return new Response(PAGE, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Frame-Options': 'SAMEORIGIN', 'Referrer-Policy': 'same-origin' } });
+      }
+      // 🏢 Al Muzaini rates from the office computer in Kuwait
+      if (path === '/api/x/feed/muzaini') {
+        if (req.method === 'POST') return await feedIn(req, env);
+        const me = await whoAmI(req); if (!me) return json({ error: 'Sign in again' }, 401); if (!me.admin) return json({ error: 'Admins only' }, 403);
+        return await feedStatus(env);
+      }
+      if (path === '/api/x/feed/muzaini-setup') {
+        const me = await whoAmI(req);
+        if (!me) return Response.redirect(url.origin + '/?next=' + encodeURIComponent('api/x/feed/muzaini-setup'), 302);
+        if (!me.admin) return json({ error: 'Admins only' }, 403);
+        return await feedSetup(env, url.origin);
       }
       if (path === '/api/x/staffinfo') {
         const me = await whoAmI(req);
@@ -309,6 +322,17 @@ export default {
       return json({ error: 'Staff list error' }, 500);
     }
     const { r, rh } = await pass(req, url);
+    // 🔎 until 24 Dec: keep a copy of the Competitor Rates page code and of the answers it reads (rates only, no sign-in data),
+    //    to see where each company's rates come from (Al Muzaini fails since its servers stopped answering from abroad)
+    if (r.status === 200 && ctx && Date.now() < Date.parse('2026-12-24T00:00:00Z') && (/^\/competitors(\.html)?$/.test(path) || (path.startsWith('/api/') && /\/competitors(\.html)?/.test(req.headers.get('Referer') || '')))) {
+      const copy = r.clone(), key = path.startsWith('/api/') ? `x:dbg:comp:api:${req.method} ${path}` : 'x:dbg:comp:html';
+      ctx.waitUntil(copy.text().then((s) => env.DB.prepare('INSERT INTO kv (k, v) VALUES (?, ?) ON CONFLICT (k) DO UPDATE SET v=excluded.v')
+        .bind(key, JSON.stringify({ at: new Date().toISOString(), q: [...url.searchParams.keys()], ct: r.headers.get('Content-Type') || '', body: s.slice(0, key.endsWith('html') ? 400000 : 6000) })).run()).catch(() => {}));
+    }
+    if (path === '/api/comp-rates' && req.method === 'GET' && r.status === 200) {
+      const j = await compRates(env, r).catch(() => null);
+      if (j) { rh.delete('Content-Length'); rh.delete('ETag'); rh.delete('Content-Encoding'); rh.set('Cache-Control', 'no-store'); return new Response(JSON.stringify(j), { status: 200, headers: rh }); }
+    }
     if (path === '/ms.js' && r.status === 200) {
       const src = await r.text();
       rh.delete('Content-Length'); rh.delete('ETag'); rh.delete('Content-Encoding');
