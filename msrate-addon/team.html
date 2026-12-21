@@ -179,6 +179,10 @@
     return 'done';
   }
   const working = (e, m) => !e.leave && spans(e.row).some(([a, b]) => m >= a && m < b);
+  // one hour of a branch: the most people there at the same time (checked every 15 minutes), and everyone who works any part of it
+  const hourOf = (L, hh) => { const Q = [0, 15, 30, 45].map((q) => L.filter((e) => working(e, hh * 60 + q)));
+    return { n: Math.max(...Q.map((x) => x.length)), who: L.filter((e) => Q.some((x) => x.includes(e))) }; };
+  const shiftTxt = (r) => spans(r).map(([a, b]) => h12(String(Math.floor(a / 60) % 24).padStart(2, '0') + ':' + String(a % 60).padStart(2, '0')) + '–' + h12(String(Math.floor(b / 60) % 24).padStart(2, '0') + ':' + String(b % 60).padStart(2, '0'))).join(' + ');
 
   function draw() {
     const now = kwNow(), nowM = now.getUTCHours() * 60 + now.getUTCMinutes();
@@ -237,19 +241,19 @@
     // heatmap 6 AM → midnight
     const H0 = 6, HN = 18, hrs = [...Array(HN)].map((_, i) => H0 + i), nowH = Math.floor(nowM / 60);
     const rows = cards.filter((c) => c.L.length);
-    const maxN = Math.max(1, ...rows.flatMap((c) => hrs.map((hh) => c.L.filter((e) => working(e, hh * 60 + 30)).length)));
+    const maxN = Math.max(1, ...rows.flatMap((c) => hrs.map((hh) => hourOf(c.L, hh).n)));
     const shade = (n) => { if (!n) return ''; const k = n / maxN; const L = 92 - k * 52; return `background:hsl(222 70% ${L}%);color:${L < 62 ? '#fff' : '#1e3a8a'}`; };
     h += `<div class="grid"><div class="col">
       <div class="card" id="hm"><div class="ch"><h2>🕒 ${t('Through the day')}</h2><span style="font-size:12px;color:#7a879f;font-weight:700">${t('people working each hour, per branch')}</span></div>
       <div class="hm"><table><thead><tr><th class="bn"></th>${hrs.map((hh) => `<th class="${hh === nowH ? 'now' : ''}">${h12(String(hh % 24).padStart(2, '0') + ':00').replace(' ', '')}</th>`).join('')}</tr></thead><tbody>
       ${rows.map((c) => `<tr><td class="bn" title="${esc(title(c.b.name))}">${esc(title(c.b.name))}</td>${hrs.map((hh) => {
-        const m = hh * 60 + 30, L = c.L.filter((e) => working(e, m)), n = L.length, op = isOpen(c.b, m);
+        const m = hh * 60 + 30, HO = hourOf(c.L, hh), L = HO.who, n = HO.n, op = isOpen(c.b, m);
         const anyDue = c.L.some((e) => spans(e.row).length), cls = [];
         if (op === false && !n) cls.push('closed');
         else if (!n && (op === true)) cls.push('gap');
         else if (n && c.min && n < c.min && op !== false) cls.push('low');
         if (hh === nowH) cls.push('now');
-        return `<td class="c ${cls.join(' ')}" style="${cls.includes('gap') || cls.includes('closed') ? '' : shade(n)}" data-b="${esc(title(c.b.name))}" data-h="${hh}" data-n="${esc(L.map((e) => first(e.name)).join(', '))}">${n || (cls.includes('gap') ? '0' : '')}</td>`; }).join('')}</tr>`).join('')}
+        return `<td class="c ${cls.join(' ')}" style="${cls.includes('gap') || cls.includes('closed') ? '' : shade(n)}" data-b="${esc(title(c.b.name))}" data-h="${hh}" data-n="${esc(L.map((e) => first(e.name) + ' · ' + shiftTxt(e.row)).join('\n'))}">${n || (cls.includes('gap') ? '0' : '')}</td>`; }).join('')}</tr>`).join('')}
       </tbody></table></div>
       <div class="lg"><span><i style="background:hsl(222 70% 85%)"></i>1</span><span><i style="background:hsl(222 70% 40%)"></i>${maxN}</span><span><i style="background:#fee2e2;border:1px solid #fca5a5"></i>${t('Nobody')}</span><span><i style="box-shadow:inset 0 0 0 2px #f59e0b;background:#fff"></i>${t('Below minimum')}</span><span><i style="background:repeating-linear-gradient(135deg,#f6f8fc 0 3px,#e2e8f0 3px 6px)"></i>${t('Closed')}</span><span><i style="border-inline:2px solid #dc2626;background:#fff"></i>${t('Now')}</span></div></div>
 
@@ -304,7 +308,7 @@
     const c = ev.target.closest('td.c');
     if (!c || c.classList.contains('closed')) { tip.hidden = true; return; }
     const hh = +c.dataset.h, a = h12(String(hh % 24).padStart(2, '0') + ':00'), z = h12(String((hh + 1) % 24).padStart(2, '0') + ':00');
-    tip.innerHTML = `<b>${esc(c.dataset.b)} · ${a} – ${z}</b>${c.dataset.n ? esc(c.dataset.n) : t('Nobody')}`;
+    tip.innerHTML = `<b>${esc(c.dataset.b)} · ${a} – ${z}</b>${c.dataset.n ? esc(c.dataset.n).replace(/\n/g, '<br>') : t('Nobody')}`;
     tip.hidden = false;
     const x = Math.min(ev.clientX + 14, innerWidth - tip.offsetWidth - 8), y = Math.min(ev.clientY + 14, innerHeight - tip.offsetHeight - 8);
     tip.style.left = x + 'px'; tip.style.top = y + 'px';
