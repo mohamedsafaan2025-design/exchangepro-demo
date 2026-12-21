@@ -104,7 +104,13 @@
   .tb:hover{background:#eef2fb}
   .tb.cp{border-style:dashed}
   /* staff rows: a table on wide screens, cards on phones */
-  .thd,.emp{display:grid;grid-template-columns:minmax(190px,1.1fr) minmax(380px,1.8fr) 250px 70px;gap:14px;align-items:center}
+  .thd,.emp{display:grid;grid-template-columns:minmax(180px,1fr) 128px minmax(340px,1.8fr) 250px 70px;gap:12px;align-items:center}
+  /* 🔑 key holders (S1 · S2) and the balance column: pending off days · extra hours */
+  .bl{display:flex;flex-direction:column;gap:5px} .bl .ks{display:flex;gap:4px} .bl .nb{display:flex;gap:4px;flex-wrap:wrap}
+  .kb{flex:1;height:28px;border:1px dashed #c3cde0;background:#fff;color:#7a879f;border-radius:8px;font:inherit;font-size:11.5px;font-weight:900;cursor:pointer;padding:0 6px;white-space:nowrap}
+  .kb:hover{border-color:#b7791f;color:#92400e} .kb.on{border:1px solid #e0a800;background:#f7c21e;color:#0c1d55;box-shadow:0 2px 6px rgba(247,194,30,.35)}
+  .nb span{font-size:11px;font-weight:900;border-radius:6px;padding:2px 6px;white-space:nowrap} .nb .bp{background:#fff1e6;color:#c2410c} .nb .bx{background:#ede9fe;color:#5b21b6} .nb .b0{background:#f1f5f9;color:#94a3b8}
+  .keyl{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0 0;font-size:12.5px;font-weight:800;color:#5b6b8c} .keyl b{background:#fff8db;border:1px solid #f3d66b;color:#7a5200;border-radius:8px;padding:3px 9px} .keyl b.miss{background:#fff1f0;border-color:#fecaca;color:#b42318}
   .swp{margin-inline-start:auto;align-self:flex-start;border:1px solid #d5ddec;background:#fff;color:#1d3a9a;border-radius:9px;font:inherit;font-size:11.5px;font-weight:800;padding:5px 9px;cursor:pointer;white-space:nowrap} .swp:hover{background:#1d3a9a;color:#fff}
   .sdlg{position:fixed;inset:0;z-index:3000;background:rgba(6,18,48,.55);display:grid;place-items:center;padding:16px}
   .sdlg .sbox{background:#fff;border-radius:16px;width:min(440px,100%);max-height:88vh;overflow:auto;padding:18px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
@@ -158,7 +164,7 @@
   .tm .pn{flex:none;width:20px;height:20px;border-radius:50%;background:#e7edf9;color:#1d3a9a;font-size:11px;font-weight:900;display:grid;place-items:center}
   .hrs{text-align:end;font-weight:900;font-size:14px;color:#16a34a;white-space:nowrap}
   .hrs.off{color:#64748b} .hrs.miss{color:#c2410c;font-size:12px}
-  .lvt{grid-column:2 / -1;display:flex;align-items:center;gap:8px;background:#d3f1ea;color:#0f766e;border-radius:12px;padding:9px 14px;font-size:14px;font-weight:900}
+  .lvt{grid-column:3 / -1;display:flex;align-items:center;gap:8px;background:#d3f1ea;color:#0f766e;border-radius:12px;padding:9px 14px;font-size:14px;font-weight:900}
   .saved{font-size:12px;font-weight:700;color:#16a34a;margin-top:12px;text-align:end}
   .emptyrow{padding:16px 4px}
   @media (max-width:860px){
@@ -167,6 +173,7 @@
     .emp:nth-child(even){background:#fff}
     .emp .seg,.emp .tm,.lvt{grid-column:1 / -1}
     .emp .hrs{grid-row:1;grid-column:2}
+    .emp .bl{grid-column:1 / -1;flex-direction:row;align-items:center;flex-wrap:wrap} .emp .bl .ks{flex:0 0 auto} .kb{flex:none;min-width:62px}
     .tools{margin-inline-start:0;width:100%}
     .fld{flex:1 1 100%}
     .kpis{width:100%} .kpi{flex:1}
@@ -232,7 +239,7 @@
         <div class="tools"><span class="lbl" data-t="Everyone:">Everyone:</span><span id="allBtns"></span><button class="tb cp" id="bCopy" type="button" data-t="Copy yesterday">Copy yesterday</button><button class="tb cp" id="bCopyW" type="button" data-t="Copy last week">Copy last week</button><button class="tb wkb" id="bWeek" type="button">📅 <span data-t="Week screen">Week screen</span></button></div>
       </div>
       <div id="cov"></div>
-      <div class="thd"><span data-t="Employee">Employee</span><span data-t="Shift">Shift</span><span data-t="Hours from – to">Hours from – to</span><span class="r" data-t="Total">Total</span></div>
+      <div class="thd"><span data-t="Employee">Employee</span><span data-t="Key · Balance">Key · Balance</span><span data-t="Shift">Shift</span><span data-t="Hours from – to">Hours from – to</span><span class="r" data-t="Total">Total</span></div>
       <div id="week" hidden></div>
       <div id="hol" class="hol" hidden></div>
       <div id="emps"></div>
@@ -258,6 +265,7 @@
     'Wrong PIN for this branch.': 'الرمز غلط لهذا الفرع.', 'No staff in this branch.': 'ما في موظفين في هذا الفرع.', 'Unsaved changes': 'في تغييرات ما انحفظت', Employee: 'الموظف', Shift: 'الشفت', 'Hours from – to': 'الدوام من – إلى', Total: 'المجموع', Set: 'محدد' };
   const EN2 = { holNote: 'staff who work today earn a day in lieu (note it as “Day in lieu” on the day they take it).', swapText: 'pick who takes this day\'s hours in exchange:' };
   const t = (k) => (AR ? T[k] : null) || EN2[k] || k;
+  Object.assign(T, { 'Key · Balance': 'المفتاح · الرصيد', 'Pending days': 'الأيام المعلقة', 'Extra hours': 'الساعات الزيادة', d: 'ي', 'Key holder': 'مع مين المفتاح', 'Keys today': 'المفاتيح', 'not chosen': 'ما انختار' });
   Object.assign(T, { 'Previous balance': 'الرصيد السابق', balTx: 'اكتب لكل موظف الساعات الزيادة وأيام الـ Off المعلقة لين أمس ({y}). مرة وحدة بس، ومن اليوم الجدول يحسب لحاله.', balOk: 'انكتب الرصيد السابق لكل الموظفين ✓', 'Enter now': 'اكتبه الحين', View: 'عرض', 'Extra hours': 'ساعات زيادة', 'Pending days': 'أيام معلقة', balNote: 'يتحفظ مرة وحدة. بعد الحفظ ما يتغيّر إلا من الإدارة.', 'Save once': 'احفظ (مرة وحدة)', balQ: 'متأكد من الأرقام؟ بعد الحفظ ما تقدر تغيّرها.', 'Saved by': 'كتبه', left: 'باقي', Close: 'إغلاق', 'Nothing to save.': 'ما في شي جديد تحفظه.', 'Check the numbers': 'راجع الأرقام', Employee: 'الموظف', 'Check the coverage': 'راجع التغطية', covQ: 'فيه ساعات الفرع فيها ناقص. تبي تعدّل ولا تحفظ كذا؟', 'Fix it': 'أعدّل', 'Save anyway': 'احفظ كذا', 'Nobody in': 'ما في أحد', 'Only': 'أقل من الحد الأدنى', 'people': 'موظفين' });
   Object.assign(EN2, { balTx: 'Write each employee\'s extra hours and pending off days up to yesterday ({y}). Once only; from today the schedule counts by itself.', balOk: 'Previous balance entered for everyone ✓', balNote: 'Saved once. After that only the office can change it.', balQ: 'Are the numbers right? You cannot change them after saving.', covQ: 'Some hours have fewer staff than needed. Fix them, or save as it is?', 'Nobody in': 'Nobody in the branch', Only: 'Under the minimum' });
   const $ = (id) => document.getElementById(id);
@@ -275,7 +283,7 @@
   const tLabel = h12;
   const timeSel = (f, v, dis, cls) => { const list = v && !TIMES.includes(v) ? [v].concat(TIMES) : TIMES; return `<select class="${cls || ''}" data-f="${f}"${dis ? ' disabled' : ''}><option value="">--:--</option>${list.map((x) => `<option value="${x}"${x === v ? ' selected' : ''}>${tLabel(x)}</option>`).join('')}</select>`; };
   const pinKey = (br) => 'kx-sched-pin-' + br;
-  let BR = null, PIN = '', D = null, CUR = '', rows = {}, dirty = false, SH = [];
+  let BR = null, PIN = '', D = null, CUR = '', rows = {}, dirty = false, SH = [], KEYS = { k1: '', k2: '' };
 
   function applyLang() {
     document.documentElement.lang = AR ? 'ar' : 'en'; document.documentElement.dir = AR ? 'rtl' : 'ltr';
@@ -357,7 +365,7 @@
     try {
       const j = await api(`?br=${encodeURIComponent(BR.id)}&d=${d}`);
       if (PERS) { BR = { id: j.brId, name: j.branch }; $('hsub').textContent = j.branch; } else localStorage.setItem(pinKey(BR.id), PIN);
-      D = j; D.staff.sort(byTime); CUR = j.d; SH = j.shifts || SH; dirty = false;
+      D = j; D.staff.sort(byTime); CUR = j.d; KEYS = { k1: (j.keys && j.keys.k1) || '', k2: (j.keys && j.keys.k2) || '' }; SH = j.shifts || SH; dirty = false;
       rows = {}; for (const e of D.staff) rows[e.id] = e.row ? { s: e.row.s, t: e.row.t, s2: e.row.s2 || '', t2: e.row.t2 || '', off: e.row.off, n: e.row.n || '' } : { s: '', t: '', s2: '', t2: '', off: 0, n: '' };
       // 🗓 fixed weekly off day: filled as Off when nothing is saved yet (press Save to keep it)
       let autoW = 0; for (const e of D.staff) if (!e.row && e.isWo && !e.leave) { rows[e.id] = { s: '', t: '', s2: '', t2: '', off: 1, n: 'Weekly off', auto: 1 }; autoW++; }
@@ -377,17 +385,21 @@
     const gt = e.guest ? `<span class="wodt gst">🔁 ${t('From')} ${esc(e.fromName || '')}</span>` : '';
     const wt = gt + (e.wod !== null && e.wod !== undefined && !e.leave ? `<span class="wodt${e.isWo ? ' today' : ''}">🗓 ${t('Off')} · ${esc(new Date(Date.UTC(2026, 0, 4 + e.wod)).toLocaleDateString(AR ? 'ar-KW' : 'en-GB', { weekday: 'short', timeZone: 'UTC' }))}${rows[e.id] && rows[e.id].auto ? ' · ' + t('auto') : ''}</span>` : '');
     const head = (bg) => `<div class="eh"><span class="av" style="background:${bg}">${ini}</span><div><div class="en">${esc(title(e.name))}</div><div class="es">#${esc(e.code)}${job}</div>${wt}</div>${e.leave || e.at ? '' : `<button type="button" class="swp" data-swap title="${t('Swap hours with someone')}">⇄ ${t('Swap')}</button>`}</div>`;
+    const nbx = (v, cls, sfx) => `<span class="${+v ? cls : 'b0'}">${cls === 'bp' ? '⏳' : '⏱'} ${+v ? numS(v) : 0}${sfx}</span>`;
+    const nb = `<div class="nb" title="${t('Pending days')} · ${t('Extra hours')}">${nbx(e.wo, 'bp', ' ' + t('d'))}${nbx(e.hrs, 'bx', t('h'))}</div>`;
+    const canKey = !e.leave && !e.at;
+    const bl = `<div class="bl">${canKey ? `<div class="ks">${['k1', 'k2'].map((k) => `<button type="button" class="kb${KEYS[k] === e.id ? ' on' : ''}" data-key="${k}" title="${t('Key holder')}">🔑 S${k[1]}</button>`).join('')}</div>` : ''}${nb}</div>`;
     if (e.leave) {
       const l = e.leave, txt = l.away ? (l.d1 < CUR ? `${t('since')} ${fmt(l.d1, { day: 'numeric', month: 'short' })}` : '') : `${t('until')} ${fmt(l.d2, { day: 'numeric', month: 'short' })}`;
-      return `<div class="emp lv">${head('#94a3b8')}<div class="lvt">🌴 ${t('On leave')}${txt ? ' · ' + txt : ''}</div></div>`;
+      return `<div class="emp lv">${head('#94a3b8')}${bl}<div class="lvt">🌴 ${t('On leave')}${txt ? ' · ' + txt : ''}</div></div>`;
     }
-    if (e.at) return `<div class="emp lv lent">${head('#7c3aed')}<div class="lvt">🔁 ${t('Working at')} ${esc(e.atName || '')}${rows[e.id] && rows[e.id].s ? ` · ${h12s(rows[e.id].s)}–${h12s(rows[e.id].t)}` : ''}</div></div>`;
+    if (e.at) return `<div class="emp lv lent">${head('#7c3aed')}${bl}<div class="lvt">🔁 ${t('Working at')} ${esc(e.atName || '')}${rows[e.id] && rows[e.id].s ? ` · ${h12s(rows[e.id].s)}–${h12s(rows[e.id].t)}` : ''}</div></div>`;
     const r = rows[e.id], k = kindOf(r);
     const hr = r.off ? `<span class="hrs off">${t('Off')}</span>` : isSet(r) ? `<span class="hrs">${hTxt(totH(r))}</span>` : `<span class="hrs miss">${t('Not set')}</span>`;
     const seg = SH.map((x) => `<button type="button" data-k="${x.id}" class="${k === x.id ? 'on' : ''}">${esc(AR ? x.ar : x.en)}<small>${h12s(x.s)}–${h12s(x.t)}</small></button>`).join('') +
       `<button type="button" data-k="c" class="${k === 'c' ? 'on' : ''}">${t('Custom')}<small>✎</small></button><button type="button" data-k="sp" class="${k === 'sp' ? 'on' : ''}">${t('Two shifts')}<small>⇄</small></button><button type="button" data-k="off" class="off${k === 'off' ? ' on' : ''}">${t('Off')}<small>—</small></button>`;
     const dis = r.off ? ' disabled' : '';
-    return `<div class="emp${k ? ' done' : ''}" data-e="${esc(e.id)}">${head(col(e.name))}<div class="seg">${seg}</div>
+    return `<div class="emp${k ? ' done' : ''}" data-e="${esc(e.id)}">${head(col(e.name))}${bl}<div class="seg">${seg}</div>
       <div class="tms"><div class="tm">${k === 'sp' ? '<span class="pn">1</span>' : ''}${timeSel('s', r.off ? '' : r.s, r.off)}<span class="ar">→</span>${timeSel('t', r.off ? '' : r.t, r.off)}</div>${k === 'sp' ? `<div class="tm"><span class="pn">2</span>${timeSel('s2', r.s2, 0)}<span class="ar">→</span>${timeSel('t2', r.t2, 0)}</div>` : ''}${r.n || r.showN ? `<input class="note" data-n maxlength="80" value="${esc(r.n || '')}" placeholder="${(AR ? t('Note (optional) — e.g. training, late, sick') : 'Note — e.g. half day, 2 hours permission, training')}"><div class="nq">${NOTES.map((x) => `<button type="button" data-nq="${esc(x)}" title="${esc(t(x))}" class="${NOTE_C[x]} ${r.n === x ? 'on' : ''}">${esc(t(x))}</button>`).join('')}</div>` : `<button type="button" class="addn" data-addn>＋ ${t('Note')}</button>`}</div>${hr}</div>`;
   }
   function draw() {
@@ -400,7 +412,8 @@
     $('iBy').value = $('iBy').value || localStorage.getItem('kx-sched-by') || '';
     $('allBtns').innerHTML = SH.map((x) => `<button class="tb" type="button" data-all="${x.id}">${esc(AR ? x.ar : x.en)}</button>`).join(' ') + ` <button class="tb" type="button" data-all="off">${t('Off')}</button>`;
     $('hol').hidden = !D.holiday; if (D.holiday) $('hol').innerHTML = `🎉 <b>${t('Public holiday')}: ${esc(D.holiday)}</b> · ${t('holNote')}`;
-    $('emps').innerHTML = D.staff.length ? D.staff.map(rowHtml).join('') : `<div class="muted emptyrow">${t('No staff in this branch.')}</div>`;
+    $('emps').innerHTML = (D.staff.length ? D.staff.map(rowHtml).join('') : `<div class="muted emptyrow">${t('No staff in this branch.')}</div>`) + '<div class="keyl" id="keyl"></div>';
+    keyLine();
     const last = D.staff.map((e) => e.row).filter(Boolean).sort((a, b) => b.at - a.at)[0];
     $('savedAt').textContent = last && last.at ? `${t('Last saved by')} ${last.by} · ${new Date(last.at).toLocaleTimeString(AR ? 'ar-KW' : 'en-GB', { hour: '2-digit', minute: '2-digit' })}` : '';
     const rp = $('rep'), keepR = rp.value || '0', left = Math.round((Date.parse(D.max) - Date.parse(CUR)) / 864e5);
@@ -495,7 +508,20 @@
     });
     document.body.appendChild(w);
   }
+  const numS = (v) => { const n = Math.round(+v * 100) / 100; return String(n); };
+  function keyLine() {
+    const el = $('keyl'); if (!el) return;
+    const nm = (id) => { const e = D.staff.find((x) => x.id === id); return e ? title(e.name) : ''; };
+    el.innerHTML = `🔑 ${t('Keys today')}: ` + ['k1', 'k2'].map((k) => KEYS[k] && nm(KEYS[k]) ? `<b>S${k[1]} · ${esc(nm(KEYS[k]))}</b>` : `<b class="miss">S${k[1]} · ${t('not chosen')}</b>`).join('');
+  }
   $('emps').onclick = (ev) => {
+    const kb = ev.target.closest('[data-key]');
+    if (kb) {
+      const id = kb.closest('[data-e]').dataset.e, k = kb.dataset.key, o = k === 'k1' ? 'k2' : 'k1';
+      KEYS[k] = KEYS[k] === id ? '' : id; if (KEYS[k] && KEYS[o] === id) KEYS[o] = '';
+      document.querySelectorAll('#emps [data-key]').forEach((b) => b.classList.toggle('on', KEYS[b.dataset.key] === b.closest('[data-e]').dataset.e));
+      dirty = true; keyLine(); summary(); return;
+    }
     const sw = ev.target.closest('[data-swap]'); if (sw) { swapDlg(sw.closest('[data-e]').dataset.e); return; }
     const nq = ev.target.closest('[data-nq]'); if (nq) { const id = nq.closest('[data-e]').dataset.e; rows[id].n = rows[id].n === nq.dataset.nq ? '' : nq.dataset.nq; rows[id].showN = 1; dirty = true; redrawRow(id); summary(); return; }
     const an = ev.target.closest('[data-addn]'); if (an) { const id = an.closest('[data-e]').dataset.e; rows[id].showN = 1; redrawRow(id); const i = document.querySelector(`.emp[data-e="${CSS.escape(id)}"] [data-n]`); if (i) i.focus(); return; }
@@ -575,7 +601,7 @@
     if (WK) { try { await saveWeek(by); } catch (e) { toast(t(e.message)); } b.disabled = false; return; }
     if (!(await covWarn())) { b.disabled = false; $('cov').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
     try {
-      await api(`?br=${encodeURIComponent(BR.id)}&d=${CUR}`, { method: 'POST', body: JSON.stringify({ by, days: [...Array(+$('rep').value || 0)].map((_, i) => addD(CUR, i + 1)), rows: D.staff.filter((e) => !e.leave).map((e) => ({ e: e.id, ...rows[e.id] })) }) });
+      await api(`?br=${encodeURIComponent(BR.id)}&d=${CUR}`, { method: 'POST', body: JSON.stringify({ by, days: [...Array(+$('rep').value || 0)].map((_, i) => addD(CUR, i + 1)), rows: D.staff.filter((e) => !e.leave).map((e) => ({ e: e.id, ...rows[e.id] })), keys: KEYS }) });
       const nd = +$('rep').value || 0; dirty = false; toast(nd ? `${t('Saved ✓')} · ${nd + 1} ${t('days')}` : t('Saved ✓')); await openDay(CUR, true);
     } catch (e) { toast(t(e.message)); }
     b.disabled = false;
@@ -620,11 +646,21 @@
       }
       if (hrs) { x.font = F(900, 19); const hw = Math.max(64, x.measureText(hrs).width + 22); x.fillStyle = '#1d3a9a'; rr(W - PAD - hw + 6, y + ROW / 2 - 18, hw, 34, 10); x.fill(); x.fillStyle = '#fff'; x.textAlign = 'center'; x.fillText(hrs, W - PAD - hw / 2 + 6, mid + 3); x.textAlign = 'left'; }
       const nw = right - lw - PAD - 70, note = !e.leave && r && r.n ? r.n : '';
-      x.fillStyle = e.leave ? '#5b6b8c' : '#13234a'; x.font = F(800, 25); x.fillText(fit(title(e.name), nw), PAD + 50, mid - 7);
+      // 🔑 key holder pill right after the name
+      const kh = KEYS.k1 === e.id ? 'S1' : KEYS.k2 === e.id ? 'S2' : '';
+      x.font = F(900, 16); const kw = kh ? x.measureText('KEY ' + kh).width + 22 : 0;
+      x.fillStyle = e.leave ? '#5b6b8c' : '#13234a'; x.font = F(800, 25); const nmS = fit(title(e.name), nw - (kw ? kw + 10 : 0)); x.fillText(nmS, PAD + 50, mid - 7);
+      if (kh) { const kx = PAD + 50 + x.measureText(nmS).width + 10; x.fillStyle = '#f7c21e'; rr(kx, mid - 29, kw, 27, 8); x.fill(); x.fillStyle = '#0c1d55'; x.font = F(900, 16); x.fillText('KEY ' + kh, kx + 11, mid - 10); }
       // ID · Job, then the note, on the line under the name
       const sub = [e.code ? '#' + e.code : '', e.job || ''].filter(Boolean).join(' · ');
       x.font = F(700, 17); let sx = PAD + 50;
       if (sub) { x.fillStyle = '#6b7a99'; const s = fit(sub, nw); x.fillText(s, sx, mid + 19); sx += x.measureText(s).width + 14; }
+      // ⏳ pending off days · ⏱ extra hours (the balance kept in the system)
+      for (const [v, lb, bg2, fg2] of [[+e.wo || 0, 'd pending', '#fff1e6', '#c2410c'], [+e.hrs || 0, 'h extra', '#ede9fe', '#5b21b6']]) {
+        if (!v) continue; x.font = F(800, 15); const s = `${numS(v)}${lb}`, w2 = x.measureText(s).width + 16;
+        if (sx + w2 > PAD + 50 + nw) break; x.fillStyle = bg2; rr(sx, mid + 3, w2, 23, 7); x.fill(); x.fillStyle = fg2; x.fillText(s, sx + 8, mid + 20); sx += w2 + 8;
+      }
+      x.font = F(700, 17);
       if (note && nw - (sx - PAD - 50) > 60) { x.fillStyle = '#8a5a00'; x.fillText(fit('📝 ' + note, nw - (sx - PAD - 50)), sx, mid + 19); }
       x.fillStyle = '#9aa6bd'; x.font = F(800, 20); x.fillText(String(i + 1), PAD + 8, mid + 5);
       y += ROW;

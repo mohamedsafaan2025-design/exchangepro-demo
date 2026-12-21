@@ -56,7 +56,7 @@ const dow = (d) => new Date(d + 'T00:00:00Z').getUTCDay();
 async function day(env, co, d, br) {
   await ensure(env);
   const [emps, lv, rows] = await Promise.all([
-    env.DB.prepare(`SELECT e.id, e.code, e.name, e.br, e.job, p.v prof FROM stf_emp e LEFT JOIN stf_prof p ON p.co=e.co AND p.e=e.id WHERE e.co=? AND e.act=1 ${br ? 'AND e.br=?' : ''} ORDER BY e.ord, e.name`).bind(...(br ? [co, br] : [co])).all(),
+    env.DB.prepare(`SELECT e.id, e.code, e.name, e.br, e.job, e.wo, e.hrs, p.v prof FROM stf_emp e LEFT JOIN stf_prof p ON p.co=e.co AND p.e=e.id WHERE e.co=? AND e.act=1 ${br ? 'AND e.br=?' : ''} ORDER BY e.ord, e.name`).bind(...(br ? [co, br] : [co])).all(),
     env.DB.prepare(`SELECT e, k, d1, d2 FROM hr_leave WHERE co=? AND st='ok' AND d1 <= ? AND d2 >= ?`).bind(co, d, d).all(),
     env.DB.prepare(`SELECT e, br, s, t, s2, t2, off, n, "by", at FROM stf_sched WHERE co=? AND d=?`).bind(co, d).all(),
   ]);
@@ -65,15 +65,27 @@ async function day(env, co, d, br) {
   const saved = {}, where = {}; for (const r of rows.results) { saved[r.e] = { s: r.s || '', t: r.t || '', s2: r.s2 || '', t2: r.t2 || '', off: r.off ? 1 : 0, n: r.n || '', by: r.by || '', at: r.at || 0 }; where[r.e] = r.br || ''; }
   // 🔁 lent for the day: someone from another branch working here (guest), or one of ours working elsewhere (at)
   const home = new Set(emps.results.map((e) => e.id)), guestIds = br ? rows.results.filter((r) => r.br === br && !home.has(r.e)).map((r) => r.e) : [];
-  const guests = guestIds.length ? (await env.DB.prepare(`SELECT e.id, e.code, e.name, e.br, e.job, p.v prof FROM stf_emp e LEFT JOIN stf_prof p ON p.co=e.co AND p.e=e.id WHERE e.co=? AND e.act=1 AND e.id IN (${guestIds.map(() => '?').join(',')})`).bind(co, ...guestIds).all()).results : [];
+  const guests = guestIds.length ? (await env.DB.prepare(`SELECT e.id, e.code, e.name, e.br, e.job, e.wo, e.hrs, p.v prof FROM stf_emp e LEFT JOIN stf_prof p ON p.co=e.co AND p.e=e.id WHERE e.co=? AND e.act=1 AND e.id IN (${guestIds.map(() => '?').join(',')})`).bind(co, ...guestIds).all()).results : [];
   const staff = emps.results.concat(guests).map((e) => {
     let p = {}; try { p = JSON.parse(e.prof || '{}') || {}; } catch (x) {}
     const away = isDay(p.away) && p.away <= d ? { k: 'annual', d1: p.away, d2: '', away: 1 } : null;
     const wod = Number.isInteger(p.wod) && p.wod >= 0 && p.wod <= 6 ? p.wod : null;
     const w = where[e.id] || '', at = w && w !== e.br ? w : '';
-    return { id: e.id, code: e.code || '', name: e.name || '', br: e.br || '', job: e.job || '', leave: leave[e.id] || away, row: saved[e.id] || null, wod, isWo: wod !== null && wod === dow(d), at, guest: !home.has(e.id) };
+    return { id: e.id, code: e.code || '', name: e.name || '', br: e.br || '', job: e.job || '', leave: leave[e.id] || away, row: saved[e.id] || null, wod, isWo: wod !== null && wod === dow(d), at, guest: !home.has(e.id), wo: +e.wo || 0, hrs: +e.hrs || 0 };
   });
-  return { d, today: kwDay(), staff, shifts: SHIFTS, holiday: hol };
+  const kall = await keysOf(env, co, d);
+  return { d, today: kwDay(), staff, shifts: SHIFTS, holiday: hol, keys: br ? (kall[br] || {}) : kall };
+}
+
+// 🔑 who holds the branch's two keys that day (S1 · S2): x:sched:keys:<co>:<day> → { <br>: { k1: <emp>, k2: <emp> } }
+async function keysOf(env, co, d) { try { return JSON.parse((await env.DB.prepare('SELECT v FROM kv WHERE k=?').bind(`x:sched:keys:${co}:${d}`).first())?.v || '{}') || {}; } catch (e) { return {}; } }
+async function saveKeys(env, co, d, br, keys) {
+  if (!keys || typeof keys !== 'object' || !br || !isDay(d)) return;
+  const sheet = await day(env, co, d, br), ok = new Set(sheet.staff.filter((e) => !e.leave && (!e.at || e.at === br)).map((e) => e.id));
+  const k1 = ok.has(str(keys.k1, 20)) ? str(keys.k1, 20) : '', k2 = ok.has(str(keys.k2, 20)) ? str(keys.k2, 20) : '';
+  const all = await keysOf(env, co, d);
+  if (k1 || k2) all[br] = { ...(k1 ? { k1 } : {}), ...(k2 ? { k2 } : {}) }; else delete all[br];
+  await env.DB.prepare('INSERT INTO kv (k, v) VALUES (?, ?) ON CONFLICT (k) DO UPDATE SET v=excluded.v').bind(`x:sched:keys:${co}:${d}`, JSON.stringify(all)).run();
 }
 
 // write a branch's (or HR's) hours for one day; leave days and other branches' staff are skipped
@@ -207,7 +219,7 @@ export async function personalApi(env, req, url, tok) {
       let n = 0; for (const [x, rows] of Object.entries(body.week).slice(0, 8)) { if (!isDay(x) || x < addDays(today, -1) || x > addDays(today, 14)) continue; const r = await save(env, L.co, x, b.id, rows, who.name + ' (link)'); if (r.status !== 200) return r; n++; }
       return json({ ok: true, days: n });
     }
-    return saveDays(env, L.co, d, body.days, b.id, body.rows, who.name + ' (link)', addDays(today, -1), addDays(today, 14));
+    { const r = await saveDays(env, L.co, d, body.days, b.id, body.rows, who.name + ' (link)', addDays(today, -1), addDays(today, 14)); if (r.status === 200 && body.keys) await saveKeys(env, L.co, d, b.id, body.keys); return r; }
   }
   if (url.searchParams.get('week') === '1') {
     // 📅 7 days from d for the week screen
@@ -392,11 +404,12 @@ export async function adminApi(env, req, url, me, act) {
     const phone = {}; for (const r of ph.results) phone[r.id] = r.phone || '';
     const people = new Map(), cells = {};
     sheets.forEach((s, i) => s.staff.forEach((e) => {
-      if (!people.has(e.id)) people.set(e.id, { id: e.id, code: e.code, name: e.name, br: e.br, job: e.job, phone: phone[e.id] || '' });
+      if (!people.has(e.id)) people.set(e.id, { id: e.id, code: e.code, name: e.name, br: e.br, job: e.job, phone: phone[e.id] || '', wo: e.wo, hrs: e.hrs });
       const r = e.row, c = e.leave ? { lv: e.leave.k || 'leave' } : r ? { s: r.s, t: r.t, s2: r.s2, t2: r.t2, off: r.off, n: r.n } : null;
       if (c) (cells[e.id] = cells[e.id] || {})[days[i]] = c;
     }));
-    return json({ days, today, branches: brs, people: [...people.values()], cells });
+    const keys = {}; sheets.forEach((s, i) => { if (Object.keys(s.keys || {}).length) keys[days[i]] = s.keys; });
+    return json({ days, today, branches: brs, people: [...people.values()], cells, keys });
   }
   if (req.method === 'GET' && act === 'team') {
     // 👥 Team today: requests still waiting in HR, leaves that start or end in the next 7 days, holidays this week
@@ -669,7 +682,7 @@ export async function adminApi(env, req, url, me, act) {
     const d = str(body.d, 10), br = str(body.br, 20);
     if (!isDay(d)) return json({ error: 'Check the date' }, 400);
     if (!brs.some((b) => b.id === br)) return json({ error: 'Branch not found' }, 404);
-    return saveDays(env, me.co, d, body.days, br, body.rows, me.name, addDays(kwDay(), -31), addDays(kwDay(), 62));
+    { const r = await saveDays(env, me.co, d, body.days, br, body.rows, me.name, addDays(kwDay(), -31), addDays(kwDay(), 62)); if (r.status === 200 && body.keys) await saveKeys(env, me.co, d, br, body.keys); return r; }
   }
   return json({ error: 'Unknown action' }, 404);
 }
