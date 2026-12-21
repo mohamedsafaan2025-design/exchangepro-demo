@@ -243,7 +243,7 @@ async function balLocks(env, co) { try { return JSON.parse((await kvGet(env, `x:
 // 🧮 running balance: what the manager entered (up to the day before x:sched:bal upto, else x:sched:balfrom:<co>)
 // + from the next day on: extra hours over 8 a day from the schedule, and one off due every 7 days (leave days left out) minus the weekly offs taken.
 // Counted up to `upto` (today); days ahead are not counted. emps: [{ id, wo, hrs }] → { <id>: { wo, hrs, wo0, hrs0, from, exM, due, taken } }
-async function runBal(env, co, emps, upto) {
+export async function runBal(env, co, emps, upto) {
   const lk = await balLocks(env, co), def = (await kvGet(env, `x:sched:balfrom:${co}`)) || '', out = {}, from = {};
   for (const e of emps) { const u = lk[e.id] && lk[e.id].upto; from[e.id] = isDay(u) ? addDays(u, 1) : isDay(def) ? def : ''; out[e.id] = { wo: +e.wo || 0, hrs: +e.hrs || 0, wo0: +e.wo || 0, hrs0: +e.hrs || 0, from: from[e.id], exM: 0, due: 0, taken: 0 }; }
   const lo = Object.values(from).filter(Boolean).sort()[0];

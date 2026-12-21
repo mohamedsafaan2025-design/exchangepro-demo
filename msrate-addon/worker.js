@@ -15,7 +15,7 @@ import LINK_PAGE from './sched-link.html';
 import MY_PAGE from './myschedule.html';
 import { rlOffApi, patchRatelist } from './ratelist.js';
 import { feedIn, feedSetup, feedStatus, compRates, tryRead, feedNeed, feedLog } from './feed.js';
-import { publicApi, adminApi, personalApi, myApi, linkBrand, linkPage, linkLogo, linkCard } from './sched.js';
+import { publicApi, adminApi, personalApi, myApi, linkBrand, linkPage, linkLogo, linkCard, runBal } from './sched.js';
 
 let UPSTREAM = 'edf44739.ms-rate.pages.dev';
 let UP_ORIGIN = 'https://' + UPSTREAM;  // the ms-rate deployment live on 2026-12-20 (env UPSTREAM overrides it for local tests)
@@ -98,7 +98,7 @@ const json = (d, s = 200) => new Response(JSON.stringify(d), { status: s, header
 async function staffData(env, co) {
   const today = kwDay();
   const [emps, br, lv] = await Promise.all([
-    env.DB.prepare(`SELECT e.id, e.code, e.name, e.br, e.job, e.phone, e.act, e.ord, p.v prof FROM stf_emp e LEFT JOIN stf_prof p ON p.co=e.co AND p.e=e.id WHERE e.co=? ORDER BY e.ord, e.name`).bind(co).all(),
+    env.DB.prepare(`SELECT e.id, e.code, e.name, e.br, e.job, e.phone, e.act, e.ord, e.wo, e.hrs, p.v prof FROM stf_emp e LEFT JOIN stf_prof p ON p.co=e.co AND p.e=e.id WHERE e.co=? ORDER BY e.ord, e.name`).bind(co).all(),
     env.DB.prepare(`SELECT v FROM kv WHERE k=?`).bind(`co:${co}:branches`).first(),
     env.DB.prepare(`SELECT id, e, k, d1, d2, days, n FROM hr_leave WHERE co=? AND st='ok' AND d2 >= ? ORDER BY d1`).bind(co, today).all(),
   ]);
@@ -106,10 +106,12 @@ async function staffData(env, co) {
   for (const l of lv.results) { if (l.d1 <= today) { if (!cur[l.e]) cur[l.e] = l; } else if (!next[l.e]) next[l.e] = l; }
   let branches = [];
   try { branches = JSON.parse(br?.v || '[]').filter((b) => b && b.id).map((b) => ({ id: b.id, name: b.name })); } catch (e) {}
+  // 🧮 the current balance: what the branch manager entered + what the schedule added since (same as the staff report)
+  let RB = {}; try { RB = await runBal(env, co, emps.results.filter((e) => e.act), today); } catch (x) {}
   const all = emps.results.map((e) => {
     let p = {}; try { p = JSON.parse(e.prof || '{}') || {}; } catch (x) {}
     return { id: e.id, code: e.code || '', name: e.name || '', br: e.br || '', job: e.job || '', phone: e.phone || '', act: e.act ? 1 : 0, nat: String(p.nat || '').toUpperCase(), gender: p.gender || '',
-      leave: cur[e.id] || (isDay(p.away) ? { id: 'away', away: 1, k: 'annual', d1: p.away, d2: '' } : null), nextLeave: next[e.id] || null };
+      leave: cur[e.id] || (isDay(p.away) ? { id: 'away', away: 1, k: 'annual', d1: p.away, d2: '' } : null), nextLeave: next[e.id] || null, wo: RB[e.id] ? RB[e.id].wo : +e.wo || 0, hrs: RB[e.id] ? RB[e.id].hrs : +e.hrs || 0 };
   });
   return { today, branches, items: all.filter((e) => e.act), inactive: all.filter((e) => !e.act) };
 }
