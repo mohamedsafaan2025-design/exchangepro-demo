@@ -103,7 +103,7 @@
   .who .nm{font-weight:800;font-size:13.5px;line-height:1.25}
   .who .id{font-size:11px;color:#7a879f;font-weight:700}
   .blt{display:flex;gap:4px;flex-wrap:wrap;margin-top:3px} .blt span,.kt{font-size:10.5px;font-weight:900;border-radius:6px;padding:1px 6px;white-space:nowrap}
-  .kt{background:#f7c21e;color:#0c1d55} .kt.sm{display:inline-block;margin-top:3px;font-size:10px} .blt .bp{background:#fff1e6;color:#c2410c} .blt .bx{background:#ede9fe;color:#5b21b6}
+  .kt{background:#f7c21e;color:#0c1d55} .kt.sm{display:inline-block;margin-top:3px;font-size:10px} .blt .bp{background:#ea580c;color:#fff} .blt .bx{background:#6d28d9;color:#fff}
   .whoRow{display:flex;align-items:center;gap:10px} .whoRow > div{min-width:0}
   .wc{display:inline-block;border-radius:8px;padding:3px 8px;font-size:12.5px;font-weight:800;line-height:1.35;white-space:nowrap;direction:ltr}
   .wc.ok{background:#e7f8ee;color:#15803d} .wc.off{background:#eef1f6;color:#64748b} .wc.lv{background:#d3f1ea;color:#0f766e} .wc.miss{color:#e08a4b}
@@ -394,6 +394,19 @@
   }
 
   // 🖼 picture of what is shown (one branch, or all) — landscape, company logo, days as columns
+  // coloured pills in the pictures: KEY (yellow) · pending days (orange) · extra hours (purple); returns where the next text starts
+  const tagPills = (x, F, p, d, sx, baseY, maxX, fs) => {
+    const k = d ? keyOf(p, d) : '', L = [];
+    if (k) L.push([`KEY ${k}`, '#f7c21e', '#0c1d55']);
+    if (+p.wo) L.push([`${numS(p.wo)}d pending`, '#ea580c', '#ffffff']);
+    if (+p.hrs) L.push([`${numS(p.hrs)}h extra`, '#6d28d9', '#ffffff']);
+    x.font = F(900, fs);
+    for (const [s, bg, fg] of L) {
+      const w = x.measureText(s).width + fs, h = fs + 7; if (sx + w > maxX) break;
+      x.fillStyle = bg; rr(x, sx, baseY - fs - 1, w, h, h / 2); x.fill(); x.fillStyle = fg; x.fillText(s, sx + fs / 2, baseY + 1); sx += w + 5;
+    }
+    return sx;
+  };
   const balTxt = (p, d) => { const k = d ? keyOf(p, d) : ''; return (k ? ` · KEY ${k}` : '') + (+p.wo ? ` · ${numS(p.wo)}d pending` : '') + (+p.hrs ? ` · ${numS(p.hrs)}h extra` : ''); };
   function rr(x, a, b, w, h, r) { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); }
   function fitT(x, s, w) { if (x.measureText(s).width <= w) return s; while (s.length > 1 && x.measureText(s + '…').width > w) s = s.slice(0, -1); return s + '…'; }
@@ -435,7 +448,7 @@
       g.people.forEach((p, ri) => {
         if (ri) { x.fillStyle = '#eef2f8'; x.fillRect(PAD + 10, y, W - PAD * 2 - 20, 1); }
         x.fillStyle = '#13234a'; x.font = F(800, 15); x.fillText(fitT(x, title(p.name), NW - 30), PAD + 14, y + 21);
-        x.fillStyle = '#7a879f'; x.font = F(700, 11.5); x.fillText(fitT(x, `#${p.code}${p.job ? ' · ' + p.job : ''}${balTxt(p, one ? days[0] : '')}`, NW - 30), PAD + 14, y + 37);
+        x.fillStyle = '#7a879f'; x.font = F(700, 11.5); { const s0 = fitT(x, `#${p.code}${p.job ? ' · ' + p.job : ''}`, NW - 30); x.fillText(s0, PAD + 14, y + 37); tagPills(x, F, p, one ? days[0] : '', PAD + 14 + x.measureText(s0).width + 8, y + 37, PAD + NW - 10, 10.5); }
         let tot = 0;
         if (one) {
           const cc = cellOf(p, days[0]), k = kind(cc); tot += mOf(cc);
@@ -521,9 +534,10 @@
           if (k === 'ok') { const ht = hTxt(mOf(cc)) + 'h'; x.font = F(900, 13.5); const hw = Math.max(46, x.measureText(ht).width + 14); x.fillStyle = '#1d3a9a'; rr(x, right - hw, y + RH / 2 - 12, hw, 24, 7); x.fill(); x.fillStyle = '#fff'; x.textAlign = 'center'; x.fillText(ht, right - hw / 2, y + RH / 2 + 5); x.textAlign = 'left'; hx = right - hw - 10; }
           x.font = F(900, 14.5); const lw = Math.max(...labs.map((l) => x.measureText(l).width)) + 24;
           labs.forEach((l, j) => { const py = y + RH / 2 - (labs.length * 26 + (labs.length - 1) * 4) / 2 + j * 30; x.fillStyle = bg; rr(x, hx - lw, py, lw, 26, 13); x.fill(); if (dash) { x.strokeStyle = '#f97316'; x.lineWidth = 1.5; x.setLineDash([5, 3]); rr(x, hx - lw, py, lw, 26, 13); x.stroke(); x.setLineDash([]); } x.fillStyle = fg; x.textAlign = 'center'; x.fillText(l, hx - lw / 2, py + 18); x.textAlign = 'left'; });
-          const nw = hx - lw - X - 30, sub = [p.code ? '#' + p.code : '', p.job || ''].filter(Boolean).join(' · ') + balTxt(p, d) + (k === 'off' && cc && cc.n ? '  ·  ' + cc.n : '');
+          const nw = hx - lw - X - 30, sub = [p.code ? '#' + p.code : '', p.job || ''].filter(Boolean).join(' · '), offN = k === 'off' && cc && cc.n ? cc.n : '';
           x.fillStyle = k === 'lv' ? '#5b6b8c' : '#13234a'; x.font = F(800, 16); x.fillText(fitT(x, title(p.name), nw), X + 14, y + RH / 2 - 2);
-          x.fillStyle = '#6b7a99'; x.font = F(700, 12.5); x.fillText(fitT(x, sub, nw), X + 14, y + RH / 2 + 15);
+          x.fillStyle = '#6b7a99'; x.font = F(700, 12.5); { const s0 = fitT(x, sub, nw); x.fillText(s0, X + 14, y + RH / 2 + 15); let sx = tagPills(x, F, p, d, X + 14 + x.measureText(s0).width + 8, y + RH / 2 + 15, X + 14 + nw, 11.5);
+            if (offN && X + 14 + nw - sx > 40) { x.fillStyle = '#8a5a00'; x.font = F(700, 12.5); x.fillText(fitT(x, '📝 ' + offN, X + 14 + nw - sx), sx + 2, y + RH / 2 + 15); } }
           y += RH;
         });
         y += GAP;
