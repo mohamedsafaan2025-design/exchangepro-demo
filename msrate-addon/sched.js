@@ -229,6 +229,7 @@ export async function personalApi(env, req, url, tok) {
     return json({ days, sheets: sheets.map((s) => ({ d: s.d, holiday: s.holiday, staff: s.staff.map((e) => ({ id: e.id, name: e.name, code: e.code, job: e.job, leave: !!e.leave, row: e.row, isWo: e.isWo, at: e.at, guest: e.guest })) })), shifts: shiftsOf(cfg), min: addDays(today, -1), max: addDays(today, 14) });
   }
   const sheet = await day(env, L.co, d, b.id);
+  { const rbal = await runBal(env, L.co, sheet.staff, today); sheet.staff.forEach((e) => { const o = rbal[e.id]; if (o) { e.wo = o.wo; e.hrs = o.hrs; } }); }
   const bn = Object.fromEntries(brs.map((x) => [x.id, x.name]));
   sheet.staff.forEach((e) => { if (e.at) e.atName = bn[e.at] || ''; if (e.guest) e.fromName = bn[e.br] || ''; delete e.br; });
   const cfg = (await brCfgAll(env, L.co))[b.id] || {};
@@ -239,6 +240,36 @@ export async function personalApi(env, req, url, tok) {
 // the same fields the system already keeps. Each employee locks once saved; the office can open it again (sched-admin/balopen).
 // x:sched:bal:<co> → { <emp>: { wo, hrs, wo0, hrs0, by, at } }
 async function balLocks(env, co) { try { return JSON.parse((await kvGet(env, `x:sched:bal:${co}`)) || '{}') || {}; } catch (e) { return {}; } }
+// 🧮 running balance: what the manager entered (up to the day before x:sched:bal upto, else x:sched:balfrom:<co>)
+// + from the next day on: extra hours over 8 a day from the schedule, and one off due every 7 days (leave days left out) minus the weekly offs taken.
+// Counted up to `upto` (today); days ahead are not counted. emps: [{ id, wo, hrs }] → { <id>: { wo, hrs, wo0, hrs0, from, exM, due, taken } }
+async function runBal(env, co, emps, upto) {
+  const lk = await balLocks(env, co), def = (await kvGet(env, `x:sched:balfrom:${co}`)) || '', out = {}, from = {};
+  for (const e of emps) { const u = lk[e.id] && lk[e.id].upto; from[e.id] = isDay(u) ? addDays(u, 1) : isDay(def) ? def : ''; out[e.id] = { wo: +e.wo || 0, hrs: +e.hrs || 0, wo0: +e.wo || 0, hrs0: +e.hrs || 0, from: from[e.id], exM: 0, due: 0, taken: 0 }; }
+  const lo = Object.values(from).filter(Boolean).sort()[0];
+  if (!lo || lo > upto) return out;
+  const [rows, lv] = await Promise.all([
+    env.DB.prepare('SELECT e, d, s, t, s2, t2, off, n FROM stf_sched WHERE co=? AND d>=? AND d<=?').bind(co, lo, upto).all(),
+    env.DB.prepare("SELECT e, d1, d2 FROM hr_leave WHERE co=? AND st='ok' AND d1<=? AND d2>=?").bind(co, upto, lo).all(),
+  ]);
+  const rb = {}; for (const r of rows.results) (rb[r.e] = rb[r.e] || {})[r.d] = r;
+  const lb = {}; for (const l of lv.results) (lb[l.e] = lb[l.e] || []).push(l);
+  for (const e of emps) {
+    const o = out[e.id]; if (!o.from || o.from > upto) continue;
+    let n = 0;
+    for (let d = o.from; d <= upto; d = addDays(d, 1)) {
+      if ((lb[e.id] || []).some((l) => l.d1 <= d && l.d2 >= d)) continue;
+      n++; const r = (rb[e.id] || {})[d]; if (!r) continue;
+      if (r.off) { if (!/sick|public holiday|in\s*lieu/i.test(r.n || '')) o.taken++; continue; }
+      const w = (r.s && r.t ? spanM(r.s, r.t) : 0) + (r.s2 && r.t2 ? spanM(r.s2, r.t2) : 0);
+      if (w > 480) o.exM += w - 480;
+    }
+    o.due = Math.floor(n / 7);
+    o.wo = Math.round((o.wo0 + o.due - o.taken) * 100) / 100;
+    o.hrs = Math.round((o.hrs0 + o.exM / 60) * 100) / 100;
+  }
+  return out;
+}
 async function balApi(env, req, co, br, by) {
   const list = async () => (await env.DB.prepare('SELECT id, code, name, job, wo, hrs FROM stf_emp WHERE co=? AND br=? AND act=1 ORDER BY ord, name').bind(co, br).all()).results;
   let staff = await list(), locks = await balLocks(env, co);
@@ -408,6 +439,7 @@ export async function adminApi(env, req, url, me, act) {
       const r = e.row, c = e.leave ? { lv: e.leave.k || 'leave' } : r ? { s: r.s, t: r.t, s2: r.s2, t2: r.t2, off: r.off, n: r.n } : null;
       if (c) (cells[e.id] = cells[e.id] || {})[days[i]] = c;
     }));
+    { const ps = [...people.values()], rbal = await runBal(env, me.co, ps, today); ps.forEach((p) => { const o = rbal[p.id]; if (o) { p.wo = o.wo; p.hrs = o.hrs; } }); }
     const keys = {}; sheets.forEach((s, i) => { if (Object.keys(s.keys || {}).length) keys[days[i]] = s.keys; });
     return json({ days, today, branches: brs, people: [...people.values()], cells, keys });
   }
@@ -457,7 +489,7 @@ export async function adminApi(env, req, url, me, act) {
       // ✓ extra hours approved from this report (saved in the HR overtime table as kind 'sched')
       env.DB.prepare("SELECT e, COALESCE(SUM(h),0) h, MAX(\"by\") who FROM hr_ot WHERE co=? AND d>=? AND d<=? AND k='sched' GROUP BY e").bind(me.co, m0, m1).all(),
     ]);
-    const balLk = await balLocks(env, me.co);
+    const balLk = await balLocks(env, me.co), RB = await runBal(env, me.co, emps.results, today);
     const okBy = {}; otOk.results.forEach((r) => (okBy[r.e] = { h: +r.h || 0, by: r.who || '' }));
     // counting starts on the first day the schedule was used (days before it are not "not set")
     const start = first && first.d && first.d > m0 ? first.d : m0, HOL = await holidays(env, me.co);
@@ -501,7 +533,9 @@ export async function adminApi(env, req, url, me, act) {
       const upto = days.filter((d) => d <= last && d >= start).length - R.lvUpto;
       if (cells) R.cells = cells;
       R.lieuOwed = Math.max(0, R.holWorked - R.lieuTaken);
-      R.offDue = Math.floor(Math.max(0, upto) / 7); R.offMissed = Math.max(0, R.offDue - R.weeklyOff); R.offPending = +(R.woSys + R.offMissed).toFixed(1);
+      R.offDue = Math.floor(Math.max(0, upto) / 7); R.offMissed = Math.max(0, R.offDue - R.weeklyOff);
+      // 🧮 the running balance (what the manager entered + counted from the next day): pending offs and extra hours now
+      { const o = RB[e.id]; R.offPending = o ? o.wo : R.woSys; R.hrsNow = o ? o.hrs : R.hrsSys; R.balFrom = o ? o.from : ''; R.exNewM = o ? o.exM : 0; R.offDueNew = o ? o.due : 0; R.offTakenNew = o ? o.taken : 0; }
       const b = balBy[e.id] || {}, ent = (b.annual ?? annualDef) + (+b.carry || 0);
       R.annual = { ent, used: usedBy[e.id] || 0, left: +(ent - (usedBy[e.id] || 0)).toFixed(1), base: b.annual ?? annualDef, carry: +b.carry || 0, own: b.annual != null };
       return R;
