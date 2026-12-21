@@ -188,6 +188,52 @@
   .sum{flex:1;font-size:12px;font-weight:800;color:#5b6b8c;line-height:1.4}
   .sum b{color:#13234a}
   .bar .btn{background:#16a34a;min-width:130px}
+  /* 🌴 leave plan */
+  .lptabs{display:flex;gap:6px;background:#fff;border-radius:16px;padding:6px;box-shadow:0 10px 30px rgba(5,20,60,.12);margin-bottom:14px}
+  .lptabs button{flex:1;height:44px;border:0;border-radius:11px;background:none;font:inherit;font-weight:900;font-size:14px;color:#475569;cursor:pointer}
+  .lptabs button.on{background:linear-gradient(135deg,#ffe066,#f7c21e);color:#0c1d55;box-shadow:0 4px 14px rgba(247,194,30,.35)}
+  .lp h2{margin:0;font-size:19px} .lp .lsub{color:#5b6b8c;font-size:13px;font-weight:700;margin:2px 0 12px}
+  .lprog{display:flex;align-items:center;gap:12px;background:#f4f7fc;border-radius:14px;padding:10px 14px}
+  .lring{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;flex:none} .lring b{width:40px;height:40px;border-radius:50%;background:#f4f7fc;display:grid;place-items:center;font-size:12.5px;font-weight:900}
+  .lprog .tx b{display:block;font-size:15px} .lprog .tx span{font-size:12px;color:#5b6b8c;font-weight:800}
+  .lchips{display:flex;gap:6px;margin:12px 0 4px;flex-wrap:wrap} .lchips button{border:1px solid #d5ddec;background:#fff;border-radius:999px;padding:4px 12px;font:inherit;font-size:12.5px;font-weight:800;color:#33456d;cursor:pointer}
+  .lchips button.on{background:#1d3a9a;color:#fff;border-color:#1d3a9a} .lchips button.w{border-color:#fbbf24;color:#92400e;background:#fffbeb} .lchips button.w.on{background:#b45309;color:#fff;border-color:#b45309}
+  .lmh .cap{font-size:12px;color:#5b6b8c;font-weight:800;margin:10px 0 6px}
+  .lmh .row{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:5px}
+  .lmh .c{height:54px;border-radius:10px;background:#f1f5f9;border:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font:inherit;font-weight:900;color:#94a3b8;line-height:1.1;cursor:pointer;padding:0}
+  .lmh .c small{font-size:10.5px;font-weight:800;letter-spacing:.3px} .lmh .c b{font-size:17px} .lmh .c i{font-style:normal;font-size:9.5px;font-weight:800;white-space:nowrap}
+  .lmh .c.l1{background:#dbeafe;color:#1d4ed8} .lmh .c.l2{background:#93c5fd;color:#0c1d55}
+  .lmh .c.ov{background:repeating-linear-gradient(135deg,#fde68a 0 5px,#fbbf24 5px 10px);color:#7c2d12} .lmh .c.sel{outline:3px solid #1d3a9a;outline-offset:1px}
+  @media (max-width:700px){ .lmh .row{grid-template-columns:repeat(6,minmax(0,1fr))} }
+  .lcal{margin-top:10px;border:1px solid #e3e9f4;border-radius:14px;padding:10px 12px}
+  .lcal h4{margin:0 0 6px;font-size:14px;display:flex;justify-content:space-between;align-items:center} .lcal h4 button{border:0;background:none;font-size:18px;color:#64748b;cursor:pointer}
+  .lcg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center;font-size:12px;font-weight:800} .lcg .h{color:#94a3b8;font-size:10.5px}
+  .lcg .d{height:32px;display:grid;place-items:center;border-radius:8px;background:#f8fafc;color:#94a3b8} .lcg .d.a1{background:#dbeafe;color:#1d4ed8} .lcg .d.a2{background:repeating-linear-gradient(135deg,#fde68a 0 5px,#fbbf24 5px 10px);color:#7c2d12}
+  .lcg .d.hd{box-shadow:inset 0 -3px 0 #f59e0b}
+  .lcal .who{margin-top:8px;display:flex;flex-direction:column;gap:3px;font-size:12.5px;font-weight:700} .lcal .who span b{color:#1d3a9a}
+  .lcal .k{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px;font-size:10.5px;color:#64748b;font-weight:800} .lcal .k s{display:inline-block;width:10px;height:9px;border-radius:2px;margin-inline-end:4px}
+  .lemps{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px;margin-top:14px}
+  .lemp{border:1px solid #e3e9f4;border-radius:14px;padding:12px 14px;background:#fff} .lemp.warn{border-color:#f59e0b;background:#fffdf5}
+  .leh{display:flex;justify-content:space-between;align-items:flex-start;gap:8px} .len{font-weight:900;font-size:15px} .les{font-size:12px;font-weight:800} .les .cd{color:#1d4ed8} .les .jb{color:#0f766e}
+  .ltot{text-align:end;flex:none} .ltot b{display:block;font-weight:900;font-size:13.5px;color:#1d3a9a;background:#eef2ff;border-radius:8px;padding:2px 9px;white-space:nowrap} .ltot b.np{background:#fff7ed;color:#c2410c} .ltot small{font-size:11px;color:#64748b;font-weight:800}
+  .ltl{position:relative;height:8px;background:#eef2f7;border-radius:4px;margin:9px 0 2px} .ltl i{position:absolute;top:0;height:8px;border-radius:4px;background:#2563eb;min-width:4px} .ltl i.o{background:#f59e0b}
+  .lpr{display:grid;grid-template-columns:22px minmax(0,1fr) 12px minmax(0,1fr) 20px;gap:5px;align-items:center;margin-top:9px}
+  .lpn{width:24px;height:24px;border-radius:50%;background:#eef2ff;color:#1d3a9a;font-weight:900;font-size:11.5px;display:grid;place-items:center}
+  .ldt{position:relative;border:1px solid #d5ddec;border-radius:10px;background:#fff;padding:2px 30px 2px 9px} [dir=rtl] .ldt{padding:2px 9px 2px 30px}
+  .ldt small{display:block;font-size:10px;color:#64748b;font-weight:800;line-height:1.2;margin-top:2px}
+  .ldt input{width:100%;border:0;outline:0;font:inherit;font-weight:900;font-size:16px;letter-spacing:-.2px;color:#13234a;padding:0;height:24px;background:none;direction:ltr;text-align:start}
+  .ldt input::placeholder{color:#b6c0d2;font-weight:700}
+  .ldt.bad{border-color:#dc2626;background:#fef2f2} .ldt:focus-within{border-color:#1d3a9a;box-shadow:0 0 0 3px rgba(29,58,154,.12)}
+  .ldt .pk{position:absolute;top:50%;transform:translateY(-50%);inset-inline-end:3px;width:25px;height:28px;padding:0;border:0;border-radius:8px;background:#f1f5f9;cursor:pointer;font-size:14px}
+  .lar{color:#94a3b8;text-align:center} .lx{border:0;background:none;color:#b0b9c9;font-weight:900;font-size:16px;cursor:pointer;padding:0}
+  .lmeta{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 0;padding-inline-start:30px} .lmeta:empty{display:none} .lmeta span{font-size:11.5px;font-weight:800;border-radius:7px;padding:1px 8px;background:#f1f5f9;color:#475569}
+  .lmeta .bk{background:#e7f8ee;color:#15803d} .lmeta .hl{background:#fef3c7;color:#92400e} .lmeta .sp{background:#eef2ff;color:#3730a3} .lmeta .er{background:#fee2e2;color:#b91c1c}
+  .lnt{margin:9px 0 0;width:100%;height:36px;border:1px dashed #cbd5e1;border-radius:9px;padding:0 10px;font:inherit;font-size:13px;font-weight:700;color:#13234a;background:#fbfcfe}
+  .ladd{margin-top:9px;border:1px dashed #b9c6de;background:#f8fafd;color:#1d3a9a;border-radius:10px;font:inherit;font-weight:800;font-size:12.5px;padding:6px 12px;cursor:pointer}
+  .lwn{margin-top:9px;background:#fef3c7;color:#92400e;border-radius:10px;padding:8px 10px;font-size:12.5px;font-weight:800;line-height:1.5} .lwn:empty{display:none} .lwn small{display:block;font-weight:700;color:#a16207}
+  @media (max-width:520px){ #vLp.card{padding:14px 12px} .lemp{padding:11px 10px} .lemps{grid-template-columns:1fr} }
+  .lsaved{margin-top:12px;font-size:12px;color:#64748b;font-weight:700;text-align:center}
+  #lpPick{position:fixed;opacity:0;pointer-events:none;width:1px;height:1px;left:50%;top:50%}
   .toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);z-index:50;background:#0c1d55;color:#fff;border-radius:12px;padding:10px 18px;font-weight:800;box-shadow:0 10px 30px rgba(0,0,0,.3);max-width:90vw;text-align:center}
   .saved{font-size:12px;font-weight:700;color:#16a34a;margin-top:8px}
   [hidden]{display:none!important}
@@ -227,6 +273,7 @@
       <div class="msg" id="pinMsg"></div>
     </form>
   </section>
+  <div class="lptabs" id="lpTabs" hidden><button type="button" data-lpt="sheet" class="on" data-t="📅 Daily schedule">📅 Daily schedule</button><button type="button" data-lpt="lp" data-t="🌴 Leave plan 2027">🌴 Leave plan 2027</button></div>
   <div id="vSheet" hidden>
     <section class="card">
       <div class="shead"><div class="bname"><span class="nm" id="shBr"></span><button class="link" data-back type="button" data-t="Change branch">Change branch</button></div><span class="sp2"></span><div class="kpis" id="kpis"></div></div>
@@ -247,7 +294,10 @@
       <div class="saved" id="savedAt"></div>
     </section>
   </div>
+  <section class="card lp" id="vLp" hidden><div class="muted" data-t="Loading…">Loading…</div></section>
+  <input type="date" id="lpPick" tabindex="-1" aria-hidden="true">
 </div>
+<div class="bar" id="lpBar" hidden><div class="bin"><div class="sum" id="lpSum"></div><button class="tb" id="lpShare" type="button" style="height:46px;border-radius:13px;border:1px solid #16a34a;background:#fff;color:#16a34a;font:inherit;font-weight:900;padding:0 14px" data-t="Share">Share</button><button class="btn" id="lpSave" type="button" data-t="Save">Save</button></div></div>
 <div class="bar" id="bar" hidden><div class="bin"><div class="sum" id="sum"></div><button class="wab" id="bWa" type="button" title="Share on WhatsApp" aria-label="Share on WhatsApp"><svg class="wai" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg> <span data-t="Share">Share</span></button><select id="rep" class="rep" aria-label="Repeat"></select><button class="btn" id="bSave" type="button" data-t="Save">Save</button></div></div>
 <script>
 (function () {
@@ -292,7 +342,7 @@
     document.querySelectorAll('[data-t]').forEach((el) => { if (!el.dataset.en) el.dataset.en = el.textContent; el.textContent = t(el.dataset.t) === el.dataset.t ? el.dataset.en : t(el.dataset.t); });
     $('bLang').textContent = AR ? 'English' : 'عربي';
   }
-  $('bLang').onclick = () => { AR = !AR; localStorage.setItem('kx-sched-lang', AR ? 'ar' : 'en'); applyLang(); if (D) draw(); else if (BRS) drawBranches(); };
+  $('bLang').onclick = () => { AR = !AR; localStorage.setItem('kx-sched-lang', AR ? 'ar' : 'en'); applyLang(); if (TAB === 'lp' && LP) drawLp(); else if (D) draw(); else if (BRS) drawBranches(); };
 
   async function api(q, opt = {}) {
     const r = await fetch(API + q, { ...opt, headers: { 'Content-Type': 'application/json', 'X-Pin': PIN, 'X-Dev': DEV, 'X-Phone': PHONE, ...(opt.headers || {}) } });
@@ -342,7 +392,7 @@
     if (last && BRS.some((b) => b.id === last)) pick(last);
   }
   $('brs').onclick = (ev) => { const b = ev.target.closest('[data-br]'); if (b) pick(b.dataset.br); };
-  function show(v) { $('vBr').hidden = v !== 'br'; $('vPin').hidden = v !== 'pin'; $('vSheet').hidden = v !== 'sheet'; $('bar').hidden = v !== 'sheet'; }
+  function show(v) { const lp = v === 'sheet' && PERS && TAB === 'lp'; $('vBr').hidden = v !== 'br'; $('vPin').hidden = v !== 'pin'; $('lpTabs').hidden = !(v === 'sheet' && PERS); $('vSheet').hidden = v !== 'sheet' || lp; $('bar').hidden = v !== 'sheet' || lp; $('vLp').hidden = !lp; $('lpBar').hidden = !lp; }
   function pick(id) {
     BR = BRS.find((b) => b.id === id); if (!BR) return;
     localStorage.setItem('kx-sched-br', id); $('hsub').textContent = BR.name;
@@ -698,7 +748,171 @@
     } catch (e) { toast(e.message); }
     b.disabled = false;
   };
-  addEventListener('beforeunload', (ev) => { if (dirty) { ev.preventDefault(); ev.returnValue = ''; } });
+  // 🌴 Leave plan 2027 — the branch in charge writes each employee's leave From – To (DD/MM/YY) and saves;
+  // the office checks and approves it, then it locks here (only the office can change it after that).
+  Object.assign(T, { '📅 Daily schedule': '📅 جدول الدوام', '🌴 Leave plan 2027': '🌴 خطة الإجازات 2027', lpT: 'خطة الإجازات السنوية · {y}', lpSub: 'اكتب لكل موظف إجازته من – إلى (DD/MM/YY). الإجازات اللي تتداخل في الفرع تطلع بالأصفر. لما تخلص اضغط حفظ، وتوصل للإدارة تعتمدها.',
+    lpProg: '{a} من {b} خطّطوا · {d} يوم', lpProg2: '{n} ما خطّطوا · {o} تداخل', All: 'الكل', 'Not planned': 'ما خطّط', Overlap: 'تداخل', lpMonths: '✈ كم موظف مسافر كل شهر · الإجازة اللي بين شهرين تنحسب في الشهرين',
+    overlap: 'تداخل', staff: 'موظف', from: 'من', FROM: 'من', TO: 'إلى', days: 'يوم', Back: 'يرجع', inside: 'داخلها', 'Second period': 'فترة ثانية', 'Note (optional)': 'ملاحظة (اختياري)',
+    lpOv: '⚠ تتداخل مع {n} · {f} – {t} · {d} يوم', lpLeft: 'يبقى {a} من {b} موظفين في الدوام هذي الأيام', Share: 'مشاركة', Save: 'حفظ', lpSaved: 'انحفظت الخطة ✓ ووصلت للإدارة', lpBad: 'فيه تاريخ غلط أو ناقص (بالأحمر). اكتبه DD/MM/YY', lpEnd: 'تاريخ النهاية قبل البداية',
+    lpWait: '⏳ انحفظت {t} · تنتظر اعتماد الإدارة. تقدر تعدّلها لين تنعتمد.', lpOk: '✅ اعتمدتها الإدارة ({b} · {t}). ما تقدر تعدّل الحين، التعديل من الإدارة بس.', lpNone: 'ما انحفظت لسا', planned: 'خطّطوا', 'not saved': 'ما انحفظ', 'Not planned yet': 'ما خطّط', lpWho: 'المسافرين في {m}', nobody: 'ما أحد', 'this branch': 'هذا الفرع', 'public holiday': 'عطلة رسمية', '1 away': 'واحد مسافر', '2+ away': 'اثنين أو أكثر', Saved: 'انحفظت' });
+  Object.assign(EN2, { lpT: 'Annual leave plan · {y}', lpSub: 'Write each employee\'s leave From – To (DD/MM/YY). Leaves on the same days in the branch show in yellow. When done press Save; it goes to the office for approval.',
+    lpProg: '{a} of {b} planned · {d} days', lpProg2: '{n} not planned · {o} overlap', lpMonths: '✈ Staff travelling each month · a leave across two months counts in both',
+    lpOv: '⚠ Overlaps with {n} · {f} – {t} · {d} days', lpLeft: '{a} of {b} staff left at work in those days', lpSaved: 'Plan saved ✓ — sent to the office', lpBad: 'A date is wrong or missing (in red). Write it DD/MM/YY', lpEnd: 'The end date is before the start',
+    lpWait: '⏳ Saved {t} · waiting for the office to approve. You can change it until then.', lpOk: '✅ Approved by the office ({b} · {t}). It is locked now; only the office can change it.', lpNone: 'Not saved yet', lpWho: 'Away in {m}' });
+  const f$ = (k, o) => t(k).replace(/\{(\w+)\}/g, (m, x) => (o[x] ?? ''));
+  const MN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], MNA = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+  const mName = (i) => (AR ? MNA : MN)[i];
+  const dmy = (d) => (d ? `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(2, 4)}` : '');
+  const pDmy = (s) => { const m = String(s || '').trim().match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2}|\d{4})$/); if (!m) return ''; const y = m[3].length === 2 ? 2000 + +m[3] : +m[3], d = `${y}-${String(m[2]).padStart(2, '0')}-${String(m[1]).padStart(2, '0')}`; return !isNaN(Date.parse(d + 'T00:00:00Z')) && new Date(d + 'T00:00:00Z').toISOString().slice(0, 10) === d ? d : ''; };
+  const nDays = (f, e) => Math.round((Date.parse(e) - Date.parse(f)) / 864e5) + 1;
+  const wd = (d) => new Date(d + 'T00:00:00Z').toLocaleDateString(AR ? 'ar-KW' : 'en-GB', { timeZone: 'UTC', weekday: 'short' });
+  const mSplit = (f, e) => { const out = []; let d = f; while (d <= e) { const m = +d.slice(5, 7) - 1, last = new Date(Date.UTC(+d.slice(0, 4), m + 1, 0)).toISOString().slice(0, 10), end = last < e ? last : e; out.push([m, nDays(d, end), d.slice(0, 4)]); d = addD(end, 1); } return out; };
+  const fmtAt = (s) => { try { return new Date(s).toLocaleString(AR ? 'ar-KW' : 'en-GB', { timeZone: 'Asia/Kuwait', day: '2-digit', month: '2-digit', year: '2-digit', hour: 'numeric', minute: '2-digit' }); } catch (e) { return ''; } };
+  let TAB = 'sheet', LP = null, LR = {}, LDIRTY = false, LF = 'all', LM = -1;
+  const lpLocked = () => !!(LP && LP.approved);
+  // each period: [fromText, toText] as typed (DD/MM/YY); iso dates worked out when needed
+  const lpPer = (id) => (LR[id].p || []).map(([a, b]) => ({ a, b, f: pDmy(a), e: pDmy(b) })).map((x) => ({ ...x, ok: x.f && x.e && x.f <= x.e }));
+  const lpValid = (id) => lpPer(id).filter((x) => x.ok);
+  function lpOverlaps(id) {
+    const out = [], mine = lpValid(id);
+    for (const s of LP.staff) { if (s.id === id) continue; for (const o of lpValid(s.id)) for (const m of mine) { const f = m.f > o.f ? m.f : o.f, e = m.e < o.e ? m.e : o.e; if (f <= e) out.push({ name: title(s.name), f, e, d: nDays(f, e) }); } }
+    return out;
+  }
+  const awayOn = (d) => LP.staff.filter((s) => lpValid(s.id).some((x) => x.f <= d && x.e >= d)).length;
+  const leftAt = (f, e) => { let mx = 0; for (let d = f; d <= e; d = addD(d, 1)) mx = Math.max(mx, awayOn(d)); return LP.staff.length - mx; };
+  function lpMonth(i) {
+    const y = String(LP.year), f = `${y}-${String(i + 1).padStart(2, '0')}-01`, e = new Date(Date.UTC(+y, i + 1, 0)).toISOString().slice(0, 10);
+    let n = 0, cross = false, ov = false; const who = [];
+    for (const s of LP.staff) { const ps = lpValid(s.id).filter((x) => x.f <= e && x.e >= f); if (ps.length) { n++; ps.forEach((x) => { who.push([title(s.name), x.f, x.e]); if (x.f < f) cross = true; }); } }
+    for (let d = f; d <= e && !ov; d = addD(d, 1)) if (awayOn(d) > 1) ov = true;
+    return { n, cross, ov, who, f, e };
+  }
+  function lpTop() {
+    const planned = LP.staff.filter((s) => lpValid(s.id).length), dd = LP.staff.reduce((a, s) => a + lpValid(s.id).reduce((b, x) => b + nDays(x.f, x.e), 0), 0);
+    const ovN = LP.staff.filter((s) => lpOverlaps(s.id).length).length, pc = LP.staff.length ? Math.round(planned.length / LP.staff.length * 100) : 0;
+    return { planned: planned.length, dd, ovN, pc };
+  }
+  function lpStatus() {
+    if (LP.approved) return `<div class="balb" style="background:#e7f8ee;border-color:#86efac"><span style="color:#166534">${esc(f$('lpOk', { b: LP.approved.by, t: fmtAt(LP.approved.at) }))}</span></div>`;
+    if (LP.at) return `<div class="balb"><span>${esc(f$('lpWait', { t: fmtAt(LP.at) }))}</span></div>`;
+    return '';
+  }
+  function drawLp() {
+    if (!LP) return;
+    const k = lpTop(), lock = lpLocked();
+    const ms = [...Array(12)].map((_, i) => lpMonth(i));
+    let h = `<h2>🌴 ${esc(f$('lpT', { y: LP.year }))}</h2><div class="lsub">${esc(t('lpSub'))}</div>${lpStatus()}
+      <div class="lprog"><div class="lring" style="background:conic-gradient(#16a34a 0 ${k.pc}%,#e2e8f0 ${k.pc}% 100%)"><b>${k.planned}/${LP.staff.length}</b></div><div class="tx"><b>${esc(f$('lpProg', { a: k.planned, b: LP.staff.length, d: k.dd }))}</b><span>${esc(f$('lpProg2', { n: LP.staff.length - k.planned, o: k.ovN }))}</span></div></div>
+      <div class="lchips"><button type="button" data-lf="all" class="${LF === 'all' ? 'on' : ''}">${esc(t('All'))} ${LP.staff.length}</button><button type="button" data-lf="np" class="${LF === 'np' ? 'on' : ''}">${esc(t('Not planned'))} ${LP.staff.length - k.planned}</button><button type="button" data-lf="ov" class="w${LF === 'ov' ? ' on' : ''}">⚠ ${esc(t('Overlap'))} ${k.ovN}</button></div>
+      <div class="lmh"><div class="cap">${esc(t('lpMonths'))}</div><div class="row">${ms.map((m, i) => `<button type="button" class="c${m.ov ? ' ov' : m.n === 1 ? ' l1' : m.n > 1 ? ' l2' : ''}${LM === i ? ' sel' : ''}" data-lm="${i}"><small>${esc(mName(i).toUpperCase().slice(0, AR ? 9 : 3))}</small><b>${m.n || '–'}</b><i>${m.ov ? '⚠ ' + esc(t('overlap')) : m.cross ? '↪ ' + esc(mName((i + 11) % 12)) : m.n ? esc(t('staff')) : ''}</i></button>`).join('')}</div></div>`;
+    if (LM >= 0) {
+      const m = ms[LM], first = (new Date(m.f + 'T00:00:00Z').getUTCDay() + 6) % 7, nd = +m.e.slice(8, 10);
+      let g = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map((x) => `<div class="h">${x}</div>`).join('') + '<div></div>'.repeat(first);
+      for (let i = 1; i <= nd; i++) { const d = m.f.slice(0, 8) + String(i).padStart(2, '0'), a = awayOn(d); g += `<div class="d${a > 1 ? ' a2' : a ? ' a1' : ''}${LP.holidays[d] ? ' hd' : ''}" title="${esc(LP.holidays[d] || '')}">${i}</div>`; }
+      h += `<div class="lcal"><h4>📅 ${esc(mName(LM))} ${LP.year}<button type="button" data-lm="-1">✕</button></h4><div class="lcg">${g}</div>
+        <div class="k"><span><s style="background:#dbeafe"></s>${esc(t('1 away'))}</span><span><s style="background:#fbbf24"></s>${esc(t('2+ away'))}</span><span><s style="background:#fff;box-shadow:inset 0 -3px 0 #f59e0b"></s>${esc(t('public holiday'))}</span></div>
+        <div class="who">${m.who.length ? m.who.map((w) => `<span><b>${esc(w[0])}</b> · ${dmy(w[1])} – ${dmy(w[2])}</span>`).join('') : `<span>${esc(t('nobody'))}</span>`}</div></div>`;
+    }
+    const list = LP.staff.filter((s) => LF === 'all' || (LF === 'np' ? !lpValid(s.id).length : lpOverlaps(s.id).length));
+    h += `<div class="lemps">${list.map((s) => lpCard(s, lock)).join('')}</div><div class="lsaved" id="lpAt">${LP.at ? esc(t('Saved')) + ' ' + esc(fmtAt(LP.at)) + (LP.by ? ' · ' + esc(LP.by) : '') : esc(t('lpNone'))}</div>`;
+    $('vLp').innerHTML = h;
+    lpRefresh();
+  }
+  function lpCard(s, lock) {
+    const r = LR[s.id], ps = r.p.length ? r.p : [['', '']];
+    if (!r.p.length) r.p = [['', '']];
+    const rowsH = ps.map((p, i) => `<div class="lpr"><span class="lpn">${i + 1}</span>
+        <label class="ldt" data-dt="${s.id}:${i}:0"><small>${esc(t('FROM'))}</small><input inputmode="numeric" maxlength="8" placeholder="DD/MM/YY" value="${esc(p[0])}" data-lpd="${s.id}:${i}:0"${lock ? ' disabled' : ''}>${lock ? '' : `<button type="button" class="pk" data-pk="${s.id}:${i}:0" aria-label="calendar">📅</button>`}</label>
+        <span class="lar">${AR ? '←' : '→'}</span>
+        <label class="ldt" data-dt="${s.id}:${i}:1"><small>${esc(t('TO'))}</small><input inputmode="numeric" maxlength="8" placeholder="DD/MM/YY" value="${esc(p[1])}" data-lpd="${s.id}:${i}:1"${lock ? ' disabled' : ''}>${lock ? '' : `<button type="button" class="pk" data-pk="${s.id}:${i}:1" aria-label="calendar">📅</button>`}</label>
+        ${lock || (i === 0 && ps.length === 1) ? '<span></span>' : `<button type="button" class="lx" data-lx="${s.id}:${i}" aria-label="remove">✕</button>`}</div>
+        <div class="lmeta" data-lmeta="${s.id}:${i}"></div>`).join('');
+    return `<div class="lemp" data-le="${s.id}"><div class="leh"><div><div class="len">${esc(title(s.name))}</div><div class="les"><span class="cd">#${esc(s.code || '')}</span>${s.job ? ` · <span class="jb">${esc(s.job)}</span>` : ''}</div></div><div class="ltot" data-ltot="${s.id}"></div></div>
+      <div class="ltl" data-ltl="${s.id}"></div>${rowsH}
+      ${lock ? (r.n ? `<div class="lmeta"><span>📝 ${esc(r.n)}</span></div>` : '') : `<input class="lnt" maxlength="80" placeholder="📝 ${esc(t('Note (optional)'))}" value="${esc(r.n || '')}" data-lpn="${s.id}">${ps.length < 3 ? `<button type="button" class="ladd" data-ladd="${s.id}">+ ${esc(t('Second period'))}</button>` : ''}`}
+      <div class="lwn" data-lwn="${s.id}"></div></div>`;
+  }
+  // the numbers, tags and warnings under each card (the inputs stay as they are while typing)
+  function lpRefresh() {
+    const y0 = Date.parse(LP.year + '-01-01'), yl = 365 * 864e5;
+    for (const s of LP.staff) {
+      const card = document.querySelector(`[data-le="${s.id}"]`); if (!card) continue;
+      const ps = lpPer(s.id), ok = ps.filter((x) => x.ok), tot = ok.reduce((a, x) => a + nDays(x.f, x.e), 0), ov = lpOverlaps(s.id);
+      const months = [...new Set(ok.flatMap((x) => mSplit(x.f, x.e).map((m) => mName(m[0]))))];
+      card.querySelector('[data-ltot]').innerHTML = tot ? `<b>${tot} ${esc(t('days'))}</b><small>${esc(ok.length === 1 && months.length > 1 ? months.join(' → ') : months.join(' · '))}</small>` : `<b class="np">${esc(t('Not planned yet'))}</b>`;
+      card.querySelector('[data-ltl]').innerHTML = ok.map((x) => { const l = Math.max(0, (Date.parse(x.f) - y0) / yl * 100), w = Math.max(1, nDays(x.f, x.e) * 864e5 / yl * 100), o = ov.some((v) => v.f <= x.e && v.e >= x.f); return `<i class="${o ? 'o' : ''}" style="inset-inline-start:${l.toFixed(1)}%;width:${Math.min(w, 100 - l).toFixed(1)}%"></i>`; }).join('');
+      ps.forEach((x, i) => {
+        const el = card.querySelector(`[data-lmeta="${s.id}:${i}"]`); if (!el) return;
+        card.querySelector(`[data-dt="${s.id}:${i}:0"]`).classList.toggle('bad', !!x.a && !x.f);
+        card.querySelector(`[data-dt="${s.id}:${i}:1"]`).classList.toggle('bad', (!!x.b && !x.e) || (x.f && x.e && x.e < x.f));
+        if (x.f && x.e && x.e < x.f) { el.innerHTML = `<span class="er">${esc(t('lpEnd'))}</span>`; return; }
+        if (!x.ok) { el.innerHTML = ''; return; }
+        const sp = mSplit(x.f, x.e), back = addD(x.e, 1), hol = Object.keys(LP.holidays).filter((d) => d >= x.f && d <= x.e);
+        const holN = [...new Set(hol.map((d) => LP.holidays[d]))];
+        el.innerHTML = `<span>${nDays(x.f, x.e)} ${esc(t('days'))}</span>${sp.length > 1 ? `<span class="sp">↪ ${sp.map((m) => `${esc(mName(m[0]))} ${m[1]}${AR ? ' يوم' : 'd'}`).join(' + ')}</span>` : ''}<span class="bk">${esc(t('Back'))} ${esc(wd(back))} ${back.slice(8, 10)}/${back.slice(5, 7)}</span>${holN.map((n) => `<span class="hl">🎉 ${esc(n)} ${esc(t('inside'))}</span>`).join('')}`;
+      });
+      card.classList.toggle('warn', ov.length > 0);
+      card.querySelector('[data-lwn]').innerHTML = ov.map((v) => `<div>${esc(f$('lpOv', { n: v.name, f: dmy(v.f), t: dmy(v.e), d: v.d }))}<small>${esc(f$('lpLeft', { a: leftAt(v.f, v.e), b: LP.staff.length }))}</small></div>`).join('');
+    }
+    const k = lpTop();
+    $('lpSum').innerHTML = `<b>${k.planned}/${LP.staff.length}</b> ${esc(t('planned'))}${k.ovN ? ` · <b style="color:#b45309">${k.ovN} ${esc(t('overlap'))}</b>` : ''}${LDIRTY ? ` · ${esc(t('not saved'))}` : ''}`;
+    $('lpSave').hidden = lpLocked(); $('lpSave').disabled = !LDIRTY;
+  }
+  async function loadLp() {
+    try {
+      LP = await api('?lp=1'); LR = {}; LDIRTY = false;
+      for (const s of LP.staff) { const r = LP.rows[s.id] || {}; LR[s.id] = { p: (r.p || []).map((x) => [dmy(x[0]), dmy(x[1])]), n: r.n || '' }; }
+      drawLp();
+    } catch (e) { $('vLp').innerHTML = `<div class="muted">${esc(e.message)}</div>`; }
+  }
+  const lpTyped = () => { LDIRTY = true; };
+  $('vLp').addEventListener('input', (ev) => {
+    const d = ev.target.dataset.lpd, n = ev.target.dataset.lpn;
+    if (d) {
+      const [id, i, j] = d.split(':'), el = ev.target; let v = el.value.replace(/[^\d\/]/g, '');
+      if (!/^\d\/|\/\d\//.test(v)) { const g = v.replace(/\D/g, '').slice(0, 6); v = g.length > 4 ? `${g.slice(0, 2)}/${g.slice(2, 4)}/${g.slice(4)}` : g.length > 2 ? `${g.slice(0, 2)}/${g.slice(2)}` : g; }
+      el.value = v; LR[id].p[+i][+j] = v; lpTyped();
+      if (+j === 0 && pDmy(v) && !LR[id].p[+i][1]) { /* jump to TO */ const nx = document.querySelector(`[data-lpd="${id}:${i}:1"]`); if (v.length === 8 && nx) nx.focus(); }
+      lpRefresh();
+    } else if (n) { LR[n].n = ev.target.value; lpTyped(); lpRefresh(); }
+  });
+  let PICK = null;
+  $('lpPick').addEventListener('change', () => { if (!PICK) return; const [id, i, j] = PICK.split(':'), v = dmy($('lpPick').value); LR[id].p[+i][+j] = v; const el = document.querySelector(`[data-lpd="${PICK}"]`); if (el) el.value = v; lpTyped(); lpRefresh(); });
+  $('vLp').addEventListener('click', (ev) => {
+    const b = ev.target.closest('button'); if (!b) return;
+    if (b.dataset.lf) { LF = b.dataset.lf; drawLp(); }
+    else if (b.dataset.lm != null) { const m = +b.dataset.lm; LM = LM === m ? -1 : m; drawLp(); }
+    else if (b.dataset.ladd) { LR[b.dataset.ladd].p.push(['', '']); lpTyped(); drawLp(); }
+    else if (b.dataset.lx) { const [id, i] = b.dataset.lx.split(':'); LR[id].p.splice(+i, 1); lpTyped(); drawLp(); }
+    else if (b.dataset.pk) {
+      ev.preventDefault(); PICK = b.dataset.pk; const [id, i, j] = PICK.split(':'), p = LR[id].p[+i], cur = pDmy(p[+j]) || (+j === 1 && pDmy(p[0])) || `${LP.year}-01-01`;
+      const pk = $('lpPick'); pk.min = +j === 1 && pDmy(p[0]) ? pDmy(p[0]) : `${LP.year}-01-01`; pk.max = `${LP.year + 1}-01-31`; pk.value = cur;
+      try { pk.showPicker(); } catch (e) { pk.focus(); pk.click(); }
+    }
+  });
+  $('lpSave').onclick = async () => {
+    const bad = LP.staff.some((s) => lpPer(s.id).some((x) => (x.a || x.b) && !x.ok));
+    if (bad) { lpRefresh(); toast(t('lpBad')); const el = document.querySelector('.ldt.bad'); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
+    const out = {}; for (const s of LP.staff) out[s.id] = { p: lpValid(s.id).map((x) => [x.f, x.e]), n: (LR[s.id].n || '').trim() };
+    $('lpSave').disabled = true;
+    try { const j = await api('?lp=1', { method: 'POST', body: JSON.stringify({ rows: out }) }); toast(t('lpSaved')); LP.at = j.at; await loadLp(); }
+    catch (e) { toast(e.message); $('lpSave').disabled = false; if (/approved|اعتمد/i.test(e.message)) loadLp(); }
+  };
+  $('lpShare').onclick = () => {
+    const L = [`🌴 ${f$('lpT', { y: LP.year })} — ${BR.name || ''}`, ''];
+    for (const s of LP.staff) { const ok = lpValid(s.id); L.push(`#${s.code || ''} ${title(s.name)}: ${ok.length ? ok.map((x) => `${dmy(x.f)} – ${dmy(x.e)} (${nDays(x.f, x.e)}${AR ? ' يوم' : 'd'})`).join(' , ') : t('Not planned yet')}`); }
+    open('https://wa.me/?text=' + encodeURIComponent(L.join('\n')), '_blank');
+  };
+  $('lpTabs').addEventListener('click', (ev) => {
+    const b = ev.target.closest('[data-lpt]'); if (!b || b.dataset.lpt === TAB) return;
+    if (TAB === 'sheet' && dirty && !confirm(t('Unsaved changes'))) return;
+    if (TAB === 'lp' && LDIRTY && !confirm(t('Unsaved changes'))) return;
+    TAB = b.dataset.lpt; document.querySelectorAll('[data-lpt]').forEach((x) => x.classList.toggle('on', x.dataset.lpt === TAB));
+    const ht = document.querySelector('.ht'); ht.textContent = TAB === 'lp' ? t('🌴 Leave plan 2027').replace('🌴 ', '') : t('Daily schedule');
+    show('sheet'); if (TAB === 'lp') loadLp(); else { LDIRTY = false; openDay(CUR || kwToday(), true); }
+    scrollTo(0, 0);
+  });
+  addEventListener('beforeunload', (ev) => { if (dirty || LDIRTY) { ev.preventDefault(); ev.returnValue = ''; } });
   start();
 })();
 </script>

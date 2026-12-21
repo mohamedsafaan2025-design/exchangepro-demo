@@ -210,6 +210,7 @@ export async function personalApi(env, req, url, tok) {
   const brs = await branches(env, L.co), b = brs.find((x) => x.id === who.br);
   if (!b) return json({ error: 'Branch not found.' }, 404);
   if (url.searchParams.get('bal') === '1') return balApi(env, req, L.co, b.id, who.name);
+  if (url.searchParams.get('lp') === '1') return lpLink(env, req, L.co, b.id, who.name);
   const today = kwDay(), d = isDay(url.searchParams.get('d')) ? url.searchParams.get('d') : today;
   if (d < addDays(today, req.method === 'POST' ? -1 : -8) || d > addDays(today, 14)) return json({ error: 'Pick a day from yesterday to two weeks ahead.' }, 400);
   if (req.method === 'POST') {
@@ -450,6 +451,7 @@ export async function adminApi(env, req, url, me, act) {
     const keys = {}; sheets.forEach((s, i) => { if (Object.keys(s.keys || {}).length) keys[days[i]] = s.keys; });
     return json({ days, today, branches: brs, people: [...people.values()], cells, keys });
   }
+  if (act === 'lp') return req.method === 'POST' ? lpAdminPost(env, req, me, brs) : lpAll(env, me.co, brs, me);
   if (req.method === 'GET' && act === 'team') {
     // 👥 Team today: requests still waiting in HR, leaves that start or end in the next 7 days, holidays this week
     const today = kwDay(), wk = addDays(today, 7);
@@ -726,4 +728,70 @@ export async function adminApi(env, req, url, me, act) {
     { const r = await saveDays(env, me.co, d, body.days, br, body.rows, me.name, addDays(kwDay(), -31), addDays(kwDay(), 62)); if (r.status === 200 && body.keys) await saveKeys(env, me.co, d, br, body.keys); return r; }
   }
   return json({ error: 'Unknown action' }, 404);
+}
+
+// 🌴 annual leave plan: each branch in charge writes every employee's leave From – To from their own link.
+// Open (no lock, no limits); the only warning is two leaves on the same days in one branch (shown on the pages).
+// The manager saves (as often as needed) → the office (system admin) checks and approves → it locks on the manager's link;
+// after that only the admin can change it from the system page (or open it again for the manager).
+// x:lp:<co>:<year>:<br> → { by, at, rows: { <emp>: { p: [[from, to], …], n } }, ok: { by, at } | null, edits: [{ by, at }] }
+export const LP_YEAR = 2027;
+async function lpRec(env, co, year, br) { try { return JSON.parse((await kvGet(env, `x:lp:${co}:${year}:${br}`)) || 'null') || { rows: {} }; } catch (e) { return { rows: {} }; } }
+function lpClean(r, year) {
+  const p = (Array.isArray(r && r.p) ? r.p : []).slice(0, 3)
+    .filter((x) => Array.isArray(x) && isDay(x[0]) && isDay(x[1]) && x[0] <= x[1] && x[0].slice(0, 4) === String(year) && x[1] <= addDays(x[0], 120))
+    .map((x) => [x[0], x[1]]).sort((a, b) => (a[0] < b[0] ? -1 : 1));
+  return { p, n: String((r && r.n) || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 80) };
+}
+function lpMerge(old, sent, ids, year) {
+  const rows = { ...(old || {}) };
+  for (const [id, r] of Object.entries(sent || {})) { if (!ids.has(id)) continue; const c = lpClean(r, year); if (c.p.length || c.n) rows[id] = c; else delete rows[id]; }
+  return rows;
+}
+function lpHol(hol, year) { const o = {}; for (const [d, n] of Object.entries(hol)) if (d.startsWith(String(year)) || d.startsWith(String(year + 1) + '-01')) o[d] = n; return o; }
+// the branch in charge's link: GET their branch's staff and plan · POST { rows } saves it
+async function lpLink(env, req, co, br, byName) {
+  const year = LP_YEAR, key = `x:lp:${co}:${year}:${br}`;
+  const st = await env.DB.prepare('SELECT id, code, name, job FROM stf_emp WHERE co=? AND act=1 AND br=? ORDER BY CAST(code AS INTEGER), name').bind(co, br).all();
+  const ids = new Set(st.results.map((e) => e.id));
+  const rec = await lpRec(env, co, year, br);
+  if (req.method === 'POST') {
+    const body = await req.json().catch(() => ({}));
+    if (rec.ok) return json({ error: 'The office approved this plan. Only the office can change it now.', approved: rec.ok }, 423);
+    if (!body.rows || typeof body.rows !== 'object') return json({ error: 'Nothing to save.' }, 400);
+    const rows = lpMerge(rec.rows, body.rows, ids, year);
+    const out = { ...rec, by: byName, at: new Date().toISOString(), rows, ok: null };
+    await kvSet(env, key, JSON.stringify(out)).run();
+    return json({ ok: true, at: out.at });
+  }
+  return json({ year, staff: st.results, rows: rec.rows || {}, by: rec.by || '', at: rec.at || '', approved: rec.ok || null, holidays: lpHol(await holidays(env, co), year) });
+}
+// the office page: every branch, every employee, every plan
+async function lpAll(env, co, brs, me) {
+  const year = LP_YEAR;
+  const [st, recs, hol] = await Promise.all([
+    env.DB.prepare('SELECT id, code, name, job, br FROM stf_emp WHERE co=? AND act=1 AND br<>\'\' ORDER BY CAST(code AS INTEGER), name').bind(co).all(),
+    env.DB.prepare('SELECT k, v FROM kv WHERE k LIKE ?').bind(`x:lp:${co}:${year}:%`).all(),
+    holidays(env, co),
+  ]);
+  const plans = {};
+  for (const r of recs.results) { try { const o = JSON.parse(r.v); plans[r.k.split(':').pop()] = { by: o.by || '', at: o.at || '', rows: o.rows || {} }; } catch (e) {} }
+  for (const r of recs.results) { const b = r.k.split(':').pop(); try { plans[b].ok = JSON.parse(r.v).ok || null; plans[b].edits = (JSON.parse(r.v).edits || []).slice(-3); } catch (e) {} }
+  return json({ year, branches: brs, staff: st.results, plans, holidays: lpHol(hol, year), canEdit: !!me.admin });
+}
+// the system admin only: approve a branch's plan (locks it on the manager's link), open it again, or change it
+async function lpAdminPost(env, req, me, brs) {
+  if (!me.admin) return json({ error: 'Only the system admin can approve or change the leave plan.' }, 403);
+  const year = LP_YEAR, body = await req.json().catch(() => ({})), br = String(body.br || '');
+  if (!brs.some((b) => b.id === br)) return json({ error: 'Branch not found.' }, 400);
+  const key = `x:lp:${me.co}:${year}:${br}`, rec = await lpRec(env, me.co, year, br), now = new Date().toISOString();
+  if (body.act === 'approve') { if (!Object.keys(rec.rows || {}).length) return json({ error: 'This branch has not sent its plan yet.' }, 400); rec.ok = { by: me.name, at: now }; }
+  else if (body.act === 'reopen') rec.ok = null;
+  else if (body.act === 'save') {
+    const st = await env.DB.prepare('SELECT id FROM stf_emp WHERE co=? AND act=1 AND br=?').bind(me.co, br).all();
+    rec.rows = lpMerge(rec.rows, body.rows, new Set(st.results.map((e) => e.id)), year);
+    rec.edits = (rec.edits || []).concat([{ by: me.name, at: now }]).slice(-20);
+  } else return json({ error: 'Unknown action.' }, 400);
+  await kvSet(env, key, JSON.stringify({ rows: {}, ...rec })).run();
+  return json({ ok: true, approved: rec.ok || null });
 }

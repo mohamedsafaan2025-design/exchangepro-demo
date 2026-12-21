@@ -10,6 +10,7 @@ import SCHED_PAGE from './schedule.html';
 import VIEW_PAGE from './schedview.html';
 import TEAM_PAGE from './team.html';
 import REPORT_PAGE from './staffreport.html';
+import LP_PAGE from './leaveplan.html';
 import WA_AUTO from './wa-auto.userscript';
 import LINK_PAGE from './sched-link.html';
 import MY_PAGE from './myschedule.html';
@@ -22,16 +23,16 @@ let UP_ORIGIN = 'https://' + UPSTREAM;  // the ms-rate deployment live on 2026-1
 
 const PATCHES = [
   ["{ id: 'reports', href: 'reports.html'",
-    "{ id: 'team', href: 'team.html', also: ['schedule.html', 'schedview.html', 'staffreport.html'], en: 'Team today', short: 'Today', ic: '<circle cx=\"9\" cy=\"8\" r=\"3\"/><path d=\"M3 19c.5-3 2.8-5 6-5s5.5 2 6 5\"/><circle cx=\"17.5\" cy=\"7.5\" r=\"2.5\"/><path d=\"M16.5 13.2c2.4.2 4 1.8 4.5 4.3\"/>' },\n    { id: 'staffinfo', href: 'staffinfo.html', en: 'Staff list', short: 'Staff list', ic: '<circle cx=\"8\" cy=\"8\" r=\"3\"/><path d=\"M2.5 19c.5-3 2.7-4.8 5.5-4.8s5 1.8 5.5 4.8\"/><path d=\"M15 7h6M15 11h6M15 15h4\"/>' },\n    { id: 'schedule', href: 'schedule.html', en: 'Daily schedule', short: 'Schedule', ic: '<rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 10h18M8 3v4M16 3v4\"/><path d=\"M12 13v3l2 1.5\"/>' },\n    { id: 'schedview', href: 'schedview.html', en: 'View schedule', short: 'View', ic: '<rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 10h18M8 3v4M16 3v4\"/><circle cx=\"12\" cy=\"15.5\" r=\"2\"/><path d=\"M7 15.5c1.3-2 3-3 5-3s3.7 1 5 3c-1.3 2-3 3-5 3s-3.7-1-5-3z\"/>' },\n    { id: 'staffreport', href: 'staffreport.html', en: 'Staff report', short: 'Report', ic: '<path d=\"M6 3h9l4 4v14H6z\"/><path d=\"M15 3v4h4\"/><path d=\"M9 17v-3M12 17v-6M15 17v-4\"/>' },\n    { id: 'reports', href: 'reports.html'"],
-  ["incentive: 'staff', hr: 'staff',", "incentive: 'staff', hr: 'staff', team: 'staff', staffinfo: 'staff', schedule: 'staff', schedview: 'staff', staffreport: 'staff',"],
-  ["p.id === 'dash' || p.id === 'customers' || p.id === 'staff'", "(p.id === 'team' || p.id === 'staffinfo' || p.id === 'schedule' || p.id === 'schedview' || p.id === 'staffreport') ? (m.perms || []).includes('hr') : p.id === 'dash' || p.id === 'customers' || p.id === 'staff'"],
-  ["['Team', ['staff', 'hr', 'incentive']]", "['Team', ['team', 'hr', 'staffinfo', 'incentive']]"],
+    "{ id: 'team', href: 'team.html', also: ['schedule.html', 'schedview.html', 'staffreport.html'], en: 'Team today', short: 'Today', ic: '<circle cx=\"9\" cy=\"8\" r=\"3\"/><path d=\"M3 19c.5-3 2.8-5 6-5s5.5 2 6 5\"/><circle cx=\"17.5\" cy=\"7.5\" r=\"2.5\"/><path d=\"M16.5 13.2c2.4.2 4 1.8 4.5 4.3\"/>' },\n    { id: 'staffinfo', href: 'staffinfo.html', en: 'Staff list', short: 'Staff list', ic: '<circle cx=\"8\" cy=\"8\" r=\"3\"/><path d=\"M2.5 19c.5-3 2.7-4.8 5.5-4.8s5 1.8 5.5 4.8\"/><path d=\"M15 7h6M15 11h6M15 15h4\"/>' },\n    { id: 'leaveplan', href: 'leaveplan.html', en: 'Leave plan 2027', short: 'Leave plan', ic: '<path d=\"M12 21V11\"/><path d=\"M12 11c-1-3.5-4-5-7.5-4.5 1.5-3 5.5-4 7.5-1.5 2-2.5 6-1.5 7.5 1.5C16 6 13 7.5 12 11z\"/><path d=\"M7 21h10\"/>' },\n    { id: 'schedule', href: 'schedule.html', en: 'Daily schedule', short: 'Schedule', ic: '<rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 10h18M8 3v4M16 3v4\"/><path d=\"M12 13v3l2 1.5\"/>' },\n    { id: 'schedview', href: 'schedview.html', en: 'View schedule', short: 'View', ic: '<rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 10h18M8 3v4M16 3v4\"/><circle cx=\"12\" cy=\"15.5\" r=\"2\"/><path d=\"M7 15.5c1.3-2 3-3 5-3s3.7 1 5 3c-1.3 2-3 3-5 3s-3.7-1-5-3z\"/>' },\n    { id: 'staffreport', href: 'staffreport.html', en: 'Staff report', short: 'Report', ic: '<path d=\"M6 3h9l4 4v14H6z\"/><path d=\"M15 3v4h4\"/><path d=\"M9 17v-3M12 17v-6M15 17v-4\"/>' },\n    { id: 'reports', href: 'reports.html'"],
+  ["incentive: 'staff', hr: 'staff',", "incentive: 'staff', hr: 'staff', team: 'staff', staffinfo: 'staff', leaveplan: 'staff', schedule: 'staff', schedview: 'staff', staffreport: 'staff',"],
+  ["p.id === 'dash' || p.id === 'customers' || p.id === 'staff'", "(p.id === 'team' || p.id === 'staffinfo' || p.id === 'leaveplan' || p.id === 'schedule' || p.id === 'schedview' || p.id === 'staffreport') ? (m.perms || []).includes('hr') : p.id === 'dash' || p.id === 'customers' || p.id === 'staff'"],
+  ["['Team', ['staff', 'hr', 'incentive']]", "['Team', ['team', 'hr', 'staffinfo', 'leaveplan', 'incentive']]"],
   // Daily schedule, View schedule and Staff report open from the tabs on Team today: Team today stays lit while one of them is open
   ["return item(p.href, p.ic, p.en, p.short || p.en, p.href === page); })])", "return item(p.href, p.ic, p.en, p.short || p.en, p.href === page || (p.also || []).includes(page)); })])"],
   // the old "Staff schedule" (staff.html) is hidden from the menus and search; the page itself still works
   ["const links = PAGES.filter(p => mayOpen(m, p))", "const links = PAGES.filter(p => !['staff', 'schedule', 'schedview', 'staffreport'].includes(p.id) && mayOpen(m, p))"],
   ["PAGES.filter(p => mayOpen(m, p)).forEach(p => out.push(", "PAGES.filter(p => p.id !== 'staff' && mayOpen(m, p)).forEach(p => out.push("],
-  ["'Staff incentive': 'حوافز الموظفين',", "'Staff incentive': 'حوافز الموظفين', 'Staff list': 'قائمة الموظفين', 'Team today': 'الفريق اليوم', 'Daily schedule': 'جدول الدوام', 'View schedule': 'عرض الجدول', 'Staff report': 'تقرير الموظفين',"],
+  ["'Staff incentive': 'حوافز الموظفين',", "'Staff incentive': 'حوافز الموظفين', 'Staff list': 'قائمة الموظفين', 'Team today': 'الفريق اليوم', 'Daily schedule': 'جدول الدوام', 'View schedule': 'عرض الجدول', 'Staff report': 'تقرير الموظفين', 'Leave plan 2027': 'خطة الإجازات 2027',"],
 ];
 function patchMs(src) {
   let out = src;
@@ -288,6 +289,12 @@ export default {
       // ⚡ the free Chrome add-on (Tampermonkey) that presses Send in WhatsApp Web for "Send to all"
       if (path === '/wa-auto.user.js') return new Response(WA_AUTO, { headers: { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store' } });
       // 📅 daily schedule: the screen inside the system, its API, and the one link for the branches
+      if (path === '/leaveplan' || path === '/leaveplan.html') {
+        const me = await whoAmI(req);
+        if (!me) return Response.redirect(url.origin + '/?next=leaveplan.html', 302);
+        if (!me.ok) return Response.redirect(url.origin + '/', 302);
+        return new Response(LP_PAGE, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Frame-Options': 'SAMEORIGIN', 'Referrer-Policy': 'same-origin' } });
+      }
       if (path === '/staffreport' || path === '/staffreport.html') {
         const me = await whoAmI(req);
         if (!me) return Response.redirect(url.origin + '/?next=staffreport.html', 302);
@@ -312,7 +319,7 @@ export default {
         if (!me.ok) return Response.redirect(url.origin + '/', 302);
         return new Response(withTabs(SCHED_PAGE, 'schedule', me), { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Frame-Options': 'SAMEORIGIN', 'Referrer-Policy': 'same-origin' } });
       }
-      const sa = path.match(/^\/api\/x\/sched-admin(?:\/(save|link|pin|plink|unbind|week|card|range|report|wod|brcfg|log|holidays|lend|elinks|otok|bal|balopen|team))?$/);
+      const sa = path.match(/^\/api\/x\/sched-admin(?:\/(save|link|pin|plink|unbind|week|card|range|report|wod|brcfg|log|holidays|lend|elinks|otok|bal|balopen|team|lp))?$/);
       if (sa) {
         if (req.method === 'POST') { const o = req.headers.get('Origin'); if (o && o !== url.origin) return json({ error: 'Bad origin' }, 403); }
         const me = await whoAmI(req);
