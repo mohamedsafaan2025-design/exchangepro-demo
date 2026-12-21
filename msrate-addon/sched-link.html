@@ -50,16 +50,17 @@
   .balb.ok{background:#f0fdf4;border-color:#bbf7d0} .balb.ok span{color:#166534} .balb.ok button{background:#fff;color:#0c1d55;border:1px solid #d5ddec}
   .cwd.bdl .bx{width:min(620px,100%);max-height:90vh;display:flex;flex-direction:column;padding:0}
   .cwd.bdl .bh{padding:18px 20px 10px;border-bottom:1px solid #eef2f8} .cwd.bdl .bl{overflow:auto;padding:6px 20px}
-  .cwd.bdl .br2{display:grid;grid-template-columns:1fr 110px 110px;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid #f1f4fa}
+  .cwd.bdl .br2{display:grid;grid-template-columns:minmax(0,1fr) 96px 96px;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid #f1f4fa}
   .cwd.bdl .br2.hd{font-size:11.5px;font-weight:900;color:#5b6b8c;text-transform:uppercase;letter-spacing:.3px;padding:8px 0 6px;position:sticky;top:0;background:#fff;z-index:1}
-  .cwd.bdl .br2 b{display:block;font-size:14px;color:#0c1d55;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .cwd.bdl .br2 small{font-size:11.5px;color:#7a879f;font-weight:700}
+  .cwd.bdl .br2 b{display:block;font-size:13.5px;color:#0c1d55;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .cwd.bdl .br2 small{display:block;font-size:11px;color:#7a879f;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .cwd.bdl input{width:100%;height:40px;border:1px solid #d5ddec;border-radius:10px;padding:0 10px;font:inherit;font-size:15px;font-weight:800;text-align:center;color:#0c1d55}
   .cwd.bdl input:focus{outline:2px solid #3b82f6;border-color:transparent}
-  .cwd.bdl .lk{height:40px;border-radius:10px;background:#f4f7fc;display:grid;place-items:center;font-weight:900;color:#334155}
-  .cwd.bdl .dn{font-size:11px;color:#16a34a;font-weight:800}
+  .cwd.bdl .lk{height:36px;border-radius:10px;background:#f4f7fc;display:grid;place-items:center;font-weight:900;color:#334155}
+  .cwd.bdl .dn{font-size:11px;color:#16a34a;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .cwd.bdl .ok1{color:#16a34a;font-size:12px;margin-inline-start:4px}
+  .cwd.bdl .sv1{display:inline-flex;gap:6px;align-items:center;margin-top:8px;background:#f0fdf4;color:#166534;border:1px solid #bbf7d0;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:800}
   .cwd.bdl .bf{padding:12px 20px;border-top:1px solid #eef2f8;background:#fbfcfe;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
   .cwd.bdl .bf p{margin:0;flex:1 1 220px;font-size:12px;color:#7a5200;font-weight:700}
-  @media (max-width:520px){ .cwd.bdl .br2{grid-template-columns:1fr 84px 84px;gap:6px} .cwd.bdl .bh,.cwd.bdl .bl,.cwd.bdl .bf{padding-left:14px;padding-right:14px} .cwd.bdl{place-items:end stretch;padding:0} .cwd.bdl .bx{border-radius:18px 18px 0 0;max-height:92vh} }
+  @media (max-width:520px){ .cwd.bdl .br2{grid-template-columns:minmax(0,1fr) 70px 70px;gap:6px} .cwd.bdl .br2.hd{font-size:10.5px;letter-spacing:0} .cwd.bdl input{height:38px;font-size:14px;padding:0 4px} .cwd.bdl h4{font-size:16px} .cwd.bdl .bh p{font-size:12.5px} .cwd.bdl .bf p{flex:1 1 100%} .cwd.bdl .bf button{flex:1} .cwd.bdl .bf button.go{flex:2} .cwd.bdl .bh,.cwd.bdl .bl,.cwd.bdl .bf{padding-left:14px;padding-right:14px} .cwd.bdl{place-items:end stretch;padding:0} .cwd.bdl .bx{border-radius:18px 18px 0 0;max-height:92vh} }
   .cwd{position:fixed;inset:0;z-index:80;background:rgba(10,24,70,.5);display:grid;place-items:center;padding:16px}
   .cwd .bx{background:#fff;border-radius:18px;width:min(430px,100%);padding:20px 20px 16px;box-shadow:0 24px 60px rgba(10,24,70,.35)}
   .cwd h4{margin:0 0 4px;font-size:17px;color:#0c1d55;display:flex;gap:8px;align-items:center} .cwd p{margin:0 0 12px;color:#64748b;font-size:13px}
@@ -422,10 +423,11 @@
   function balDlg() {
     const w = document.createElement('div'); w.className = 'cwd bdl'; if (AR) w.dir = 'rtl';
     const n = (v) => String(Math.round((+v || 0) * 100) / 100);
-    const left = BAL.filter((x) => !x.done).length;
-    w.innerHTML = `<div class="bx"><div class="bh"><h4>🧾 ${t('Previous balance')} · ${esc(BR.name)}</h4><p style="margin:0">${t('balTx')}</p></div>
+    const left = BAL.filter((x) => !x.done).length, dd = (a) => new Date(a).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: '2-digit' });
+    const whos = [...new Set(BAL.filter((x) => x.done).map((x) => x.done.by))], one = whos.length === 1 ? BAL.find((x) => x.done).done : null;
+    w.innerHTML = `<div class="bx"><div class="bh"><h4>🧾 ${t('Previous balance')} · ${esc(BR.name)}</h4><p style="margin:0">${left ? t('balTx') : t('balOk')}</p>${one ? `<span class="sv1">✓ ${t('Saved by')} ${esc(title(one.by))} · ${dd(one.at)}</span>` : ''}</div>
       <div class="bl"><div class="br2 hd"><span>${t('Employee')}</span><span style="text-align:center">${t('Extra hours')}</span><span style="text-align:center">${t('Pending days')}</span></div>
-      ${BAL.map((x) => `<div class="br2" data-e="${esc(x.id)}"><div><b>${esc(title(x.name))}</b><small>${x.code ? '#' + esc(x.code) + ' · ' : ''}${esc(x.job)}</small>${x.done ? `<div class="dn">✓ ${t('Saved by')} ${esc(title(x.done.by))} · ${new Date(x.done.at).toLocaleDateString('en-GB')}</div>` : ''}</div>
+      ${BAL.map((x) => `<div class="br2" data-e="${esc(x.id)}"><div><b>${esc(title(x.name))}${x.done && one ? '<span class="ok1">✓</span>' : ''}</b><small>${x.code ? '#' + esc(x.code) + ' · ' : ''}${esc(x.job)}</small>${x.done && !one ? `<div class="dn">✓ ${esc(title(x.done.by))} · ${dd(x.done.at)}</div>` : ''}</div>
         ${x.done ? `<div class="lk">${n(x.hrs)}</div><div class="lk">${n(x.wo)}</div>` : `<input type="number" inputmode="decimal" step="0.5" data-h value="${n(x.hrs)}" aria-label="${t('Extra hours')}"><input type="number" inputmode="decimal" step="0.5" min="0" data-w value="${n(x.wo)}" aria-label="${t('Pending days')}">`}</div>`).join('')}</div>
       <div class="bf">${left ? `<p>⚠ ${t('balNote')}</p>` : '<span style="flex:1"></span>'}<button type="button" data-k="0">${t('Close')}</button>${left ? `<button class="go" type="button" data-ok>${t('Save once')}</button>` : ''}</div></div>`;
     w.addEventListener('click', async (ev) => {
