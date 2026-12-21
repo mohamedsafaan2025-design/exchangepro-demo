@@ -256,16 +256,19 @@ async function runBal(env, co, emps, upto) {
   const lb = {}; for (const l of lv.results) (lb[l.e] = lb[l.e] || []).push(l);
   for (const e of emps) {
     const o = out[e.id]; if (!o.from || o.from > upto) continue;
-    let n = 0;
+    // weeks of 7 working-calendar days (leave days left out): a full week owes one off; the week in progress owes
+    // nothing yet, but an extra off taken in it (more than one) already counts against the balance
+    let n = 0; const wk = [];
     for (let d = o.from; d <= upto; d = addDays(d, 1)) {
       if ((lb[e.id] || []).some((l) => l.d1 <= d && l.d2 >= d)) continue;
-      n++; const r = (rb[e.id] || {})[d]; if (!r) continue;
-      if (r.off) { if (!/sick|public holiday|in\s*lieu/i.test(r.n || '')) o.taken++; continue; }
+      const k = Math.floor(n / 7); n++; wk[k] = wk[k] || 0; const r = (rb[e.id] || {})[d]; if (!r) continue;
+      if (r.off) { if (!/sick|public holiday|in\s*lieu/i.test(r.n || '')) { o.taken++; wk[k]++; } continue; }
       const w = (r.s && r.t ? spanM(r.s, r.t) : 0) + (r.s2 && r.t2 ? spanM(r.s2, r.t2) : 0);
       if (w > 480) o.exM += w - 480;
     }
     o.due = Math.floor(n / 7);
-    o.wo = Math.round((o.wo0 + o.due - o.taken) * 100) / 100;
+    let dl = 0; wk.forEach((c, k) => { dl += (k < o.due ? 1 - c : -Math.max(0, c - 1)); });
+    o.wo = Math.round((o.wo0 + dl) * 100) / 100;
     o.hrs = Math.round((o.hrs0 + o.exM / 60) * 100) / 100;
   }
   return out;

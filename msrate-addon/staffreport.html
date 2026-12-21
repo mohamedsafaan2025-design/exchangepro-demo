@@ -331,7 +331,7 @@
     const since = (p) => p.balFrom ? `${t('since')} ${fd(p.balFrom)}` : t('this month');
     const row = (p) => { const exNew = Math.round((p.exNewM || 0) / 60 * 100) / 100; return `<tr data-e="${esc(p.id)}"><td><div class="nm">${esc(title(p.name))}</div><div class="sm">${SK ? esc(brName(p.br)) + ' · ' : ''}${p.code ? '#' + esc(p.code) + ' · ' : ''}${esc(p.job || '')}</div></td>
       <td class="grp">${z(p.hrsNow, 'ex', num(p.hrsNow) + t('h'))}${p.hrsSys || exNew ? `<div class="sm">${t('Before')} ${num(p.hrsSys)}${lockB(p)} + ${since(p)} ${num(exNew)}</div>` : ''}</td>
-      <td class="grp">${p.offPending ? `<span class="b wo">${num(p.offPending)}</span>` : '<span class="z">0</span>'}<div class="sm"${p.woSys || p.offDueNew || p.offTakenNew ? '' : ' hidden'}>${t('Before')} ${num(p.woSys)}${lockB(p)}${p.offDueNew ? ` + ${t('due')} ${p.offDueNew}` : ''}${p.offTakenNew ? ` − ${t('taken')} ${p.offTakenNew}` : ''}</div></td></tr>`; };
+      <td class="grp">${p.offPending ? `<span class="b wo">${num(p.offPending)}</span>` : '<span class="z">0</span>'}${(() => { const dd = Math.round((p.offPending - p.woSys) * 100) / 100; return p.woSys || dd ? `<div class="sm">${t('Before')} ${num(p.woSys)}${lockB(p)} ${dd < 0 ? '−' : '+'} ${since(p)} ${num(Math.abs(dd))}</div>` : ''; })()}</td></tr>`; };
     let body = '';
     if (SK) body = L.map(row).join('');
     else {
