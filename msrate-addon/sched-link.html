@@ -451,7 +451,14 @@
       const bad = items.find((x) => x.hrs === '' || x.wo === '' || +x.wo < 0); if (bad) { toast(t('Check the numbers')); const r = w.querySelector(`.br2[data-e="${CSS.escape(bad.e)}"] input`); if (r) r.focus(); return; }
       if (!confirm(t('balQ'))) return;
       ok.disabled = true;
-      try { BAL = (await api('?bal=1', { method: 'POST', body: JSON.stringify({ items }) })).staff; w.remove(); balBan(); toast(t('Saved ✓')); }
+      try {
+        const old = new Map((BAL || []).map((x) => [x.id, x]));
+        BAL = (await api('?bal=1', { method: 'POST', body: JSON.stringify({ items }) })).staff; w.remove(); balBan(); toast(t('Saved ✓'));
+        // the rows and the WhatsApp picture show the new balance straight away (no reload needed)
+        if (!dirty) { await openDay(CUR, true); return; }
+        for (const e of D.staff) { const n = BAL.find((x) => x.id === e.id), o = old.get(e.id); if (!n || !o) continue; e.wo = Math.round(((+e.wo || 0) + (+n.wo || 0) - (+o.wo || 0)) * 100) / 100; e.hrs = Math.round(((+e.hrs || 0) + (+n.hrs || 0) - (+o.hrs || 0)) * 100) / 100; }
+        $('emps').innerHTML = D.staff.map(rowHtml).join('') + '<div class="keyl" id="keyl"></div>'; keyLine();
+      }
       catch (e) { ok.disabled = false; toast(t(e.message)); }
     });
     document.body.appendChild(w);
