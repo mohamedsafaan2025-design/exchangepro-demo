@@ -234,6 +234,7 @@
   @media (max-width:520px){ #vLp.card{padding:14px 12px} .lemp{padding:11px 10px} .lemps{grid-template-columns:1fr} }
   .lsaved{margin-top:12px;font-size:12px;color:#64748b;font-weight:700;text-align:center}
   #lpPick{position:fixed;opacity:0;pointer-events:none;width:1px;height:1px;left:50%;top:50%}
+  .bdl .bmsg.ask{background:#fff7d6;color:#7a5200;border-top-color:#fde68a} .bdl [data-ok].sure{background:#16a34a!important;border-color:#16a34a!important}
   .bdl .bmsg{background:#fee2e2;color:#b91c1c;font-weight:800;font-size:13.5px;padding:9px 14px;border-top:1px solid #fecaca} .bdl input.bad{border-color:#dc2626!important;background:#fef2f2}
   .toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);z-index:120;background:#0c1d55;color:#fff;border-radius:12px;padding:10px 18px;font-weight:800;box-shadow:0 10px 30px rgba(0,0,0,.3);max-width:90vw;text-align:center}
   .saved{font-size:12px;font-weight:700;color:#16a34a;margin-top:8px}
@@ -318,10 +319,12 @@
   const EN2 = { holNote: 'staff who work today earn a day in lieu (note it as “Day in lieu” on the day they take it).', swapText: 'pick who takes this day\'s hours in exchange:' };
   const t = (k) => (AR ? T[k] : null) || EN2[k] || k;
   Object.assign(T, { Edit: 'تعديل', 'Save changes': 'احفظ التعديل', balEdit: 'تقدر تصحح الأرقام لين {y}، وبعدين اضغط احفظ التعديل.', balEditQ: 'تحفظ التعديل على الرصيد السابق؟', pending: 'معلّقة', extra: 'زيادة', 'Key · Balance': 'المفتاح · الرصيد', 'Pending days': 'الأيام المعلقة', 'Extra hours': 'الساعات الزيادة', d: 'ي', 'Key holder': 'مع مين المفتاح', 'Keys today': 'المفاتيح', 'not chosen': 'ما انختار' });
-  Object.assign(T, { 'Previous balance': 'الرصيد السابق', balTx: 'اكتب لكل موظف الساعات الزيادة وأيام الـ Off المعلقة لين أمس ({y}). مرة وحدة بس، ومن اليوم الجدول يحسب لحاله.', balOk: 'انكتب الرصيد السابق لكل الموظفين ✓', 'Enter now': 'اكتبه الحين', View: 'عرض', 'Extra hours': 'ساعات زيادة', 'Pending days': 'أيام معلقة', balNote: 'يتحفظ مرة وحدة. بعد الحفظ ما يتغيّر إلا من الإدارة.', 'Save once': 'احفظ (مرة وحدة)', balQ: 'متأكد من الأرقام؟ بعد الحفظ ما تقدر تغيّرها.', 'Saved by': 'كتبه', left: 'باقي', Close: 'إغلاق', 'Nothing to save.': 'ما في شي جديد تحفظه.', 'Check the numbers': 'راجع الأرقام', Employee: 'الموظف', 'Check the coverage': 'راجع التغطية', covQ: 'فيه ساعات الفرع فيها ناقص. تبي تعدّل ولا تحفظ كذا؟', 'Fix it': 'أعدّل', 'Save anyway': 'احفظ كذا', 'Nobody in': 'ما في أحد', 'Only': 'أقل من الحد الأدنى', 'people': 'موظفين' });
+  Object.assign(T, { 'Tap again to save': 'اضغط مرة ثانية للحفظ', 'Previous balance': 'الرصيد السابق', balTx: 'اكتب لكل موظف الساعات الزيادة وأيام الـ Off المعلقة لين أمس ({y}). مرة وحدة بس، ومن اليوم الجدول يحسب لحاله.', balOk: 'انكتب الرصيد السابق لكل الموظفين ✓', 'Enter now': 'اكتبه الحين', View: 'عرض', 'Extra hours': 'ساعات زيادة', 'Pending days': 'أيام معلقة', balNote: 'يتحفظ مرة وحدة. بعد الحفظ ما يتغيّر إلا من الإدارة.', 'Save once': 'احفظ (مرة وحدة)', balQ: 'متأكد من الأرقام؟ بعد الحفظ ما تقدر تغيّرها.', 'Saved by': 'كتبه', left: 'باقي', Close: 'إغلاق', 'Nothing to save.': 'ما في شي جديد تحفظه.', 'Check the numbers': 'راجع الأرقام', Employee: 'الموظف', 'Check the coverage': 'راجع التغطية', covQ: 'فيه ساعات الفرع فيها ناقص. تبي تعدّل ولا تحفظ كذا؟', 'Fix it': 'أعدّل', 'Save anyway': 'احفظ كذا', 'Nobody in': 'ما في أحد', 'Only': 'أقل من الحد الأدنى', 'people': 'موظفين' });
   Object.assign(EN2, { balEdit: 'You can correct the numbers up to {y}, then press Save changes.', balEditQ: 'Save the changes to the previous balance?' });
   Object.assign(EN2, { balTx: 'Write each employee\'s extra hours and pending off days up to yesterday ({y}). Once only; from today the schedule counts by itself.', balOk: 'Previous balance entered for everyone ✓', balNote: 'Saved once. After that only the office can change it.', balQ: 'Are the numbers right? You cannot change them after saving.', covQ: 'Some hours have fewer staff than needed. Fix them, or save as it is?', 'Nobody in': 'Nobody in the branch', Only: 'Under the minimum' });
   const $ = (id) => document.getElementById(id);
+  // the browser opened from WhatsApp can block confirm() (it answers No at once): then carry on instead of getting stuck
+  const ask = (m) => { const t0 = Date.now(); let r = true; try { r = confirm(m); } catch (e) { return true; } return r || Date.now() - t0 < 60; };
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const title = (s) => String(s || '').toLowerCase().replace(/(^|[\s(.-])([a-z])/g, (m, a, b) => a + b.toUpperCase());
   const col = (s) => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return `hsl(${h} 55% 45%)`; };
@@ -410,11 +413,11 @@
     setTimeout(() => i.focus(), 50);
   }
   $('fPin').onsubmit = async (ev) => { ev.preventDefault(); if (PERS) { PHONE = $('iPin').value.trim(); return openDay(kwToday(), true); } PIN = $('iPin').value.trim(); await openDay(CUR || kwToday(), true); };
-  document.querySelectorAll('[data-back]').forEach((b) => (b.onclick = () => { if (dirty && !confirm(t('Unsaved changes'))) return; localStorage.removeItem('kx-sched-br'); BR = null; D = null; $('hsub').textContent = ''; show('br'); }));
+  document.querySelectorAll('[data-back]').forEach((b) => (b.onclick = () => { if (dirty && !ask(t('Unsaved changes'))) return; localStorage.removeItem('kx-sched-br'); BR = null; D = null; $('hsub').textContent = ''; show('br'); }));
 
   // 2) the day
   async function openDay(d, fromPin) {
-    if (dirty && !fromPin && !confirm(t('Unsaved changes'))) return;
+    if (dirty && !fromPin && !ask(t('Unsaved changes'))) return;
     try {
       const j = await api(`?br=${encodeURIComponent(BR.id)}&d=${d}`);
       if (PERS) { BR = { id: j.brId, name: j.branch }; $('hsub').textContent = j.branch; } else localStorage.setItem(pinKey(BR.id), PIN);
@@ -506,7 +509,8 @@
       const items = [...w.querySelectorAll('.br2[data-e]')].filter((r) => r.querySelector('input')).map((r) => ({ e: r.dataset.e, hrs: numOf(r.querySelector('[data-h]').value), wo: numOf(r.querySelector('[data-w]').value) }));
       const bad = items.find((x) => x.hrs === '' || x.wo === '' || +x.wo < 0);
       if (bad) { const r = w.querySelector(`.br2[data-e="${CSS.escape(bad.e)}"]`); if (r) { const i = bad.hrs === '' ? r.querySelector('[data-h]') : r.querySelector('[data-w]'); i.classList.add('bad'); i.scrollIntoView({ block: 'center' }); } balMsg(t('Check the numbers')); return; }
-      if (!confirm(t(ED && !BAL.some((x) => !x.done) ? 'balEditQ' : 'balQ'))) return;
+      // ✋ confirm inside the window (the browser opened from WhatsApp can block the phone's own question box)
+      if (!ok.dataset.sure) { ok.dataset.sure = '1'; ok.dataset.lbl = ok.textContent; ok.textContent = t('Tap again to save'); ok.classList.add('sure'); balMsg(t(ED && !BAL.some((x) => !x.done) ? 'balEditQ' : 'balQ'), true); return; }
       ok.disabled = true;
       try {
         const old = new Map((BAL || []).map((x) => [x.id, x]));
@@ -516,10 +520,12 @@
         for (const e of D.staff) { const n = BAL.find((x) => x.id === e.id), o = old.get(e.id); if (!n || !o) continue; e.wo = Math.round(((+e.wo || 0) + (+n.wo || 0) - (+o.wo || 0)) * 100) / 100; e.hrs = Math.round(((+e.hrs || 0) + (+n.hrs || 0) - (+o.hrs || 0)) * 100) / 100; }
         $('emps').innerHTML = D.staff.map(rowHtml).join('') + '<div class="keyl" id="keyl"></div>'; keyLine();
       }
-      catch (e) { ok.disabled = false; balMsg(t(e.message)); }
+      catch (e) { ok.disabled = false; delete ok.dataset.sure; ok.textContent = ok.dataset.lbl || ok.textContent; ok.classList.remove('sure'); balMsg(t(e.message)); }
     });
     // a message inside the window (above the buttons), so it is never hidden behind it
-    const balMsg = (s) => { let m = w.querySelector('.bmsg'); if (!m) { m = document.createElement('div'); m.className = 'bmsg'; w.querySelector('.bf').before(m); } m.textContent = '⚠ ' + s; };
+    const balMsg = (s, ask) => { let m = w.querySelector('.bmsg'); if (!m) { m = document.createElement('div'); w.querySelector('.bf').before(m); } m.className = 'bmsg' + (ask ? ' ask' : ''); m.textContent = (ask ? '❓ ' : '⚠ ') + s; };
+    // a change to any number after the question asks again
+    w.addEventListener('input', () => { const ok = w.querySelector('[data-ok]'); if (ok && ok.dataset.sure) { delete ok.dataset.sure; ok.textContent = ok.dataset.lbl; ok.classList.remove('sure'); const m = w.querySelector('.bmsg'); if (m) m.remove(); } });
     document.body.appendChild(w);
     const f = w.querySelector('input'); if (f && innerWidth > 700) f.focus();
   }
@@ -645,7 +651,7 @@
     catch (e) { toast(t(e.message)); setWeek(false); }
   }
   function setWeek(on) {
-    if (on && dirty && !confirm(t('Unsaved changes'))) return;
+    if (on && dirty && !ask(t('Unsaved changes'))) return;
     $('bWeek').classList.toggle('on', on); $('week').hidden = !on; ['emps', 'cov', 'hol'].forEach((id) => { $(id).hidden = on || (id === 'hol' && !D.holiday); });
     document.querySelector('.thd').hidden = on; $('rep').hidden = on; $('bCopy').hidden = on; $('bCopyW').hidden = on;
     if (on) openWeek(); else { WK = null; WC = {}; }
@@ -926,8 +932,8 @@
   };
   $('lpTabs').addEventListener('click', (ev) => {
     const b = ev.target.closest('[data-lpt]'); if (!b || b.dataset.lpt === TAB) return;
-    if (TAB === 'sheet' && dirty && !confirm(t('Unsaved changes'))) return;
-    if (TAB === 'lp' && LDIRTY && !confirm(t('Unsaved changes'))) return;
+    if (TAB === 'sheet' && dirty && !ask(t('Unsaved changes'))) return;
+    if (TAB === 'lp' && LDIRTY && !ask(t('Unsaved changes'))) return;
     TAB = b.dataset.lpt; document.querySelectorAll('[data-lpt]').forEach((x) => x.classList.toggle('on', x.dataset.lpt === TAB));
     const ht = document.querySelector('.ht'); ht.textContent = TAB === 'lp' ? t('🌴 Leave plan 2027').replace('🌴 ', '') : t('Daily schedule');
     show('sheet'); if (TAB === 'lp') loadLp(); else { LDIRTY = false; openDay(CUR || kwToday(), true); }
