@@ -39,8 +39,8 @@ const P = [
    "rlHTML(KXA(), true) : dz === 'table' ? postTableHTML(KXA()) : postCardsHTML(KXA(), dz === 'dark')"],
   // the switch on the first row of each currency (users who may edit the list)
   ['const acts = act ? `<div class="rl-ac">${ed ?', 'const acts = act ? `<div class="rl-ac">${ed ? KXSWT(c.cur, t) : ""}${ed ?'],
-  // the currency switch sits next to the currency code
-  ["<b>${esc(c.cur)}${post ? '' : ageHTML(c.cur)}</b>", "<b>${esc(c.cur)}${post ? '' : ageHTML(c.cur)}${!post && ed ? KXSW(c.cur) : ''}</b>"],
+  // one switch per row (in Action) is enough (asked 21 Dec); the old whole-currency switch shows only if a currency was switched off with it, to switch it back on
+  ["<b>${esc(c.cur)}${post ? '' : ageHTML(c.cur)}</b>", "<b>${esc(c.cur)}${post ? '' : ageHTML(c.cur)}${!post && ed && KXOFF.has(c.cur) ? KXSW(c.cur) : ''}</b>"],
   // an inactive currency is faded on the page
   ["const rid = gi + ',' + ti, cls = `rl-r ${gi % 2 ? 'g1' : ''}", "const rid = gi + ',' + ti, cls = `rl-r ${!post && KXON(c.cur, t) ? '' : !post ? 'kx-off' : ''} ${gi % 2 ? 'g1' : ''}"],
 ];
