@@ -49,6 +49,8 @@ async function branches(env, co) {
 }
 
 // the day's sheet: staff (one branch or all), who is on leave, and the saved hours
+// 🎉 public holidays (x:sched:hol:<co> → { 'YYYY-MM-DD': name }): staff still work; working one earns a day in lieu
+async function holidays(env, co) { try { return JSON.parse((await env.DB.prepare('SELECT v FROM kv WHERE k=?').bind(`x:sched:hol:${co}`).first())?.v || '{}') || {}; } catch (e) { return {}; } }
 // 0 = Sunday … 5 = Friday, 6 = Saturday
 const dow = (d) => new Date(d + 'T00:00:00Z').getUTCDay();
 async function day(env, co, d, br) {
@@ -56,17 +58,22 @@ async function day(env, co, d, br) {
   const [emps, lv, rows] = await Promise.all([
     env.DB.prepare(`SELECT e.id, e.code, e.name, e.br, e.job, p.v prof FROM stf_emp e LEFT JOIN stf_prof p ON p.co=e.co AND p.e=e.id WHERE e.co=? AND e.act=1 ${br ? 'AND e.br=?' : ''} ORDER BY e.ord, e.name`).bind(...(br ? [co, br] : [co])).all(),
     env.DB.prepare(`SELECT e, k, d1, d2 FROM hr_leave WHERE co=? AND st='ok' AND d1 <= ? AND d2 >= ?`).bind(co, d, d).all(),
-    env.DB.prepare(`SELECT e, br, s, t, s2, t2, off, n, "by", at FROM stf_sched WHERE co=? AND d=? ${br ? 'AND br=?' : ''}`).bind(...(br ? [co, d, br] : [co, d])).all(),
+    env.DB.prepare(`SELECT e, br, s, t, s2, t2, off, n, "by", at FROM stf_sched WHERE co=? AND d=?`).bind(co, d).all(),
   ]);
+  const hol = (await holidays(env, co))[d] || '';
   const leave = {}; for (const l of lv.results) leave[l.e] = { k: l.k, d1: l.d1, d2: l.d2 };
-  const saved = {}; for (const r of rows.results) saved[r.e] = { s: r.s || '', t: r.t || '', s2: r.s2 || '', t2: r.t2 || '', off: r.off ? 1 : 0, n: r.n || '', by: r.by || '', at: r.at || 0 };
-  const staff = emps.results.map((e) => {
+  const saved = {}, where = {}; for (const r of rows.results) { saved[r.e] = { s: r.s || '', t: r.t || '', s2: r.s2 || '', t2: r.t2 || '', off: r.off ? 1 : 0, n: r.n || '', by: r.by || '', at: r.at || 0 }; where[r.e] = r.br || ''; }
+  // 🔁 lent for the day: someone from another branch working here (guest), or one of ours working elsewhere (at)
+  const home = new Set(emps.results.map((e) => e.id)), guestIds = br ? rows.results.filter((r) => r.br === br && !home.has(r.e)).map((r) => r.e) : [];
+  const guests = guestIds.length ? (await env.DB.prepare(`SELECT e.id, e.code, e.name, e.br, e.job, p.v prof FROM stf_emp e LEFT JOIN stf_prof p ON p.co=e.co AND p.e=e.id WHERE e.co=? AND e.act=1 AND e.id IN (${guestIds.map(() => '?').join(',')})`).bind(co, ...guestIds).all()).results : [];
+  const staff = emps.results.concat(guests).map((e) => {
     let p = {}; try { p = JSON.parse(e.prof || '{}') || {}; } catch (x) {}
     const away = isDay(p.away) && p.away <= d ? { k: 'annual', d1: p.away, d2: '', away: 1 } : null;
     const wod = Number.isInteger(p.wod) && p.wod >= 0 && p.wod <= 6 ? p.wod : null;
-    return { id: e.id, code: e.code || '', name: e.name || '', br: e.br || '', job: e.job || '', leave: leave[e.id] || away, row: saved[e.id] || null, wod, isWo: wod !== null && wod === dow(d) };
+    const w = where[e.id] || '', at = w && w !== e.br ? w : '';
+    return { id: e.id, code: e.code || '', name: e.name || '', br: e.br || '', job: e.job || '', leave: leave[e.id] || away, row: saved[e.id] || null, wod, isWo: wod !== null && wod === dow(d), at, guest: !home.has(e.id) };
   });
-  return { d, today: kwDay(), staff, shifts: SHIFTS };
+  return { d, today: kwDay(), staff, shifts: SHIFTS, holiday: hol };
 }
 
 // write a branch's (or HR's) hours for one day; leave days and other branches' staff are skipped
@@ -81,6 +88,8 @@ async function save(env, co, d, br, list, by) {
   for (const r of Array.isArray(list) ? list.slice(0, 300) : []) {
     const e = mine.get(str(r.e, 20));
     if (!e || e.leave) continue;
+    if (br && e.at && e.at !== br) continue; // working at another branch that day: that branch sets the hours
+    const wbr = br || e.at || e.br;
     const off = r.off ? 1 : 0, s = off ? '' : str(r.s, 5), t = off ? '' : str(r.t, 5), n = str(r.n, 80);
     let s2 = off ? '' : str(r.s2, 5), t2 = off ? '' : str(r.t2, 5);
     const was = e.row ? rowTxt(e.row) : '';
@@ -88,7 +97,7 @@ async function save(env, co, d, br, list, by) {
     if (!off && (!isTime(s) || !isTime(t))) return json({ error: `Check the hours for ${e.name}` }, 400);
     if (!s2 && !t2) { s2 = ''; t2 = ''; } else if (!isTime(s2) || !isTime(t2)) return json({ error: `Check the second shift for ${e.name}` }, 400);
     st.push(env.DB.prepare(`INSERT INTO stf_sched (co, d, e, br, s, t, s2, t2, off, n, "by", at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-      ON CONFLICT (co, d, e) DO UPDATE SET br=excluded.br, s=excluded.s, t=excluded.t, s2=excluded.s2, t2=excluded.t2, off=excluded.off, n=excluded.n, "by"=excluded."by", at=excluded.at`).bind(co, d, e.id, e.br, s, t, s2, t2, off, n, by, now));
+      ON CONFLICT (co, d, e) DO UPDATE SET br=excluded.br, s=excluded.s, t=excluded.t, s2=excluded.s2, t2=excluded.t2, off=excluded.off, n=excluded.n, "by"=excluded."by", at=excluded.at`).bind(co, d, e.id, wbr, s, t, s2, t2, off, n, by, now));
     const now2 = rowTxt({ s, t, s2, t2, off, n }); if (now2 !== was) st.push(logIt(env, co, d, e.id, was, now2, by, now));
   }
   if (st.length) await env.DB.batch(st);
@@ -164,38 +173,86 @@ async function plinkRec(env, tok) {
   if (!/^[A-Za-z0-9]{20}$/.test(tok || '')) return null;
   try { const j = JSON.parse((await kvGet(env, `x:sched:pt:${tok}`)) || 'null'); return j && j.co && j.e ? j : null; } catch (e) { return null; }
 }
+// 📱 the link opens on one phone. First open: the WhatsApp number on file must be typed. On another phone the same
+// number moves the link there (the old phone stops). 5 wrong numbers lock it until the office makes a new link.
+async function phoneGate(env, req, L, recKey, failKey, phone) {
+  const dev = str(req.headers.get('X-Dev'), 48);
+  if (!/^[A-Za-z0-9]{16,48}$/.test(dev)) return json({ error: 'Open the link again.' }, 400);
+  if (L.dev === dev) return null;
+  const want = String(phone || '').replace(/\D/g, '').slice(-8);
+  if (want.length < 7) return json({ error: 'Your WhatsApp number is not on file yet. Ask the office to add it, then open the link again.', lock: 1 }, 403);
+  const fails = +(await kvGet(env, failKey)) || 0;
+  if (fails >= 5) return json({ error: 'Too many wrong numbers. Ask the office for a new link.', lock: 1 }, 403);
+  const got = String(req.headers.get('X-Phone') || '').replace(/\D/g, '').slice(-8);
+  if (!got) return json({ error: L.dev ? 'This link was opened on another phone. Enter your WhatsApp number to use it on this phone.' : 'Enter your WhatsApp number', phone: 1, moved: L.dev ? 1 : 0 }, 401);
+  if (got !== want) { await kvSet(env, failKey, String(fails + 1)).run(); return json({ error: 'This number does not match. Use the WhatsApp number this link was sent to.', phone: 1, left: 4 - fails }, 403); }
+  await env.DB.batch([env.DB.prepare('DELETE FROM kv WHERE k=?').bind(failKey), kvSet(env, recKey, JSON.stringify({ ...L, dev, at: Date.now() }))]);
+  L.dev = dev; return null;
+}
 export async function personalApi(env, req, url, tok) {
   const L = await plinkRec(env, tok);
   if (!L) return json({ error: 'This link is not valid any more. Ask the office for the new one.' }, 404);
-  const dev = str(req.headers.get('X-Dev'), 48);
-  if (!/^[A-Za-z0-9]{16,48}$/.test(dev)) return json({ error: 'Open the link again.' }, 400);
   const who = await env.DB.prepare('SELECT id, name, br, act, phone FROM stf_emp WHERE co=? AND id=?').bind(L.co, L.e).first();
   if (!who || !who.act || !who.br) return json({ error: 'This link is not valid any more. Ask the office for the new one.' }, 404);
-  // 📱 first open: the person types the WhatsApp number the link was sent to; it must be the one on file.
-  // Then that phone keeps the link and any other phone is refused (the office can free it from the link window).
-  if (!L.dev) {
-    const want = String(who.phone || '').replace(/\D/g, '').slice(-8);
-    if (want.length < 7) return json({ error: 'Your WhatsApp number is not on file yet. Ask the office to add it, then open the link again.', lock: 1 }, 403);
-    {
-      const fk = `x:sched:fail:p:${tok}`, fails = +(await kvGet(env, fk)) || 0;
-      if (fails >= 5) return json({ error: 'Too many wrong numbers. Ask the office for a new link.', lock: 1 }, 403);
-      const got = String(req.headers.get('X-Phone') || '').replace(/\D/g, '').slice(-8);
-      if (!got) return json({ error: 'Enter your WhatsApp number', phone: 1 }, 401);
-      if (got !== want) { await kvSet(env, fk, String(fails + 1)).run(); return json({ error: 'This number does not match. Use the WhatsApp number this link was sent to.', phone: 1, left: 4 - fails }, 403); }
-      await env.DB.prepare('DELETE FROM kv WHERE k=?').bind(fk).run();
-    }
-    L.dev = dev; L.at = Date.now(); await kvSet(env, `x:sched:pt:${tok}`, JSON.stringify(L)).run();
-  }
-  else if (L.dev !== dev) return json({ error: 'This link works only on the phone of the person it was sent to. Ask the office for your own link.', lock: 1 }, 403);
+  { const g = await phoneGate(env, req, L, `x:sched:pt:${tok}`, `x:sched:fail:p:${tok}`, who.phone); if (g) return g; }
   const brs = await branches(env, L.co), b = brs.find((x) => x.id === who.br);
   if (!b) return json({ error: 'Branch not found.' }, 404);
   const today = kwDay(), d = isDay(url.searchParams.get('d')) ? url.searchParams.get('d') : today;
   if (d < addDays(today, req.method === 'POST' ? -1 : -8) || d > addDays(today, 14)) return json({ error: 'Pick a day from yesterday to two weeks ahead.' }, 400);
-  if (req.method === 'POST') { const body = await req.json().catch(() => ({})); return saveDays(env, L.co, d, body.days, b.id, body.rows, who.name + ' (link)', addDays(today, -1), addDays(today, 14)); }
+  if (req.method === 'POST') {
+    const body = await req.json().catch(() => ({}));
+    if (body.week && typeof body.week === 'object') {
+      // 📅 the week screen: each day's rows as sent (only yesterday … two weeks ahead)
+      let n = 0; for (const [x, rows] of Object.entries(body.week).slice(0, 8)) { if (!isDay(x) || x < addDays(today, -1) || x > addDays(today, 14)) continue; const r = await save(env, L.co, x, b.id, rows, who.name + ' (link)'); if (r.status !== 200) return r; n++; }
+      return json({ ok: true, days: n });
+    }
+    return saveDays(env, L.co, d, body.days, b.id, body.rows, who.name + ' (link)', addDays(today, -1), addDays(today, 14));
+  }
+  if (url.searchParams.get('week') === '1') {
+    // 📅 7 days from d for the week screen
+    const days = [...Array(7)].map((_, i) => addDays(d, i)).filter((x) => x <= addDays(today, 14));
+    const sheets = await Promise.all(days.map((x) => day(env, L.co, x, b.id)));
+    const cfg = (await brCfgAll(env, L.co))[b.id] || {};
+    return json({ days, sheets: sheets.map((s) => ({ d: s.d, holiday: s.holiday, staff: s.staff.map((e) => ({ id: e.id, name: e.name, code: e.code, job: e.job, leave: !!e.leave, row: e.row, isWo: e.isWo, at: e.at, guest: e.guest })) })), shifts: shiftsOf(cfg), min: addDays(today, -1), max: addDays(today, 14) });
+  }
   const sheet = await day(env, L.co, d, b.id);
-  sheet.staff.forEach((e) => { delete e.br; });
+  const bn = Object.fromEntries(brs.map((x) => [x.id, x.name]));
+  sheet.staff.forEach((e) => { if (e.at) e.atName = bn[e.at] || ''; if (e.guest) e.fromName = bn[e.br] || ''; delete e.br; });
   const cfg = (await brCfgAll(env, L.co))[b.id] || {};
   return json({ ...sheet, branch: b.name, brId: b.id, me: who.name, shifts: shiftsOf(cfg), cfg, min: addDays(today, -1), max: addDays(today, 14), status: await dayStatus(env, L.co, b.id, addDays(today, -1), addDays(today, 14)) });
+}
+
+// 👤 each employee's own read-only link: x:sched:el:<co>:<emp> → token (22), x:sched:et:<token> → { co, e, dev }
+async function elinkMap(env, co, ids) {
+  const pre = `x:sched:el:${co}:`, have = Object.fromEntries((await env.DB.prepare('SELECT k, v FROM kv WHERE k >= ? AND k < ?').bind(pre, pre + '\uffff').all()).results.map((x) => [x.k.slice(pre.length), x.v]));
+  const st = [];
+  for (const id of ids) if (!have[id]) { const tok = token(22); have[id] = tok; st.push(kvSet(env, pre + id, tok), kvSet(env, `x:sched:et:${tok}`, JSON.stringify({ co, e: id, dev: '' }))); }
+  for (let i = 0; i < st.length; i += 50) await env.DB.batch(st.slice(i, i + 50));
+  return have;
+}
+async function elinkRec(env, tok) { if (!/^[A-Za-z0-9]{22}$/.test(tok || '')) return null; try { const j = JSON.parse((await kvGet(env, `x:sched:et:${tok}`)) || 'null'); return j && j.co && j.e ? j : null; } catch (e) { return null; } }
+export async function myApi(env, req, url, tok) {
+  const L = await elinkRec(env, tok);
+  if (!L) return json({ error: 'This link is not valid any more. Ask the office for the new one.', lock: 1 }, 404);
+  const who = await env.DB.prepare('SELECT id, code, name, br, job, act, phone FROM stf_emp WHERE co=? AND id=?').bind(L.co, L.e).first();
+  if (!who || !who.act) return json({ error: 'This link is not valid any more. Ask the office for the new one.', lock: 1 }, 404);
+  { const g = await phoneGate(env, req, L, `x:sched:et:${tok}`, `x:sched:fail:e:${tok}`, who.phone); if (g) return g; }
+  await ensure(env);
+  const today = kwDay(), lo = addDays(today, -7), hi = addDays(today, 14);
+  const [rows, lv, brs, hol, prof] = await Promise.all([
+    env.DB.prepare('SELECT d, br, s, t, s2, t2, off, n FROM stf_sched WHERE co=? AND e=? AND d >= ? AND d <= ?').bind(L.co, L.e, lo, hi).all(),
+    env.DB.prepare(`SELECT k, d1, d2 FROM hr_leave WHERE co=? AND e=? AND st='ok' AND d2 >= ? AND d1 <= ?`).bind(L.co, L.e, lo, hi).all(),
+    branches(env, L.co), holidays(env, L.co),
+    env.DB.prepare('SELECT v FROM stf_prof WHERE co=? AND e=?').bind(L.co, L.e).first(),
+  ]);
+  let p = {}; try { p = JSON.parse((prof && prof.v) || '{}') || {}; } catch (e) {}
+  const bn = Object.fromEntries(brs.map((x) => [x.id, x.name])), by = Object.fromEntries(rows.results.map((r) => [r.d, r]));
+  const days = []; for (let d = lo; d <= hi; d = addDays(d, 1)) {
+    const l = lv.results.find((x) => x.d1 <= d && x.d2 >= d), r = by[d];
+    days.push({ d, holiday: hol[d] || '', leave: l ? l.k : '', row: r ? { s: r.s || '', t: r.t || '', s2: r.s2 || '', t2: r.t2 || '', off: r.off ? 1 : 0, n: r.n || '' } : null, at: r && r.br && r.br !== who.br ? bn[r.br] || '' : '' });
+  }
+  let brand = {}; try { brand = JSON.parse((await kvGet(env, `co:${L.co}:brand`)) || '{}') || {}; } catch (e) {}
+  return json({ name: who.name, code: who.code || '', job: who.job || '', branch: bn[who.br] || '', today, days, wod: Number.isInteger(p.wod) ? p.wod : null, co: String(brand.name || '').slice(0, 60) });
 }
 
 // 🟢 each day's state for one branch (lo … hi): ok = everyone set, part = some, none = nobody yet (staff on leave do not count)
@@ -331,7 +388,7 @@ export async function adminApi(env, req, url, me, act) {
       env.DB.prepare('SELECT MIN(d) d FROM stf_sched WHERE co=?').bind(me.co).first(),
     ]);
     // counting starts on the first day the schedule was used (days before it are not "not set")
-    const start = first && first.d && first.d > m0 ? first.d : m0;
+    const start = first && first.d && first.d > m0 ? first.d : m0, HOL = await holidays(env, me.co);
     const mins = (a, b) => { if (!a || !b) return 0; const [h1, n1] = a.split(':').map(Number), [h2, n2] = b.split(':').map(Number); let x = h2 * 60 + n2 - (h1 * 60 + n1); if (x <= 0) x += 1440; return x; };
     const permM = (n) => { const mm = /permission\s*(\d+(?:\.\d+)?)\s*h/i.exec(n || ''); return mm ? Math.round(+mm[1] * 60) : 0; };
     const usedBy = {}; used.results.forEach((r) => (usedBy[r.e] = +r.n || 0));
@@ -345,7 +402,7 @@ export async function adminApi(env, req, url, me, act) {
       let p = {}; try { p = JSON.parse(e.prof || '{}') || {}; } catch (x) {}
       const R = { id: e.id, code: e.code || '', name: e.name || '', br: e.br || '', job: e.job || '', woSys: +e.wo || 0, poSys: +e.po || 0, hrsSys: +e.hrs || 0,
         workDays: 0, workM: 0, extraM: 0, extraDays: 0, splitDays: 0, off: 0, weeklyOff: 0, permM: 0, permN: 0, half: 0, sick: 0, holiday: 0, late: 0, training: 0,
-        leaveDays: 0, leaveBy: {}, notSet: 0, otHr: otBy[e.id] || 0, lvUpto: 0, phone: e.phone || '', maxRun: 0 };
+        leaveDays: 0, leaveBy: {}, notSet: 0, otHr: otBy[e.id] || 0, lvUpto: 0, phone: e.phone || '', maxRun: 0, holWorked: 0, lieuTaken: 0 };
       let run = 0; const cells = grid ? [] : null;
       for (const d of days) {
         const l = (lvBy[e.id] || []).find((x) => x.d1 <= d && x.d2 >= d) || (isDay(p.away) && p.away <= d ? { k: 'annual' } : null);
@@ -359,8 +416,10 @@ export async function adminApi(env, req, url, me, act) {
           const n = r.n || '';
           if (/sick/i.test(n)) R.sick++; if (/public holiday/i.test(n)) R.holiday++; if (/half day/i.test(n)) R.half++; if (/\blate\b/i.test(n)) R.late++; if (/training/i.test(n)) R.training++;
           const pm = permM(n); if (pm) { R.permM += pm; R.permN++; }
-          if (r.off) { R.off++; if (!/sick|public holiday/i.test(n)) R.weeklyOff++; continue; }
+          if (r.off && /in\s*lieu/i.test(n)) R.lieuTaken++;
+          if (r.off) { R.off++; if (!/sick|public holiday|in\s*lieu/i.test(n)) R.weeklyOff++; continue; }
           const w = mins(r.s, r.t) + (r.s2 && r.t2 ? mins(r.s2, r.t2) : 0);
+          if (w && HOL[d]) R.holWorked++;
           if (w) { R.workDays++; R.workM += w; if (r.s2 && r.t2) R.splitDays++; if (w > DAY) { R.extraM += w - DAY; R.extraDays++; } }
           else if (d <= last && d >= start) R.notSet++;
         } else if (d <= last && d >= start) R.notSet++;
@@ -369,13 +428,14 @@ export async function adminApi(env, req, url, me, act) {
       // a day off marked sick leave or public holiday is not the weekly off
       const upto = days.filter((d) => d <= last && d >= start).length - R.lvUpto;
       if (cells) R.cells = cells;
+      R.lieuOwed = Math.max(0, R.holWorked - R.lieuTaken);
       R.offDue = Math.floor(Math.max(0, upto) / 7); R.offMissed = Math.max(0, R.offDue - R.weeklyOff); R.offPending = +(R.woSys + R.offMissed).toFixed(1);
       const b = balBy[e.id] || {}, ent = (b.annual ?? annualDef) + (+b.carry || 0);
       R.annual = { ent, used: usedBy[e.id] || 0, left: +(ent - (usedBy[e.id] || 0)).toFixed(1) };
       return R;
     });
-    if (one) return json({ m, m0, m1, last, start, today, person: people.find((x) => x.id === one) || null, detail, phone: (await env.DB.prepare('SELECT phone FROM stf_emp WHERE co=? AND id=?').bind(me.co, one).first())?.phone || '' });
-    return json({ m, m0, m1, last, start, today, branches: brs, people, dayHours: 8, annualDays: annualDef });
+    if (one) return json({ holidays: HOL, m, m0, m1, last, start, today, person: people.find((x) => x.id === one) || null, detail, phone: (await env.DB.prepare('SELECT phone FROM stf_emp WHERE co=? AND id=?').bind(me.co, one).first())?.phone || '' });
+    return json({ holidays: Object.fromEntries(Object.entries(HOL).filter(([d]) => d >= m0 && d <= m1)), m, m0, m1, last, start, today, branches: brs, people, dayHours: 8, annualDays: annualDef });
   }
   if (req.method === 'GET' && act === 'log') {
     // 🕘 changes for one employee (?e=) — the last 60 days, newest first
@@ -428,11 +488,42 @@ export async function adminApi(env, req, url, me, act) {
         (bi[x.br] = bi[x.br] || []).push({ id: x.id, name: x.name || '', phone: x.phone || '', plink: pl, bound: !!(rec && rec.dev), card: extra[`x:sched:cardsig:${pl}`] || '' });
       }
     }
-    return json({ ...sheet, branches: brs, link, pins, bi, canEdit: me.edit, brcfg, fat });
+    return json({ ...sheet, branches: brs, link, pins, bi, canEdit: me.edit, brcfg, fat, holidays: await holidays(env, me.co) });
   }
   if (!me.edit) return json({ error: 'No permission to edit' }, 403);
   const body = await req.json().catch(() => ({}));
   if (act === 'link') return json({ ok: true, link: await linkOf(env, me.co, true) });
+  if (act === 'holidays') {
+    // 🎉 { map: { 'YYYY-MM-DD': name | '' } }
+    const all = await holidays(env, me.co), m = body && typeof body.map === 'object' && body.map ? body.map : {};
+    for (const [d, n] of Object.entries(m).slice(0, 100)) { if (!isDay(d)) continue; const v = str(n, 40); if (v) all[d] = v; else delete all[d]; }
+    const keep = Object.fromEntries(Object.entries(all).filter(([d]) => d >= addDays(kwDay(), -400)).sort());
+    await kvSet(env, `x:sched:hol:${me.co}`, JSON.stringify(keep)).run();
+    return json({ ok: true, holidays: keep });
+  }
+  if (act === 'lend') {
+    // 🔁 work at another branch for one day: { d, e, to, s, t } (to = their own branch → back home)
+    const d = str(body.d, 10), e = str(body.e, 20), to = str(body.to, 20);
+    if (!isDay(d)) return json({ error: 'Check the date' }, 400);
+    const x = await env.DB.prepare('SELECT id, br, name FROM stf_emp WHERE co=? AND id=? AND act=1').bind(me.co, e).first();
+    if (!x) return json({ error: 'Employee not found' }, 404);
+    if (!brs.some((b) => b.id === to)) return json({ error: 'Branch not found' }, 404);
+    await ensure(env);
+    const cur = await env.DB.prepare('SELECT s, t, s2, t2, off, n FROM stf_sched WHERE co=? AND d=? AND e=?').bind(me.co, d, e).first();
+    const s = isTime(body.s) ? body.s : (cur && cur.s) || '', tt = isTime(body.t) ? body.t : (cur && cur.t) || '';
+    const now = Date.now(), toName = (brs.find((b) => b.id === to) || {}).name || '';
+    if (to === x.br && !cur) return json({ ok: true });
+    await env.DB.batch([env.DB.prepare(`INSERT INTO stf_sched (co, d, e, br, s, t, s2, t2, off, n, "by", at) VALUES (?, ?, ?, ?, ?, ?, '', '', 0, ?, ?, ?)
+      ON CONFLICT (co, d, e) DO UPDATE SET br=excluded.br, s=excluded.s, t=excluded.t, s2='', t2='', off=0, n=excluded.n, "by"=excluded."by", at=excluded.at`).bind(me.co, d, e, to, s, tt, to === x.br ? '' : `At ${toName}`, me.name, now),
+      logIt(env, me.co, d, e, cur ? rowTxt(cur) : '', `${s && tt ? s + '-' + tt : ''} · ${to === x.br ? 'back home' : 'at ' + toName}`, me.name, now)]);
+    return json({ ok: true });
+  }
+  if (act === 'elinks') {
+    // 👤 employees' own read-only links ({ ids: [...] } or all active staff)
+    const ids = (Array.isArray(body.ids) && body.ids.length ? body.ids : (await env.DB.prepare('SELECT id FROM stf_emp WHERE co=? AND act=1').bind(me.co).all()).results.map((x) => x.id)).slice(0, 500).map((x) => str(x, 20));
+    const ok = new Set((await env.DB.prepare('SELECT id FROM stf_emp WHERE co=? AND act=1').bind(me.co).all()).results.map((x) => x.id));
+    return json({ ok: true, links: await elinkMap(env, me.co, ids.filter((x) => ok.has(x))) });
+  }
   if (act === 'brcfg') {
     const all = await brCfgAll(env, me.co), m = body && typeof body.map === 'object' && body.map ? body.map : {};
     for (const [br, x] of Object.entries(m)) { if (!brs.some((b) => b.id === br)) continue; const c = cleanCfg(x); if (Object.keys(c).length) all[br] = c; else delete all[br]; }

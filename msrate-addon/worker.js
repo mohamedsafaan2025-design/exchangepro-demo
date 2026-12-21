@@ -11,7 +11,8 @@ import VIEW_PAGE from './schedview.html';
 import REPORT_PAGE from './staffreport.html';
 import WA_AUTO from './wa-auto.userscript';
 import LINK_PAGE from './sched-link.html';
-import { publicApi, adminApi, personalApi, linkBrand, linkPage, linkLogo, linkCard } from './sched.js';
+import MY_PAGE from './myschedule.html';
+import { publicApi, adminApi, personalApi, myApi, linkBrand, linkPage, linkLogo, linkCard } from './sched.js';
 
 let UPSTREAM = 'edf44739.ms-rate.pages.dev';
 let UP_ORIGIN = 'https://' + UPSTREAM;  // the ms-rate deployment live on 2026-12-20 (env UPSTREAM overrides it for local tests)
@@ -253,7 +254,7 @@ export default {
         if (!me.ok) return Response.redirect(url.origin + '/', 302);
         return new Response(SCHED_PAGE, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Frame-Options': 'SAMEORIGIN', 'Referrer-Policy': 'same-origin' } });
       }
-      const sa = path.match(/^\/api\/x\/sched-admin(?:\/(save|link|pin|plink|unbind|week|card|range|report|wod|brcfg|log))?$/);
+      const sa = path.match(/^\/api\/x\/sched-admin(?:\/(save|link|pin|plink|unbind|week|card|range|report|wod|brcfg|log|holidays|lend|elinks))?$/);
       if (sa) {
         if (req.method === 'POST') { const o = req.headers.get('Origin'); if (o && o !== url.origin) return json({ error: 'Bad origin' }, 403); }
         const me = await whoAmI(req);
@@ -276,6 +277,11 @@ export default {
       }
       const pb = url.pathname.match(/^\/api\/x\/sched-brand\/([A-Za-z0-9]{18}|[A-Za-z0-9]{20})$/);
       if (pb) { if (!env.DB) return json({}, 500); return await linkBrand(env, pb[1]); }
+      // 👤 an employee's own schedule (read-only)
+      const mp = url.pathname.match(/^\/me\/([A-Za-z0-9]{22})\/?$/);
+      if (mp) return new Response(MY_PAGE, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer', 'X-Robots-Tag': 'noindex' } });
+      const ma = url.pathname.match(/^\/api\/x\/sched-me\/([A-Za-z0-9]{22})$/);
+      if (ma) { if (!env.DB) return json({ error: 'Database not linked' }, 500); return await myApi(env, req, url, ma[1]); }
       const pp = url.pathname.match(/^\/api\/x\/sched-p\/([A-Za-z0-9]{20})$/);
       if (pp) {
         if (req.method === 'POST') { const o = req.headers.get('Origin'); if (o && o !== url.origin) return json({ error: 'Bad origin' }, 403); }

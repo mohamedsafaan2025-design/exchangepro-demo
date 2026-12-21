@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0b2a5b">
+<title>My schedule</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;font-family:Cairo,Tahoma,sans-serif;color:#13234a;background:#eef2f9;min-height:100vh}
+  .hero{background:linear-gradient(135deg,#0e3a6e,#081f44);color:#fff;padding:18px 16px 56px;position:relative}
+  .hero::after{content:"";position:absolute;left:0;right:0;bottom:0;height:5px;background:#f7c21e}
+  .hin{max-width:640px;margin:0 auto;display:flex;align-items:center;gap:12px}
+  .eb{font-size:12px;font-weight:800;letter-spacing:2px;color:#a9bcdc;text-transform:uppercase}
+  .ht{font-size:22px;font-weight:900;line-height:1.25;margin:2px 0}
+  .hs{font-size:13px;font-weight:700;color:#ffd84d}
+  .sp{flex:1}
+  .lang{border:1px solid rgba(255,255,255,.3);background:transparent;color:#fff;font:inherit;font-weight:800;font-size:13px;border-radius:10px;height:34px;padding:0 12px;cursor:pointer}
+  .wrap{max-width:640px;margin:-40px auto 0;padding:0 12px 40px;position:relative}
+  .card{background:#fff;border-radius:18px;box-shadow:0 10px 30px rgba(5,20,60,.12);padding:16px;margin-bottom:12px}
+  .gate{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;padding:14px 4px}
+  .gate h2{margin:0;font-size:18px;color:#0c1d55}
+  .gate input{width:230px;height:54px;border:2px solid #d5ddec;border-radius:14px;text-align:center;font:inherit;font-size:22px;font-weight:900;letter-spacing:2px;color:#0c1d55;direction:ltr}
+  .gate input:focus{border-color:#1d3a9a;outline:none}
+  .btn{height:46px;border-radius:13px;border:0;background:#1d3a9a;color:#fff;font:inherit;font-weight:900;font-size:15px;padding:0 22px;cursor:pointer}
+  .msg{color:#b42318;font-weight:800;font-size:13px;min-height:1.2em}
+  .muted{color:#5b6b8c;font-weight:700;font-size:13px}
+  .wk{font-size:12px;font-weight:900;color:#1d3a9a;letter-spacing:.5px;text-transform:uppercase;margin:16px 4px 8px}
+  .dy{display:flex;align-items:center;gap:12px;background:#fff;border-radius:14px;padding:11px 14px;margin-bottom:7px;box-shadow:0 2px 8px rgba(5,20,60,.06);border-inline-start:5px solid #cbd5e1}
+  .dy.ok{border-color:#16a34a} .dy.off{border-color:#475569} .dy.lv{border-color:#0f766e} .dy.ns{border-color:#f59e0b} .dy.past{opacity:.62}
+  .dy.today{box-shadow:0 0 0 2px #1d3a9a,0 6px 18px rgba(29,58,154,.18)}
+  .dd{width:54px;flex:none;text-align:center} .dd b{display:block;font-size:20px;line-height:1.1;color:#0c1d55} .dd span{font-size:11.5px;font-weight:800;color:#64748b;text-transform:uppercase}
+  .dm{flex:1;min-width:0}
+  .pl{display:inline-block;border-radius:9px;padding:4px 10px;font-weight:900;font-size:14px;margin:2px 0}
+  .pl.ok{background:#e0ecff;color:#1d3a9a} .pl.off{background:#475569;color:#fff} .pl.lv{background:#0f766e;color:#fff} .pl.ns{border:1.5px dashed #f59e0b;color:#b45309;font-size:13px}
+  .tg{display:inline-block;border-radius:7px;padding:1px 8px;font-size:11.5px;font-weight:800;margin:2px 4px 0 0}
+  .tg.hol{background:#fef3c7;color:#92400e} .tg.at{background:#ede9fe;color:#5b21b6} .tg.nt{background:#f1f5f9;color:#475569} .tg.td{background:#1d3a9a;color:#fff}
+  .hr{flex:none;font-weight:900;color:#16a34a;font-size:14px}
+  .sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .sum div{background:#f8fafd;border-radius:12px;padding:9px 10px;text-align:center} .sum b{display:block;font-size:19px;color:#0c1d55} .sum span{font-size:11.5px;font-weight:800;color:#64748b}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header class="hero"><div class="hin"><div><div class="eb" id="co" data-t="My schedule">My schedule</div><div class="ht" id="nm" data-t="My schedule">My schedule</div><div class="hs" id="sub"></div></div><span class="sp"></span><button class="lang" id="lang" type="button">ع</button></div></header>
+<main class="wrap">
+  <section class="card" id="vLoad"><div class="muted" style="text-align:center;padding:20px" data-t="Loading…">Loading…</div></section>
+  <section class="card" id="vGate" hidden>
+    <form class="gate" id="fGate"><h2 id="gT">🔐</h2><div class="muted" id="gL"></div><input id="iPh" type="tel" inputmode="tel" maxlength="15" placeholder="9xxxxxxx" autocomplete="tel"><div class="msg" id="gM"></div><button class="btn" type="submit" id="gB">OK</button></form>
+  </section>
+  <section class="card" id="vStop" hidden><div class="gate"><h2>🔒 <span data-t="Link not available">Link not available</span></h2><div class="msg" id="sM"></div></div></section>
+  <div id="vMain" hidden>
+    <section class="card"><div class="sum" id="sum"></div></section>
+    <div id="list"></div>
+    <p class="muted" style="text-align:center;margin-top:16px" data-t="foot">Hours set by your branch. Ask your branch in-charge for any change.</p>
+  </div>
+</main>
+<script>
+(function () {
+  let AR = (localStorage.getItem('msr-lang') || (navigator.language || '').slice(0, 2)) === 'ar';
+  const T = { 'My schedule': 'جدولي', 'Loading…': 'جاري التحميل…', 'Link not available': 'اللينك غير متاح', foot: 'المواعيد يحددها فرعك. لأي تغيير كلّم مسؤول الفرع.', Today: 'اليوم', Tomorrow: 'بكرة', Off: 'Off', 'On leave': 'إجازة', 'Not set yet': 'ما تحدد للحين', 'Public holiday': 'عطلة رسمية', 'At': 'في فرع', 'Days to work': 'أيام دوام', Hours: 'ساعات', 'Days off': 'أيام Off', 'This week': 'هالأسبوع', 'Next week': 'الأسبوع الجاي', 'Last week': 'الأسبوع اللي فات', 'Confirm your number': 'أكّد رقمك', 'Enter your WhatsApp number': 'اكتب رقم الواتساب اللي وصلك عليه اللينك', OK: 'تأكيد', 'Next 14 days': 'الـ 14 يوم الجاية', h: 'س',
+    'This number does not match. Use the WhatsApp number this link was sent to.': 'الرقم ما يطابق. اكتب رقم الواتساب اللي وصلك عليه اللينك.',
+    'This link was opened on another phone. Enter your WhatsApp number to use it on this phone.': 'اللينك انفتح على جوال ثاني. اكتب رقم الواتساب عشان ينفتح على هالجوال.',
+    'Too many wrong numbers. Ask the office for a new link.': 'أرقام غلط كثير. اطلب لينك جديد من المكتب.',
+    'Your WhatsApp number is not on file yet. Ask the office to add it, then open the link again.': 'رقمك مو مسجل عندنا. اطلب من المكتب يضيفه وافتح اللينك مرة ثانية.',
+    'This link is not valid any more. Ask the office for the new one.': 'هذا اللينك ما عاد يشتغل. اطلب الجديد من المكتب.' };
+  const t = (k) => (AR ? T[k] : null) || k;
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const title = (s) => String(s || '').toLowerCase().replace(/(^|[\s(.-])([a-z])/g, (m, a, b) => a + b.toUpperCase());
+  const h12 = (v) => { if (!/^\d\d:\d\d$/.test(v || '')) return v || ''; let [h, m] = v.split(':').map(Number); const ap = h < 12 ? 'AM' : 'PM'; h = h % 12 || 12; return (m ? `${h}:${String(m).padStart(2, '0')}` : `${h}`) + ' ' + ap; };
+  const span = (s, e) => { if (!s || !e) return 0; const a = +s.slice(0, 2) * 60 + +s.slice(3); let b = +e.slice(0, 2) * 60 + +e.slice(3); if (b <= a) b += 1440; return b - a; };
+  const H = (m) => { const h = Math.floor(m / 60), r = m % 60; return r ? `${h}:${String(r).padStart(2, '0')}` : String(h); };
+  const addD = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+  const fmt = (d, o) => new Date(d + 'T00:00:00Z').toLocaleDateString(AR ? 'ar-KW-u-nu-latn' : 'en-GB', { timeZone: 'UTC', ...o });
+  let DEV = localStorage.getItem('kx-sched-dev') || '';
+  if (!/^[A-Za-z0-9]{24}$/.test(DEV)) { const a = new Uint8Array(24); crypto.getRandomValues(a); DEV = [...a].map((b) => 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789'[b % 57]).join(''); localStorage.setItem('kx-sched-dev', DEV); }
+  const TOK = (location.pathname.match(/\/me\/([A-Za-z0-9]{22})/) || [])[1] || '';
+  let PHONE = '', D = null;
+  const show = (v) => ['vLoad', 'vGate', 'vStop', 'vMain'].forEach((x) => ($(x).hidden = x !== v));
+  function applyLang() {
+    document.documentElement.dir = AR ? 'rtl' : 'ltr'; document.documentElement.lang = AR ? 'ar' : 'en'; $('lang').textContent = AR ? 'EN' : 'ع';
+    document.querySelectorAll('[data-t]').forEach((el) => { el.textContent = t(el.dataset.t); });
+  }
+  $('lang').onclick = () => { AR = !AR; localStorage.setItem('msr-lang', AR ? 'ar' : 'en'); applyLang(); if (D) draw(); };
+  async function load() {
+    try {
+      const r = await fetch('/api/x/sched-me/' + TOK, { headers: { 'X-Dev': DEV, 'X-Phone': PHONE } }); const j = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        if (j.phone) { show('vGate'); $('gT').textContent = '🔐 ' + t('Confirm your number'); $('gL').textContent = t('Enter your WhatsApp number'); $('gB').textContent = t('OK'); $('gM').textContent = PHONE || j.moved ? t(j.error) : ''; setTimeout(() => $('iPh').focus(), 50); return; }
+        show('vStop'); $('sM').textContent = t(j.error || 'Error'); return;
+      }
+      D = j; draw();
+    } catch (e) { show('vStop'); $('sM').textContent = e.message; }
+  }
+  $('fGate').onsubmit = (ev) => { ev.preventDefault(); PHONE = $('iPh').value.trim(); load(); };
+  function draw() {
+    show('vMain'); applyLang();
+    $('co').textContent = D.co || t('My schedule'); $('nm').textContent = title(D.name); $('sub').textContent = [D.branch, D.code ? '#' + D.code : '', D.job].filter(Boolean).join(' · ');
+    const next = D.days.filter((x) => x.d >= D.today && x.d < addD(D.today, 14));
+    const wkM = next.reduce((s, x) => s + (x.row && !x.row.off && !x.leave ? span(x.row.s, x.row.t) + span(x.row.s2, x.row.t2) : 0), 0);
+    $('sum').innerHTML = `<div><b>${next.filter((x) => x.row && !x.row.off && x.row.s && !x.leave).length}</b><span>${t('Days to work')}</span></div><div><b>${H(wkM)}</b><span>${t('Hours')}</span></div><div><b>${next.filter((x) => (x.row && x.row.off) || x.leave).length}</b><span>${t('Days off')}</span></div>`;
+    const wkOf = (d) => { const i = (new Date(d + 'T00:00:00Z').getUTCDay() + 1) % 7; return addD(d, -i); }; // weeks start on Saturday
+    const tw = wkOf(D.today); let lastW = '', out = '';
+    for (const x of D.days.filter((y) => y.d >= addD(D.today, -2))) {
+      const w = wkOf(x.d); if (w !== lastW) { lastW = w; out += `<div class="wk">${w < tw ? t('Last week') : w === tw ? t('This week') : w === addD(tw, 7) ? t('Next week') : fmt(w, { day: 'numeric', month: 'short' })}</div>`; }
+      const r = x.row, past = x.d < D.today, td = x.d === D.today;
+      let cls = 'ns', main = `<span class="pl ns">${t('Not set yet')}</span>`, hr = '';
+      if (x.leave) { cls = 'lv'; main = `<span class="pl lv">🌴 ${t('On leave')}</span>`; }
+      else if (r && r.off) { cls = 'off'; main = `<span class="pl off">${t('Off')}</span>`; }
+      else if (r && r.s && r.t) { cls = 'ok'; main = `<span class="pl ok" dir="ltr">${h12(r.s)} – ${h12(r.t)}</span>${r.s2 && r.t2 ? `<br><span class="pl ok" dir="ltr">${h12(r.s2)} – ${h12(r.t2)}</span>` : ''}`; hr = `<span class="hr" dir="ltr">${H(span(r.s, r.t) + span(r.s2, r.t2))}${t('h')}</span>`; }
+      const tags = (td ? `<span class="tg td">${t('Today')}</span>` : x.d === addD(D.today, 1) ? `<span class="tg td">${t('Tomorrow')}</span>` : '') + (x.holiday ? `<span class="tg hol">🎉 ${esc(x.holiday)}</span>` : '') + (x.at ? `<span class="tg at">🔁 ${t('At')} ${esc(x.at)}</span>` : '') + (r && r.n ? `<span class="tg nt">📝 ${esc(r.n)}</span>` : '');
+      out += `<div class="dy ${cls}${past ? ' past' : ''}${td ? ' today' : ''}"><div class="dd"><b>${fmt(x.d, { day: 'numeric' })}</b><span>${fmt(x.d, { weekday: 'short' })}</span></div><div class="dm">${main}<div>${tags}</div></div>${hr}</div>`;
+    }
+    $('list').innerHTML = out;
+    const el = document.querySelector('.dy.today'); if (el) el.scrollIntoView({ block: 'center' });
+  }
+  applyLang(); if (!TOK) { show('vStop'); $('sM').textContent = t('This link is not valid any more. Ask the office for the new one.'); } else load();
+})();
+</script>
+</body>
+</html>

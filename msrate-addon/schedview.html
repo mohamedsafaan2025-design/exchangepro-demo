@@ -355,10 +355,12 @@
       <tr><td class="who"><div class="nm">${t('Total')}</div></td><td></td><td></td><td class="c tot">${tot ? hTxt(tot) + t('h') : '—'}</td><td></td></tr></table></div></section>`;
   }
   // ✉ one employee's own schedule as a short WhatsApp message (English)
+  let ELINKS = {};
   function personMsg(p) {
     const b = D.branches.find((x) => x.id === p.br) || {};
     const lines = D.days.map((d) => { const c = cellOf(p, d); return `• ${fmtEn(d, { weekday: 'short', day: 'numeric', month: 'short' })}: *${cellTxt(c)}*${c && c.n ? ` _(${c.n})_` : ''}`; });
-    return `Dear ${title(p.name).split(' ')[0]},\nYour schedule at *${b.name || ''}*:\n${lines.join('\n')}\n— ${CO_NAME || 'Management'}`;
+    const lk = ELINKS[p.id] ? `\n\n📅 Your schedule any time 👇\n${location.origin}/me/${ELINKS[p.id]}` : '';
+    return `Dear ${title(p.name).split(' ')[0]},\nYour schedule at *${b.name || ''}*:\n${lines.join('\n')}${lk}\n— ${CO_NAME || 'Management'}`;
   }
 
   // 🖼 picture of what is shown (one branch, or all) — landscape, company logo, days as columns
@@ -537,9 +539,11 @@
   $('bAll').onclick = () => { if (!D) return; const G = groups(); if (!G.length) return toast(t('Nothing to show')); if (G.length === 1) return busy($('bAll'), () => sharePic(G, `schedule-${G[0].b.name}-${D.days[0]}`)); shareAllDlg(G); };
   $('bPrint').onclick = () => print();
   // 👥 each employee shown gets their own schedule on their own WhatsApp (one chat at a time)
-  $('bStaff').onclick = () => {
+  $('bStaff').onclick = async () => {
     if (!D) return;
     const all = groups().flatMap((g) => g.people.map((p) => ({ p, b: g.b })));
+    // 👤 each one's own read-only link (made once, opens on their phone only)
+    try { const r = await fetch('/api/x/sched-admin/elinks', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids: all.map((q) => q.p.id) }) }); const j = await r.json(); if (r.ok) ELINKS = { ...ELINKS, ...j.links }; } catch (e) {}
     const Q = all.filter((q) => waNum(q.p.phone)), skip = all.filter((q) => !waNum(q.p.phone)), done = new Set();
     const s = document.createElement('div'); s.className = 'dlg'; if (AR) s.dir = 'rtl';
     const href = (q) => `https://wa.me/${waNum(q.p.phone)}?text=${encodeURIComponent(personMsg(q.p))}`;
