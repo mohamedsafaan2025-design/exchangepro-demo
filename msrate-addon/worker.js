@@ -12,7 +12,7 @@ import REPORT_PAGE from './staffreport.html';
 import WA_AUTO from './wa-auto.userscript';
 import LINK_PAGE from './sched-link.html';
 import MY_PAGE from './myschedule.html';
-import { feedIn, feedSetup, feedStatus, compRates } from './feed.js';
+import { feedIn, feedSetup, feedStatus, compRates, tryRead, feedNeed, feedLog, BROWSER_HELPER } from './feed.js';
 import { publicApi, adminApi, personalApi, myApi, linkBrand, linkPage, linkLogo, linkCard } from './sched.js';
 
 let UPSTREAM = 'edf44739.ms-rate.pages.dev';
@@ -229,9 +229,13 @@ export default {
       }
       // 🏢 Al Muzaini rates from the office computer in Kuwait
       if (path === '/api/x/feed/muzaini') {
-        if (req.method === 'POST') return await feedIn(req, env);
+        if (req.method === 'POST') { if (req.headers.get('X-Feed-Key')) return await feedIn(req, env, null); const me = await whoAmI(req); if (!me) return json({ error: 'Sign in again' }, 401); return await feedIn(req, env, me); }
         const me = await whoAmI(req); if (!me) return json({ error: 'Sign in again' }, 401); if (!me.admin) return json({ error: 'Admins only' }, 403);
         return await feedStatus(env);
+      }
+      if (path === '/api/x/feed/muzaini-need' || path === '/api/x/feed/muzaini-log') {
+        const me = await whoAmI(req); if (!me) return json({ need: false }, 401);
+        return path.endsWith('need') ? await feedNeed(env) : await feedLog(req, env, me);
       }
       if (path === '/api/x/feed/muzaini-setup') {
         const me = await whoAmI(req);
@@ -322,6 +326,8 @@ export default {
       return json({ error: 'Staff list error' }, 500);
     }
     const { r, rh } = await pass(req, url);
+    // 🏢 Al Muzaini: read it from here on the minute timer and whenever the rates are opened (at most once a minute)
+    if (ctx && ((path === '/api/tick' && req.method === 'POST') || (path === '/api/comp-rates' && req.method === 'GET'))) ctx.waitUntil(tryRead(env, req.cf && req.cf.colo, path === '/api/tick' ? 'timer' : 'page').catch(() => {}));
     // 🔎 until 24 Dec: keep a copy of the Competitor Rates page code and of the answers it reads (rates only, no sign-in data),
     //    to see where each company's rates come from (Al Muzaini fails since its servers stopped answering from abroad)
     if (r.status === 200 && ctx && Date.now() < Date.parse('2026-12-24T00:00:00Z') && (/^\/competitors(\.html)?$/.test(path) || (path.startsWith('/api/') && /\/competitors(\.html)?/.test(req.headers.get('Referer') || '')))) {
@@ -337,7 +343,7 @@ export default {
       const src = await r.text();
       rh.delete('Content-Length'); rh.delete('ETag'); rh.delete('Content-Encoding');
       rh.set('Cache-Control', 'no-cache');
-      return new Response(patchMs(src), { status: 200, headers: rh });
+      return new Response(patchMs(src) + BROWSER_HELPER, { status: 200, headers: rh });
     }
     // 🔄 once per device: an installed app / browser that kept the old ms.js in its HTTP cache drops that cache
     //    (Clear-Site-Data "cache" only: sign-in, cookies and saved settings stay)

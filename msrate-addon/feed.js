@@ -14,17 +14,18 @@ async function keyOf(env, make) {
   return k;
 }
 
-export async function feedIn(req, env) {
+const fromList = (list) => { const o = {}; for (const x of Array.isArray(list) ? list : []) if (x && x.currencyCode) o[x.currencyCode] = parseFloat(x.fcAmount); return o; };
+// me = the signed-in person when it comes from a staff browser (no key needed then)
+export async function feedIn(req, env, me) {
   if (req.method !== 'POST') return J({ error: 'POST only' }, 405);
-  const key = await keyOf(env, false);
-  if (!key || !same(req.headers.get('X-Feed-Key') || '', key)) return J({ error: 'Wrong key' }, 403);
-  const b = await req.json().catch(() => null), src = b && b.rates && typeof b.rates === 'object' ? b.rates : null;
+  if (!me) { const key = await keyOf(env, false); if (!key || !same(req.headers.get('X-Feed-Key') || '', key)) return J({ error: 'Wrong key' }, 403); }
+  const b = await req.json().catch(() => null), src = b && Array.isArray(b.list) ? fromList(b.list) : b && b.rates && typeof b.rates === 'object' ? b.rates : null;
   if (!src) return J({ error: 'No rates' }, 400);
   const rates = {};
   for (const [c, v] of Object.entries(src).slice(0, 80)) { const n = +v; if (/^[A-Z]{3}$/.test(c) && Number.isFinite(n) && n > 0 && n < 1e7) rates[c] = n; }
   if (!Object.keys(rates).length) return J({ error: 'No valid rates' }, 400);
   const at = new Date().toISOString();
-  await kvSet(env, 'x:feed:MUZAINI', JSON.stringify({ rates, at, n: Object.keys(rates).length, from: req.headers.get('CF-Connecting-IP') ? 'kw-pc' : '' }));
+  await kvSet(env, 'x:feed:MUZAINI', JSON.stringify({ rates, at, n: Object.keys(rates).length, from: me ? 'browser:' + (me.u || '') : 'office-pc' }));
   return J({ ok: true, n: Object.keys(rates).length, at });
 }
 
@@ -41,6 +42,59 @@ export async function compRates(env, r) {
   j.muzAt = f.at;
   return j;
 }
+
+// 🔁 the site reads Al Muzaini by itself, like the other companies: tried at most once a minute (on the minute timer and
+//    when someone opens the rates); Cloudflare runs it in the data center the request came through, so a request from
+//    Kuwait can reach Al Muzaini even though their servers refuse other countries. Each try is logged (last 30).
+export async function tryRead(env, colo, why) {
+  const now = Date.now(), last = +(await kvGet(env, 'x:feed:tryAt')) || 0;
+  if (now - last < 55e3) return;
+  await kvSet(env, 'x:feed:tryAt', String(now));
+  const log = { at: new Date(now).toISOString(), colo: colo || '', why };
+  try {
+    const r = await fetch('https://cms.muzaini.com/api/CurrencyRate/GetCurrencyListAsync', { headers: { Origin: 'https://www.muzaini.com', Referer: 'https://www.muzaini.com/', 'User-Agent': 'Mozilla/5.0', Accept: 'application/json' }, signal: AbortSignal.timeout(12000), cf: { cacheTtl: 0 } });
+    log.status = r.status;
+    const list = r.ok ? await r.json() : null, rates = {};
+    for (const x of Array.isArray(list) ? list : []) { const n = parseFloat(x && x.fcAmount); if (x && /^[A-Z]{3}$/.test(x.currencyCode) && n > 0 && n < 1e7) rates[x.currencyCode] = n; }
+    log.n = Object.keys(rates).length;
+    if (log.n) await kvSet(env, 'x:feed:MUZAINI', JSON.stringify({ rates, at: new Date().toISOString(), n: log.n, from: 'site-' + (colo || '') }));
+  } catch (e) { log.err = String(e && e.message || e).slice(0, 160); }
+  let L = []; try { L = JSON.parse((await kvGet(env, 'x:feed:try')) || '[]'); } catch (e) {}
+  L.unshift(log); await kvSet(env, 'x:feed:try', JSON.stringify(L.slice(0, 30)));
+}
+
+// 🖥 staff browsers in Kuwait: "do the rates need reading?" — yes when older than 100 s and no other browser took it in the last 40 s
+export async function feedNeed(env) {
+  const raw = await kvGet(env, 'x:feed:MUZAINI'); let f = null; try { f = JSON.parse(raw || 'null'); } catch (e) {}
+  if (f && Date.now() - Date.parse(f.at) < 100e3) return J({ need: false });
+  const now = Date.now(), cl = +(await kvGet(env, 'x:feed:claim')) || 0;
+  if (now - cl < 40e3) return J({ need: false });
+  await kvSet(env, 'x:feed:claim', String(now));
+  return J({ need: true });
+}
+export async function feedLog(req, env, me) {
+  const b = await req.json().catch(() => ({}));
+  let L = []; try { L = JSON.parse((await kvGet(env, 'x:feed:try')) || '[]'); } catch (e) {}
+  L.unshift({ at: new Date().toISOString(), colo: 'browser', who: me.u || '', why: 'browser', err: String(b.err || '').slice(0, 160), status: +b.status || 0 });
+  await kvSet(env, 'x:feed:try', JSON.stringify(L.slice(0, 30)));
+  return J({ ok: true });
+}
+// added to the end of ms.js (every page of the system): the browser helps read Al Muzaini
+export const BROWSER_HELPER = `
+;(function () { try {
+  if (!window.fetch || !window.localStorage) return; var K = 'kx-muz-try', last = +localStorage.getItem(K) || 0; if (Date.now() - last < 90000) return; localStorage.setItem(K, String(Date.now()));
+  var post = function (u, b) { return fetch(u, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }); };
+  setTimeout(function () {
+    fetch('/api/x/feed/muzaini-need', { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (n) {
+      if (!n || !n.need) return; var st = 0;
+      return fetch('https://cms.muzaini.com/api/CurrencyRate/GetCurrencyListAsync', { mode: 'cors', credentials: 'omit', cache: 'no-store' })
+        .then(function (r) { st = r.status; if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+        .then(function (list) { return post('/api/x/feed/muzaini', { list: list }); })
+        .catch(function (e) { return post('/api/x/feed/muzaini-log', { err: String(e && e.message || e), status: st }); });
+    }).catch(function () {});
+  }, 4000);
+} catch (e) {} })();
+`;
 
 export async function feedSetup(env, origin) {
   const key = await keyOf(env, true);
@@ -81,5 +135,6 @@ exit /b
 
 export async function feedStatus(env) {
   const raw = await kvGet(env, 'x:feed:MUZAINI'); let f = null; try { f = JSON.parse(raw || 'null'); } catch (e) {}
-  return J({ at: f ? f.at : null, n: f ? f.n : 0, fresh: !!(f && Date.now() - Date.parse(f.at) <= FRESH), rates: f ? f.rates : null });
+  let L = []; try { L = JSON.parse((await kvGet(env, 'x:feed:try')) || '[]'); } catch (e) {}
+  return J({ at: f ? f.at : null, from: f ? f.from || '' : '', n: f ? f.n : 0, fresh: !!(f && Date.now() - Date.parse(f.at) <= FRESH), rates: f ? f.rates : null, tries: L });
 }
