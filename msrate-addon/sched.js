@@ -378,15 +378,18 @@ export async function adminApi(env, req, url, me, act) {
     const DAY = 8 * 60;
     let cfg = {}; try { cfg = JSON.parse((await kvGet(env, `v2:co:${me.co}:hrcfg`)) || '{}') || {}; } catch (e) {}
     const annualDef = Number.isFinite(+cfg.annualDays) && cfg.annualDays !== '' && cfg.annualDays != null ? +cfg.annualDays : 30;
-    const [emps, rows, lv, used, bal, ot, first] = await Promise.all([
+    const [emps, rows, lv, used, bal, ot, first, otOk] = await Promise.all([
       env.DB.prepare('SELECT e.id, e.code, e.name, e.br, e.job, e.phone, e.wo, e.po, e.hrs, p.v prof FROM stf_emp e LEFT JOIN stf_prof p ON p.co=e.co AND p.e=e.id WHERE e.co=? AND e.act=1 ORDER BY e.ord, e.name').bind(me.co).all(),
       env.DB.prepare('SELECT e, d, s, t, s2, t2, off, n FROM stf_sched WHERE co=? AND d>=? AND d<=?').bind(me.co, m0, m1).all(),
       env.DB.prepare("SELECT e, k, d1, d2 FROM hr_leave WHERE co=? AND st='ok' AND d1<=? AND d2>=?").bind(me.co, m1, m0).all(),
       env.DB.prepare("SELECT e, COALESCE(SUM(days),0) n FROM hr_leave WHERE co=? AND k='annual' AND st='ok' AND substr(d1,1,4)=? GROUP BY e").bind(me.co, y).all(),
       env.DB.prepare('SELECT e, v FROM hr_bal WHERE co=?').bind(me.co).all(),
-      env.DB.prepare('SELECT e, COALESCE(SUM(h),0) h FROM hr_ot WHERE co=? AND d>=? AND d<=? GROUP BY e').bind(me.co, m0, m1).all(),
+      env.DB.prepare("SELECT e, COALESCE(SUM(h),0) h FROM hr_ot WHERE co=? AND d>=? AND d<=? AND COALESCE(k,'')<>'sched' GROUP BY e").bind(me.co, m0, m1).all(),
       env.DB.prepare('SELECT MIN(d) d FROM stf_sched WHERE co=?').bind(me.co).first(),
+      // ✓ extra hours approved from this report (saved in the HR overtime table as kind 'sched')
+      env.DB.prepare("SELECT e, COALESCE(SUM(h),0) h, MAX(\"by\") who FROM hr_ot WHERE co=? AND d>=? AND d<=? AND k='sched' GROUP BY e").bind(me.co, m0, m1).all(),
     ]);
+    const okBy = {}; otOk.results.forEach((r) => (okBy[r.e] = { h: +r.h || 0, by: r.who || '' }));
     // counting starts on the first day the schedule was used (days before it are not "not set")
     const start = first && first.d && first.d > m0 ? first.d : m0, HOL = await holidays(env, me.co);
     const mins = (a, b) => { if (!a || !b) return 0; const [h1, n1] = a.split(':').map(Number), [h2, n2] = b.split(':').map(Number); let x = h2 * 60 + n2 - (h1 * 60 + n1); if (x <= 0) x += 1440; return x; };
@@ -402,7 +405,7 @@ export async function adminApi(env, req, url, me, act) {
       let p = {}; try { p = JSON.parse(e.prof || '{}') || {}; } catch (x) {}
       const R = { id: e.id, code: e.code || '', name: e.name || '', br: e.br || '', job: e.job || '', woSys: +e.wo || 0, poSys: +e.po || 0, hrsSys: +e.hrs || 0,
         workDays: 0, workM: 0, extraM: 0, extraDays: 0, splitDays: 0, off: 0, weeklyOff: 0, permM: 0, permN: 0, half: 0, sick: 0, holiday: 0, late: 0, training: 0,
-        leaveDays: 0, leaveBy: {}, notSet: 0, otHr: otBy[e.id] || 0, lvUpto: 0, phone: e.phone || '', maxRun: 0, holWorked: 0, lieuTaken: 0 };
+        leaveDays: 0, leaveBy: {}, notSet: 0, otHr: otBy[e.id] || 0, otOk: okBy[e.id] ? okBy[e.id].h : null, otBy: okBy[e.id] ? okBy[e.id].by : '', lvUpto: 0, phone: e.phone || '', maxRun: 0, holWorked: 0, lieuTaken: 0 };
       let run = 0; const cells = grid ? [] : null;
       for (const d of days) {
         const l = (lvBy[e.id] || []).find((x) => x.d1 <= d && x.d2 >= d) || (isDay(p.away) && p.away <= d ? { k: 'annual' } : null);
@@ -431,11 +434,11 @@ export async function adminApi(env, req, url, me, act) {
       R.lieuOwed = Math.max(0, R.holWorked - R.lieuTaken);
       R.offDue = Math.floor(Math.max(0, upto) / 7); R.offMissed = Math.max(0, R.offDue - R.weeklyOff); R.offPending = +(R.woSys + R.offMissed).toFixed(1);
       const b = balBy[e.id] || {}, ent = (b.annual ?? annualDef) + (+b.carry || 0);
-      R.annual = { ent, used: usedBy[e.id] || 0, left: +(ent - (usedBy[e.id] || 0)).toFixed(1) };
+      R.annual = { ent, used: usedBy[e.id] || 0, left: +(ent - (usedBy[e.id] || 0)).toFixed(1), base: b.annual ?? annualDef, carry: +b.carry || 0, own: b.annual != null };
       return R;
     });
     if (one) return json({ holidays: HOL, m, m0, m1, last, start, today, person: people.find((x) => x.id === one) || null, detail, phone: (await env.DB.prepare('SELECT phone FROM stf_emp WHERE co=? AND id=?').bind(me.co, one).first())?.phone || '' });
-    return json({ holidays: Object.fromEntries(Object.entries(HOL).filter(([d]) => d >= m0 && d <= m1)), m, m0, m1, last, start, today, branches: brs, people, dayHours: 8, annualDays: annualDef });
+    return json({ holidays: Object.fromEntries(Object.entries(HOL).filter(([d]) => d >= m0 && d <= m1)), m, m0, m1, last, start, today, branches: brs, people, dayHours: 8, annualDays: annualDef, canEdit: !!me.edit });
   }
   if (req.method === 'GET' && act === 'log') {
     // 🕘 changes for one employee (?e=) — the last 60 days, newest first
@@ -493,6 +496,38 @@ export async function adminApi(env, req, url, me, act) {
   if (!me.edit) return json({ error: 'No permission to edit' }, 403);
   const body = await req.json().catch(() => ({}));
   if (act === 'link') return json({ ok: true, link: await linkOf(env, me.co, true) });
+  if (act === 'otok') {
+    // ✓ approve extra hours for a month: { m: 'YYYY-MM', items: [{ e, h }] } — h 0 takes the approval away
+    const m = /^\d{4}-\d{2}$/.test(body.m || '') ? body.m : '';
+    if (!m) return json({ error: 'Bad month' }, 400);
+    const m1 = addDays(addDays(m + '-01', 32).slice(0, 7) + '-01', -1), items = Array.isArray(body.items) ? body.items.slice(0, 500) : [];
+    const ids = [...new Set(items.map((x) => str(x && x.e, 20)).filter(Boolean))];
+    if (!ids.length) return json({ ok: true, n: 0 });
+    const have = new Set();
+    for (let i = 0; i < ids.length; i += 80) { const part = ids.slice(i, i + 80); (await env.DB.prepare(`SELECT id FROM stf_emp WHERE co=? AND id IN (${part.map(() => '?').join(',')})`).bind(me.co, ...part).all()).results.forEach((r) => have.add(r.id)); }
+    const now = Date.now(), st = [];
+    for (const x of items) {
+      const e = str(x && x.e, 20); if (!have.has(e)) continue;
+      const h = Math.round(Math.min(300, Math.max(0, +x.h || 0)) * 100) / 100, id = 'sx' + m.replace('-', '') + e;
+      st.push(h > 0
+        ? env.DB.prepare('INSERT INTO hr_ot (co,id,e,d,h,k,n,"by",at) VALUES (?,?,?,?,?,?,?,?,?) ON CONFLICT(co,id) DO UPDATE SET h=excluded.h, "by"=excluded."by", at=excluded.at').bind(me.co, id, e, m1, h, 'sched', 'Approved from the schedule report', me.name, now)
+        : env.DB.prepare('DELETE FROM hr_ot WHERE co=? AND id=?').bind(me.co, id));
+    }
+    if (st.length) await env.DB.batch(st);
+    return json({ ok: true, n: st.length });
+  }
+  if (act === 'bal') {
+    // 🌴 annual leave balance for one employee: { e, annual, carry } — same shape the HR screens use
+    const e = str(body.e, 20), emp = await env.DB.prepare('SELECT id FROM stf_emp WHERE co=? AND id=?').bind(me.co, e).first();
+    if (!emp) return json({ error: 'Employee not found' }, 404);
+    const a = +body.annual, c = +(body.carry || 0);
+    if (!Number.isFinite(a) || a < 0 || a > 365 || !Number.isFinite(c) || c < -365 || c > 365) return json({ error: 'Check the numbers' }, 400);
+    const old = await env.DB.prepare('SELECT v FROM hr_bal WHERE co=? AND e=?').bind(me.co, e).first();
+    let v = {}; try { v = JSON.parse((old && old.v) || '{}') || {}; } catch (x) {}
+    v.annual = Math.round(a * 10) / 10; v.carry = Math.round(c * 10) / 10;
+    await env.DB.prepare('INSERT INTO hr_bal (co,e,v,"by",at) VALUES (?,?,?,?,?) ON CONFLICT(co,e) DO UPDATE SET v=excluded.v,"by"=excluded."by",at=excluded.at').bind(me.co, e, JSON.stringify(v), me.name, Date.now()).run();
+    return json({ ok: true, v });
+  }
   if (act === 'holidays') {
     // 🎉 { map: { 'YYYY-MM-DD': name | '' } }
     const all = await holidays(env, me.co), m = body && typeof body.map === 'object' && body.map ? body.map : {};

@@ -30,6 +30,30 @@
   .kpi.ok::before{background:#16a34a} .kpi.ok b{color:#15803d} .kpi.off::before{background:#94a3b8} .kpi.off b{color:#64748b}
   .kpi.lv::before{background:#0f766e} .kpi.lv b{color:#0f766e} .kpi.miss::before{background:#ea580c} .kpi.miss b{color:#c2410c} .kpi.hr::before{background:#f7c21e}
   .empty{padding:40px;text-align:center;font-weight:800;color:#5b6b8c}
+  /* ▲▼ change against last month */
+  .dv{display:inline-block;font-size:10.5px;font-weight:900;margin-inline-start:4px;white-space:nowrap;vertical-align:1px}
+  .dv.up{color:#15803d} .dv.dn{color:#b91c1c} .dv.bad.up{color:#b91c1c} .dv.bad.dn{color:#15803d} .dv.eq{color:#94a3b8}
+  .kpi .dv{display:block;margin:2px 0 0;font-size:11px}
+  /* ✓ approve extra hours · ✎ annual balance */
+  .okb{border:1px solid #bbf7d0;background:#f0fdf4;color:#15803d;border-radius:8px;padding:3px 8px;font:inherit;font-size:11.5px;font-weight:900;cursor:pointer;white-space:nowrap}
+  .okb:hover{background:#dcfce7}
+  .okd{display:inline-flex;align-items:center;gap:3px;color:#15803d;font-weight:900;cursor:pointer;border-radius:6px;padding:1px 4px}
+  .okd:hover{background:#f0fdf4} .okd.ch{color:#b45309}
+  .edb{border:0;background:none;color:#64748b;cursor:pointer;font-size:12px;padding:0 3px;border-radius:5px}
+  .edb:hover{background:#eef2ff;color:#1d3a9a}
+  .fm{padding:16px 18px;display:grid;gap:12px}
+  .fm label{display:grid;gap:5px;font-size:12px;font-weight:900;color:#44557a}
+  .fm input{height:40px;border:1px solid #d5ddec;border-radius:10px;padding:0 12px;font:inherit;font-size:15px;font-weight:800}
+  .fm .hint{font-size:12px;color:#64748b;font-weight:700;line-height:1.6}
+  .fm .tot{background:#f7f9fd;border:1px solid #e6ebf5;border-radius:10px;padding:10px 12px;font-weight:900;color:#13234a}
+  .fbt{display:flex;gap:8px;padding:12px 18px;border-top:1px solid #eef2f8;background:#fafbfe}
+  .fbt .sp{flex:1}
+  .fbt button{height:38px;border-radius:10px;padding:0 16px;font:inherit;font-weight:900;cursor:pointer;border:1px solid #d5ddec;background:#fff;color:#33456d}
+  .fbt .go{background:#16a34a;border-color:#16a34a;color:#fff} .fbt .rm{color:#b91c1c;border-color:#fecaca}
+  .fbt button:disabled{opacity:.6;cursor:wait}
+  .okl{max-height:46vh;overflow-y:auto;overflow-x:hidden;border:1px solid #e6ebf5;border-radius:10px}
+  .okl table{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed} .okl td,.okl th{white-space:normal;word-break:break-word} .okl th:nth-child(3),.okl td:nth-child(3){width:96px} .okl th:nth-child(4),.okl td:nth-child(4){width:100px} .okl td,.okl th{padding:7px 10px;border-bottom:1px solid #eef2f8;text-align:start}
+  .okl th{background:#f4f7fc;font-size:11.5px;color:#44557a;position:sticky;top:0}
   .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#13234a;color:#fff;padding:10px 18px;border-radius:12px;font-weight:800;z-index:60}
   /* 📅 date boxes show DD/MM/YY on every device language (the picker stays the phone's own) */
   input[type=date][data-d]{position:relative}
@@ -117,6 +141,7 @@
     </div>
     <div class="tb">
       <button class="kx-tile wa" id="bSend" type="button"><i>✉</i><span data-t="WhatsApp to staff">WhatsApp to staff</span></button>
+      <button class="kx-tile" id="bOk" type="button" hidden><i>✓</i><span data-t="Approve extra">Approve extra</span></button>
       <button class="kx-tile" id="bXls" type="button"><i>⬇</i><span data-t="Excel">Excel</span></button>
       <button class="kx-tile" id="bXlsD" type="button"><i>📅</i><span data-t="Excel day by day">Excel day by day</span></button>
       <button class="kx-tile" id="bPrint" type="button"><i>🖨</i><span data-t="Print">Print</span></button>
@@ -145,7 +170,11 @@
     Employee: 'الموظف', Work: 'الدوام', Days: 'أيام', Hours: 'ساعات', Avg: 'المعدل', Extra: 'إضافي', 'Over 8h': 'فوق 8س', 'Days >8h': 'أيام >8س', Permission: 'الاستئذان', Times: 'مرات', 'Off days': 'أيام الـ Off', Taken: 'أخذها', Due: 'المستحقة', Missed: 'ما أخذها', 'From system': 'من السيستم', Pending: 'المعلّقة',
     Leave: 'الإجازات', 'This month': 'هذا الشهر', 'Annual left': 'باقي السنوية', Other: 'أخرى', Sick: 'مرضية', 'Half day': 'نصف يوم', 'Public holiday': 'عطلة رسمية', Late: 'تأخير', 'Not set': 'ما تحدد', 'HR OT': 'OT بالـ HR', 'Counted from': 'الحساب من', startNote: '(أول يوم انستخدم فيه الجدول).', Total: 'المجموع', Date: 'التاريخ', 'Holidays worked': 'داوم بالعطل', 'Days in lieu owed': 'أيام بدل له', 'WhatsApp to staff': 'واتساب للموظفين', 'Excel day by day': 'إكسل يوم بيوم', Branches: 'الفروع', 'In a row': 'ورا بعض', 'Most days in a row without an off': 'أكثر أيام دوام ورا بعض بدون Off', Branch: 'الفرع', 'Hours per person': 'ساعات لكل موظف', 'Hours worked by branch': 'ساعات الدوام لكل فرع', 'Monthly summary to each employee': 'ملخص الشهر لكل موظف', sendNote: 'اختر الموظفين واضغط «افتح التالي»: تنفتح محادثة الموظف والرسالة جاهزة، اضغط إرسال وارجع هنا للي بعده.', 'Select all': 'اختيار الكل', 'Open next': 'افتح التالي', Sent: 'انفتح', 'with phone': 'لهم رقم', 'No phone number on file': 'ما له رقم جوال', 'All done': 'خلصت', 'Days worked': 'أيام الدوام', From: 'من', To: 'إلى', Note: 'ملاحظة', Off: 'Off', 'On leave': 'إجازة', 'Day by day': 'يوم بيوم', 'Send on WhatsApp': 'إرسال واتساب', 'No phone number': 'ما في رقم جوال', 'Click a name to see the day-by-day month. Click a column title to sort.': 'اضغط على اسم الموظف تشوف شهره يوم بيوم. واضغط عنوان أي عمود للترتيب.', 'Offs pending (system + missed)': 'Off معلّقة (السيستم + اللي ما أخذها)', 'Annual leave left': 'باقي الإجازة السنوية', 'Nothing to show': 'ما في شي يطلع', of: 'من', h: 'س',
     noteTxt: '<b>طريقة الحساب:</b> الساعات من جدول الدوام. <b>الإضافي</b> = اللي فوق 8 ساعات في اليوم. <b>الاستئذان</b> من ملاحظات Permission 1h / 2h. <b>الـ Off المستحقة</b> = يوم كل 7 أيام لين اليوم؛ <b>المعلّقة</b> = رصيد السيستم + اللي ما أخذها هذا الشهر. <b>باقي السنوية</b> = رصيد السنة (افتراضي {A} يوم + المرحّل) ناقص الإجازات السنوية الموافق عليها هالسنة. الأيام اللي ما انحطت فيها مواعيد ما تنحسب.' };
-  const EN = { sub: 'Each employee\'s month: hours, extra hours, permissions, offs owed, leave and the annual balance.',
+  Object.assign(T, { 'Approve extra': 'اعتماد الإضافي', Approve: 'اعتماد', Approved: 'المعتمد', 'Approved by': 'اعتمدها', 'Schedule now shows': 'الجدول الحين يقول', vs: 'مقارنة بـ', 'Same as': 'نفس', 'Edit balance': 'تعديل الرصيد',
+    'Nothing to approve': 'ما في ساعات تنتظر الاعتماد', 'From the schedule': 'من الجدول', 'days over 8h': 'أيام فوق 8 ساعات', 'Hours to approve': 'الساعات المعتمدة', Cancel: 'إلغاء', 'Remove approval': 'إلغاء الاعتماد',
+    'Approve all': 'اعتماد الكل', 'Approve extra hours': 'اعتماد الساعات الإضافية', Saved: 'تم الحفظ', 'Annual days a year': 'أيام الإجازة السنوية بالسنة', 'Carried over': 'المرحّل من السنة الماضية', Entitled: 'المستحق', 'Used this year': 'المستخدم هالسنة', Left: 'الباقي',
+    okHint: 'الساعات المعتمدة تنحفظ في سجل الساعات الإضافية للموارد البشرية لهذا الشهر. تقدر تعدّل الرقم قبل الاعتماد.', balHint: 'الرصيد = أيام السنة + المرحّل. اكتب رقم بالسالب في المرحّل لو عليه أيام من السنة الماضية.' });
+  const EN = { okHint: 'Approved hours are saved in the HR overtime record for this month. You can change the number before approving.', balHint: 'Balance = days a year + carried over. Use a minus number in carried over if they owe days from last year.', sub: 'Each employee\'s month: hours, extra hours, permissions, offs owed, leave and the annual balance.',
     noteTxt: '<b>How it is counted:</b> hours come from the daily schedule. <b>Extra</b> = time over 8 hours in a day. <b>Permission</b> from the notes Permission 1h / 2h. <b>Offs due</b> = one every 7 days up to today; <b>pending</b> = the system balance + the ones not taken this month. <b>Annual left</b> = the year\'s balance ({A} days by default + carried over) minus approved annual leave this year. Days with no hours set are not counted.' };
   EN.startNote = '(the first day the schedule was used).';
   Object.assign(EN, { sendNote: 'Tick who gets it and press “Open next”: the chat opens with the message ready — press Send, come back here for the next one.' });
@@ -167,13 +196,26 @@
   const waNum = (ph) => { let n = String(ph || '').replace(/\D/g, ''); if (n.startsWith('00')) n = n.slice(2); if (n.length === 8) n = '965' + n; return n; };
   const WAI = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.16-.17.2-.35.22-.64.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.6.13-.14.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.03-.52-.07-.15-.67-1.6-.92-2.2-.24-.58-.49-.5-.67-.5h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48s1.06 2.88 1.21 3.08c.15.2 2.1 3.2 5.08 4.48.71.31 1.26.49 1.69.63.71.22 1.36.19 1.87.12.57-.09 1.76-.72 2-1.41.25-.7.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35zM12.04 21.5h-.01a9.4 9.4 0 0 1-4.8-1.31l-.34-.2-3.57.93.95-3.48-.22-.36a9.4 9.4 0 0 1-1.44-5.01c0-5.2 4.23-9.43 9.44-9.43 2.52 0 4.89.98 6.67 2.77a9.37 9.37 0 0 1 2.76 6.67c0 5.2-4.23 9.43-9.44 9.43zm8.03-17.46A11.27 11.27 0 0 0 12.04.72C5.8.72.72 5.8.72 12.04c0 2 .52 3.94 1.51 5.66L.62 23.5l5.94-1.56a11.3 11.3 0 0 0 5.48 1.4h.01c6.24 0 11.32-5.08 11.32-11.32 0-3.02-1.18-5.87-3.3-8z"/></svg>';
   let SK = '', SD = -1; // sort key / direction
+  let PV = null, PVM = '';
+  const prevM = (m) => { const [y, n] = m.split('-').map(Number); return n === 1 ? `${y - 1}-12` : `${y}-${String(n - 1).padStart(2, '0')}`; };
+  const mShort = (m) => new Date(m + '-01T00:00:00Z').toLocaleDateString(AR ? 'ar-KW' : 'en-GB', { timeZone: 'UTC', month: 'short' });
+  // ▲▼ change against last month (minutes or counts); bad = going up is worse, so it shows red
+  const dv = (now, before, kind, bad) => { if (before == null) return ''; const d = Math.round((now - before) * 10) / 10; if (!d) return `<span class="dv eq" title="${esc(t('Same as') + ' ' + mShort(PVM))}">＝</span>`;
+    const txt = kind === 'm' ? H(Math.abs(d)) + t('h') : num(Math.abs(d));
+    return `<span class="dv ${d > 0 ? 'up' : 'dn'}${bad ? ' bad' : ''}" title="${esc(t('vs') + ' ' + mShort(PVM))}">${d > 0 ? '▲' : '▼'}${txt}</span>`; };
   let D = null, M = new URLSearchParams(location.search).get('m') || kwToday().slice(0, 7);
   const addM = (m, n) => { const [y, mm] = m.split('-').map(Number), d = new Date(Date.UTC(y, mm - 1 + n, 1)); return d.toISOString().slice(0, 7); };
   async function load() {
     $('fM').value = M; $('tw').innerHTML = `<div style="padding:30px;text-align:center">${t('Loading…')}</div>`;
-    try { const r = await fetch('/api/x/sched-admin/report?m=' + M, { credentials: 'same-origin' }); const j = await r.json(); if (!r.ok) throw new Error(j.error || r.status); D = j; }
+    try {
+      const get = (m) => fetch('/api/x/sched-admin/report?m=' + m, { credentials: 'same-origin' }).then(async (r) => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || r.status); return j; });
+      const [j, pj] = await Promise.all([get(M), get(prevM(M)).catch(() => null)]); D = j;
+      // ▲▼ last month, to compare each person and the totals
+      PV = pj ? Object.fromEntries(pj.people.map((p) => [p.id, p])) : null; PVM = pj ? pj.m : '';
+    }
     catch (e) { $('tw').innerHTML = `<div style="padding:30px;text-align:center">${esc(e.message)}</div>`; return; }
     const cur = $('fBr').value; $('fBr').innerHTML = `<option value="">${t('All branches')}</option>` + D.branches.map((b) => `<option value="${esc(b.id)}">${esc(b.name)}</option>`).join(''); $('fBr').value = cur;
+    $('bOk').hidden = !D.canEdit;
     draw();
   }
   const brName = (id) => ((D.branches.find((b) => b.id === id) || {}).name || '—');
@@ -198,9 +240,11 @@
   }
   function draw() {
     const L = rows(), S = (f) => L.reduce((s, p) => s + f(p), 0), who = (f, x) => L.filter((p) => f(p) > 0).sort((a, b) => f(b) - f(a)).map((p) => ({ br: brName(p.br), name: p.name, x: x(p) }));
-    const tiles = [['', L.length, t('Staff'), null], ['ok', H(S((p) => p.workM)), t('Hours worked'), who((p) => p.workM, (p) => H(p.workM) + t('h'))], ['ex', H(S((p) => p.extraM)), t('Extra hours'), who((p) => p.extraM, (p) => H(p.extraM) + t('h'))],
-      ['pm', H(S((p) => p.permM)), t('Permission hours'), who((p) => p.permM, (p) => H(p.permM) + t('h'))], ['wo', num(S((p) => p.offPending)), t('Offs pending'), who((p) => p.offPending, (p) => num(p.offPending))], ['lv', S((p) => p.leaveDays), t('Leave days'), who((p) => p.leaveDays, (p) => lvTxt(p))]];
-    $('sum').innerHTML = tiles.map(([k, n, l, w]) => `<div class="kpi ${k}${w ? ' has-tip' : ''}"${w ? ' tabindex="0"' : ''}><b>${n}</b><span>${esc(l)}</span>${w ? tipHtml(w) : ''}</div>`).join('');
+    // ▲▼ the same people last month (only those in the list now)
+    const PS = (f) => (PV ? L.reduce((s, p) => s + (PV[p.id] ? f(PV[p.id]) : 0), 0) : null);
+    const tiles = [['', L.length, t('Staff'), null, ''], ['ok', H(S((p) => p.workM)), t('Hours worked'), who((p) => p.workM, (p) => H(p.workM) + t('h')), dv(S((p) => p.workM), PS((p) => p.workM), 'm')], ['ex', H(S((p) => p.extraM)), t('Extra hours'), who((p) => p.extraM, (p) => H(p.extraM) + t('h')), dv(S((p) => p.extraM), PS((p) => p.extraM), 'm', 1)],
+      ['pm', H(S((p) => p.permM)), t('Permission hours'), who((p) => p.permM, (p) => H(p.permM) + t('h')), dv(S((p) => p.permM), PS((p) => p.permM), 'm', 1)], ['wo', num(S((p) => p.offPending)), t('Offs pending'), who((p) => p.offPending, (p) => num(p.offPending)), dv(S((p) => p.offPending), PS((p) => p.offPending), 'n', 1)], ['lv', S((p) => p.leaveDays), t('Leave days'), who((p) => p.leaveDays, (p) => lvTxt(p)), dv(S((p) => p.leaveDays), PS((p) => p.leaveDays), 'n')]];
+    $('sum').innerHTML = tiles.map(([k, n, l, w, d]) => `<div class="kpi ${k}${w ? ' has-tip' : ''}"${w ? ' tabindex="0"' : ''}><b>${n}</b>${d ? d.replace(/<\/span>$/, ` <small style="color:#94a3b8;font-weight:800">${esc(t('vs') + ' ' + mShort(PVM))}</small></span>`) : ''}<span>${esc(l)}</span>${w ? tipHtml(w) : ''}</div>`).join('');
     $('note').innerHTML = t('noteTxt').replace('{A}', D.annualDays) + (D.start > D.m0 ? ` <b>${t('Counted from')} ${esc(new Date(D.start + 'T00:00:00Z').toLocaleDateString(AR ? 'ar-KW' : 'en-GB', { timeZone: 'UTC', day: 'numeric', month: 'long' }))}</b> ${t('startNote')}` : '');
     $('note').innerHTML += `<div class="sm" style="margin-top:6px">👆 ${t('Click a name to see the day-by-day month. Click a column title to sort.')}</div>`;
     if (L.length && VIEW === 'br') return drawBranches(L);
@@ -209,34 +253,76 @@
     const zv = (v, txt) => (v ? `<span class="v">${txt ?? v}</span>` : '<span class="z">0</span>');
     let lastBr = null, body = '';
     for (const p of L) {
-      if (!SK && p.br !== lastBr) { lastBr = p.br; const n = L.filter((x) => x.br === p.br).length; body += `<tr class="brh"><td colspan="24">${esc(brName(p.br))} · ${n}</td></tr>`; }
-      const avg = p.workDays ? p.workM / p.workDays : 0;
+      if (!SK && p.br !== lastBr) { lastBr = p.br; const n = L.filter((x) => x.br === p.br).length; body += `<tr class="brh"><td colspan="25">${esc(brName(p.br))} · ${n}</td></tr>`; }
+      const avg = p.workDays ? p.workM / p.workDays : 0, pv = PV ? PV[p.id] || null : null;
+      const exH = Math.round(p.extraM / 60 * 100) / 100;
+      const okCell = p.otOk != null ? `<span class="okd${Math.abs(p.otOk - exH) > 0.01 ? ' ch' : ''}"${D.canEdit ? ` data-ok="${esc(p.id)}"` : ''} title="${esc(t('Approved by') + ' ' + (p.otBy || '') + (Math.abs(p.otOk - exH) > 0.01 ? ' · ' + t('Schedule now shows') + ' ' + H(p.extraM) + t('h') : ''))}">✓ ${num(p.otOk)}</span>` : p.extraM && D.canEdit ? `<button class="okb" data-ok="${esc(p.id)}" type="button">✓ ${t('Approve')}</button>` : '<span class="z">—</span>';
       body += `<tr data-e="${esc(p.id)}"><td><div class="nm">${esc(title(p.name))}</div><div class="sm">${SK ? esc(brName(p.br)) + ' · ' : ''}${p.code ? '#' + esc(p.code) + ' · ' : ''}${esc(p.job || '')}</div></td>
-        <td class="grp">${zv(p.workDays)}</td><td>${z(p.workM, 'ok', H(p.workM))}</td><td>${avg ? H(Math.round(avg)) : '<span class="z">—</span>'}</td>
-        <td class="grp">${z(p.extraM, 'ex', H(p.extraM))}</td><td>${zv(p.extraDays)}</td>
+        <td class="grp">${zv(p.workDays)}</td><td>${z(p.workM, 'ok', H(p.workM))}${pv ? dv(p.workM, pv.workM, 'm') : ''}</td><td>${avg ? H(Math.round(avg)) : '<span class="z">—</span>'}</td>
+        <td class="grp">${z(p.extraM, 'ex', H(p.extraM))}${pv && (p.extraM || pv.extraM) ? dv(p.extraM, pv.extraM, 'm', 1) : ''}</td><td>${zv(p.extraDays)}</td><td>${okCell}</td>
         <td class="grp">${z(p.permM, 'pm', H(p.permM))}</td><td>${zv(p.permN)}</td>
         <td class="grp">${zv(p.weeklyOff)}</td><td>${zv(p.offDue)}</td><td>${z(p.offMissed, 'wo')}</td><td>${zv(num(p.woSys) === '0' ? 0 : num(p.woSys))}</td><td>${z(p.offPending, 'wo', num(p.offPending))}</td>
-        <td class="grp" title="${esc(lvTxt(p))}">${z(p.leaveDays, 'lv')}</td><td><span class="v">${num(p.annual.left)}</span> <span class="sm">/ ${num(p.annual.ent)}</span><div class="bar"><i style="width:${Math.max(0, Math.min(100, p.annual.ent ? p.annual.left / p.annual.ent * 100 : 0))}%"></i></div></td>
-        <td class="grp">${zv(p.sick)}</td><td>${zv(p.half)}</td><td>${zv(p.holiday)}</td><td>${zv(p.late)}</td><td>${p.notSet ? `<span class="b ns">${p.notSet}</span>` : '<span class="z">0</span>'}</td><td>${zv(p.otHr ? num(p.otHr) : 0)}</td><td title="${t('Most days in a row without an off')}">${p.maxRun >= 7 ? `<span class="b run7">${p.maxRun}</span>` : zv(p.maxRun)}</td><td>${zv(p.holWorked || 0)}</td><td>${p.lieuOwed ? `<span class="b wo">${p.lieuOwed}</span>` : '<span class="z">0</span>'}</td></tr>`;
+        <td class="grp" title="${esc(lvTxt(p))}">${z(p.leaveDays, 'lv')}</td><td><span class="v">${num(p.annual.left)}</span> <span class="sm">/ ${num(p.annual.ent)}</span>${D.canEdit ? `<button class="edb" data-bal="${esc(p.id)}" type="button" title="${esc(t('Edit balance'))}">✎</button>` : ''}<div class="bar"><i style="width:${Math.max(0, Math.min(100, p.annual.ent ? p.annual.left / p.annual.ent * 100 : 0))}%"></i></div></td>
+        <td class="grp">${zv(p.sick)}</td><td>${zv(p.half)}</td><td>${zv(p.holiday)}</td><td>${zv(p.late)}</td><td>${p.notSet ? `<span class="b ns">${p.notSet}</span>` : '<span class="z">0</span>'}${pv && (p.notSet || pv.notSet) ? dv(p.notSet, pv.notSet, 'n', 1) : ''}</td><td>${zv(p.otHr ? num(p.otHr) : 0)}</td><td title="${t('Most days in a row without an off')}">${p.maxRun >= 7 ? `<span class="b run7">${p.maxRun}</span>` : zv(p.maxRun)}</td><td>${zv(p.holWorked || 0)}</td><td>${p.lieuOwed ? `<span class="b wo">${p.lieuOwed}</span>` : '<span class="z">0</span>'}</td></tr>`;
     }
-    const foot = `<tr><td>${t('Total')} · ${L.length}</td><td class="grp">${S((p) => p.workDays)}</td><td>${H(S((p) => p.workM))}</td><td></td><td class="grp">${H(S((p) => p.extraM))}</td><td>${S((p) => p.extraDays)}</td><td class="grp">${H(S((p) => p.permM))}</td><td>${S((p) => p.permN)}</td>
+    const foot = `<tr><td>${t('Total')} · ${L.length}</td><td class="grp">${S((p) => p.workDays)}</td><td>${H(S((p) => p.workM))}</td><td></td><td class="grp">${H(S((p) => p.extraM))}</td><td>${S((p) => p.extraDays)}</td><td>${num(S((p) => p.otOk || 0))}</td><td class="grp">${H(S((p) => p.permM))}</td><td>${S((p) => p.permN)}</td>
       <td class="grp">${S((p) => p.weeklyOff)}</td><td>${S((p) => p.offDue)}</td><td>${S((p) => p.offMissed)}</td><td>${num(S((p) => p.woSys))}</td><td>${num(S((p) => p.offPending))}</td><td class="grp">${S((p) => p.leaveDays)}</td><td></td>
       <td class="grp">${S((p) => p.sick)}</td><td>${S((p) => p.half)}</td><td>${S((p) => p.holiday)}</td><td>${S((p) => p.late)}</td><td>${S((p) => p.notSet)}</td><td>${num(S((p) => p.otHr))}</td><td></td><td>${S((p) => p.holWorked || 0)}</td><td>${S((p) => p.lieuOwed || 0)}</td></tr>`;
-    $('tw').innerHTML = `<table><thead><tr class="g"><th rowspan="2">${t('Employee')}</th><th class="grp" colspan="3">${t('Work')}</th><th class="grp" colspan="2">${t('Extra')}</th><th class="grp" colspan="2">${t('Permission')}</th><th class="grp" colspan="5">${t('Off days')}</th><th class="grp" colspan="2">${t('Leave')}</th><th class="grp" colspan="9">${t('Other')}</th></tr>
-      <tr class="h">${[['grp', 'Days', 'workDays'], ['', 'Hours', 'workM'], ['', 'Avg', 'avg'], ['grp', 'Over 8h', 'extraM'], ['', 'Days >8h', 'extraDays'], ['grp', 'Hours', 'permM'], ['', 'Times', 'permN'], ['grp', 'Taken', 'weeklyOff'], ['', 'Due', 'offDue'], ['', 'Missed', 'offMissed'], ['', 'From system', 'woSys'], ['', 'Pending', 'offPending'], ['grp', 'This month', 'leaveDays'], ['', 'Annual left', 'annual'], ['grp', 'Sick', 'sick'], ['', 'Half day', 'half'], ['', 'Public holiday', 'holiday'], ['', 'Late', 'late'], ['', 'Not set', 'notSet'], ['', 'HR OT', 'otHr'], ['', 'In a row', 'maxRun'], ['', 'Holidays worked', 'holWorked'], ['', 'Days in lieu owed', 'lieuOwed']].map(([c, l, k]) => `<th class="${c}${SK === k ? ' srt' : ''}" data-k="${k}">${t(l)}${SK === k ? `<span class="ar">${SD > 0 ? '▲' : '▼'}</span>` : ''}</th>`).join('')}</tr></thead><tbody>${body}</tbody><tfoot>${foot}</tfoot></table>`;
+    $('tw').innerHTML = `<table><thead><tr class="g"><th rowspan="2">${t('Employee')}</th><th class="grp" colspan="3">${t('Work')}</th><th class="grp" colspan="3">${t('Extra')}</th><th class="grp" colspan="2">${t('Permission')}</th><th class="grp" colspan="5">${t('Off days')}</th><th class="grp" colspan="2">${t('Leave')}</th><th class="grp" colspan="9">${t('Other')}</th></tr>
+      <tr class="h">${[['grp', 'Days', 'workDays'], ['', 'Hours', 'workM'], ['', 'Avg', 'avg'], ['grp', 'Over 8h', 'extraM'], ['', 'Days >8h', 'extraDays'], ['', 'Approved', 'otOk'], ['grp', 'Hours', 'permM'], ['', 'Times', 'permN'], ['grp', 'Taken', 'weeklyOff'], ['', 'Due', 'offDue'], ['', 'Missed', 'offMissed'], ['', 'From system', 'woSys'], ['', 'Pending', 'offPending'], ['grp', 'This month', 'leaveDays'], ['', 'Annual left', 'annual'], ['grp', 'Sick', 'sick'], ['', 'Half day', 'half'], ['', 'Public holiday', 'holiday'], ['', 'Late', 'late'], ['', 'Not set', 'notSet'], ['', 'HR OT', 'otHr'], ['', 'In a row', 'maxRun'], ['', 'Holidays worked', 'holWorked'], ['', 'Days in lieu owed', 'lieuOwed']].map(([c, l, k]) => `<th class="${c}${SK === k ? ' srt' : ''}" data-k="${k}">${t(l)}${SK === k ? `<span class="ar">${SD > 0 ? '▲' : '▼'}</span>` : ''}</th>`).join('')}</tr></thead><tbody>${body}</tbody><tfoot>${foot}</tfoot></table>`;
   }
   $('bXls').onclick = () => {
     if (!D) return; const L = rows(), q = (s) => `"${String(s ?? '').replace(/"/g, '""')}"`, hr = (m) => (m / 60).toFixed(2);
-    const head = ['Branch', 'ID', 'Name', 'Job', 'Days worked', 'Hours worked', 'Extra hours (over 8h/day)', 'Days over 8h', 'Permission hours', 'Permissions (times)', 'Offs taken', 'Offs due', 'Offs missed', 'Offs owed (system)', 'Offs pending', 'Leave days (month)', 'Leave by type', 'Annual entitled', 'Annual used (year)', 'Annual left', 'Sick', 'Half day', 'Public holiday', 'Late', 'Not set days', 'HR OT hours', 'Most days in a row', 'Public holidays worked', 'Days in lieu owed'];
-    const lines = [head.map(q).join(',')].concat(L.map((p) => [brName(p.br), p.code, title(p.name), p.job, p.workDays, hr(p.workM), hr(p.extraM), p.extraDays, hr(p.permM), p.permN, p.weeklyOff, p.offDue, p.offMissed, p.woSys, p.offPending, p.leaveDays, Object.entries(p.leaveBy).map(([k, n]) => `${LK[k] || k} ${n}`).join('; '), p.annual.ent, p.annual.used, p.annual.left, p.sick, p.half, p.holiday, p.late, p.notSet, p.otHr, p.maxRun, p.holWorked || 0, p.lieuOwed || 0].map(q).join(',')));
+    const head = ['Branch', 'ID', 'Name', 'Job', 'Days worked', 'Hours worked', 'Extra hours (over 8h/day)', 'Days over 8h', 'Extra approved (hours)', 'Permission hours', 'Permissions (times)', 'Offs taken', 'Offs due', 'Offs missed', 'Offs owed (system)', 'Offs pending', 'Leave days (month)', 'Leave by type', 'Annual entitled', 'Annual used (year)', 'Annual left', 'Sick', 'Half day', 'Public holiday', 'Late', 'Not set days', 'HR OT hours', 'Most days in a row', 'Public holidays worked', 'Days in lieu owed'];
+    const lines = [head.map(q).join(',')].concat(L.map((p) => [brName(p.br), p.code, title(p.name), p.job, p.workDays, hr(p.workM), hr(p.extraM), p.extraDays, p.otOk ?? '', hr(p.permM), p.permN, p.weeklyOff, p.offDue, p.offMissed, p.woSys, p.offPending, p.leaveDays, Object.entries(p.leaveBy).map(([k, n]) => `${LK[k] || k} ${n}`).join('; '), p.annual.ent, p.annual.used, p.annual.left, p.sick, p.half, p.holiday, p.late, p.notSet, p.otHr, p.maxRun, p.holWorked || 0, p.lieuOwed || 0].map(q).join(',')));
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' })); a.download = `staff-report-${D.m}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   };
   $('bPrint').onclick = () => print();
   $('tw').addEventListener('click', (ev) => {
     const th = ev.target.closest('th[data-k]');
     if (th) { const k = th.dataset.k; if (SK !== k) { SK = k; SD = -1; } else if (SD < 0) SD = 1; else SK = ''; draw(); return; }
+    const ok = ev.target.closest('[data-ok]'); if (ok) return okDlg([D.people.find((p) => p.id === ok.dataset.ok)]);
+    const bl = ev.target.closest('[data-bal]'); if (bl) return balDlg(D.people.find((p) => p.id === bl.dataset.bal));
     const tr = ev.target.closest('tr[data-e]'); if (tr) person(tr.dataset.e);
   });
+  // a small form window: html body, buttons [{ k, label, cls }]; returns the overlay and a close function
+  function formDlg(title, sub, html, buttons, onBtn) {
+    const ov = document.createElement('div'); ov.className = 'ov';
+    ov.innerHTML = `<div class="dl" style="width:min(520px,100%)"><div class="hd"><div><h3>${title}</h3>${sub ? `<div class="sm">${sub}</div>` : ''}</div><span class="sp"></span><button class="x" type="button">×</button></div><div class="fm">${html}</div>
+      <div class="fbt">${buttons.map((b) => b.k === 'sp' ? '<span class="sp"></span>' : `<button type="button" data-b="${b.k}" class="${b.cls || ''}">${b.label}</button>`).join('')}</div></div>`;
+    const close = () => { ov.remove(); document.removeEventListener('keydown', ek); }, ek = (e) => { if (e.key === 'Escape') close(); };
+    ov.addEventListener('click', (e) => { if (e.target === ov || e.target.closest('.x') || e.target.closest('[data-b=cancel]')) return close(); const b = e.target.closest('[data-b]'); if (b) onBtn(b.dataset.b, ov, close, b); });
+    document.addEventListener('keydown', ek); document.body.appendChild(ov); return ov;
+  }
+  async function post(act, body) { const r = await fetch('/api/x/sched-admin/' + act, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || r.status); return j; }
+  // ✓ approve extra hours (one person, or everyone still waiting)
+  function okDlg(list) {
+    list = list.filter(Boolean); if (!list.length) return toast(t('Nothing to approve'));
+    const one = list.length === 1 ? list[0] : null, def = (p) => (p.otOk != null ? p.otOk : Math.round(p.extraM / 60 * 100) / 100);
+    const html = one
+      ? `<div class="tot">${t('From the schedule')}: ${H(one.extraM)}${t('h')} · ${one.extraDays} ${t('days over 8h')}</div><label>${t('Hours to approve')}<input type="number" step="0.25" min="0" max="300" data-h value="${def(one)}"></label><div class="hint">${t('okHint')}</div>`
+      : `<div class="hint">${t('okHint')}</div><div class="okl"><table><thead><tr><th>${t('Employee')}</th><th>${t('Branch')}</th><th>${t('From the schedule')}</th><th>${t('Approve')}</th></tr></thead><tbody>${list.map((p) => `<tr><td><b>${esc(title(p.name))}</b> <span class="sm">${p.code ? '#' + esc(p.code) : ''}</span></td><td>${esc(brName(p.br))}</td><td>${H(p.extraM)}${t('h')}</td><td><input type="number" step="0.25" min="0" max="300" data-h="${esc(p.id)}" value="${def(p)}" style="width:84px;height:32px"></td></tr>`).join('')}</tbody></table></div><div class="tot" data-tot></div>`;
+    const btns = [{ k: 'cancel', label: t('Cancel') }].concat(one && one.otOk != null ? [{ k: 'rm', label: t('Remove approval'), cls: 'rm' }] : []).concat([{ k: 'sp' }, { k: 'ok', label: '✓ ' + (one ? t('Approve') : t('Approve all') + ' · ' + list.length), cls: 'go' }]);
+    const ov = formDlg('✓ ' + (one ? esc(title(one.name)) : t('Approve extra hours')), esc(mLabel()) + (one ? ' · ' + esc(brName(one.br)) : ''), html, btns, async (k, ov, close, b) => {
+      const items = one ? [{ e: one.id, h: k === 'rm' ? 0 : +ov.querySelector('[data-h]').value || 0 }] : [...ov.querySelectorAll('[data-h]')].map((i) => ({ e: i.dataset.h, h: +i.value || 0 }));
+      b.disabled = true; try { await post('otok', { m: D.m, items }); close(); toast(t('Saved')); load(); } catch (e) { toast(e.message); b.disabled = false; }
+    });
+    const sumUp = () => { const el = ov.querySelector('[data-tot]'); if (el) el.textContent = `${t('Total')}: ${num([...ov.querySelectorAll('[data-h]')].reduce((s, i) => s + (+i.value || 0), 0))}${t('h')}`; };
+    ov.addEventListener('input', sumUp); sumUp(); const f = ov.querySelector('[data-h]'); if (f && one) f.focus({ preventScroll: true });
+  }
+  $('bOk').onclick = () => okDlg(rows().filter((p) => p.extraM > 0 && p.otOk == null));
+  // ✎ annual leave balance: entitled days a year + days carried over from last year
+  function balDlg(p) {
+    if (!p) return; const a = p.annual;
+    const html = `<label>${t('Annual days a year')}<input type="number" step="0.5" min="0" max="365" data-a value="${num(a.base)}"></label>
+      <label>${t('Carried over')}<input type="number" step="0.5" min="-365" max="365" data-c value="${num(a.carry)}"></label>
+      <div class="tot" data-tot></div><div class="hint">${t('balHint')}</div>`;
+    const ov = formDlg('🌴 ' + esc(title(p.name)), esc(brName(p.br)) + (p.code ? ' · #' + esc(p.code) : ''), html, [{ k: 'cancel', label: t('Cancel') }, { k: 'sp' }, { k: 'ok', label: t('Save'), cls: 'go' }], async (k, ov, close, b) => {
+      b.disabled = true; try { await post('bal', { e: p.id, annual: +ov.querySelector('[data-a]').value, carry: +ov.querySelector('[data-c]').value || 0 }); close(); toast(t('Saved')); load(); } catch (e) { toast(e.message); b.disabled = false; }
+    });
+    const up = () => { const e = (+ov.querySelector('[data-a]').value || 0) + (+ov.querySelector('[data-c]').value || 0); ov.querySelector('[data-tot]').innerHTML = `${t('Entitled')} ${num(e)} · ${t('Used this year')} ${num(a.used)} · <span style="color:${e - a.used < 0 ? '#b91c1c' : '#15803d'}">${t('Left')} ${num(e - a.used)}</span>`; };
+    ov.addEventListener('input', up); up(); ov.querySelector('[data-a]').focus();
+  }
   const mLabel = () => new Date(D.m0 + 'T00:00:00Z').toLocaleDateString('en-GB', { timeZone: 'UTC', month: 'long', year: 'numeric' });
   const sumTxt = (p, mName) => [`Dear ${title(p.name).split(' ')[0]},`, `Your summary for *${mName}*${p.code ? ' (#' + p.code + ')' : ''}:`, '',
     `• Days worked: ${p.workDays}`, `• Hours worked: ${H(p.workM)}`, `• Extra hours: ${H(p.extraM)}`, `• Permission hours: ${H(p.permM)}`, `• Offs pending: ${num(p.offPending)}`, `• Leave days: ${p.leaveDays}`, `• Annual leave left: ${num(p.annual.left)}`, '', `— ${brName(p.br)}`].join('\n');
