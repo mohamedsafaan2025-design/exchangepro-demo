@@ -197,6 +197,7 @@ export async function personalApi(env, req, url, tok) {
   { const g = await phoneGate(env, req, L, `x:sched:pt:${tok}`, `x:sched:fail:p:${tok}`, who.phone); if (g) return g; }
   const brs = await branches(env, L.co), b = brs.find((x) => x.id === who.br);
   if (!b) return json({ error: 'Branch not found.' }, 404);
+  if (url.searchParams.get('bal') === '1') return balApi(env, req, L.co, b.id, who.name);
   const today = kwDay(), d = isDay(url.searchParams.get('d')) ? url.searchParams.get('d') : today;
   if (d < addDays(today, req.method === 'POST' ? -1 : -8) || d > addDays(today, 14)) return json({ error: 'Pick a day from yesterday to two weeks ahead.' }, 400);
   if (req.method === 'POST') {
@@ -220,6 +221,32 @@ export async function personalApi(env, req, url, tok) {
   sheet.staff.forEach((e) => { if (e.at) e.atName = bn[e.at] || ''; if (e.guest) e.fromName = bn[e.br] || ''; delete e.br; });
   const cfg = (await brCfgAll(env, L.co))[b.id] || {};
   return json({ ...sheet, branch: b.name, brId: b.id, me: who.name, shifts: shiftsOf(cfg), cfg, min: addDays(today, -1), max: addDays(today, 14), status: await dayStatus(env, L.co, b.id, addDays(today, -1), addDays(today, 14)) });
+}
+
+// 🧾 previous balance, entered once by the branch manager: extra hours (stf_emp.hrs) and pending off days (stf_emp.wo) —
+// the same fields the system already keeps. Each employee locks once saved; the office can open it again (sched-admin/balopen).
+// x:sched:bal:<co> → { <emp>: { wo, hrs, wo0, hrs0, by, at } }
+async function balLocks(env, co) { try { return JSON.parse((await kvGet(env, `x:sched:bal:${co}`)) || '{}') || {}; } catch (e) { return {}; } }
+async function balApi(env, req, co, br, by) {
+  const list = async () => (await env.DB.prepare('SELECT id, code, name, job, wo, hrs FROM stf_emp WHERE co=? AND br=? AND act=1 ORDER BY ord, name').bind(co, br).all()).results;
+  let staff = await list(), locks = await balLocks(env, co);
+  if (req.method === 'POST') {
+    const body = await req.json().catch(() => ({})), items = Array.isArray(body.items) ? body.items.slice(0, 200) : [];
+    const mine = new Map(staff.map((e) => [e.id, e])), st = [], now = Date.now();
+    const num = (v, lo, hi) => { const x = Math.round((+v) * 100) / 100; return v !== '' && v != null && Number.isFinite(x) && x >= lo && x <= hi ? x : null; };
+    for (const it of items) {
+      const e = mine.get(String(it.e || '')); if (!e || locks[e.id]) continue;
+      const wo = num(it.wo, 0, 365), hrs = num(it.hrs, -2000, 5000);
+      if (wo == null || hrs == null) return json({ error: `Check the numbers for ${e.name}.` }, 400);
+      st.push(env.DB.prepare('UPDATE stf_emp SET wo=?, hrs=? WHERE co=? AND id=? AND br=?').bind(wo, hrs, co, e.id, br));
+      locks[e.id] = { wo, hrs, wo0: +e.wo || 0, hrs0: +e.hrs || 0, by, at: now };
+    }
+    if (!st.length) return json({ error: 'Nothing to save.' }, 400);
+    st.push(kvSet(env, `x:sched:bal:${co}`, JSON.stringify(locks)));
+    for (let i = 0; i < st.length; i += 50) await env.DB.batch(st.slice(i, i + 50));
+    staff = await list();
+  }
+  return json({ ok: true, staff: staff.map((e) => ({ id: e.id, code: e.code || '', name: e.name, job: e.job || '', wo: +e.wo || 0, hrs: +e.hrs || 0, done: locks[e.id] ? { by: locks[e.id].by, at: locks[e.id].at } : null })) });
 }
 
 // 👤 each employee's own read-only link: x:sched:el:<co>:<emp> → token (22), x:sched:et:<token> → { co, e, dev }
@@ -417,6 +444,7 @@ export async function adminApi(env, req, url, me, act) {
       // ✓ extra hours approved from this report (saved in the HR overtime table as kind 'sched')
       env.DB.prepare("SELECT e, COALESCE(SUM(h),0) h, MAX(\"by\") who FROM hr_ot WHERE co=? AND d>=? AND d<=? AND k='sched' GROUP BY e").bind(me.co, m0, m1).all(),
     ]);
+    const balLk = await balLocks(env, me.co);
     const okBy = {}; otOk.results.forEach((r) => (okBy[r.e] = { h: +r.h || 0, by: r.who || '' }));
     // counting starts on the first day the schedule was used (days before it are not "not set")
     const start = first && first.d && first.d > m0 ? first.d : m0, HOL = await holidays(env, me.co);
@@ -431,7 +459,7 @@ export async function adminApi(env, req, url, me, act) {
     const one = url.searchParams.get('e') || '', detail = [], grid = url.searchParams.get('grid') === '1';
     const people = emps.results.map((e) => {
       let p = {}; try { p = JSON.parse(e.prof || '{}') || {}; } catch (x) {}
-      const R = { id: e.id, code: e.code || '', name: e.name || '', br: e.br || '', job: e.job || '', woSys: +e.wo || 0, poSys: +e.po || 0, hrsSys: +e.hrs || 0,
+      const R = { id: e.id, code: e.code || '', name: e.name || '', br: e.br || '', job: e.job || '', woSys: +e.wo || 0, poSys: +e.po || 0, hrsSys: +e.hrs || 0, balBy: balLk[e.id] ? { by: balLk[e.id].by, at: balLk[e.id].at } : null,
         workDays: 0, workM: 0, extraM: 0, extraDays: 0, splitDays: 0, off: 0, weeklyOff: 0, permM: 0, permN: 0, half: 0, sick: 0, holiday: 0, late: 0, training: 0,
         leaveDays: 0, leaveBy: {}, notSet: 0, otHr: otBy[e.id] || 0, otOk: okBy[e.id] ? okBy[e.id].h : null, otBy: okBy[e.id] ? okBy[e.id].by : '', lvUpto: 0, phone: e.phone || '', maxRun: 0, holWorked: 0, lieuTaken: 0 };
       let run = 0; const cells = grid ? [] : null;
@@ -543,6 +571,13 @@ export async function adminApi(env, req, url, me, act) {
     }
     if (st.length) await env.DB.batch(st);
     return json({ ok: true, n: st.length });
+  }
+  if (act === 'balopen') {
+    // 🧾 let the branch manager enter one employee's previous balance again
+    const e = str(body.e, 20), locks = await balLocks(env, me.co);
+    if (!locks[e]) return json({ ok: true });
+    delete locks[e]; await kvSet(env, `x:sched:bal:${me.co}`, JSON.stringify(locks)).run();
+    return json({ ok: true });
   }
   if (act === 'bal') {
     // 🌴 annual leave balance for one employee: { e, annual, carry } — same shape the HR screens use

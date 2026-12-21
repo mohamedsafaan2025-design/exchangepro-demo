@@ -43,6 +43,23 @@
   .sp2{flex:1}
   .bh{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px} .bh .nm{font-size:19px;font-weight:900;color:#0c1d55} .bh .sp{flex:1}
   .kpis{display:flex;gap:8px}
+  .balb{display:flex;align-items:center;gap:12px;margin-top:12px;background:linear-gradient(135deg,#fff8e1,#fff3c4);border:1px solid #f7d774;border-radius:14px;padding:12px 14px}
+  .balb > div{flex:1;min-width:0} .balb .ic{font-size:24px}
+  @media (max-width:520px){ .balb{flex-wrap:wrap} .balb button{width:100%;margin:0} } .balb b{display:block;color:#0c1d55;font-size:14.5px} .balb span{color:#7a5200;font-size:12.5px;font-weight:700}
+  .balb button{margin-inline-start:auto;height:40px;border-radius:11px;border:0;background:#0c1d55;color:#fff;font:inherit;font-weight:800;padding:0 16px;cursor:pointer;white-space:nowrap}
+  .balb.ok{background:#f0fdf4;border-color:#bbf7d0} .balb.ok span{color:#166534} .balb.ok button{background:#fff;color:#0c1d55;border:1px solid #d5ddec}
+  .cwd.bdl .bx{width:min(620px,100%);max-height:90vh;display:flex;flex-direction:column;padding:0}
+  .cwd.bdl .bh{padding:18px 20px 10px;border-bottom:1px solid #eef2f8} .cwd.bdl .bl{overflow:auto;padding:6px 20px}
+  .cwd.bdl .br2{display:grid;grid-template-columns:1fr 110px 110px;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid #f1f4fa}
+  .cwd.bdl .br2.hd{font-size:11.5px;font-weight:900;color:#5b6b8c;text-transform:uppercase;letter-spacing:.3px;padding:8px 0 6px;position:sticky;top:0;background:#fff;z-index:1}
+  .cwd.bdl .br2 b{display:block;font-size:14px;color:#0c1d55;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .cwd.bdl .br2 small{font-size:11.5px;color:#7a879f;font-weight:700}
+  .cwd.bdl input{width:100%;height:40px;border:1px solid #d5ddec;border-radius:10px;padding:0 10px;font:inherit;font-size:15px;font-weight:800;text-align:center;color:#0c1d55}
+  .cwd.bdl input:focus{outline:2px solid #3b82f6;border-color:transparent}
+  .cwd.bdl .lk{height:40px;border-radius:10px;background:#f4f7fc;display:grid;place-items:center;font-weight:900;color:#334155}
+  .cwd.bdl .dn{font-size:11px;color:#16a34a;font-weight:800}
+  .cwd.bdl .bf{padding:12px 20px;border-top:1px solid #eef2f8;background:#fbfcfe;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .cwd.bdl .bf p{margin:0;flex:1 1 220px;font-size:12px;color:#7a5200;font-weight:700}
+  @media (max-width:520px){ .cwd.bdl .br2{grid-template-columns:1fr 84px 84px;gap:6px} .cwd.bdl .bh,.cwd.bdl .bl,.cwd.bdl .bf{padding-left:14px;padding-right:14px} .cwd.bdl{place-items:end stretch;padding:0} .cwd.bdl .bx{border-radius:18px 18px 0 0;max-height:92vh} }
   .cwd{position:fixed;inset:0;z-index:80;background:rgba(10,24,70,.5);display:grid;place-items:center;padding:16px}
   .cwd .bx{background:#fff;border-radius:18px;width:min(430px,100%);padding:20px 20px 16px;box-shadow:0 24px 60px rgba(10,24,70,.35)}
   .cwd h4{margin:0 0 4px;font-size:17px;color:#0c1d55;display:flex;gap:8px;align-items:center} .cwd p{margin:0 0 12px;color:#64748b;font-size:13px}
@@ -206,6 +223,7 @@
       <div class="shead"><div class="bname"><span class="nm" id="shBr"></span><button class="link" data-back type="button" data-t="Change branch">Change branch</button></div><span class="sp2"></span><div class="kpis" id="kpis"></div></div>
       <div class="dayrow"><button class="dnav" id="dPrev" type="button">‹</button><div class="days" id="days"></div><button class="dnav" id="dNext" type="button">›</button></div>
       <div class="dleg"><span><i class="ds ok"></i><span data-t="Filled">Filled</span></span><span><i class="ds part"></i><span data-t="Partly">Partly</span></span><span><i class="ds none"></i><span data-t="Not yet">Not yet</span></span></div>
+      <div id="balBan" hidden></div>
     </section>
     <section class="card">
       <div class="tbar">
@@ -239,8 +257,8 @@
     'Wrong PIN for this branch.': 'الرمز غلط لهذا الفرع.', 'No staff in this branch.': 'ما في موظفين في هذا الفرع.', 'Unsaved changes': 'في تغييرات ما انحفظت', Employee: 'الموظف', Shift: 'الشفت', 'Hours from – to': 'الدوام من – إلى', Total: 'المجموع', Set: 'محدد' };
   const EN2 = { holNote: 'staff who work today earn a day in lieu (note it as “Day in lieu” on the day they take it).', swapText: 'pick who takes this day\'s hours in exchange:' };
   const t = (k) => (AR ? T[k] : null) || EN2[k] || k;
-  Object.assign(T, { 'Check the coverage': 'راجع التغطية', covQ: 'فيه ساعات الفرع فيها ناقص. تبي تعدّل ولا تحفظ كذا؟', 'Fix it': 'أعدّل', 'Save anyway': 'احفظ كذا', 'Nobody in': 'ما في أحد', 'Only': 'أقل من الحد الأدنى', 'people': 'موظفين' });
-  Object.assign(EN2, { covQ: 'Some hours have fewer staff than needed. Fix them, or save as it is?', 'Nobody in': 'Nobody in the branch', Only: 'Under the minimum' });
+  Object.assign(T, { 'Previous balance': 'الرصيد السابق', balTx: 'اكتب لكل موظف الساعات الزيادة وأيام الـ Off المعلقة من قبل. مرة وحدة بس.', balOk: 'انكتب الرصيد السابق لكل الموظفين ✓', 'Enter now': 'اكتبه الحين', View: 'عرض', 'Extra hours': 'ساعات زيادة', 'Pending days': 'أيام معلقة', balNote: 'يتحفظ مرة وحدة. بعد الحفظ ما يتغيّر إلا من الإدارة.', 'Save once': 'احفظ (مرة وحدة)', balQ: 'متأكد من الأرقام؟ بعد الحفظ ما تقدر تغيّرها.', 'Saved by': 'كتبه', left: 'باقي', Close: 'إغلاق', 'Nothing to save.': 'ما في شي جديد تحفظه.', 'Check the numbers': 'راجع الأرقام', Employee: 'الموظف', 'Check the coverage': 'راجع التغطية', covQ: 'فيه ساعات الفرع فيها ناقص. تبي تعدّل ولا تحفظ كذا؟', 'Fix it': 'أعدّل', 'Save anyway': 'احفظ كذا', 'Nobody in': 'ما في أحد', 'Only': 'أقل من الحد الأدنى', 'people': 'موظفين' });
+  Object.assign(EN2, { balTx: 'Write each employee\'s extra hours and pending off days from before. Once only.', balOk: 'Previous balance entered for everyone ✓', balNote: 'Saved once. After that only the office can change it.', balQ: 'Are the numbers right? You cannot change them after saving.', covQ: 'Some hours have fewer staff than needed. Fix them, or save as it is?', 'Nobody in': 'Nobody in the branch', Only: 'Under the minimum' });
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const title = (s) => String(s || '').toLowerCase().replace(/(^|[\s(.-])([a-z])/g, (m, a, b) => a + b.toUpperCase());
@@ -342,6 +360,7 @@
       rows = {}; for (const e of D.staff) rows[e.id] = e.row ? { s: e.row.s, t: e.row.t, s2: e.row.s2 || '', t2: e.row.t2 || '', off: e.row.off, n: e.row.n || '' } : { s: '', t: '', s2: '', t2: '', off: 0, n: '' };
       // 🗓 fixed weekly off day: filled as Off when nothing is saved yet (press Save to keep it)
       let autoW = 0; for (const e of D.staff) if (!e.row && e.isWo && !e.leave) { rows[e.id] = { s: '', t: '', s2: '', t2: '', off: 1, n: 'Weekly off', auto: 1 }; autoW++; }
+      if (PERS && !BAL) loadBal();
       show('sheet'); draw(); if (WK) { ['emps', 'cov', 'hol'].forEach((id) => ($(id).hidden = true)); openWeek(); } if (autoW) toast(t('Weekly offs filled — press Save.'));
     } catch (e) {
       if (PERS && e.phone) return askPhone(PHONE || e.moved ? t(e.message) : '');
@@ -391,6 +410,37 @@
   // 📊 coverage: how many are in the branch every half hour (6 AM → midnight)
   const CV0 = 360, CVN = 36, toM = (v) => { const [h, m] = String(v).split(':').map(Number); return h * 60 + m; };
   const slotT = (i) => { const m = CV0 + i * 30; return h12s(`${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`); };
+  // 🧾 previous balance (once): extra hours and pending off days from before, per employee of the branch
+  let BAL = null;
+  async function loadBal() { try { BAL = (await api('?bal=1')).staff || []; } catch (e) { BAL = null; } balBan(); }
+  function balBan() {
+    const el = $('balBan'); if (!BAL || !BAL.length) { el.hidden = true; return; }
+    const left = BAL.filter((x) => !x.done).length; el.hidden = false;
+    el.innerHTML = `<div class="balb${left ? '' : ' ok'}"><span class="ic">🧾</span><div><b>${t('Previous balance')}${left ? ` · ${left} ${t('left')}` : ''}</b><span>${left ? t('balTx') : t('balOk')}</span></div><button type="button" data-baldlg>${left ? t('Enter now') : t('View')}</button></div>`;
+  }
+  document.addEventListener('click', (ev) => { if (ev.target.closest('[data-baldlg]')) balDlg(); });
+  function balDlg() {
+    const w = document.createElement('div'); w.className = 'cwd bdl'; if (AR) w.dir = 'rtl';
+    const n = (v) => String(Math.round((+v || 0) * 100) / 100);
+    const left = BAL.filter((x) => !x.done).length;
+    w.innerHTML = `<div class="bx"><div class="bh"><h4>🧾 ${t('Previous balance')} · ${esc(BR.name)}</h4><p style="margin:0">${t('balTx')}</p></div>
+      <div class="bl"><div class="br2 hd"><span>${t('Employee')}</span><span style="text-align:center">${t('Extra hours')}</span><span style="text-align:center">${t('Pending days')}</span></div>
+      ${BAL.map((x) => `<div class="br2" data-e="${esc(x.id)}"><div><b>${esc(title(x.name))}</b><small>${x.code ? '#' + esc(x.code) + ' · ' : ''}${esc(x.job)}</small>${x.done ? `<div class="dn">✓ ${t('Saved by')} ${esc(title(x.done.by))} · ${new Date(x.done.at).toLocaleDateString('en-GB')}</div>` : ''}</div>
+        ${x.done ? `<div class="lk">${n(x.hrs)}</div><div class="lk">${n(x.wo)}</div>` : `<input type="number" inputmode="decimal" step="0.5" data-h value="${n(x.hrs)}" aria-label="${t('Extra hours')}"><input type="number" inputmode="decimal" step="0.5" min="0" data-w value="${n(x.wo)}" aria-label="${t('Pending days')}">`}</div>`).join('')}</div>
+      <div class="bf">${left ? `<p>⚠ ${t('balNote')}</p>` : '<span style="flex:1"></span>'}<button type="button" data-k="0">${t('Close')}</button>${left ? `<button class="go" type="button" data-ok>${t('Save once')}</button>` : ''}</div></div>`;
+    w.addEventListener('click', async (ev) => {
+      if (ev.target === w || ev.target.closest('[data-k="0"]')) return w.remove();
+      const ok = ev.target.closest('[data-ok]'); if (!ok) return;
+      const items = [...w.querySelectorAll('.br2[data-e]')].filter((r) => r.querySelector('input')).map((r) => ({ e: r.dataset.e, hrs: r.querySelector('[data-h]').value, wo: r.querySelector('[data-w]').value }));
+      const bad = items.find((x) => x.hrs === '' || x.wo === '' || +x.wo < 0); if (bad) { toast(t('Check the numbers')); const r = w.querySelector(`.br2[data-e="${CSS.escape(bad.e)}"] input`); if (r) r.focus(); return; }
+      if (!confirm(t('balQ'))) return;
+      ok.disabled = true;
+      try { BAL = (await api('?bal=1', { method: 'POST', body: JSON.stringify({ items }) })).staff; w.remove(); balBan(); toast(t('Saved ✓')); }
+      catch (e) { ok.disabled = false; toast(t(e.message)); }
+    });
+    document.body.appendChild(w);
+    const f = w.querySelector('input'); if (f && innerWidth > 700) f.focus();
+  }
   // ⚠ before saving: say which hours are empty or under the minimum (the manager can fix them or save anyway)
   let COV = null;
   function covWarn() {
