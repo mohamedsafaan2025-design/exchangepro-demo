@@ -153,6 +153,9 @@
   .wbox .wr .wn{flex:1;min-width:0} .wbox .wr .wn b{display:block;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .wbox .wr .wn small{color:#64748b;font-size:11.5px}
   .wbox .dd{display:flex;gap:3px;flex-wrap:wrap} .wbox .dd button{width:40px;height:30px;border-radius:8px;border:1px solid #d5ddec;background:#fff;font:inherit;font-size:11.5px;font-weight:800;color:#33456d;cursor:pointer}
   .wbox .dd button.on{background:#3730a3;border-color:#3730a3;color:#fff} .wbox .dd button.ch{box-shadow:0 0 0 2px #f59e0b}
+  .bca{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-top:10px;background:#f4f7fc;border:1px dashed #c9d5ea;border-radius:12px;padding:10px 12px}
+  .bca b{width:100%;font-size:12px;color:#1d3a9a;font-weight:900} .bca label{display:flex;flex-direction:column;gap:3px;font-size:11.5px;font-weight:800;color:#64748b}
+  .bca select,.bca input{height:32px;border:1px solid #d5ddec;border-radius:8px;padding:0 6px;font:inherit;font-size:12.5px;background:#fff} .bca input{width:70px}
   .bcr{border:1px solid #e6ecf5;border-radius:12px;padding:10px 12px;margin:10px 0}
   .bcr .bcn{font-weight:900;color:#0c1d55;margin-bottom:6px}
   .bcr .bcf{display:flex;gap:10px;flex-wrap:wrap} .bcr label{display:flex;flex-direction:column;gap:3px;font-size:11.5px;font-weight:800;color:#64748b}
@@ -161,6 +164,8 @@
   .bcr .bss{display:flex;gap:4px} .bcr .bss input{flex:1;min-width:0}
   .wbox .wfoot{display:flex;align-items:center;gap:8px;padding:12px 20px;border-top:1px solid #eef2f8;background:#fbfcfe}
   @media (max-width:640px){ .wbox .wr{flex-wrap:wrap} .wbox .dd button{width:36px} }
+  .cwl{list-style:none;margin:10px 0 16px;padding:0;display:grid;gap:6px} .cwl li{border-radius:10px;padding:8px 12px;font-weight:800;font-size:13.5px;display:flex;gap:8px;align-items:center}
+  .cwl li.g{background:#fdecea;color:#b42318} .cwl li.l{background:#fff4e5;color:#b45309} .cwl li span{margin-inline-start:auto;font-weight:700;opacity:.8;direction:ltr}
   .dlg h3{margin:0 0 4px;font-size:19px;font-weight:900;color:#0c1d55}
   .dlg p{color:#33456d;font-weight:600;line-height:1.7;margin:4px 0 12px;font-size:14px}
   .lk{display:flex;gap:8px;align-items:center;background:#f4f7fc;border:1px solid #e1e7f2;border-radius:12px;padding:8px 8px 8px 12px;margin-bottom:8px}
@@ -178,7 +183,7 @@
   .prog{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#f4f7fc;border:1px solid #e1e7f2;border-radius:12px;padding:10px 12px;margin-bottom:8px;font-weight:800;color:#33456d}
   .prog b{font-size:20px;color:#16a34a} .prog .sv{display:inline-flex;align-items:center;text-decoration:none}
   .pin{font-size:18px;font-weight:900;letter-spacing:4px;color:#0c1d55;font-variant-numeric:tabular-nums}
-  .dlg .close{margin-top:14px;display:flex;justify-content:flex-end}
+  .dlg .close{margin-top:14px;display:flex;justify-content:flex-end;gap:8px}
   .dlg .lbox{width:min(780px,100%);padding:0;display:flex;flex-direction:column;overflow:hidden}
   .lhd{display:flex;gap:14px;align-items:flex-start;padding:20px 22px 16px;background:linear-gradient(135deg,#0c1d55,#1d3a9a);color:#fff}
   .lhd h3{color:#fff;font-size:20px} .lhd p{color:#c9d6f2;margin:4px 0 0;font-size:13px;line-height:1.6} .lht{flex:1;min-width:0}
@@ -324,6 +329,21 @@
     autoS1: 'Install the free Tampermonkey extension in Chrome:', autoS2: 'Press and install the MS Rate add-on:', autoS3: 'Open web.whatsapp.com once and sign in with the company number (scan the code from the phone).', autoS4: 'Come back here, refresh the page and press “Send all automatically”.',
     autoWarn: 'Note: this presses Send automatically inside WhatsApp Web; it is not an official WhatsApp feature. Use it for the in-charges only, in small numbers — sending a lot this way can get the number banned.' };
   const t = (k) => (AR ? T[k] : null) || EN[k] || (k === 'selNote' ? 'Tick who gets it. Press “Open next”: the chat opens with the message ready — press Send, come back here and the next one is ready: press Enter or the button.' : k === 'sub' ? 'Each branch\'s hours for the day — filled from the schedule link or here.' : k === 'linkText' ? 'Each branch in charge gets a link in their name and their branch\'s, on WhatsApp. The first time, they type the WhatsApp number it came to; after that it works only on their phone — forwarded, it does not open. What they save shows here straight away.' : k === 'remNote' ? 'These branches still have missing hours for this day. “Open next” opens WhatsApp on their branch in charge with a reminder and their link.' : k === 'unbindQ' ? 'They can open the link on a new phone (the first phone to open it keeps it). Continue?' : k === 'plinkQ' ? 'This person\'s old link stops working and you need to send them the new one. Continue?' : k === 'genNote' ? 'All branches — asks for the branch PIN' : k === 'newLinkQ' ? 'The old link stops working and you need to send the new one to every branch. Continue?' : k === 'newPinQ' ? 'This branch\'s old PIN stops working. Continue?' : k === 'copiedPic' ? 'Picture copied — paste it in WhatsApp' : k === 'savedPic' ? 'Picture saved on this device' : k === 'allNote' ? 'Press “Open next”: the WhatsApp chat opens with the message ready — press Send there, then come back for the next one. WhatsApp does not allow sending to everyone with one press.' : k === 'nobody' ? 'Nobody has a number yet. Add the BI numbers in Staff list → Edit.' : k === 'biNote' ? 'Send opens WhatsApp on the branch in charge\'s number with their link. No number? Add it in Staff list → Edit — the link works only with a number on file.' : k);
+  Object.assign(T, { 'All branches': 'كل الفروع', 'Apply to all': 'طبّق على الكل', 'Filled for every branch — press Save.': 'انعبّت لكل الفروع — اضغط حفظ.', 'Choose a value first.': 'اختار قيمة أول.', 'Check the coverage': 'راجع التغطية', covQ: 'فيه ساعات الفرع فيها ناقص. تبي تعدّل ولا تحفظ كذا؟', 'Fix it': 'أعدّل', 'Save anyway': 'احفظ كذا', 'Nobody in': 'ما في أحد', 'Under min': 'أقل من الحد الأدنى' });
+  Object.assign(EN, { covQ: 'Some hours have fewer staff than needed. Fix them, or save as it is?', 'Nobody in': 'Nobody in the branch', 'Under min': 'Under the minimum' });
+  // ⚠ before saving a branch: list the empty hours and the hours under its minimum
+  function covWarn(br) {
+    const gr = groups().find((x) => x.b.id === br); if (!gr) return Promise.resolve(true);
+    const C = coverage(gr.g, gr.b); if (C.fst < 0 || (!C.gaps.length && !C.low.length)) return Promise.resolve(true);
+    return new Promise((ok) => {
+      const w = document.createElement('div'); w.className = 'dlg'; if (AR) w.dir = 'rtl';
+      const li = (c, a, z, tx) => `<li class="${c}">⚠ ${tx}<span>${slotT(a)} – ${slotT(z)}</span></li>`;
+      w.innerHTML = `<div class="box" style="width:min(440px,100%)"><h3>⚠ ${t('Check the coverage')} · ${esc(title(gr.b.name))}</h3><p>${t('covQ')}</p><ul class="cwl">${C.gaps.map(([a, z]) => li('g', a, z, t('Nobody in'))).join('')}${C.low.map(([a, z]) => li('l', a, z, `${t('Under min')} (${Math.min(...C.n.slice(a, z))}/${C.min})`)).join('')}</ul>
+        <div class="close"><span style="flex:1"></span><button class="mini" data-k="0" type="button">${t('Fix it')}</button><button class="sv" data-k="1" type="button">${t('Save anyway')}</button></div></div>`;
+      w.addEventListener('click', (ev) => { const b = ev.target.closest('[data-k]'); if (ev.target !== w && !b) return; w.remove(); ok(!!(b && b.dataset.k === '1')); });
+      document.body.appendChild(w);
+    });
+  }
   if (AR) document.documentElement.dir = 'rtl';
   document.querySelectorAll('[data-t]').forEach((el) => { el.textContent = t(el.dataset.t); });
   const $ = (id) => document.getElementById(id);
@@ -361,12 +381,13 @@
   const stOf = (e) => { const r = (edits[e.br] && edits[e.br][e.id]) || e.row; return e.leave ? 'lv' : !r ? 'miss' : r.off ? 'off' : r.s && r.t && (!isSp(r) || (r.s2 && r.t2)) ? 'ok' : 'miss'; };
   const rowOf = (e) => (edits[e.br] && edits[e.br][e.id]) || e.row || { s: '', t: '', s2: '', t2: '', off: 0 };
 
+  const Q0 = new URLSearchParams(location.search);  // read before load() rewrites the address
   async function load() {
     if (Object.keys(edits).length && !confirm(t('Unsaved changes'))) { $('fD').value = D ? D.d : CUR; return; }
     edits = {};
     try { D = await api('?d=' + CUR); D.staff.sort(byTime); } catch (e) { $('grid').innerHTML = `<div class="card empty">${esc(e.message)}</div>`; return; }
     CUR = D.d; $('fD').value = CUR; history.replaceState(null, '', '?d=' + CUR);
-    const keep = $('fBr').value;
+    const keep = $('fBr').value || (!$('fBr').options.length && Q0.get('br')) || '';  // ?br= from Team today picks the branch
     $('fBr').innerHTML = `<option value="">${t('All branches')}</option>` + D.branches.map((b) => `<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('');
     $('fBr').value = keep && D.branches.some((b) => b.id === keep) ? keep : '';
     $('bLink').hidden = !D.canEdit; $('bRem').hidden = !D.canEdit; $('bWod').hidden = !D.canEdit; $('bCfg').hidden = !D.canEdit; $('bHol').hidden = !D.canEdit;
@@ -618,10 +639,12 @@
       return `<div class="bcr" data-b="${esc(b.id)}"><div class="bcn">${esc(b.name)}</div>
         <div class="bcf"><label>🏪 ${t('Opens')}${tsel('open', c.open)}</label><label>${t('Closes')}${tsel('close', c.close)}</label><label>👥 ${t('Min staff')}<input type="number" min="0" max="20" data-c="min" value="${c.min || ''}" placeholder="—"></label></div>
         <div class="bcs">${[0, 1, 2, 3].map((i) => { const s = sh[i] || {}; return `<div class="bss" data-i="${i}"><input data-s="en" maxlength="20" placeholder="${t('Shift')} ${i + 1}" value="${esc(s.en || '')}">${tsel('s' + i, s.s).replace('data-c="s' + i + '"', 'data-s="s"')}${tsel('t' + i, s.t).replace('data-c="t' + i + '"', 'data-s="t"')}</div>`; }).join('')}</div></div>`; };
-    w.innerHTML = `<div class="box wbox"><div class="wh"><h3>🏪 ${t('Branch settings')}</h3><p style="margin:2px 0 0">${t('bcText')}</p></div><div class="wl">${D.branches.map(row).join('')}</div>
+    w.innerHTML = `<div class="box wbox"><div class="wh"><h3>🏪 ${t('Branch settings')}</h3><p style="margin:2px 0 0">${t('bcText')}</p>
+      <div class="bca"><b>⚡ ${t('All branches')}</b><label>🏪 ${t('Opens')}${tsel('open', '').replace('data-c=', 'data-a=')}</label><label>${t('Closes')}${tsel('close', '').replace('data-c=', 'data-a=')}</label><label>👥 ${t('Min staff')}<input type="number" min="0" max="20" data-a="min" placeholder="—"></label><button class="mini" data-all type="button">${t('Apply to all')}</button></div></div><div class="wl">${D.branches.map(row).join('')}</div>
       <div class="wfoot"><span style="flex:1"></span><button class="mini" data-x type="button">${t('Close')}</button><button class="sv" data-ok type="button">${t('Save')}</button></div></div>`;
     w.addEventListener('click', async (ev) => {
       if (ev.target === w || ev.target.closest('[data-x]')) return w.remove();
+      if (ev.target.closest('[data-all]')) { let n = 0; for (const k of ['open', 'close', 'min']) { const v = w.querySelector(`[data-a="${k}"]`).value; if (v === '') continue; n++; w.querySelectorAll(`.bcr [data-c="${k}"]`).forEach((x) => { x.value = v; }); } toast(n ? t('Filled for every branch — press Save.') : t('Choose a value first.')); return; }
       if (!ev.target.closest('[data-ok]')) return;
       const map = {};
       w.querySelectorAll('.bcr').forEach((r) => { const v = (k) => r.querySelector(`[data-c="${k}"]`).value;
@@ -715,6 +738,7 @@
     if (ev.target.closest('[data-undo]')) { delete edits[br]; draw(); }
     if (ev.target.closest('[data-save]')) {
       const b = ev.target.closest('[data-save]'); b.disabled = true;
+      if (!(await covWarn(br))) { b.disabled = false; return; }
       try {
         const rows = Object.entries(edits[br] || {}).map(([e, r]) => ({ e, s: r.s || '', t: r.t || '', s2: r.s2 || '', t2: r.t2 || '', off: r.off ? 1 : 0, n: r.n || '' }));
         await api('/save', { d: CUR, br, rows }); delete edits[br]; toast(t('Saved')); await load();
@@ -965,7 +989,7 @@
   };
   addEventListener('beforeunload', (ev) => { if (Object.keys(edits).length) { ev.preventDefault(); ev.returnValue = ''; } });
   // ?rem=1 (from Team today): open the reminder window for that day once it has loaded
-  load().then(() => { if (new URLSearchParams(location.search).get('rem') === '1' && D && D.canEdit && D.d === CUR) linkDlg('remind'); });
+  load().then(() => { const q = Q0; if (q.get('rem') === '1' && D && D.canEdit && D.d === CUR) linkDlg('remind'); if (q.get('cfg') === '1' && D && D.canEdit) brCfgDlg(); });
 })();
   // 📅 DD/MM/YY in every date box (values set by code included)
   setInterval(() => document.querySelectorAll('input[type=date]').forEach((i) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(i.value), v = m ? `${m[3]}/${m[2]}/${m[1].slice(2)}` : ''; if (i.dataset.d !== v) i.dataset.d = v; }), 200);

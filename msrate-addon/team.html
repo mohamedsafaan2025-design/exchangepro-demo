@@ -117,6 +117,35 @@
     [dir=rtl] .hm td.bn,[dir=rtl] .hm th.bn{box-shadow:-3px 0 0 #fff}
     .hero .hh{flex-wrap:wrap;gap:2px}
   }
+  /* heatmap header buttons */
+  .cha{display:flex;gap:6px;align-items:center;margin-inline-start:auto}
+  .cha .btn{height:30px}
+  .hm td.bn{cursor:pointer} .hm td.bn:hover{color:#1d3a9a;text-decoration:underline}
+  /* 🕘 branch timeline */
+  .tlw{position:fixed;inset:0;z-index:3000;background:rgba(6,18,48,.55);display:grid;place-items:center;padding:16px}
+  .tlb{background:#fff;border-radius:18px;width:min(940px,100%);max-height:92vh;display:flex;flex-direction:column;box-shadow:0 24px 70px rgba(0,0,0,.4);overflow:hidden}
+  .tlh{display:flex;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid #eef2f8}
+  .tlh h3{margin:0;font-size:18px;font-weight:900;color:#0c1d55}.tlh small{display:block;font-size:12.5px;color:#7a879f;font-weight:700;margin-top:2px}
+  .tlh .x{margin-inline-start:auto;width:36px;height:36px;border-radius:10px;border:1px solid #e1e7f2;background:#fff;font-size:18px;cursor:pointer;color:#5b6b8c}
+  .tls{overflow:auto;padding:6px 20px 14px 0}
+  .tlg{direction:ltr;min-width:680px;display:grid;grid-template-columns:190px 1fr;align-items:center}
+  .tlg .nm{position:sticky;left:0;background:#fff;z-index:2;padding:8px 10px 8px 20px;border-bottom:1px solid #f3f5fa;min-width:0}
+  [dir=rtl] .tlg .nm{direction:rtl;text-align:right}
+  .tlg .nm b{display:block;font-size:13.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tlg .nm span{font-size:11.5px;color:#7a879f;font-weight:700}
+  .tlg .tr2{direction:ltr;position:relative;height:46px;border-bottom:1px solid #f3f5fa;background-image:linear-gradient(to right,#eef2f8 1px,transparent 1px);background-size:calc(100% / 18) 100%}
+  .tlg .ax{position:relative;height:26px;font-size:11px;font-weight:800;color:#7a879f;direction:ltr}
+  .tlg .ax span{position:absolute;top:6px;transform:translateX(-50%);white-space:nowrap}
+  .tlg .sb{position:absolute;top:9px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:800;color:#fff;overflow:hidden;white-space:nowrap;padding:0 6px;box-shadow:0 0 0 2px #fff}
+  .tlg .sb.now{background:#16a34a}.tlg .sb.later{background:#3b82f6}.tlg .sb.done{background:#cbd5e1;color:#475569}
+  .tlg .cl{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(135deg,rgba(148,163,184,.10) 0 4px,rgba(148,163,184,.20) 4px 8px)}
+  .tlg .nl{position:absolute;top:0;bottom:0;width:2px;background:#dc2626;z-index:1}
+  .tlg .ct{position:absolute;inset:0;display:flex;align-items:center}
+  .tlg .cv{display:flex;height:100%;gap:1px;padding:10px 0}
+  .tlg .cv i{flex:1;border-radius:3px;font-style:normal;font-size:10.5px;font-weight:800;display:grid;place-items:center}
+  .tlf{display:flex;gap:14px;flex-wrap:wrap;align-items:center;font-size:12px;font-weight:700;color:#5b6b8c;padding:10px 20px;border-top:1px solid #eef2f8;background:#fbfcfe}
+  .tlf i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-inline-end:5px;vertical-align:-2px}
+  .tlf a{margin-inline-start:auto}
+  @media (max-width:700px){ .tlg{grid-template-columns:120px 1fr;min-width:620px} .tlw{padding:0;place-items:end stretch} .tlb{border-radius:18px 18px 0 0;max-height:88vh} .cha .lb{display:none} }
 </style>
 </head>
 <body>
@@ -145,6 +174,7 @@
     'Next 7 days': 'الأيام السبعة الجاية', 'Nothing coming up': 'ما فيه شي جاي', 'starts leave': 'تبدأ إجازته', 'back from leave': 'يرجع من الإجازة', 'Public holiday': 'عطلة رسمية', today: 'اليوم', tomorrow: 'بكرة', until: 'لين',
     'Worked 7 days in a row': 'داوم 7 أيام ورا بعض', 'updated': 'آخر تحديث', 'Could not load': 'ما قدرنا نحمّل', annual: 'سنوية', sick: 'مرضية', mat: 'أمومة', emergency: 'طارئة', unpaid: 'بدون راتب', perm: 'استئذان', 'in': 'خلال', 'hrs': 'ساعات' };
   const t = (k) => (AR && T[k]) || k;
+  Object.assign(T, { 'Branch hours': 'ساعات الفروع', Share: 'مشاركة', 'working now': 'يداوم الحين', 'In the branch': 'في الفرع', 'every half hour': 'كل نص ساعة', Off: 'راحة', 'Not set': 'ما انحدد', min: 'الحد الأدنى' });
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const title = (s) => String(s || '').toLowerCase().replace(/(^|[\s(.-])([a-z])/g, (m, a, b) => a + b.toUpperCase());
@@ -166,8 +196,8 @@
   ['eb', 'h1'].forEach((id) => { $(id).textContent = t($(id).textContent); });
   $('sub').textContent = fmt(kwToday(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + ' · ' + t('Everything about your staff on one screen');
 
-  let A = null, M = null, X = null, CO_NAME = '', loadedAt = 0;
-  fetch('/api/brand', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : {})).then((b) => { CO_NAME = (b && b.name) || ''; }).catch(() => {});
+  let A = null, M = null, X = null, CO_NAME = '', CO_LOGO = '', loadedAt = 0, LAST = null;
+  fetch('/api/brand', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : {})).then((b) => { CO_NAME = (b && b.name) || ''; CO_LOGO = (b && b.logo) || ''; }).catch(() => {});
   const get = async (p) => { const r = await fetch('/api/x/sched-admin' + p, { credentials: 'same-origin' }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || r.status); return j; };
 
   async function load() {
@@ -255,9 +285,9 @@
     const maxN = Math.max(1, ...rows.flatMap((c) => hrs.map((hh) => hourOf(c.L, hh).n)));
     const shade = (n) => { if (!n) return ''; const k = n / maxN; const L = 92 - k * 52; return `background:hsl(222 70% ${L}%);color:${L < 62 ? '#fff' : '#1e3a8a'}`; };
     h += `<div class="grid"><div class="col">
-      <div class="card" id="hm"><div class="ch"><h2>🕒 ${t('Through the day')}</h2><span style="font-size:12px;color:#7a879f;font-weight:700">${t('people working each hour, per branch')}</span></div>
+      <div class="card" id="hm"><div class="ch"><h2>🕒 ${t('Through the day')}</h2><span style="font-size:12px;color:#7a879f;font-weight:700">${t('people working each hour, per branch')}</span><div class="cha">${A.canEdit ? `<a class="btn b-gh" href="schedule.html?cfg=1" title="${t('Branch hours')}">🏪<span class="lb">${t('Branch hours')}</span></a>` : ''}<button class="btn b-wa" type="button" data-share>${WAI}<span class="lb">${t('Share')}</span></button></div></div>
       <div class="hm"><table><thead><tr><th class="bn"></th>${hrs.map((hh) => `<th class="${hh === nowH ? 'now' : ''}">${h12(String(hh % 24).padStart(2, '0') + ':00').replace(' ', '')}</th>`).join('')}</tr></thead><tbody>
-      ${rows.map((c) => `<tr><td class="bn" title="${esc(title(c.b.name))}">${esc(title(c.b.name))}</td>${hrs.map((hh) => {
+      ${rows.map((c) => `<tr><td class="bn" data-tl="${esc(c.b.id)}" title="${esc(title(c.b.name))}">${esc(title(c.b.name))}</td>${hrs.map((hh) => {
         const m = hh * 60 + 30, HO = hourOf(c.L, hh), L = HO.who, n = HO.n, op = isOpen(c.b, m);
         const anyDue = c.L.some((e) => spans(e.row).length), cls = [];
         if (op === false && !n) cls.push('closed');
@@ -300,6 +330,7 @@
         const st2 = x.t === 'start'; return hd + `<div class="li"><div class="av" style="background:${st2 ? '#7c3aed' : '#16a34a'}">${st2 ? '✈' : '↩'}</div><div class="t"><b>${esc(title(x.name))}</b><span>${st2 ? t('starts leave') : t('back from leave')} · ${esc(brName(x.br))}${st2 && x.d2 ? ' · ' + t('until') + ' ' + fmt(x.d2, { day: '2-digit', month: '2-digit' }) : ''}</span></div><span class="tag" style="background:${st2 ? '#ede9fe;color:#5b21b6' : '#dcfce7;color:#166534'}">${esc(t(x.k || 'annual'))}</span></div>`; }).join('') : `<div class="empty">${t('Nothing coming up')}</div>`}</div>`;
     h += `</div></div>`;
     $('app').innerHTML = h;
+    LAST = { cards, nowM, cfg, isOpen, hrs, maxN, rows };
     // on a narrow screen the hours scroll sideways: start near the current hour
     const hm = document.querySelector('.hm'), nc = hm && hm.querySelector('th.now');
     if (hm && nc && innerWidth < 900 && hm.scrollWidth > hm.clientWidth) hm.scrollLeft += nc.getBoundingClientRect().left - hm.getBoundingClientRect().left - 170;
@@ -311,8 +342,100 @@
   $('app').addEventListener('click', (ev) => {
     const k = ev.target.closest('[data-go]');
     if (k) { const g = k.dataset.go; if (g === 'sch') { location.href = 'schedule.html'; return; } const el = $(g); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
-    if (ev.target.closest('.br')) location.href = 'schedule.html';
+    const tl = ev.target.closest('[data-tl]'); if (tl) { timeline(tl.dataset.tl); return; }
+    if (ev.target.closest('[data-share]')) { sharePic(ev.target.closest('[data-share]')); return; }
+    const bc = ev.target.closest('.br'); if (bc) timeline(bc.dataset.br);
   });
+
+  // 🕘 one branch's day: a bar per person from 6 AM to midnight, and how many are in every half hour
+  const hm2 = (m) => h12(String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'));
+  function timeline(id) {
+    if (!LAST) return; const c = LAST.cards.find((x) => x.b.id === id); if (!c) return;
+    const T0 = 360, TW = 1080, pos = (m) => Math.max(0, Math.min(100, ((m - T0) / TW) * 100)), nowM = LAST.nowM, cf = LAST.cfg[id] || {};
+    const S0 = (e) => { const s = spans(e.row); return e.leave ? 3000 : s.length ? s[0][0] : e.row && e.row.off ? 2000 : 2500; };
+    const L = [...c.L].sort((a, b) => S0(a) - S0(b) || title(a.name).localeCompare(title(b.name)));
+    const side = (x) => 'left:' + x + '%';  // time always runs left → right, like the axis
+    // closed time from the branch's hours
+    let closed = '';
+    if (cf.open && cf.close) { const [a, z] = span(cf.open, cf.close); if (a > T0) closed += `<div class="cl" style="${side(0)};width:${pos(a)}%"></div>`; if (z < T0 + TW) closed += `<div class="cl" style="${side(pos(z))};width:${100 - pos(z)}%"></div>`; }
+    const nl = nowM >= T0 ? `<div class="nl" style="${side(pos(nowM))}"></div>` : '';
+    const pillAt = nowM > T0 + 60 && nowM < T0 + TW - 120 ? `margin-left:calc(${pos(nowM)}% + 10px)` : 'margin-left:10px';  // the label sits next to the now line, where the eye already is
+    const row = (e) => {
+      const S = spans(e.row), cls = (a, z) => (nowM >= a && nowM < z ? 'now' : z <= nowM ? 'done' : 'later');
+      let inner = '';
+      if (e.leave) inner = `<div class="ct"><span class="pill p-amb" style="background:#ede9fe;color:#5b21b6;${pillAt}">✈ ${t('On leave')}</span></div>`;
+      else if (!S.length) inner = `<div class="ct"><span class="pill ${e.row && e.row.off || e.isWo ? 'p-gry' : 'p-amb'}" style="${pillAt}">${e.row && e.row.off || e.isWo ? t('Off') : t('Not set')}</span></div>`;
+      else inner = S.map(([a, z]) => { const w = pos(z) - pos(a); return `<div class="sb ${cls(a, z)}" style="${side(pos(a))};width:${w}%" title="${hm2(a)} – ${hm2(z)}">${w > 13 ? hm2(a) + ' – ' + hm2(z) : w > 7 ? hm2(a) : ''}</div>`; }).join('');
+      const note = e.row && e.row.n ? ' · ' + esc(t(e.row.n)) : '';
+      return `<div class="nm"><b title="${esc(title(e.name))}">${esc(title(e.name))}</b><span>${esc(e.job || '')}${note}</span></div><div class="tr2">${closed}${inner}${nl}</div>`;
+    };
+    // coverage every half hour
+    const min = cf.min || 0, cells = [...Array(36)].map((_, i) => { const m = T0 + i * 30 + 15, n = L.filter((e) => working(e, m)).length, op = LAST.isOpen(c.b, m);
+      const bg = op === false && !n ? 'background:repeating-linear-gradient(135deg,#f6f8fc 0 4px,#eef2f8 4px 8px)' : !n ? (op === true || (i > 0 && i < 35) ? 'background:#fee2e2;color:#b91c1c' : 'background:#f8fafc') : n < min && op !== false ? 'background:#fef3c7;color:#92400e;box-shadow:inset 0 0 0 2px #f59e0b' : `background:hsl(222 70% ${92 - Math.min(1, n / 5) * 52}%);color:${n >= 4 ? '#fff' : '#1e3a8a'}`;
+      return `<i style="${bg}" title="${hm2(T0 + i * 30)} – ${hm2(T0 + i * 30 + 30)}: ${n}">${n || ''}</i>`; }).join('');
+    const ax = [...Array(10)].map((_, i) => `<span style="left:${(i * 2 / 18) * 100}%">${h12(String((6 + i * 2) % 24).padStart(2, '0') + ':00').replace(' ', '')}</span>`).join('');
+    const w = document.createElement('div'); w.className = 'tlw'; if (AR) w.dir = 'rtl';
+    w.innerHTML = `<div class="tlb"><div class="tlh"><div><h3>🕘 ${esc(title(c.b.name))}</h3><small>${fmt(kwToday(), { weekday: 'long', day: 'numeric', month: 'long' })} · ${c.nowL.length} ${t('working now')}${min ? ' · ' + t('min') + ' ' + min : ''}${cf.open && cf.close ? ' · 🏪 ' + h12(cf.open) + ' – ' + h12(cf.close) : ''}</small></div><button class="x" type="button" data-x aria-label="Close">×</button></div>
+      <div class="tls"><div class="tlg"><div></div><div class="ax">${ax}</div>${L.map(row).join('')}<div class="nm"><b>${t('In the branch')}</b><span>${t('every half hour')}</span></div><div class="tr2" style="background:none"><div class="cv">${cells}</div></div></div></div>
+      <div class="tlf"><span><i style="background:#16a34a"></i>${t('Working now')}</span><span><i style="background:#3b82f6"></i>${t('Later today')}</span><span><i style="background:#cbd5e1"></i>${t('left for today')}</span><span><i style="background:#fee2e2;border:1px solid #fca5a5"></i>${t('Nobody')}</span>${min ? `<span><i style="background:#fef3c7;box-shadow:inset 0 0 0 2px #f59e0b"></i>${t('Below minimum')}</span>` : ''}<a class="btn b-gh" href="schedule.html?br=${encodeURIComponent(id)}">${t('Open Daily schedule')} ›</a></div></div>`;
+    w.addEventListener('click', (ev) => { if (ev.target === w || ev.target.closest('[data-x]')) w.remove(); });
+    document.addEventListener('keydown', function esc2(ev) { if (ev.key === 'Escape') { w.remove(); document.removeEventListener('keydown', esc2); } });
+    document.body.appendChild(w);
+    // narrow screen: start with the current time in view
+    const sc = w.querySelector('.tls'), nE = w.querySelector('.nl'); if (sc && nE && sc.scrollWidth > sc.clientWidth) sc.scrollLeft = nE.getBoundingClientRect().left - sc.getBoundingClientRect().left - sc.clientWidth / 2;
+  }
+
+  // 📤 the day's coverage as one picture (branches × hours) to share on WhatsApp
+  async function sharePic(btn) {
+    if (!LAST) return; btn.disabled = true;
+    try {
+      const { rows, hrs, cfg, isOpen } = LAST, W = 1600, PAD = 48, NW = 270, RH = 50, HEAD = 190, TOPT = 70;
+      const CW = (W - PAD * 2 - NW) / hrs.length, H = HEAD + TOPT + rows.length * RH + 120;
+      const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d');
+      try { await document.fonts.load('900 20px Cairo'); await document.fonts.load('700 20px Cairo'); } catch (e) {}
+      const F = (w, s) => `${w} ${s}px Cairo, Tahoma, sans-serif`;
+      const rr = (X, Y, w, h, r) => { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); };
+      const fit = (s, w) => { if (x.measureText(s).width <= w) return s; while (s.length > 1 && x.measureText(s + '…').width > w) s = s.slice(0, -1); return s + '…'; };
+      x.fillStyle = '#f4f7fc'; x.fillRect(0, 0, W, H);
+      const g = x.createLinearGradient(0, 0, W, HEAD); g.addColorStop(0, '#0c1d55'); g.addColorStop(1, '#1d3a9a'); x.fillStyle = g; x.fillRect(0, 0, W, HEAD);
+      x.fillStyle = '#f7c21e'; x.fillRect(0, HEAD, W, 6);
+      let tx = PAD;
+      try { const im = new Image(); im.src = CO_LOGO || '/ms-logo.png'; await im.decode(); x.fillStyle = '#fff'; rr(PAD, 40, 110, 110, 24); x.fill(); const s = Math.min(90 / im.width, 90 / im.height); x.drawImage(im, PAD + 55 - im.width * s / 2, 95 - im.height * s / 2, im.width * s, im.height * s); tx = PAD + 140; } catch (e) {}
+      x.fillStyle = '#9fb3e6'; x.font = F(800, 22); x.fillText(((CO_NAME ? CO_NAME + ' · ' : '') + 'Staff coverage').toUpperCase(), tx, 74);
+      x.fillStyle = '#fff'; x.font = F(900, 46); x.fillText('People in each branch, hour by hour', tx, 124);
+      x.fillStyle = '#ffd84d'; x.font = F(800, 26); x.fillText(new Date(kwToday() + 'T00:00:00Z').toLocaleDateString('en-GB', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }), tx, 164);
+      // white card
+      const cy = HEAD + 26; x.fillStyle = '#fff'; rr(PAD - 16, cy, W - PAD * 2 + 32, TOPT + rows.length * RH + 8, 20); x.fill();
+      x.font = F(800, 18); x.textAlign = 'center'; x.fillStyle = '#7a879f';
+      hrs.forEach((hh, i) => x.fillText(h12(String(hh % 24).padStart(2, '0') + ':00').replace(' ', ''), PAD + NW + i * CW + CW / 2, cy + 46));
+      const maxN = Math.max(1, LAST.maxN); let gaps = 0, lows = 0;
+      rows.forEach((c, r) => {
+        const y = cy + TOPT + r * RH, min = c.min || 0;
+        x.textAlign = 'left'; x.fillStyle = '#0c1d55'; x.font = F(800, 21); x.fillText(fit(title(c.b.name), NW - 20), PAD, y + 31);
+        hrs.forEach((hh, i) => {
+          const n = hourOf(c.L, hh).n, op = isOpen(c.b, hh * 60 + 30), X0 = PAD + NW + i * CW + 2, w = CW - 4, h = RH - 8;
+          let bg = '', fg = '#1e3a8a', ring = '';
+          if (op === false && !n) bg = '#eef2f8';
+          else if (!n && op === true) { bg = '#fee2e2'; fg = '#b91c1c'; gaps++; }
+          else if (n) { const L2 = 92 - (n / maxN) * 52; bg = `hsl(222 70% ${L2}%)`; fg = L2 < 62 ? '#fff' : '#1e3a8a'; if (min && n < min && op !== false) { ring = '#f59e0b'; lows++; } }
+          if (!bg) return;
+          x.fillStyle = bg; rr(X0, y + 4, w, h, 8); x.fill();
+          if (ring) { x.strokeStyle = ring; x.lineWidth = 4; rr(X0 + 2, y + 6, w - 4, h - 4, 7); x.stroke(); }
+          if (n || bg === '#fee2e2') { x.fillStyle = fg; x.font = F(900, 19); x.textAlign = 'center'; x.fillText(String(n), X0 + w / 2, y + 33); }
+        });
+      });
+      // legend + summary
+      const ly = cy + TOPT + rows.length * RH + 62; x.textAlign = 'left'; x.font = F(800, 19);
+      let lx = PAD; const key = (bg, tx2, ring) => { x.fillStyle = bg; rr(lx, ly - 18, 24, 24, 6); x.fill(); if (ring) { x.strokeStyle = ring; x.lineWidth = 3; rr(lx + 1.5, ly - 16.5, 21, 21, 5); x.stroke(); } x.fillStyle = '#5b6b8c'; x.fillText(tx2, lx + 34, ly); lx += 34 + x.measureText(tx2).width + 34; };
+      key('hsl(222 70% 85%)', '1'); key('hsl(222 70% 40%)', String(maxN)); key('#fee2e2', 'Nobody'); key('#fff', 'Below minimum', '#f59e0b');
+      const working2 = A.staff.filter((e) => spans(e.row).length && !e.leave).length, lv = A.staff.filter((e) => e.leave).length;
+      x.textAlign = 'right'; x.fillStyle = '#0c1d55'; x.font = F(900, 20); x.fillText(`${working2} working · ${lv} on leave · ${gaps} empty hours · ${lows} hours under minimum`, W - PAD, ly);
+      const blob = await new Promise((ok) => cv.toBlob(ok, 'image/png'));
+      const file = new File([blob], `coverage-${kwToday()}.png`, { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file] }); } catch (e) {} }
+      else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+    } finally { btn.disabled = false; }
+  }
   // heatmap hover: who is working that hour
   const tip = $('tip');
   $('app').addEventListener('mousemove', (ev) => {

@@ -43,6 +43,13 @@
   .sp2{flex:1}
   .bh{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px} .bh .nm{font-size:19px;font-weight:900;color:#0c1d55} .bh .sp{flex:1}
   .kpis{display:flex;gap:8px}
+  .cwd{position:fixed;inset:0;z-index:80;background:rgba(10,24,70,.5);display:grid;place-items:center;padding:16px}
+  .cwd .bx{background:#fff;border-radius:18px;width:min(430px,100%);padding:20px 20px 16px;box-shadow:0 24px 60px rgba(10,24,70,.35)}
+  .cwd h4{margin:0 0 4px;font-size:17px;color:#0c1d55;display:flex;gap:8px;align-items:center} .cwd p{margin:0 0 12px;color:#64748b;font-size:13px}
+  .cwd ul{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:6px} .cwd li{border-radius:10px;padding:8px 12px;font-weight:800;font-size:13.5px;display:flex;gap:8px;align-items:center}
+  .cwd li.g{background:#fdecea;color:#b42318} .cwd li.l{background:#fff4e5;color:#b45309} .cwd li span{margin-inline-start:auto;font-weight:700;opacity:.8;direction:ltr}
+  .cwd .ft{display:flex;gap:8px;justify-content:flex-end} .cwd button{height:42px;border-radius:11px;padding:0 18px;font:inherit;font-weight:800;cursor:pointer;border:1px solid #d5ddec;background:#fff;color:#0c1d55}
+  .cwd button.go{background:#0c1d55;color:#fff;border-color:#0c1d55}
   .kpi{border-radius:12px;padding:5px 12px;text-align:center;min-width:72px;background:#f4f7fc;border:1px solid #e1e7f2}
   .kpi b{display:block;font-size:18px;font-weight:900;line-height:1.2}
   .kpi span{font-size:11px;font-weight:800;color:#5b6b8c}
@@ -232,6 +239,8 @@
     'Wrong PIN for this branch.': 'الرمز غلط لهذا الفرع.', 'No staff in this branch.': 'ما في موظفين في هذا الفرع.', 'Unsaved changes': 'في تغييرات ما انحفظت', Employee: 'الموظف', Shift: 'الشفت', 'Hours from – to': 'الدوام من – إلى', Total: 'المجموع', Set: 'محدد' };
   const EN2 = { holNote: 'staff who work today earn a day in lieu (note it as “Day in lieu” on the day they take it).', swapText: 'pick who takes this day\'s hours in exchange:' };
   const t = (k) => (AR ? T[k] : null) || EN2[k] || k;
+  Object.assign(T, { 'Check the coverage': 'راجع التغطية', covQ: 'فيه ساعات الفرع فيها ناقص. تبي تعدّل ولا تحفظ كذا؟', 'Fix it': 'أعدّل', 'Save anyway': 'احفظ كذا', 'Nobody in': 'ما في أحد', 'Only': 'أقل من الحد الأدنى', 'people': 'موظفين' });
+  Object.assign(EN2, { covQ: 'Some hours have fewer staff than needed. Fix them, or save as it is?', 'Nobody in': 'Nobody in the branch', Only: 'Under the minimum' });
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const title = (s) => String(s || '').toLowerCase().replace(/(^|[\s(.-])([a-z])/g, (m, a, b) => a + b.toUpperCase());
@@ -382,15 +391,29 @@
   // 📊 coverage: how many are in the branch every half hour (6 AM → midnight)
   const CV0 = 360, CVN = 36, toM = (v) => { const [h, m] = String(v).split(':').map(Number); return h * 60 + m; };
   const slotT = (i) => { const m = CV0 + i * 30; return h12s(`${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`); };
+  // ⚠ before saving: say which hours are empty or under the minimum (the manager can fix them or save anyway)
+  let COV = null;
+  function covWarn() {
+    if (!COV || (!COV.gaps.length && !COV.low.length)) return Promise.resolve(true);
+    return new Promise((ok) => {
+      const w = document.createElement('div'); w.className = 'cwd'; if (AR) w.dir = 'rtl';
+      const li = (c, a, z, tx) => `<li class="${c}">⚠ ${tx}<span>${slotT(a)} – ${slotT(z)}</span></li>`;
+      w.innerHTML = `<div class="bx"><h4>⚠ ${t('Check the coverage')}</h4><p>${t('covQ')}</p><ul>${COV.gaps.map(([a, z]) => li('g', a, z, t('Nobody in'))).join('')}${COV.low.map(([a, z]) => li('l', a, z, `${t('Only')} (${Math.min(...COV.n.slice(a, z))}/${COV.min})`)).join('')}</ul>
+        <div class="ft"><button type="button" data-k="0">${t('Fix it')}</button><button class="go" type="button" data-k="1">${t('Save anyway')}</button></div></div>`;
+      w.addEventListener('click', (ev) => { const b = ev.target.closest('[data-k]'); if (ev.target !== w && !b) return; w.remove(); ok(!!(b && b.dataset.k === '1')); });
+      document.body.appendChild(w);
+    });
+  }
   function coverage() {
     const n = new Array(CVN).fill(0), nm = Array.from({ length: CVN }, () => []);
     const add = (s, e, who) => { if (!s || !e) return; const a = toM(s); let z = toM(e); if (z <= a) z += 1440; for (let i = 0; i < CVN; i++) { const m = CV0 + i * 30; if (m >= a && m < z) { n[i]++; nm[i].push(who); } } };
     for (const e of D.staff) { if (e.leave || e.at) continue; const r = rows[e.id]; if (!r || r.off || !isSet(r)) continue; const who = title(e.name).split(' ')[0]; add(r.s, r.t, who); if (r.s2 && r.t2) add(r.s2, r.t2, who); }
     const cfg = D.cfg || {}, op = !!(cfg.open && cfg.close), slot = (v) => Math.max(0, Math.min(CVN, Math.round(((v === '00:00' ? 1440 : toM(v)) - CV0) / 30)));
-    let fst = n.findIndex((x) => x > 0); if (fst < 0 && !op) { $('cov').innerHTML = ''; return; }
+    let fst = n.findIndex((x) => x > 0); COV = null; if (fst < 0 && !op) { $('cov').innerHTML = ''; return; }
     let lst = CVN - 1 - [...n].reverse().findIndex((x) => x > 0); if (op) { fst = slot(cfg.open); lst = slot(cfg.close) - 1; }
     const run = (f) => { const o = []; for (let i = fst; i <= lst; i++) if (f(n[i])) { if (o.length && o[o.length - 1][1] === i) o[o.length - 1][1] = i + 1; else o.push([i, i + 1]); } return o; };
     const gaps = run((k) => !k), low = cfg.min > 1 ? run((k) => k > 0 && k < cfg.min) : [];
+    COV = { gaps, low, min: cfg.min || 0, n };
     const bars = n.map((k, i) => { const g = gaps.some(([a, z]) => i >= a && i < z); const lo = low.some(([a, z]) => i >= a && i < z); return `<i class="${g ? 'gap' : k >= 3 ? 'c3' : k === 2 ? 'c2' : k === 1 ? 'c1' : ''}${lo ? ' lo' : ''}${op && (i < fst || i > lst) ? ' cl' : ''}" title="${esc(slotT(i) + '–' + slotT(i + 1) + ' · ' + (k ? k + ': ' + nm[i].join(', ') : t('Nobody')))}"></i>`; }).join('');
     $('cov').innerHTML = `<div class="cov"><div class="lg"><b>${t('Coverage')} · ${op ? '🏪 ' : ''}${slotT(fst)}–${slotT(lst + 1)}${cfg.min > 1 ? ` · ${t('min')} ${cfg.min}` : ''}</b><span><s style="background:#fcd34d"></s>1</span><span><s style="background:#4ade80"></s>2</span><span><s style="background:#16a34a"></s>3+</span><span><s style="background:repeating-linear-gradient(135deg,#fecaca 0 3px,#f87171 3px 5px)"></s>${t('Nobody')}</span></div><div class="cb">${bars}</div><div class="ax">${[0, 6, 12, 18, 24, 30, 36].map((i) => `<span>${slotT(i)}</span>`).join('')}</div>${gaps.length ? `<span class="gw">⚠ ${t('Nobody in the branch')}: ${gaps.map(([a, z]) => slotT(a) + '–' + slotT(z)).join(' · ')}</span>` : ''}${low.length ? `<span class="gw lw">⚠ ${t('Under')} ${cfg.min} ${t('staff')}: ${low.map(([a, z]) => slotT(a) + '–' + slotT(z)).join(' · ')}</span>` : ''}</div>`;
   }
@@ -498,6 +521,7 @@
     if (!PERS) localStorage.setItem('kx-sched-by', by);
     const b = $('bSave'); b.disabled = true;
     if (WK) { try { await saveWeek(by); } catch (e) { toast(t(e.message)); } b.disabled = false; return; }
+    if (!(await covWarn())) { b.disabled = false; $('cov').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
     try {
       await api(`?br=${encodeURIComponent(BR.id)}&d=${CUR}`, { method: 'POST', body: JSON.stringify({ by, days: [...Array(+$('rep').value || 0)].map((_, i) => addD(CUR, i + 1)), rows: D.staff.filter((e) => !e.leave).map((e) => ({ e: e.id, ...rows[e.id] })) }) });
       const nd = +$('rep').value || 0; dirty = false; toast(nd ? `${t('Saved ✓')} · ${nd + 1} ${t('days')}` : t('Saved ✓')); await openDay(CUR, true);
