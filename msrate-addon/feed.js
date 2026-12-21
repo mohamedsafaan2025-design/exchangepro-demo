@@ -48,7 +48,7 @@ export async function compRates(env, r) {
 //    Kuwait can reach Al Muzaini even though their servers refuse other countries. Each try is logged (last 30).
 export async function tryRead(env, colo, why) {
   const now = Date.now(), last = +(await kvGet(env, 'x:feed:tryAt')) || 0;
-  if (now - last < 55e3) return;
+  if (now - last < 10 * 60e3) return;   // once every 10 minutes (each try waits up to 12 s while Al Muzaini refuses)
   await kvSet(env, 'x:feed:tryAt', String(now));
   const log = { at: new Date(now).toISOString(), colo: colo || '', why };
   try {
@@ -90,7 +90,11 @@ export const BROWSER_HELPER = `
       return fetch('https://cms.muzaini.com/api/CurrencyRate/GetCurrencyListAsync', { mode: 'cors', credentials: 'omit', cache: 'no-store' })
         .then(function (r) { st = r.status; if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
         .then(function (list) { return post('/api/x/feed/muzaini', { list: list }); })
-        .catch(function (e) { return post('/api/x/feed/muzaini-log', { err: String(e && e.message || e), status: st }); });
+        .catch(function (e) { var m = String(e && e.message || e);
+          // is it the connection, or does Al Muzaini refuse other sites reading it (CORS)? an opaque answer = reachable
+          return fetch('https://cms.muzaini.com/api/CurrencyRate/GetCurrencyListAsync', { mode: 'no-cors', credentials: 'omit', cache: 'no-store' })
+            .then(function () { return 'reachable, other sites not allowed (CORS)'; }, function () { return 'no connection'; })
+            .then(function (k) { return post('/api/x/feed/muzaini-log', { err: m + ' · ' + k, status: st }); }); });
     }).catch(function () {});
   }, 4000);
 } catch (e) {} })();
