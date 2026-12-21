@@ -921,7 +921,8 @@
     btn.disabled = false;
   };
   addEventListener('beforeunload', (ev) => { if (Object.keys(edits).length) { ev.preventDefault(); ev.returnValue = ''; } });
-  load();
+  // ?rem=1 (from Team today): open the reminder window for that day once it has loaded
+  load().then(() => { if (new URLSearchParams(location.search).get('rem') === '1' && D && D.canEdit && D.d === CUR) linkDlg('remind'); });
 })();
   // 📅 DD/MM/YY in every date box (values set by code included)
   setInterval(() => document.querySelectorAll('input[type=date]').forEach((i) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(i.value), v = m ? `${m[3]}/${m[2]}/${m[1].slice(2)}` : ''; if (i.dataset.d !== v) i.dataset.d = v; }), 200);

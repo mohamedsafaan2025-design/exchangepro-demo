@@ -371,6 +371,34 @@ export async function adminApi(env, req, url, me, act) {
     }));
     return json({ days, today, branches: brs, people: [...people.values()], cells });
   }
+  if (req.method === 'GET' && act === 'team') {
+    // 👥 Team today: requests still waiting in HR, leaves that start or end in the next 7 days, holidays this week
+    const today = kwDay(), wk = addDays(today, 7);
+    const WAIT = "coalesce(x.st,'') NOT IN ('ok','no','del','cancel','x','done')";
+    const q = (sql, ...b) => env.DB.prepare(sql).bind(...b).all().then((r) => r.results).catch(() => []);
+    const [lv, er, sw, rq, soon, hol] = await Promise.all([
+      q(`SELECT x.e, x.k, x.d1, x.d2, x.days, x.at, e.name, e.br FROM hr_leave x LEFT JOIN stf_emp e ON e.co=x.co AND e.id=x.e WHERE x.co=? AND ${WAIT} AND x.d2 >= ? ORDER BY x.d1 LIMIT 30`, me.co, today),
+      q(`SELECT x.e, x.k, x.at, e.name, e.br FROM hr_ereq x LEFT JOIN stf_emp e ON e.co=x.co AND e.id=x.e WHERE x.co=? AND ${WAIT} ORDER BY x.at DESC LIMIT 30`, me.co),
+      q(`SELECT x.a e, x.d, x.at, e.name, e.br, b.name bname FROM hr_swap x LEFT JOIN stf_emp e ON e.co=x.co AND e.id=x.a LEFT JOIN stf_emp b ON b.co=x.co AND b.id=x.b WHERE x.co=? AND ${WAIT} AND x.d >= ? ORDER BY x.d LIMIT 30`, me.co, today),
+      q(`SELECT x.e, x.k, x.at, e.name, e.br FROM hr_req x LEFT JOIN stf_emp e ON e.co=x.co AND e.id=x.e WHERE x.co=? AND ${WAIT} ORDER BY x.at DESC LIMIT 30`, me.co),
+      q(`SELECT x.e, x.k, x.d1, x.d2, e.name, e.br FROM hr_leave x JOIN stf_emp e ON e.co=x.co AND e.id=x.e AND e.act=1 WHERE x.co=? AND x.st='ok' AND ((x.d1 > ? AND x.d1 <= ?) OR (x.d2 >= ? AND x.d2 < ?)) ORDER BY x.d1 LIMIT 40`, me.co, today, wk, addDays(today, -1), wk),
+      holidays(env, me.co),
+    ]);
+    const pending = [
+      ...lv.map((r) => ({ t: 'leave', e: r.e, name: r.name || '', br: r.br || '', k: r.k || '', d1: r.d1, d2: r.d2, days: r.days || 0, at: r.at || 0 })),
+      ...er.map((r) => ({ t: 'ereq', e: r.e, name: r.name || '', br: r.br || '', k: r.k || '', at: r.at || 0 })),
+      ...sw.map((r) => ({ t: 'swap', e: r.e, name: r.name || '', br: r.br || '', with: r.bname || '', d1: r.d, at: r.at || 0 })),
+      ...rq.map((r) => ({ t: 'req', e: r.e, name: r.name || '', br: r.br || '', k: r.k || '', at: r.at || 0 })),
+    ];
+    const events = [];
+    for (const r of soon) {
+      if (r.d1 > today && r.d1 <= wk) events.push({ t: 'start', d: r.d1, e: r.e, name: r.name || '', br: r.br || '', k: r.k || '', d2: r.d2 });
+      const back = addDays(r.d2, 1); if (back >= today && back <= wk) events.push({ t: 'back', d: back, e: r.e, name: r.name || '', br: r.br || '', k: r.k || '' });
+    }
+    for (const [d, n] of Object.entries(hol || {})) if (d >= today && d <= wk) events.push({ t: 'hol', d, name: String(n || '') });
+    events.sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : 0));
+    return json({ today, pending, events });
+  }
   if (req.method === 'GET' && act === 'report') {
     // 📑 monthly staff report (?m=YYYY-MM): hours worked, extra over 8h a day, permissions, offs owed, leave and the annual balance
     const today = kwDay(), m = /^\d{4}-\d{2}$/.test(url.searchParams.get('m') || '') ? url.searchParams.get('m') : today.slice(0, 7);

@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Team today — MS Rate</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Cairo,Tahoma,sans-serif;color:#13234a}
+  main{max-width:1440px;margin:0 auto;padding:26px 22px 60px}
+  .top{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+  .eyebrow{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:800;letter-spacing:2px;color:#a9bcdc}
+  .eyebrow::before{content:"";width:22px;height:3px;border-radius:2px;background:#f7c21e}
+  h1{font-size:28px;font-weight:800;margin:6px 0 2px;color:#fff}
+  .sub{font-size:14px;margin:0;color:#c9d6ee}
+  .tr{display:flex;align-items:center;gap:14px}
+  .clock{color:#fff;text-align:end}.clock b{font-size:30px;font-weight:900;display:block;line-height:1;letter-spacing:.5px}.clock span{color:#a9bcdc;font-size:12.5px;font-weight:700}
+  .kx-tile{height:38px;border-radius:11px;border:1px solid rgba(255,255,255,.16);background:#1d3a9a;color:#fff;font:inherit;font-weight:800;font-size:13px;padding:0 14px;display:inline-flex;align-items:center;gap:7px;cursor:pointer;text-decoration:none}
+  .kx-tile > i{font-style:normal;color:#ffd84d}
+  /* hero: coverage ring + tiles */
+  .hero{display:grid;grid-template-columns:260px 1fr;gap:14px;margin-bottom:14px}
+  .ring{background:linear-gradient(135deg,#1d3a9a,#0f2468);border:1px solid rgba(255,255,255,.12);border-radius:18px;padding:16px 18px;color:#fff;display:flex;align-items:center;gap:16px;box-shadow:0 10px 30px rgba(5,20,60,.3)}
+  .ring svg{width:96px;height:96px;flex:none}
+  .ring b{font-size:13px;font-weight:800;letter-spacing:1px;color:#a9bcdc;display:block;text-transform:uppercase}
+  .ring strong{font-size:16px;font-weight:800;display:block;line-height:1.35;margin-top:2px}
+  .ring small{font-size:12.5px;color:#c9d6ee;font-weight:700}
+  .kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
+  .k{background:#fff;border-radius:16px;padding:13px 15px 12px;box-shadow:0 10px 30px rgba(5,20,60,.25);position:relative;overflow:hidden;cursor:pointer;border:0;font:inherit;text-align:start;color:inherit;transition:transform .15s}
+  .k:hover{transform:translateY(-2px)}
+  .k::before{content:"";position:absolute;inset-inline-start:0;top:0;bottom:0;width:5px;background:var(--c)}
+  .k small{display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:800;letter-spacing:.6px;color:#5b6b8c;text-transform:uppercase;white-space:nowrap}
+  .k small i{font-style:normal;width:22px;height:22px;border-radius:7px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 14%,#fff);font-size:12px}
+  .k b{font-size:30px;font-weight:900;line-height:1.25;display:inline-block;margin-top:3px}
+  .k em{font-style:normal;font-size:12.5px;font-weight:700;color:#7a879f;margin-inline-start:4px}
+  .k.zero b{color:#9aa6bd}
+  /* alerts */
+  .alerts{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+  .al{display:inline-flex;align-items:center;gap:8px;border-radius:12px;padding:7px 12px;font-size:13px;font-weight:800;background:#fff;box-shadow:0 6px 18px rgba(5,20,60,.2);border-inline-start:4px solid var(--c)}
+  .al span{color:#5b6b8c;font-weight:700}
+  .al.ok{--c:#16a34a}
+  /* layout */
+  .grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:14px;align-items:start}
+  .col{display:flex;flex-direction:column;gap:14px;min-width:0}
+  .card{background:#fff;border-radius:16px;box-shadow:0 10px 30px rgba(5,20,60,.25);overflow:hidden}
+  .ch{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 18px;border-bottom:1px solid #edf1f8}
+  .ch h2{margin:0;font-size:16px;font-weight:800;display:flex;align-items:center;gap:8px}
+  .ch h2 .c{background:#eef2fb;color:#1d3a9a;border-radius:999px;font-size:12px;padding:0 9px;line-height:22px}
+  .ch a,.ch button.lnk{font:inherit;font-size:12.5px;font-weight:800;color:#1d3a9a;text-decoration:none;background:none;border:0;cursor:pointer;padding:0;white-space:nowrap}
+  .empty{padding:18px;color:#7a879f;font-size:13.5px;font-weight:700;text-align:center}
+  /* heatmap */
+  .hm{padding:10px 18px 14px;overflow-x:auto}
+  .hm table{border-collapse:separate;border-spacing:2px;width:100%;min-width:760px}
+  .hm th{font-size:11px;font-weight:800;color:#7a879f;padding:0 0 4px;text-align:center;white-space:nowrap}
+  .hm th.bn{text-align:start;width:128px}
+  .hm td.bn{font-size:12.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:128px;padding-inline-end:6px}
+  .hm td.c{height:26px;border-radius:5px;text-align:center;font-size:11.5px;font-weight:800;cursor:default;position:relative}
+  .hm td.c.closed{background:repeating-linear-gradient(135deg,#f6f8fc 0 4px,#eef2f8 4px 8px);color:transparent}
+  .hm td.c.gap{background:#fee2e2;color:#b91c1c}
+  .hm td.c.low{box-shadow:inset 0 0 0 2px #f59e0b}
+  .hm th.now,.hm td.now{position:relative}
+  .hm th.now{color:#dc2626}
+  .hm td.now::after{content:"";position:absolute;inset:-2px -1px;border-inline:2px solid #dc2626;pointer-events:none;border-radius:2px}
+  .lg{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;font-weight:700;color:#5b6b8c;padding:0 18px 12px}
+  .lg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-inline-end:5px;vertical-align:-2px}
+  .tip{position:fixed;z-index:50;background:#13234a;color:#fff;border-radius:10px;padding:8px 11px;font-size:12.5px;font-weight:700;max-width:280px;pointer-events:none;box-shadow:0 10px 26px rgba(0,0,0,.3);line-height:1.5}
+  .tip b{display:block;font-size:13px;color:#ffd84d}
+  /* branch cards */
+  .brs{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:0}
+  .br{padding:12px 18px 13px;border-bottom:1px solid #f1f4fa;border-inline-end:1px solid #f1f4fa;cursor:pointer;transition:background .12s}
+  .br:hover{background:#f8faff}
+  .br .h{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .br .h b{font-size:14.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .br .h .n{font-size:13px;font-weight:800;white-space:nowrap}.br .h .n span{color:#7a879f;font-weight:700}
+  .pill{font-size:11px;font-weight:800;border-radius:999px;padding:1px 8px;margin-inline-start:6px;white-space:nowrap}
+  .p-red{background:#fee2e2;color:#b91c1c}.p-amb{background:#fef3c7;color:#92400e}.p-grn{background:#dcfce7;color:#166534}.p-gry{background:#eef2f8;color:#5b6b8c}
+  .bar{height:8px;border-radius:9px;background:#eef2f8;display:flex;gap:2px;overflow:hidden;margin:8px 0 7px}
+  .bar i{display:block;height:100%}
+  .ppl{display:flex;flex-wrap:wrap;gap:4px}
+  .ppl span{font-size:11.5px;font-weight:700;border-radius:7px;padding:1px 7px;background:#f1f5fb;color:#33456d;white-space:nowrap}
+  .ppl span.now{background:#dcfce7;color:#166534}
+  .ppl span.later{background:#dbeafe;color:#1e40af}
+  .ppl span.lv{background:#ede9fe;color:#5b21b6}
+  .ppl span.miss{background:#fff7ed;color:#9a3412}
+  .ppl span.off{background:#f1f5f9;color:#94a3b8;text-decoration:line-through}
+  .nx{font-size:11.5px;color:#7a879f;font-weight:700;margin-top:6px}
+  /* side lists */
+  .li{display:flex;align-items:center;gap:11px;padding:10px 18px;border-bottom:1px solid #f1f4fa}
+  .li:last-child{border-bottom:0}
+  .av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:12.5px;color:#fff;flex:none}
+  .li .t{flex:1;min-width:0}.li .t b{display:block;font-size:13.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.li .t span{font-size:12px;color:#7a879f;font-weight:600}
+  .tag{font-size:11.5px;font-weight:800;padding:3px 10px;border-radius:999px;white-space:nowrap}
+  .btn{height:30px;border-radius:9px;border:0;font:inherit;font-weight:800;font-size:12.5px;padding:0 11px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;text-decoration:none;white-space:nowrap}
+  .b-wa{background:#16a34a;color:#fff}.b-gh{background:#eef2fb;color:#1d3a9a}
+  .b-off{background:#f1f5f9;color:#94a3b8;cursor:not-allowed}
+  .wai{width:15px;height:15px;fill:currentColor}
+  .day{font-size:11px;font-weight:800;color:#5b6b8c;text-transform:uppercase;letter-spacing:.6px;padding:9px 18px 3px;background:#fafbfe;border-bottom:1px solid #f1f4fa}
+  .err{background:#fee2e2;color:#991b1b;border-radius:12px;padding:12px 16px;font-weight:800;margin-bottom:14px}
+  .sk{height:120px;border-radius:16px;background:linear-gradient(90deg,rgba(255,255,255,.07),rgba(255,255,255,.14),rgba(255,255,255,.07));background-size:200% 100%;animation:sk 1.2s infinite}
+  @keyframes sk{to{background-position:-200% 0}}
+  @media (max-width:1150px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.grid{grid-template-columns:1fr}}
+  @media (max-width:700px){.ch > span{display:none}.hero{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}main{padding:18px 12px 50px}}
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <div><div class="eyebrow" id="eb">TEAM</div><h1 id="h1">Team today</h1><p class="sub" id="sub"></p></div>
+    <div class="tr"><a class="kx-tile" href="schedule.html"><i>📅</i><span id="tSch">Daily schedule</span></a><div class="clock"><b id="clk">--:--</b><span id="upd"></span></div></div>
+  </div>
+  <div id="err"></div>
+  <div id="app"><div class="sk"></div><div class="sk" style="margin-top:14px;height:340px"></div></div>
+</main>
+<div class="tip" id="tip" hidden></div>
+<script>
+(() => {
+  const AR = (localStorage.getItem('msr-lang') || '') === 'ar';
+  if (AR) document.documentElement.dir = 'rtl';
+  const T = { TEAM: 'الفريق', 'Team today': 'الفريق اليوم', 'Daily schedule': 'جدول الدوام', 'Everything about your staff on one screen': 'كل شي عن موظفينك في شاشة وحدة',
+    'Coverage now': 'التغطية الحين', 'of the staff due today are in': 'من موظفين اليوم داوموا', '1 branch is empty now': 'فرع واحد فاضي الحين', 'branches are empty now': 'فروع فاضية الحين', off: 'راحة', 'min': 'دقيقة', 'now': 'الحين', 'All branches covered': 'كل الفروع مغطاة',
+    'Working now': 'يداوم الحين', 'Later today': 'يبدأ بعدين', 'On leave': 'إجازة', 'Off today': 'راحة اليوم', 'Not set today': 'ما انحط له دوام', 'Tomorrow not set': 'بكرة ما تعبّى', 'Waiting for you': 'ينتظر موافقتك',
+    of: 'من', people: 'موظف', branches: 'فرع', 'all filled': 'كله متعبّي', requests: 'طلب', 'weekly off': 'راحة أسبوعية', 'left for today': 'خلصوا دوامهم',
+    'Through the day': 'التغطية خلال اليوم', 'people working each hour, per branch': 'عدد اللي يداومون كل ساعة في كل فرع', Nobody: 'ولا أحد', 'Below minimum': 'أقل من الحد', Closed: 'مسكّر', Now: 'الحين',
+    'Branches right now': 'الفروع الحين', 'Open Daily schedule': 'افتح جدول الدوام', 'nobody now': 'ما فيه أحد', 'alone': 'لحاله', short: 'ناقص', 'all in': 'مكتمل', 'not set': 'ما انحط',
+    'Next': 'التالي', 'comes in at': 'يدخل الساعة', 'leaves at': 'يطلع الساعة', 'Day finished': 'خلص الدوام', 'Nobody due today': 'ما فيه دوام اليوم',
+    'Waiting in HR': 'تنتظر في HR', 'Open HR': 'افتح HR', 'Nothing waiting': 'ما فيه شي ينتظر', 'Leave request': 'طلب إجازة', 'Employee request': 'طلب موظف', 'Shift swap': 'تبديل شفت', Request: 'طلب', with: 'مع', days: 'أيام',
+    'Tomorrow not filled': 'بكرة ما تعبّى', 'Remind all': 'ذكّرهم كلهم', 'Every branch filled tomorrow': 'كل الفروع عبّت بكرة', set: 'متعبّي', 'No manager phone': 'ما فيه رقم للمدير', manager: 'المدير',
+    'Next 7 days': 'الأيام السبعة الجاية', 'Nothing coming up': 'ما فيه شي جاي', 'starts leave': 'تبدأ إجازته', 'back from leave': 'يرجع من الإجازة', 'Public holiday': 'عطلة رسمية', today: 'اليوم', tomorrow: 'بكرة', until: 'لين',
+    'Worked 7 days in a row': 'داوم 7 أيام ورا بعض', 'updated': 'آخر تحديث', 'Could not load': 'ما قدرنا نحمّل', annual: 'سنوية', sick: 'مرضية', mat: 'أمومة', emergency: 'طارئة', unpaid: 'بدون راتب', perm: 'استئذان', 'in': 'خلال', 'hrs': 'ساعات' };
+  const t = (k) => (AR && T[k]) || k;
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const title = (s) => String(s || '').toLowerCase().replace(/(^|[\s(.-])([a-z])/g, (m, a, b) => a + b.toUpperCase());
+  const first = (s) => title(s).split(' ')[0];
+  const kwNow = () => new Date(Date.now() + 3 * 3600e3);
+  const kwToday = () => kwNow().toISOString().slice(0, 10);
+  const addD = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+  const fmt = (d, o) => new Date(d + 'T00:00:00Z').toLocaleDateString(AR ? 'ar-KW' : 'en-GB', { timeZone: 'UTC', ...o });
+  const h12 = (v) => { if (!/^\d{1,2}:\d{2}$/.test(v || '')) return v || ''; let [h, m] = v.split(':').map(Number); const ap = h < 12 ? 'AM' : 'PM'; h = h % 12 || 12; return (m ? `${h}:${String(m).padStart(2, '0')}` : `${h}`) + ' ' + ap; };
+  const mins = (v) => { const [h, m] = v.split(':').map(Number); return h * 60 + m; };
+  // a shift as minutes from midnight; an end at or before the start runs past midnight
+  const span = (s, e) => { if (!s || !e) return null; const a = mins(s); let b = mins(e); if (b <= a) b += 1440; return [a, b]; };
+  const spans = (r) => r && !r.off ? [span(r.s, r.t), span(r.s2, r.t2)].filter(Boolean) : [];
+  const waNum = (p) => { let d = String(p || '').replace(/\D/g, ''); if (d.startsWith('00')) d = d.slice(2); if (d.length === 8) d = '965' + d; return d.length >= 10 ? d : ''; };
+  const WAI = '<svg class="wai" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>';
+  const PAL = ['#1d3a9a', '#7c3aed', '#0891b2', '#db2777', '#16a34a', '#ea580c', '#4f46e5', '#0d9488'];
+  const avc = (s) => PAL[[...String(s)].reduce((a, c) => a + c.charCodeAt(0), 0) % PAL.length];
+  const ini = (s) => title(s).split(' ').filter(Boolean).slice(0, 2).map((w) => w[0]).join('');
+  ['eb', 'h1', 'tSch'].forEach((id) => { $(id).textContent = t($(id).textContent); });
+  $('sub').textContent = fmt(kwToday(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + ' · ' + t('Everything about your staff on one screen');
+
+  let A = null, M = null, X = null, CO_NAME = '', loadedAt = 0;
+  fetch('/api/brand', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : {})).then((b) => { CO_NAME = (b && b.name) || ''; }).catch(() => {});
+  const get = async (p) => { const r = await fetch('/api/x/sched-admin' + p, { credentials: 'same-origin' }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || r.status); return j; };
+
+  async function load() {
+    const d = kwToday();
+    try {
+      [A, M, X] = await Promise.all([get('?d=' + d), get('?d=' + addD(d, 1)), get('/team')]);
+      loadedAt = Date.now(); $('err').innerHTML = ''; draw();
+    } catch (e) { $('err').innerHTML = `<div class="err">${t('Could not load')}: ${esc(e.message)}</div>`; }
+  }
+
+  // each person's state right now: now / later / done / off / lv / miss
+  function stateOf(e, nowM) {
+    if (e.leave) return 'lv';
+    const r = e.row;
+    if (r && r.off) return 'off';
+    if (!r || !(r.s && r.t)) return e.isWo ? 'off' : 'miss';
+    const S = spans(r);
+    if (S.some(([a, b]) => nowM >= a && nowM < b)) return 'now';
+    if (S.some(([a]) => a > nowM)) return 'later';
+    return 'done';
+  }
+  const working = (e, m) => !e.leave && spans(e.row).some(([a, b]) => m >= a && m < b);
+
+  function draw() {
+    const now = kwNow(), nowM = now.getUTCHours() * 60 + now.getUTCMinutes();
+    const brs = A.branches || [], cfg = A.brcfg || {};
+    const byBr = {}; for (const b of brs) byBr[b.id] = [];
+    for (const e of A.staff) { const b = e.at || e.br; if (byBr[b]) byBr[b].push(e); }
+    const st = {}; for (const e of A.staff) st[e.id] = stateOf(e, nowM);
+    const cnt = (k) => A.staff.filter((e) => st[e.id] === k).length;
+    const isOpen = (b, m) => { const c = cfg[b.id] || {}; if (!c.open || !c.close) return null; const [a, z] = span(c.open, c.close); return (m >= a && m < z) || (m + 1440 >= a && m + 1440 < z); };
+    // branch cards data
+    const cards = brs.map((b) => {
+      const L = byBr[b.id] || [], g = (k) => L.filter((e) => st[e.id] === k);
+      const nowL = g('now'), min = (cfg[b.id] || {}).min || 0, open = isOpen(b, nowM);
+      const due = L.filter((e) => ['now', 'later', 'done'].includes(st[e.id]));
+      let flag = '';
+      if (!L.length) flag = '';
+      else if (!nowL.length && (open === true || (open === null && g('later').length && g('done').length))) flag = 'zero';
+      else if (min && nowL.length && nowL.length < min) flag = 'short';
+      else if (nowL.length === 1 && (min > 1 || L.length > 2)) flag = 'alone';
+      // next change: the soonest start or end after now
+      let next = null;
+      for (const e of L) if (!e.leave) for (const [a, z] of spans(e.row)) { if (a > nowM && (!next || a < next.m)) next = { m: a, e, k: 'in' }; if (z > nowM && a <= nowM && (!next || z < next.m)) next = { m: z, e, k: 'out' }; }
+      return { b, L, nowL, later: g('later'), done: g('done'), off: g('off'), lv: g('lv'), miss: g('miss'), flag, next, min };
+    });
+    const due = A.staff.filter((e) => ['now', 'later', 'done'].includes(st[e.id]));
+    const inNow = cnt('now'), zero = cards.filter((c) => c.flag === 'zero');
+    const covered = cards.filter((c) => c.L.length && c.flag !== 'zero').length, withStaff = cards.filter((c) => c.L.length).length;
+    const pct = withStaff ? Math.round((covered / withStaff) * 100) : 100;
+    // tomorrow not filled (per branch: people with no row and no leave)
+    const mBy = {}; for (const e of M.staff) { const b = e.at || e.br; (mBy[b] = mBy[b] || []).push(e); }
+    const tmLeft = brs.map((b) => { const L = mBy[b.id] || [], need = L.filter((e) => !e.leave), done = need.filter((e) => e.row); return { b, need: need.length, done: done.length }; }).filter((x) => x.need && x.done < x.need);
+    const pend = X.pending || [], ev = X.events || [];
+    const fat = Object.keys(A.fat || {}).filter((id) => (A.fat[id].streak || 0) >= 7).map((id) => A.staff.find((e) => e.id === id)).filter(Boolean);
+
+    const ringC = zero.length ? '#f87171' : '#4ade80', R = 40, C = 2 * Math.PI * R;
+    const kpi = (c, ic, label, n, em, go) => `<button class="k${n ? '' : ' zero'}" style="--c:${c}" data-go="${go}"><small><i>${ic}</i>${t(label)}</small><b>${n}</b><em>${em}</em></button>`;
+    let h = `<div class="hero">
+      <div class="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="${R}" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="10"/><circle cx="50" cy="50" r="${R}" fill="none" stroke="${ringC}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${(C * pct) / 100} ${C}" transform="rotate(-90 50 50)"/><text x="50" y="57" text-anchor="middle" fill="#fff" font-size="22" font-weight="900" font-family="Cairo">${pct}%</text></svg>
+        <div><b>${t('Coverage now')}</b><strong>${zero.length ? (zero.length === 1 ? t('1 branch is empty now') : `${zero.length} ${t('branches are empty now')}`) : t('All branches covered')}</strong><small>${covered} / ${withStaff} ${t('branches')}</small></div></div>
+      <div class="kpis">
+        ${kpi('#16a34a', '●', 'Working now', inNow, `${t('of')} ${due.length}`, 'brs')}
+        ${kpi('#2563eb', '◔', 'Later today', cnt('later'), cnt('done') ? `${cnt('done')} ${t('left for today')}` : '', 'hm')}
+        ${kpi('#7c3aed', '✈', 'On leave', cnt('lv'), ev.filter((x) => x.t === 'back').length ? `${ev.filter((x) => x.t === 'back').length} ${t('back from leave')}` : '', 'ev')}
+        ${kpi('#94a3b8', '☾', 'Off today', cnt('off'), t('weekly off'), 'brs')}
+        ${cnt('miss') ? kpi('#f97316', '!', 'Not set today', cnt('miss'), t('people'), 'sch') : kpi('#f59e0b', '⏰', 'Tomorrow not set', tmLeft.length, tmLeft.length ? t('branches') : t('all filled'), 'tm')}
+        ${kpi('#dc2626', '✓', 'Waiting in HR', pend.length, t('requests'), 'pend')}
+      </div></div>`;
+    // alerts
+    const al = [];
+    for (const c of zero) al.push(`<div class="al" style="--c:#dc2626">⛔ ${esc(c.b.name)} <span>· ${t('nobody now')}</span></div>`);
+    for (const c of cards.filter((c) => c.flag === 'short')) al.push(`<div class="al" style="--c:#f59e0b">⚠ ${esc(c.b.name)} <span>· ${c.nowL.length}/${c.min} ${t('short')}</span></div>`);
+    for (const c of cards.filter((c) => c.flag === 'alone')) al.push(`<div class="al" style="--c:#f59e0b">👤 ${esc(c.b.name)} <span>· ${esc(first(c.nowL[0].name))} ${t('alone')}</span></div>`);
+    for (const e of fat.slice(0, 4)) al.push(`<div class="al" style="--c:#7c3aed">😓 ${esc(first(e.name))} <span>· ${t('Worked 7 days in a row')}</span></div>`);
+    if (al.length) h += `<div class="alerts">${al.join('')}</div>`;
+
+    // heatmap 6 AM → midnight
+    const H0 = 6, HN = 18, hrs = [...Array(HN)].map((_, i) => H0 + i), nowH = Math.floor(nowM / 60);
+    const rows = cards.filter((c) => c.L.length);
+    const maxN = Math.max(1, ...rows.flatMap((c) => hrs.map((hh) => c.L.filter((e) => working(e, hh * 60 + 30)).length)));
+    const shade = (n) => { if (!n) return ''; const k = n / maxN; const L = 92 - k * 52; return `background:hsl(222 70% ${L}%);color:${L < 62 ? '#fff' : '#1e3a8a'}`; };
+    h += `<div class="grid"><div class="col">
+      <div class="card" id="hm"><div class="ch"><h2>🕒 ${t('Through the day')}</h2><span style="font-size:12px;color:#7a879f;font-weight:700">${t('people working each hour, per branch')}</span></div>
+      <div class="hm"><table><thead><tr><th class="bn"></th>${hrs.map((hh) => `<th class="${hh === nowH ? 'now' : ''}">${h12(String(hh % 24).padStart(2, '0') + ':00').replace(' ', '')}</th>`).join('')}</tr></thead><tbody>
+      ${rows.map((c) => `<tr><td class="bn" title="${esc(c.b.name)}">${esc(c.b.name)}</td>${hrs.map((hh) => {
+        const m = hh * 60 + 30, L = c.L.filter((e) => working(e, m)), n = L.length, op = isOpen(c.b, m);
+        const anyDue = c.L.some((e) => spans(e.row).length), cls = [];
+        if (op === false && !n) cls.push('closed');
+        else if (!n && (op === true)) cls.push('gap');
+        else if (n && c.min && n < c.min && op !== false) cls.push('low');
+        if (hh === nowH) cls.push('now');
+        return `<td class="c ${cls.join(' ')}" style="${cls.includes('gap') || cls.includes('closed') ? '' : shade(n)}" data-b="${esc(c.b.name)}" data-h="${hh}" data-n="${esc(L.map((e) => first(e.name)).join(', '))}">${n || (cls.includes('gap') ? '0' : '')}</td>`; }).join('')}</tr>`).join('')}
+      </tbody></table></div>
+      <div class="lg"><span><i style="background:hsl(222 70% 85%)"></i>1</span><span><i style="background:hsl(222 70% 40%)"></i>${maxN}</span><span><i style="background:#fee2e2;border:1px solid #fca5a5"></i>${t('Nobody')}</span><span><i style="box-shadow:inset 0 0 0 2px #f59e0b;background:#fff"></i>${t('Below minimum')}</span><span><i style="background:repeating-linear-gradient(135deg,#f6f8fc 0 3px,#e2e8f0 3px 6px)"></i>${t('Closed')}</span><span><i style="border-inline:2px solid #dc2626;background:#fff"></i>${t('Now')}</span></div></div>
+
+      <div class="card" id="brs"><div class="ch"><h2>🏢 ${t('Branches right now')}</h2><a href="schedule.html">${t('Open Daily schedule')} ›</a></div>
+      <div class="lg" style="padding-top:10px"><span><i style="background:#16a34a"></i>${t('Working now')}</span><span><i style="background:#60a5fa"></i>${t('Later today')}</span><span><i style="background:#cbd5e1"></i>${t('left for today')}</span><span><i style="background:#a78bfa"></i>${t('On leave')}</span><span><i style="background:#fdba74"></i>${t('not set')}</span><span><i style="background:#f1f5f9;border:1px solid #cbd5e1"></i>${t('off')}</span></div>
+      <div class="brs">${cards.filter((c) => c.L.length).sort((a, b) => ({ zero: 0, short: 1, alone: 2 }[a.flag] ?? 3) - ({ zero: 0, short: 1, alone: 2 }[b.flag] ?? 3)).map((c) => {
+        const seg = (col, n) => (n ? `<i style="background:${col};flex:${n}"></i>` : '');
+        const pill = c.flag === 'zero' ? `<span class="pill p-red">${t('nobody now')}</span>` : c.flag === 'short' ? `<span class="pill p-amb">${t('short')}</span>` : c.flag === 'alone' ? `<span class="pill p-amb">${t('alone')}</span>` : c.nowL.length ? `<span class="pill p-grn">✓</span>` : '';
+        const nx = c.next ? `${t('Next')}: ${esc(first(c.next.e.name))} ${c.next.k === 'in' ? t('comes in at') : t('leaves at')} ${h12(String(Math.floor(c.next.m / 60) % 24).padStart(2, '0') + ':' + String(c.next.m % 60).padStart(2, '0'))}` : (c.done.length ? t('Day finished') : t('Nobody due today'));
+        const chip = (L, cls) => L.map((e) => `<span class="${cls}">${esc(first(e.name))}</span>`).join('');
+        return `<div class="br" data-br="${esc(c.b.id)}"><div class="h"><b>${esc(c.b.name)}${pill}</b><span class="n">${c.nowL.length} <span>/ ${c.L.length - c.lv.length}</span></span></div>
+          <div class="bar">${seg('#16a34a', c.nowL.length)}${seg('#60a5fa', c.later.length)}${seg('#cbd5e1', c.done.length)}${seg('#a78bfa', c.lv.length)}${seg('#fdba74', c.miss.length)}</div>
+          <div class="ppl">${chip(c.nowL, 'now')}${chip(c.later, 'later')}${chip(c.lv, 'lv')}${chip(c.miss, 'miss')}${chip(c.off, 'off')}</div><div class="nx">⏭ ${nx}</div></div>`; }).join('')}</div></div>
+    </div><div class="col">`;
+
+    // waiting in HR
+    const kName = { leave: 'Leave request', ereq: 'Employee request', swap: 'Shift swap', req: 'Request' };
+    h += `<div class="card" id="pend"><div class="ch"><h2>✅ ${t('Waiting in HR')} <span class="c">${pend.length}</span></h2><a href="hr.html">${t('Open HR')} ›</a></div>
+      ${pend.length ? pend.slice(0, 8).map((p) => `<div class="li"><div class="av" style="background:${avc(p.name)}">${esc(ini(p.name) || '?')}</div><div class="t"><b>${esc(title(p.name))} · ${t(kName[p.t])}${p.k ? ' (' + esc(t(p.k)) + ')' : ''}</b><span>${esc(brName(p.br))}${p.d1 ? ' · ' + fmt(p.d1, { day: '2-digit', month: '2-digit' }) + (p.d2 && p.d2 !== p.d1 ? ' → ' + fmt(p.d2, { day: '2-digit', month: '2-digit' }) : '') : ''}${p.days ? ' · ' + p.days + ' ' + t('days') : ''}${p.with ? ' · ' + t('with') + ' ' + esc(first(p.with)) : ''}</span></div><a class="btn b-gh" href="hr.html">${t('Open HR')}</a></div>`).join('') : `<div class="empty">🎉 ${t('Nothing waiting')}</div>`}</div>`;
+    // tomorrow not filled
+    const tm = addD(kwToday(), 1), sign = `\n— ${CO_NAME || 'Management'}`;
+    const msg = (b, x) => encodeURIComponent(`Dear ${first(x.name)},\nReminder: the *${b.name}* schedule for ${new Date(tm + 'T00:00:00Z').toLocaleDateString('en-GB', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' })} is not complete 👇\n${location.origin}/s/${x.plink}` + sign);
+    h += `<div class="card" id="tm"><div class="ch"><h2>⏰ ${t('Tomorrow not filled')} <span class="c">${tmLeft.length}</span></h2>${tmLeft.length ? `<a href="schedule.html?d=${tm}&rem=1">${t('Remind all')} ›</a>` : ''}</div>
+      ${tmLeft.length ? tmLeft.map((x) => { const bi = ((M.bi || {})[x.b.id] || []), ok = bi.filter((y) => waNum(y.phone) && y.plink);
+        return `<div class="li"><div class="t"><b>${esc(x.b.name)}</b><span>${x.done} / ${x.need} ${t('set')}${bi.length ? ' · ' + t('manager') + ': ' + esc(bi.map((y) => first(y.name)).join(', ')) : ''}</span></div>
+        ${ok.length ? ok.map((y) => `<a class="btn b-wa" target="_blank" rel="noopener" href="https://wa.me/${waNum(y.phone)}?text=${msg(x.b, y)}">${WAI}${ok.length > 1 ? esc(first(y.name)) : 'WhatsApp'}</a>`).join('') : `<span class="btn b-off" title="${t('No manager phone')}">${WAI}WhatsApp</span>`}</div>`; }).join('') : `<div class="empty">✅ ${t('Every branch filled tomorrow')}</div>`}</div>`;
+    // next 7 days
+    const rel = (d) => (d === kwToday() ? t('today') : d === tm ? t('tomorrow') : fmt(d, { weekday: 'short' }));
+    let lastD = '';
+    h += `<div class="card" id="ev"><div class="ch"><h2>📆 ${t('Next 7 days')}</h2></div>
+      ${ev.length ? ev.slice(0, 14).map((x) => { const hd = x.d !== lastD ? `<div class="day">${rel(x.d)} · ${fmt(x.d, { day: '2-digit', month: '2-digit' })}</div>` : ''; lastD = x.d;
+        if (x.t === 'hol') return hd + `<div class="li"><div class="av" style="background:#f59e0b">★</div><div class="t"><b>${t('Public holiday')}</b><span>${esc(x.name)}</span></div></div>`;
+        const st2 = x.t === 'start'; return hd + `<div class="li"><div class="av" style="background:${st2 ? '#7c3aed' : '#16a34a'}">${st2 ? '✈' : '↩'}</div><div class="t"><b>${esc(title(x.name))}</b><span>${st2 ? t('starts leave') : t('back from leave')} · ${esc(brName(x.br))}${st2 && x.d2 ? ' · ' + t('until') + ' ' + fmt(x.d2, { day: '2-digit', month: '2-digit' }) : ''}</span></div><span class="tag" style="background:${st2 ? '#ede9fe;color:#5b21b6' : '#dcfce7;color:#166534'}">${esc(t(x.k || 'annual'))}</span></div>`; }).join('') : `<div class="empty">${t('Nothing coming up')}</div>`}</div>`;
+    h += `</div></div>`;
+    $('app').innerHTML = h;
+    // on a narrow screen the hours scroll sideways: start near the current hour
+    const hm = document.querySelector('.hm'), nc = hm && hm.querySelector('th.now');
+    if (hm && nc && hm.scrollWidth > hm.clientWidth) hm.scrollLeft += nc.getBoundingClientRect().left - hm.getBoundingClientRect().left - 170;
+    tick();
+  }
+  const brName = (id) => ((A && A.branches) || []).find((b) => b.id === id)?.name || '';
+
+  // tiles jump to their section; branch card opens the Daily schedule
+  $('app').addEventListener('click', (ev) => {
+    const k = ev.target.closest('[data-go]');
+    if (k) { const g = k.dataset.go; if (g === 'sch') { location.href = 'schedule.html'; return; } const el = $(g); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+    if (ev.target.closest('.br')) location.href = 'schedule.html';
+  });
+  // heatmap hover: who is working that hour
+  const tip = $('tip');
+  $('app').addEventListener('mousemove', (ev) => {
+    const c = ev.target.closest('td.c');
+    if (!c || c.classList.contains('closed')) { tip.hidden = true; return; }
+    const hh = +c.dataset.h, a = h12(String(hh % 24).padStart(2, '0') + ':00'), z = h12(String((hh + 1) % 24).padStart(2, '0') + ':00');
+    tip.innerHTML = `<b>${esc(c.dataset.b)} · ${a} – ${z}</b>${c.dataset.n ? esc(c.dataset.n) : t('Nobody')}`;
+    tip.hidden = false;
+    const x = Math.min(ev.clientX + 14, innerWidth - tip.offsetWidth - 8), y = Math.min(ev.clientY + 14, innerHeight - tip.offsetHeight - 8);
+    tip.style.left = x + 'px'; tip.style.top = y + 'px';
+  });
+  $('app').addEventListener('mouseleave', () => { tip.hidden = true; });
+
+  function tick() {
+    const n = kwNow(); let h = n.getUTCHours(); const m = n.getUTCMinutes(), ap = h < 12 ? 'AM' : 'PM'; h = h % 12 || 12;
+    $('clk').textContent = `${h}:${String(m).padStart(2, '0')} ${ap}`;
+    if (loadedAt) { const s = Math.round((Date.now() - loadedAt) / 60000); $('upd').textContent = `${t('updated')} ${s ? s + ' ' + t('min') : t('now')}`; }
+  }
+  setInterval(tick, 15000);
+  setInterval(() => { if (!document.hidden) load(); }, 60000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - loadedAt > 60000) load(); });
+  tick(); load();
+})();
+</script>
+</body>
+</html>
