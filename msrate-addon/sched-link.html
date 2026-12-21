@@ -160,6 +160,21 @@
   [hidden]{display:none!important}
   @media (max-width:420px){ .ht{font-size:20px} .seg button{font-size:12px} }
   .wai{width:1.15em;height:1.15em;vertical-align:-.2em;fill:currentColor;flex:none;margin-inline-end:.3em}
+
+  /* 📱 phones: everything fits the screen width */
+  @media (max-width:860px){ .emp .tms{grid-column:1 / -1} }
+  @media (max-width:600px){
+    .tools{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;width:100%}
+    .tools .lbl{grid-column:1 / -1;margin:0}
+    .tools #allBtns{display:contents}
+    .tools button{width:100%;min-width:0;margin:0!important;padding-left:4px!important;padding-right:4px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .tools #allBtns button{grid-column:span 2} .tools .cp{grid-column:span 3} .tools .wkb{grid-column:1 / -1}
+    .day{width:92px} .day b{font-size:10px;letter-spacing:0;padding:0 8px} .day span{font-size:15px;white-space:nowrap}
+    [dir=rtl] .day span{font-size:13px}
+    .seg button{font-size:12px;padding:0 2px} .seg button small{font-size:9.5px}
+    .bin{gap:8px} .wab{padding:0 10px;flex:none} .rep{flex:1 1 auto;min-width:0;max-width:none;width:100%}
+    .bar .btn{min-width:84px!important;padding:0 12px!important;flex:none}
+  }
 </style>
 </head>
 <body>
