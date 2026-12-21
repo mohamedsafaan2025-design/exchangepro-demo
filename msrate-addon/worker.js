@@ -12,6 +12,7 @@ import REPORT_PAGE from './staffreport.html';
 import WA_AUTO from './wa-auto.userscript';
 import LINK_PAGE from './sched-link.html';
 import MY_PAGE from './myschedule.html';
+import { rlOffApi, patchRatelist } from './ratelist.js';
 import { feedIn, feedSetup, feedStatus, compRates, tryRead, feedNeed, feedLog } from './feed.js';
 import { publicApi, adminApi, personalApi, myApi, linkBrand, linkPage, linkLogo, linkCard } from './sched.js';
 
@@ -59,7 +60,7 @@ async function whoAmI(req) {
   const j = await r.json().catch(() => null);
   if (!j || !j.me) return null;
   const perms = j.me.perms || [], admin = j.me.role === 'admin';
-  return { ok: admin || perms.includes('hr'), edit: admin || perms.includes('hr.edit'), admin, co: String(j.co || '1001'), u: j.me.u, name: j.me.name || j.me.u };
+  return { ok: admin || perms.includes('hr'), edit: admin || perms.includes('hr.edit'), admin, perms, co: String(j.co || '1001'), u: j.me.u, name: j.me.name || j.me.u };
 }
 
 const json = (d, s = 200) => new Response(JSON.stringify(d), { status: s, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
@@ -227,6 +228,8 @@ export default {
         if (!me.ok) return Response.redirect(url.origin + '/', 302);
         return new Response(PAGE, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Frame-Options': 'SAMEORIGIN', 'Referrer-Policy': 'same-origin' } });
       }
+      // 📋 Rate list: Active / Inactive per currency
+      if (path === '/api/x/rl-off') { const me = await whoAmI(req); if (!me) return json({ error: 'Sign in again' }, 401); return await rlOffApi(req, env, me); }
       // 🏢 Al Muzaini rates from the office computer in Kuwait
       if (path === '/api/x/feed/muzaini') {
         if (req.method === 'POST') { if (req.headers.get('X-Feed-Key')) return await feedIn(req, env, null); const me = await whoAmI(req); if (!me) return json({ error: 'Sign in again' }, 401); return await feedIn(req, env, me); }
@@ -335,6 +338,10 @@ export default {
       const copy = r.clone(), key = path.startsWith('/api/') ? `x:dbg:${pg}:api:${req.method} ${path}` : `x:dbg:${pg}:html`;
       ctx.waitUntil(copy.text().then((s) => env.DB.prepare('INSERT INTO kv (k, v) VALUES (?, ?) ON CONFLICT (k) DO UPDATE SET v=excluded.v')
         .bind(key, JSON.stringify({ at: new Date().toISOString(), q: [...url.searchParams.keys()], ct: r.headers.get('Content-Type') || '', body: s.slice(0, key.endsWith('html') ? 600000 : 6000) })).run()).catch(() => {}));
+    }
+    if ((path === '/ratelist' || path === '/ratelist.html') && req.method === 'GET' && r.status === 200 && /text\/html/.test(r.headers.get('Content-Type') || '')) {
+      const me = await whoAmI(req).catch(() => null);
+      if (me) { const html = await patchRatelist(await r.text(), env, me.co); rh.delete('Content-Length'); rh.delete('ETag'); rh.delete('Content-Encoding'); rh.set('Cache-Control', 'no-store'); return new Response(html, { status: 200, headers: rh }); }
     }
     if (path === '/api/comp-rates' && req.method === 'GET' && r.status === 200) {
       const j = await compRates(env, r).catch(() => null);
