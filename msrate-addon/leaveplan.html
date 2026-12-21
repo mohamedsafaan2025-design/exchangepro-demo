@@ -46,7 +46,7 @@
   /* branch panel */
   .bp-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
   .bp-h h3{margin:0} .bp-h .sp{flex:1}
-  .st{border-radius:9px;padding:4px 10px;font-size:12.5px;font-weight:800} .st.ns{background:#f1f5f9;color:#64748b} .st.wt{background:#fef3c7;color:#92400e} .st.ok{background:#dcfce7;color:#166534}
+  .bp-h .st,.st2{border-radius:9px;padding:4px 10px;font-size:12.5px;font-weight:800;white-space:nowrap} .bp-h .st.ns,.st2.ns{background:#f1f5f9;color:#64748b} .bp-h .st.wt,.st2.wt{background:#fef3c7;color:#92400e} .bp-h .st.ok,.st2.ok{background:#dcfce7;color:#166534} .st2{font-size:11.5px;padding:2px 8px}
   .bt{height:36px;border-radius:10px;border:1px solid #d5ddec;background:#fff;font:inherit;font-weight:800;font-size:13px;padding:0 14px;cursor:pointer;color:#13234a}
   .bt.g{background:#16a34a;border-color:#16a34a;color:#fff} .bt.b{background:#1d3a9a;border-color:#1d3a9a;color:#fff} .bt:disabled{opacity:.5;cursor:default}
   .er{display:grid;grid-template-columns:minmax(200px,1.3fr) 90px minmax(260px,2.2fr) minmax(140px,1fr);gap:10px;align-items:center;padding:9px 4px;border-top:1px solid #eef2f7;font-size:13px}
@@ -62,6 +62,20 @@
   .add{border:1px dashed #b9c6de;background:#f8fafd;color:#1d3a9a;border-radius:8px;font:inherit;font-weight:800;font-size:12px;padding:2px 10px;cursor:pointer;align-self:flex-start}
   .wl{color:#92400e;font-size:11.5px;font-weight:800}
   .meta{font-size:12px;color:#64748b;font-weight:700;margin-top:10px}
+  .fc{overflow:hidden}
+  .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:16px 18px;border-bottom:1px solid #e6ebf5}
+  .bar select,.bar input{height:40px;border:1px solid #d5ddec;border-radius:11px;padding:0 12px;font:inherit;font-size:14px;font-weight:700;color:#13234a;background:#fff}
+  .bar input{min-width:220px;flex:1 1 220px;max-width:320px;font-weight:600}
+  .stats{display:flex;flex-wrap:wrap;gap:10px;padding:14px 18px;background:#f7f9fd}
+  .st{background:#fff;border:1px solid #e1e7f2;border-radius:12px;padding:8px 14px;min-width:96px}
+  .st b{display:block;font-size:22px;font-weight:900;color:#1d3a9a;line-height:1.15} .st span{font-size:12px;font-weight:700;color:#5b6b8c}
+  .st.ok b{color:#15803d} .st.w b{color:#b45309} .st.m{border-color:#93c5fd;background:#eff6ff}
+  .fc .brs{padding:0 18px 14px;background:#f7f9fd}
+  .lt{width:100%;border-collapse:collapse;font-size:13px} .lt th{font-size:11.5px;color:#64748b;font-weight:900;text-align:start;padding:8px 8px;border-bottom:1px solid #e6ebf5;white-space:nowrap}
+  .lt td{border-top:1px solid #eef2f7;padding:8px 8px;font-weight:700;vertical-align:top} .lt td.nm b{display:block;font-size:13.5px} .lt td.nm span{font-size:11.5px;font-weight:800} .lt .cd{color:#1d4ed8} .lt .jb{color:#0f766e}
+  .lt tr.warn td{background:#fffdf5} .lt .np{color:#c2410c;font-weight:800} .lt .pp{margin:1px 0} .lt .dd{font-weight:900;color:#1d3a9a;white-space:nowrap}
+  .m th.mo.on{background:#f7c21e;color:#0c1d55} .m th.mo.on b{color:#0c1d55} .m th.mo.on i{color:#5b4a00} .m td.on{outline:2px solid #f7c21e;outline-offset:-2px}
+  @media (max-width:700px){ .bar{gap:8px;padding:12px} .bar select{flex:1 1 40%} .bar input{max-width:none;flex:1 1 100%} .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:10px 12px} .st{min-width:0;padding:6px 10px} .lt{font-size:12px} }
   .toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);z-index:50;background:#0c1d55;color:#fff;border-radius:12px;padding:10px 18px;font-weight:800;box-shadow:0 10px 30px rgba(0,0,0,.3)}
   @media print{ .tb,.brs,.bt{display:none!important} }
 </style>
@@ -79,9 +93,13 @@
       <button class="kx-tile" id="bPrint" type="button"><i>🖨</i><span data-t="Print">Print</span></button>
     </div>
   </div>
-  <div class="card"><div class="kpis" id="kpis"></div></div>
-  <div class="card bx"><h3><span data-t="Branches">Branches</span><small data-t="brHint">tap a branch to check, approve or change its plan</small></h3><div class="brs" id="brs"><div class="empty" data-t="Loading…">Loading…</div></div></div>
+  <div class="card fc">
+    <div class="bar"><select id="fBr"></select><select id="fM"></select><select id="fJob"></select><input id="fQ" type="search" autocomplete="off"></div>
+    <div class="stats" id="kpis"><div class="empty" data-t="Loading…">Loading…</div></div>
+    <div class="brs" id="brs"></div>
+  </div>
   <div class="card bx" id="panel" hidden></div>
+  <div class="card bx"><h3><span id="lstT"></span><small id="lstN"></small></h3><div class="mt"><div id="lst"></div></div></div>
   <div class="card bx"><h3><span data-t="mTitle">✈ Staff travelling each month — by branch</span><small data-t="mHint">a leave across two months counts in both · ↪ = carried from the month before</small></h3>
     <div class="mt"><table class="m" id="mt"></table></div>
     <div class="lg"><span><s style="background:#dbeafe"></s><span data-t="1 staff">1 staff</span></span><span><s style="background:#93c5fd"></s>2</span><span><s style="background:#2563eb"></s>3+</span><span><s style="background:repeating-linear-gradient(135deg,#fde68a 0 4px,#fbbf24 4px 8px)"></s><span data-t="overlap in branch">overlap in branch</span></span><span style="color:#6d28d9" data-t="cont">↪ continues from the month before</span></div>
@@ -96,8 +114,8 @@
   const AR = (localStorage.getItem('msr-lang') || '') === 'ar';
   const T = { TEAM: 'الفريق', 'Leave plan 2027': '🌴 خطة الإجازات 2027', sub: 'كل مسؤول فرع يكتب الخطة من لينكه ويحفظها. راجعها واعتمدها: تنقفل على لينكه وما يعدّلها إلا الأدمن.', Excel: 'Excel', Print: 'طباعة', Branches: 'الفروع', brHint: 'اضغط على الفرع عشان تراجع خطته أو تعتمدها أو تعدّلها', mTitle: '✈ كم موظف مسافر كل شهر — حسب الفرع', mHint: 'الإجازة اللي بين شهرين تنحسب في الشهرين · ↪ = مكمّلة من الشهر اللي قبله', '1 staff': 'موظف واحد', 'overlap in branch': 'تداخل في الفرع', cont: '↪ مكمّلة من الشهر اللي قبله', crossT: '↪ إجازات بين شهرين', ovT: '⚠ تداخلات في نفس الفرع', 'Loading…': 'جاري التحميل…',
     Staff: 'الموظفين', 'Branches sent': 'فروع أرسلت', Approved: 'معتمدة', 'Staff planned': 'خطّطوا', 'Not planned': 'ما خطّطوا', Overlaps: 'تداخلات', 'Not sent': 'ما أرسل', Waiting: 'بانتظار الاعتماد', travelling: 'مسافر', YEAR: 'السنة', leaves: 'إجازة', staff: 'موظف', Employee: 'الموظف', Branch: 'الفرع', 'From – To': 'من – إلى', Split: 'التقسيم', Days: 'الأيام', none: 'ما فيه', Approve: '✓ اعتماد', 'Open for the manager': 'افتح للمدير يعدّل', Edit: '✎ تعديل', Save: 'حفظ', Cancel: 'إلغاء', Periods: 'الفترات', Total: 'المجموع', Note: 'ملاحظة', 'Not planned yet': 'ما خطّط', 'Second period': 'فترة ثانية', Close: 'إغلاق',
-    sentBy: 'أرسلها {b} · {t}', okBy: 'اعتمدها {b} · {t}', editBy: 'آخر تعديل من الأدمن: {b} · {t}', qOk: 'تعتمد خطة {b}؟ بتنقفل على المدير وما يعدّلها إلا الأدمن.', qOpen: 'تفتح خطة {b} للمدير عشان يعدّلها؟ (بتحتاج اعتماد من جديد)', okDone: 'اعتمدت ✓', openDone: 'انفتحت للمدير', saved: 'انحفظ ✓', bad: 'فيه تاريخ غلط (بالأحمر). اكتبه DD/MM/YY', onlyAdmin: 'الاعتماد والتعديل للأدمن بس', ovWith: 'تتداخل مع {n} · {f} – {t}' };
-  const EN = { sentBy: 'Sent by {b} · {t}', okBy: 'Approved by {b} · {t}', editBy: 'Last changed by the admin: {b} · {t}', qOk: 'Approve the plan of {b}? It locks on the manager\'s link; only the admin can change it.', qOpen: 'Open the plan of {b} again for the manager? (It needs approving again.)', okDone: 'Approved ✓', openDone: 'Opened for the manager', saved: 'Saved ✓', bad: 'A date is wrong (in red). Write it DD/MM/YY', onlyAdmin: 'Only the admin can approve or change it', ovWith: 'Overlaps with {n} · {f} – {t}' };
+    sentBy: 'أرسلها {b} · {t}', okBy: 'اعتمدها {b} · {t}', editBy: 'آخر تعديل من الأدمن: {b} · {t}', qOk: 'تعتمد خطة {b}؟ بتنقفل على المدير وما يعدّلها إلا الأدمن.', qOpen: 'تفتح خطة {b} للمدير عشان يعدّلها؟ (بتحتاج اعتماد من جديد)', okDone: 'اعتمدت ✓', openDone: 'انفتحت للمدير', saved: 'انحفظ ✓', bad: 'فيه تاريخ غلط (بالأحمر). اكتبه DD/MM/YY', onlyAdmin: 'الاعتماد والتعديل للأدمن بس', ovWith: 'تتداخل مع {n} · {f} – {t}', 'All branches': 'كل الفروع', 'All months': 'كل الشهور', 'All jobs': 'كل الوظائف', 'Search name or ID': 'ابحث بالاسم أو الـ ID', travIn: 'المسافرين في {m}', daysIn: 'أيام {m}', 'Leave days': 'أيام الإجازات', 'Staff and their leave': 'الموظفين وإجازاتهم', Status: 'الحالة' };
+  const EN = { sentBy: 'Sent by {b} · {t}', okBy: 'Approved by {b} · {t}', editBy: 'Last changed by the admin: {b} · {t}', qOk: 'Approve the plan of {b}? It locks on the manager\'s link; only the admin can change it.', qOpen: 'Open the plan of {b} again for the manager? (It needs approving again.)', okDone: 'Approved ✓', openDone: 'Opened for the manager', saved: 'Saved ✓', bad: 'A date is wrong (in red). Write it DD/MM/YY', onlyAdmin: 'Only the admin can approve or change it', ovWith: 'Overlaps with {n} · {f} – {t}', travIn: 'Travelling in {m}', daysIn: 'Days in {m}' };
   const t = (k) => (AR ? T[k] : null) || EN[k] || k;
   const f$ = (k, o) => t(k).replace(/\{(\w+)\}/g, (m, x) => (o[x] ?? ''));
   const $ = (id) => document.getElementById(id);
@@ -114,7 +132,7 @@
   const nDays = (f, e) => Math.round((Date.parse(e) - Date.parse(f)) / 864e5) + 1;
   const mSplit = (f, e) => { const out = []; let d = f; while (d <= e) { const m = +d.slice(5, 7) - 1, last = new Date(Date.UTC(+d.slice(0, 4), m + 1, 0)).toISOString().slice(0, 10), end = last < e ? last : e; out.push([m, nDays(d, end)]); d = addD(end, 1); } return out; };
   const fmtAt = (s) => { try { return new Date(s).toLocaleString(AR ? 'ar-KW' : 'en-GB', { timeZone: 'Asia/Kuwait', day: '2-digit', month: '2-digit', year: '2-digit', hour: 'numeric', minute: '2-digit' }); } catch (e) { return ''; } };
-  let J = null, SEL = '', EDIT = null;
+  let J = null, SEL = '', EDIT = null, FM = -1, FJ = '', FQ = '';
   // each employee's periods (from the plan of their own branch)
   const per = (e) => { const p = (J.plans[e.br] || {}).rows || {}; return ((p[e.id] || {}).p || []).filter((x) => x && x[0] && x[1]); };
   const noteOf = (e) => (((J.plans[e.br] || {}).rows || {})[e.id] || {}).n || '';
@@ -127,7 +145,7 @@
   }
   function monthOf(br, i) {
     const y = String(J.year), f = `${y}-${String(i + 1).padStart(2, '0')}-01`, e = new Date(Date.UTC(+y, i + 1, 0)).toISOString().slice(0, 10);
-    let n = 0, cross = false; for (const s of J.staff.filter((x) => x.br === br)) { const ps = per(s).filter((x) => x[0] <= e && x[1] >= f); if (ps.length) { n++; if (ps.some((x) => x[0] < f)) cross = true; } }
+    let n = 0, cross = false; for (const s of J.staff.filter((x) => x.br === br && (!FJ || x.job === FJ) && qOk(x))) { const ps = per(s).filter((x) => x[0] <= e && x[1] >= f); if (ps.length) { n++; if (ps.some((x) => x[0] < f)) cross = true; } }
     const ov = overlapsOf(br).some((o) => o.f <= e && o.e >= f);
     return { n, cross, ov };
   }
@@ -135,30 +153,59 @@
     const r = await fetch('/api/x/sched-admin/lp', { headers: { Accept: 'application/json' } }); J = await r.json().catch(() => ({}));
     if (!r.ok) { $('brs').innerHTML = `<div class="empty">${esc(J.error || 'Error')}</div>`; return; }
     J.branches = J.branches.filter((b) => J.staff.some((e) => e.br === b.id));
+    if (!$('fM').options.length) {
+      $('fM').innerHTML = `<option value="-1">${esc(t('All months'))}</option>` + MN.map((m, i) => `<option value="${i}">${esc(mName(i))} ${J.year}</option>`).join('');
+      const jobs = [...new Set(J.staff.map((e) => e.job).filter(Boolean))].sort();
+      $('fJob').innerHTML = `<option value="">${esc(t('All jobs'))}</option>` + jobs.map((j) => `<option value="${esc(j)}">${esc(j)}</option>`).join('');
+      $('fQ').placeholder = t('Search name or ID');
+    }
     draw();
   }
+  // 🔎 the filters: branch · month · job · name or ID
+  const mRange = (i) => { const y = String(J.year); return [`${y}-${String(i + 1).padStart(2, '0')}-01`, new Date(Date.UTC(+y, i + 1, 0)).toISOString().slice(0, 10)]; };
+  const inMonth = (p, i) => { const [f, e] = mRange(i); return p[0] <= e && p[1] >= f; };
+  const daysIn = (p, i) => { const [f, e] = mRange(i), a = p[0] > f ? p[0] : f, b = p[1] < e ? p[1] : e; return a <= b ? nDays(a, b) : 0; };
+  const qOk = (e) => { if (!FQ) return true; const q = FQ.toLowerCase(); return String(e.name || '').toLowerCase().includes(q) || String(e.code || '').includes(q); };
+  const scope = () => J.staff.filter((e) => (!SEL || e.br === SEL) && (!FJ || e.job === FJ) && qOk(e));
+  const shown = () => scope().filter((e) => FM < 0 || per(e).some((p) => inMonth(p, FM)));
   function draw() {
-    const planned = J.staff.filter((e) => per(e).length).length, sent = J.branches.filter((b) => stOf(b.id) !== 'ns').length, ok = J.branches.filter((b) => stOf(b.id) === 'ok').length;
-    const ovAll = J.branches.reduce((a, b) => a + overlapsOf(b.id).length, 0);
-    $('kpis').innerHTML = [[t('Staff'), J.staff.length, ''], [t('Branches sent'), `${sent}/${J.branches.length}`, ''], [t('Approved'), `${ok}/${J.branches.length}`, 'ok'], [t('Staff planned'), planned, ''], [t('Not planned'), J.staff.length - planned, J.staff.length - planned ? 'w' : ''], [t('Overlaps'), ovAll, ovAll ? 'w' : '']].map(([l, v, c]) => `<div class="kpi ${c}"><b>${v}</b><span>${esc(l)}</span></div>`).join('');
+    const sc = scope(), sh = shown(), brIn = J.branches.filter((b) => !SEL || b.id === SEL);
+    const planned = sc.filter((e) => per(e).length).length, sent = brIn.filter((b) => stOf(b.id) !== 'ns').length, ok = brIn.filter((b) => stOf(b.id) === 'ok').length;
+    const ids = new Set(sc.map((e) => e.id)), ovAll = brIn.reduce((a, b) => a + overlapsOf(b.id).filter((o) => ids.has(o.a.id) || ids.has(o.b.id)).filter((o) => FM < 0 || inMonth([o.f, o.e], FM)).length, 0);
+    const dd = sc.reduce((a, e) => a + per(e).reduce((s, p) => s + (FM < 0 ? nDays(p[0], p[1]) : daysIn(p, FM)), 0), 0);
+    $('kpis').innerHTML = [[t('Staff'), sc.length, ''], ...(FM >= 0 ? [[f$('travIn', { m: mName(FM) }), sh.length, 'm']] : []), [t('Branches sent'), `${sent}/${brIn.length}`, ''], [t('Approved'), `${ok}/${brIn.length}`, 'ok'], [t('Staff planned'), planned, ''], [t('Not planned'), sc.length - planned, sc.length - planned ? 'w' : ''], [FM >= 0 ? f$('daysIn', { m: mName(FM) }) : t('Leave days'), dd, ''], [t('Overlaps'), ovAll, ovAll ? 'w' : '']].map(([l, v, c]) => `<div class="st ${c}"><b>${v}</b><span>${esc(l)}</span></div>`).join('');
+    $('fBr').innerHTML = `<option value="">${esc(t('All branches'))}</option>` + J.branches.map((b) => `<option value="${esc(b.id)}">${esc(b.name)} — ${esc(stTx(stOf(b.id)))}</option>`).join(''); $('fBr').value = SEL;
     $('brs').innerHTML = J.branches.map((b) => { const s = stOf(b.id); return `<button type="button" class="brc${SEL === b.id ? ' on' : ''}" data-br="${esc(b.id)}">${esc(b.name)}<i class="${s}">${esc(stTx(s))}</i></button>`; }).join('');
+    drawList(sh);
     // months × branches
-    const tot = [...Array(12)].map((_, i) => J.branches.reduce((a, b) => a + monthOf(b.id, i).n, 0));
-    let h = `<tr><th></th>${tot.map((n, i) => `<th class="mo">${esc(mName(i).toUpperCase().slice(0, AR ? 9 : 3))}<b>${n}</b><i>${esc(t('travelling'))}</i></th>`).join('')}<th class="mo">${esc(t('YEAR'))}<b>${J.staff.reduce((a, e) => a + per(e).length, 0)}</b><i>${esc(t('leaves'))}</i></th></tr>`;
-    for (const b of J.branches) {
+    const tot = [...Array(12)].map((_, i) => brIn.reduce((a, b) => a + monthOf(b.id, i).n, 0));
+    let h = `<tr><th></th>${tot.map((n, i) => `<th class="mo${FM === i ? ' on' : ''}" data-fm="${i}" style="cursor:pointer">${esc(mName(i).toUpperCase().slice(0, AR ? 9 : 3))}<b>${n}</b><i>${esc(t('travelling'))}</i></th>`).join('')}<th class="mo">${esc(t('YEAR'))}<b>${J.staff.filter((e) => !SEL || e.br === SEL).reduce((a, e) => a + per(e).length, 0)}</b><i>${esc(t('leaves'))}</i></th></tr>`;
+    for (const b of brIn) {
       const n = J.staff.filter((e) => e.br === b.id).length, lv = J.staff.filter((e) => e.br === b.id).reduce((a, e) => a + per(e).length, 0);
-      h += `<tr class="${SEL === b.id ? 'sel' : ''}"><td class="br" data-br="${esc(b.id)}">${esc(b.name)}<small>${n} ${esc(t('staff'))} · ${esc(stTx(stOf(b.id)))}</small></td>${[...Array(12)].map((_, i) => { const m = monthOf(b.id, i); return `<td class="${m.ov ? 'ov' : m.n >= 3 ? 'l3' : m.n === 2 ? 'l2' : m.n === 1 ? 'l1' : ''}">${m.n || '·'}${m.cross ? '<sup>↪</sup>' : ''}</td>`; }).join('')}<td class="tt">${lv}</td></tr>`;
+      h += `<tr class="${SEL === b.id ? 'sel' : ''}"><td class="br" data-br="${esc(b.id)}">${esc(b.name)}<small>${n} ${esc(t('staff'))} · ${esc(stTx(stOf(b.id)))}</small></td>${[...Array(12)].map((_, i) => { const m = monthOf(b.id, i); return `<td class="${m.ov ? 'ov' : m.n >= 3 ? 'l3' : m.n === 2 ? 'l2' : m.n === 1 ? 'l1' : ''}${FM === i ? ' on' : ''}">${m.n || '·'}${m.cross ? '<sup>↪</sup>' : ''}</td>`; }).join('')}<td class="tt">${lv}</td></tr>`;
     }
     $('mt').innerHTML = h;
     // across two months
     const bn = Object.fromEntries(J.branches.map((b) => [b.id, b.name]));
-    const cr = []; for (const e of J.staff) for (const p of per(e)) { const sp = mSplit(p[0], p[1]); if (sp.length > 1) cr.push([e, p, sp]); }
+    const cr = []; for (const e of sc) for (const p of per(e)) { const sp = mSplit(p[0], p[1]); if (sp.length > 1 && (FM < 0 || inMonth(p, FM))) cr.push([e, p, sp]); }
     $('crossN').textContent = cr.length + ' ' + t('staff');
     $('cross').innerHTML = cr.length ? `<table class="ls"><tr><th>${esc(t('Employee'))}</th><th>${esc(t('Branch'))}</th><th>${esc(t('From – To'))}</th><th>${esc(t('Split'))}</th></tr>${cr.map(([e, p, sp]) => `<tr><td>${esc(title(e.name))}</td><td>${esc(bn[e.br] || '')}</td><td>${dmy(p[0])} – ${dmy(p[1])}</td><td><span class="tag sp">${sp.map((m) => `${esc(mName(m[0]))} ${m[1]}${AR ? ' يوم' : 'd'}`).join(' + ')}</span></td></tr>`).join('')}</table>` : `<div class="empty">${esc(t('none'))}</div>`;
-    const ov = J.branches.flatMap((b) => overlapsOf(b.id).map((o) => ({ ...o, br: b.name })));
+    const ov = brIn.flatMap((b) => overlapsOf(b.id).filter((o) => (ids.has(o.a.id) || ids.has(o.b.id)) && (FM < 0 || inMonth([o.f, o.e], FM))).map((o) => ({ ...o, br: b.name })));
     $('ovN').textContent = ov.length;
     $('ovs').innerHTML = ov.length ? `<table class="ls"><tr><th>${esc(t('Branch'))}</th><th>${esc(t('Staff'))}</th><th>${esc(t('Days'))}</th></tr>${ov.map((o) => `<tr><td>${esc(o.br)}</td><td>${esc(title(o.a.name))} + ${esc(title(o.b.name))}</td><td><span class="tag wn">${dmy(o.f)} – ${dmy(o.e)} · ${nDays(o.f, o.e)}${AR ? ' يوم' : 'd'}</span></td></tr>`).join('')}</table>` : `<div class="empty">${esc(t('none'))}</div>`;
     drawPanel();
+  }
+  // 👥 the staff list for the filters: each one's leave, days (in the month when one is picked), branch status
+  function drawList(sh) {
+    const bn = Object.fromEntries(J.branches.map((b) => [b.id, b.name])), ovIds = new Set(J.branches.flatMap((b) => overlapsOf(b.id).flatMap((o) => [o.a.id, o.b.id])));
+    $('lstT').textContent = FM >= 0 ? f$('travIn', { m: mName(FM) + ' ' + J.year }) : t('Staff and their leave');
+    $('lstN').textContent = sh.length + ' ' + t('staff');
+    if (!sh.length) { $('lst').innerHTML = `<div class="empty">${esc(t('none'))}</div>`; return; }
+    const rows = [...sh].sort((a, b) => (bn[a.br] || '').localeCompare(bn[b.br] || '') || (+a.code || 0) - (+b.code || 0));
+    $('lst').innerHTML = `<table class="lt"><tr><th>${esc(t('Employee'))}</th><th>${esc(t('Branch'))}</th><th>${esc(t('From – To'))}</th><th>${esc(FM >= 0 ? f$('daysIn', { m: mName(FM) }) : t('Days'))}</th><th>${esc(t('Status'))}</th></tr>${rows.map((e) => {
+      const ps = per(e).filter((p) => FM < 0 || inMonth(p, FM)), d = ps.reduce((a, p) => a + (FM < 0 ? nDays(p[0], p[1]) : daysIn(p, FM)), 0), s = stOf(e.br);
+      return `<tr class="${ovIds.has(e.id) ? 'warn' : ''}"><td class="nm"><b>${esc(title(e.name))}</b><span><span class="cd">#${esc(e.code || '')}</span>${e.job ? ` · <span class="jb">${esc(e.job)}</span>` : ''}</span></td><td>${esc(bn[e.br] || '')}</td><td>${ps.length ? ps.map((p) => { const sp = mSplit(p[0], p[1]); return `<div class="pp">${dmy(p[0])} – ${dmy(p[1])} <span class="tag" style="background:#f1f5f9;color:#475569">${nDays(p[0], p[1])}${AR ? ' يوم' : 'd'}</span>${sp.length > 1 ? ` <span class="tag sp">↪ ${sp.map((m) => `${esc(mName(m[0]))} ${m[1]}`).join(' + ')}</span>` : ''}</div>`; }).join('') : `<span class="np">${esc(t('Not planned yet'))}</span>`}${noteOf(e) ? `<div style="color:#64748b;font-size:12px">📝 ${esc(noteOf(e))}</div>` : ''}</td><td class="dd">${d || '–'}</td><td><span class="st2 ${s}">${esc(stTx(s))}</span></td></tr>`;
+    }).join('')}</table>`;
   }
   // 🏢 one branch: check, approve, open again for the manager, or change it (admin only)
   function drawPanel() {
@@ -186,15 +233,16 @@
     const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'Error ' + r.status); return j;
   }
   document.addEventListener('click', async (ev) => {
+    const fm = ev.target.closest('[data-fm]'); if (fm) { FM = FM === +fm.dataset.fm ? -1 : +fm.dataset.fm; $('fM').value = FM; return draw(); }
     const br = ev.target.closest('[data-br]');
-    if (br) { if (EDIT && !confirm(AR ? 'فيه تعديل ما انحفظ. تتركه؟' : 'Leave without saving?')) return; EDIT = null; SEL = SEL === br.dataset.br ? '' : br.dataset.br; draw(); if (SEL) $('panel').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+    if (br) { if (EDIT && !confirm(AR ? 'فيه تعديل ما انحفظ. تتركه؟' : 'Leave without saving?')) return; EDIT = null; SEL = SEL === br.dataset.br ? '' : br.dataset.br; $('fBr').value = SEL; draw(); if (SEL) $('panel').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
     const a = ev.target.closest('[data-a],[data-add],[data-rm]'); if (!a) return;
     const b = J.branches.find((x) => x.id === SEL);
     try {
       if (a.dataset.add) { EDIT.rows[a.dataset.add].p.push(['', '']); return drawPanel(); }
       if (a.dataset.rm) { const [id, i] = a.dataset.rm.split(':'); EDIT.rows[id].p.splice(+i, 1); return drawPanel(); }
       const act = a.dataset.a;
-      if (act === 'close') { EDIT = null; SEL = ''; return draw(); }
+      if (act === 'close') { EDIT = null; SEL = ''; $('fBr').value = ''; return draw(); }
       if (act === 'cancel') { EDIT = null; return drawPanel(); }
       if (act === 'edit') { EDIT = { br: SEL, rows: {} }; for (const e of J.staff.filter((x) => x.br === SEL)) EDIT.rows[e.id] = { p: per(e).map((x) => [dmy(x[0]), dmy(x[1])]), n: noteOf(e) }; return drawPanel(); }
       if (act === 'approve') { if (!confirm(f$('qOk', { b: b.name }))) return; await post({ act: 'approve', br: SEL }); toast(t('okDone')); return load(); }
@@ -212,6 +260,10 @@
     if (d) { const [id, i, j] = d.split(':'); let v = ev.target.value.replace(/[^\d\/]/g, ''); if (!/^\d\/|\/\d\//.test(v)) { const g = v.replace(/\D/g, '').slice(0, 6); v = g.length > 4 ? `${g.slice(0, 2)}/${g.slice(2, 4)}/${g.slice(4)}` : g.length > 2 ? `${g.slice(0, 2)}/${g.slice(2)}` : g; } ev.target.value = v; EDIT.rows[id].p[+i][+j] = v; const r = EDIT.rows[id].p[+i], f = pDmy(r[0]), e = pDmy(r[1]); const a = document.querySelector(`[data-ed="${id}:${i}:0"]`), b = document.querySelector(`[data-ed="${id}:${i}:1"]`); if (a) a.classList.toggle('bad', !!r[0] && !f); if (b) b.classList.toggle('bad', !!r[1] && (!e || (f && e < f))); }
     if (n) EDIT.rows[n].n = ev.target.value;
   });
+  $('fBr').onchange = () => { if (EDIT && !confirm(AR ? 'فيه تعديل ما انحفظ. تتركه؟' : 'Leave without saving?')) { $('fBr').value = SEL; return; } EDIT = null; SEL = $('fBr').value; draw(); };
+  $('fM').onchange = () => { FM = +$('fM').value; draw(); };
+  $('fJob').onchange = () => { FJ = $('fJob').value; draw(); };
+  $('fQ').oninput = () => { FQ = $('fQ').value.trim(); draw(); };
   $('bPrint').onclick = () => print();
   $('bXls').onclick = () => {
     const bn = Object.fromEntries(J.branches.map((b) => [b.id, b.name])), q = (s) => `"${String(s ?? '').replace(/"/g, '""')}"`;
