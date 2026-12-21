@@ -737,9 +737,11 @@ export async function adminApi(env, req, url, me, act) {
 // x:lp:<co>:<year>:<br> → { by, at, rows: { <emp>: { p: [[from, to], …], n } }, ok: { by, at } | null, edits: [{ by, at }] }
 export const LP_YEAR = 2027;
 async function lpRec(env, co, year, br) { try { return JSON.parse((await kvGet(env, `x:lp:${co}:${year}:${br}`)) || 'null') || { rows: {} }; } catch (e) { return { rows: {} }; } }
+// a real calendar day (31/02 or 00/05 are refused)
+const realDay = (s) => isDay(s) && new Date(s + 'T00:00:00Z').toISOString().slice(0, 10) === s;
 function lpClean(r, year) {
   const p = (Array.isArray(r && r.p) ? r.p : []).slice(0, 3)
-    .filter((x) => Array.isArray(x) && isDay(x[0]) && isDay(x[1]) && x[0] <= x[1] && x[0].slice(0, 4) === String(year) && x[1] <= addDays(x[0], 120))
+    .filter((x) => Array.isArray(x) && realDay(x[0]) && realDay(x[1]) && x[0] <= x[1] && x[0].slice(0, 4) === String(year) && x[1] <= `${year + 1}-01-31` && x[1] <= addDays(x[0], 119))
     .map((x) => [x[0], x[1]]).sort((a, b) => (a[0] < b[0] ? -1 : 1));
   return { p, n: String((r && r.n) || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 80) };
 }

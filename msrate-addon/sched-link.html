@@ -753,17 +753,27 @@
   Object.assign(T, { '📅 Daily schedule': '📅 جدول الدوام', '🌴 Leave plan 2027': '🌴 خطة الإجازات 2027', lpT: 'خطة الإجازات السنوية · {y}', lpSub: 'اكتب لكل موظف إجازته من – إلى (DD/MM/YY). الإجازات اللي تتداخل في الفرع تطلع بالأصفر. لما تخلص اضغط حفظ، وتوصل للإدارة تعتمدها.',
     lpProg: '{a} من {b} خطّطوا · {d} يوم', lpProg2: '{n} ما خطّطوا · {o} تداخل', All: 'الكل', 'Not planned': 'ما خطّط', Overlap: 'تداخل', lpMonths: '✈ كم موظف مسافر كل شهر · الإجازة اللي بين شهرين تنحسب في الشهرين',
     overlap: 'تداخل', staff: 'موظف', from: 'من', FROM: 'من', TO: 'إلى', days: 'يوم', Back: 'يرجع', inside: 'داخلها', 'Second period': 'فترة ثانية', 'Note (optional)': 'ملاحظة (اختياري)',
-    lpOv: '⚠ تتداخل مع {n} · {f} – {t} · {d} يوم', lpLeft: 'يبقى {a} من {b} موظفين في الدوام هذي الأيام', Share: 'مشاركة', Save: 'حفظ', lpSaved: 'انحفظت الخطة ✓ ووصلت للإدارة', lpBad: 'فيه تاريخ غلط أو ناقص (بالأحمر). اكتبه DD/MM/YY', lpEnd: 'تاريخ النهاية قبل البداية',
+    lpOv: '⚠ تتداخل مع {n} · {f} – {t} · {d} يوم', lpLeft: 'يبقى {a} من {b} موظفين في الدوام هذي الأيام', Share: 'مشاركة', Save: 'حفظ', lpSaved: 'انحفظت الخطة ✓ ووصلت للإدارة', lpBad: 'فيه تاريخ غلط أو ناقص (بالأحمر). اكتبه DD/MM/YY', dfmt: 'اكتب التاريخ DD/MM/YY (مثال 05/03/27)', dmon: 'الشهر لازم من 01 إلى 12', dday: 'شهر {m} فيه {n} يوم بس', dyr: 'بداية الإجازة لازم تكون في {y}', dyrTo: 'نهاية الإجازة لازم بين 01/01/{a} و 31/01/{b}', dend: 'تاريخ النهاية قبل البداية', dlong: 'الفترة الوحدة لازم ما تزيد عن 120 يوم', lpEnd: 'تاريخ النهاية قبل البداية',
     lpWait: '⏳ انحفظت {t} · تنتظر اعتماد الإدارة. تقدر تعدّلها لين تنعتمد.', lpOk: '✅ اعتمدتها الإدارة ({b} · {t}). ما تقدر تعدّل الحين، التعديل من الإدارة بس.', lpNone: 'ما انحفظت لسا', planned: 'خطّطوا', 'not saved': 'ما انحفظ', 'Not planned yet': 'ما خطّط', lpWho: 'المسافرين في {m}', nobody: 'ما أحد', 'this branch': 'هذا الفرع', 'public holiday': 'عطلة رسمية', '1 away': 'واحد مسافر', '2+ away': 'اثنين أو أكثر', Saved: 'انحفظت' });
   Object.assign(EN2, { lpT: 'Annual leave plan · {y}', lpSub: 'Write each employee\'s leave From – To (DD/MM/YY). Leaves on the same days in the branch show in yellow. When done press Save; it goes to the office for approval.',
     lpProg: '{a} of {b} planned · {d} days', lpProg2: '{n} not planned · {o} overlap', lpMonths: '✈ Staff travelling each month · a leave across two months counts in both',
-    lpOv: '⚠ Overlaps with {n} · {f} – {t} · {d} days', lpLeft: '{a} of {b} staff left at work in those days', lpSaved: 'Plan saved ✓ — sent to the office', lpBad: 'A date is wrong or missing (in red). Write it DD/MM/YY', lpEnd: 'The end date is before the start',
+    lpOv: '⚠ Overlaps with {n} · {f} – {t} · {d} days', lpLeft: '{a} of {b} staff left at work in those days', lpSaved: 'Plan saved ✓ — sent to the office', lpBad: 'A date is wrong or missing (in red). Write it DD/MM/YY', dfmt: 'Write the date DD/MM/YY (e.g. 05/03/27)', dmon: 'The month must be 01 to 12', dday: 'Month {m} has only {n} days', dyr: 'The leave must start in {y}', dyrTo: 'The leave must end between 01/01/{a} and 31/01/{b}', dend: 'The end date is before the start', dlong: 'One period can be at most 120 days', lpEnd: 'The end date is before the start',
     lpWait: '⏳ Saved {t} · waiting for the office to approve. You can change it until then.', lpOk: '✅ Approved by the office ({b} · {t}). It is locked now; only the office can change it.', lpNone: 'Not saved yet', lpWho: 'Away in {m}' });
   const f$ = (k, o) => t(k).replace(/\{(\w+)\}/g, (m, x) => (o[x] ?? ''));
   const MN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], MNA = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
   const mName = (i) => (AR ? MNA : MN)[i];
   const dmy = (d) => (d ? `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(2, 4)}` : '');
-  const pDmy = (s) => { const m = String(s || '').trim().match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2}|\d{4})$/); if (!m) return ''; const y = m[3].length === 2 ? 2000 + +m[3] : +m[3], d = `${y}-${String(m[2]).padStart(2, '0')}-${String(m[1]).padStart(2, '0')}`; return !isNaN(Date.parse(d + 'T00:00:00Z')) && new Date(d + 'T00:00:00Z').toISOString().slice(0, 10) === d ? d : ''; };
+  // 📅 strict DD/MM/YY: two digits each, a real day of that month; FROM inside the plan year, TO by 31/01 of the next year
+  const vDmy = (s, yr, isTo) => { s = String(s || '').trim(); if (!s) return { d: '', er: '' };
+    if (!/^\d{2}\/\d{2}\/\d{2}$/.test(s)) return { d: '', er: 'fmt' };
+    const [dd, mm, yy] = s.split('/').map(Number), y = 2000 + yy;
+    if (mm < 1 || mm > 12) return { d: '', er: 'mon' };
+    const last = new Date(Date.UTC(y, mm, 0)).getUTCDate(); if (dd < 1 || dd > last) return { d: '', er: 'day', n: last, m: mm };
+    const d = `${y}-${String(mm).padStart(2, '0')}-${String(dd).padStart(2, '0')}`;
+    if (isTo ? d < `${yr}-01-01` || d > `${yr + 1}-01-31` : y !== yr) return { d: '', er: isTo ? 'yrTo' : 'yr' };
+    return { d, er: '' }; };
+  const fmtDigits = (v) => { const g = String(v || '').replace(/\D/g, '').slice(0, 6); return g.length > 4 ? `${g.slice(0, 2)}/${g.slice(2, 4)}/${g.slice(4)}` : g.length > 2 ? `${g.slice(0, 2)}/${g.slice(2)}` : g; };
+  const pDmy = (s) => vDmy(s, LP ? LP.year : 2027, true).d;
   const nDays = (f, e) => Math.round((Date.parse(e) - Date.parse(f)) / 864e5) + 1;
   const wd = (d) => new Date(d + 'T00:00:00Z').toLocaleDateString(AR ? 'ar-KW' : 'en-GB', { timeZone: 'UTC', weekday: 'short' });
   const mSplit = (f, e) => { const out = []; let d = f; while (d <= e) { const m = +d.slice(5, 7) - 1, last = new Date(Date.UTC(+d.slice(0, 4), m + 1, 0)).toISOString().slice(0, 10), end = last < e ? last : e; out.push([m, nDays(d, end), d.slice(0, 4)]); d = addD(end, 1); } return out; };
@@ -771,7 +781,10 @@
   let TAB = 'sheet', LP = null, LR = {}, LDIRTY = false, LF = 'all', LM = -1;
   const lpLocked = () => !!(LP && LP.approved);
   // each period: [fromText, toText] as typed (DD/MM/YY); iso dates worked out when needed
-  const lpPer = (id) => (LR[id].p || []).map(([a, b]) => ({ a, b, f: pDmy(a), e: pDmy(b) })).map((x) => ({ ...x, ok: x.f && x.e && x.f <= x.e }));
+  const lpPer = (id) => (LR[id].p || []).map(([a, b]) => { const A = vDmy(a, LP.year, false), B = vDmy(b, LP.year, true), x = { a, b, f: A.d, e: B.d, ea: A, eb: B };
+    x.end = !!(x.f && x.e && x.e < x.f); x.long = !!(x.f && x.e && !x.end && nDays(x.f, x.e) > 120); x.ok = !!(x.f && x.e && !x.end && !x.long); return x; });
+  let LTRY = false;
+  const dErr = (o, full) => (!o.er || (o.er === 'fmt' && !full) ? '' : f$('d' + o.er, { m: String(o.m || '').padStart(2, '0'), n: o.n, y: LP.year, a: String(LP.year).slice(2), b: String(LP.year + 1).slice(2) }));
   const lpValid = (id) => lpPer(id).filter((x) => x.ok);
   function lpOverlaps(id) {
     const out = [], mine = lpValid(id);
@@ -822,7 +835,7 @@
     const r = LR[s.id], ps = r.p.length ? r.p : [['', '']];
     if (!r.p.length) r.p = [['', '']];
     const rowsH = ps.map((p, i) => `<div class="lpr"><span class="lpn">${i + 1}</span>
-        <label class="ldt" data-dt="${s.id}:${i}:0"><small>${esc(t('FROM'))}</small><input inputmode="numeric" maxlength="8" placeholder="DD/MM/YY" value="${esc(p[0])}" data-lpd="${s.id}:${i}:0"${lock ? ' disabled' : ''}>${lock ? '' : `<button type="button" class="pk" data-pk="${s.id}:${i}:0" aria-label="calendar">📅</button>`}</label>
+        <label class="ldt" data-dt="${s.id}:${i}:0"><small>${esc(t('FROM'))}</small><input inputmode="numeric" maxlength="8" placeholder="DD/MM/YY" pattern="\d{2}/\d{2}/\d{2}" value="${esc(p[0])}" data-lpd="${s.id}:${i}:0"${lock ? ' disabled' : ''}>${lock ? '' : `<button type="button" class="pk" data-pk="${s.id}:${i}:0" aria-label="calendar">📅</button>`}</label>
         <span class="lar">${AR ? '←' : '→'}</span>
         <label class="ldt" data-dt="${s.id}:${i}:1"><small>${esc(t('TO'))}</small><input inputmode="numeric" maxlength="8" placeholder="DD/MM/YY" value="${esc(p[1])}" data-lpd="${s.id}:${i}:1"${lock ? ' disabled' : ''}>${lock ? '' : `<button type="button" class="pk" data-pk="${s.id}:${i}:1" aria-label="calendar">📅</button>`}</label>
         ${lock || (i === 0 && ps.length === 1) ? '<span></span>' : `<button type="button" class="lx" data-lx="${s.id}:${i}" aria-label="remove">✕</button>`}</div>
@@ -843,9 +856,11 @@
       card.querySelector('[data-ltl]').innerHTML = ok.map((x) => { const l = Math.max(0, (Date.parse(x.f) - y0) / yl * 100), w = Math.max(1, nDays(x.f, x.e) * 864e5 / yl * 100), o = ov.some((v) => v.f <= x.e && v.e >= x.f); return `<i class="${o ? 'o' : ''}" style="inset-inline-start:${l.toFixed(1)}%;width:${Math.min(w, 100 - l).toFixed(1)}%"></i>`; }).join('');
       ps.forEach((x, i) => {
         const el = card.querySelector(`[data-lmeta="${s.id}:${i}"]`); if (!el) return;
-        card.querySelector(`[data-dt="${s.id}:${i}:0"]`).classList.toggle('bad', !!x.a && !x.f);
-        card.querySelector(`[data-dt="${s.id}:${i}:1"]`).classList.toggle('bad', (!!x.b && !x.e) || (x.f && x.e && x.e < x.f));
-        if (x.f && x.e && x.e < x.f) { el.innerHTML = `<span class="er">${esc(t('lpEnd'))}</span>`; return; }
+        const e1 = dErr(x.ea, LTRY || x.a.length >= 8), e2 = dErr(x.eb, LTRY || x.b.length >= 8), miss = LTRY && (!!x.a !== !!x.b) ? t('dfmt') : '';
+        card.querySelector(`[data-dt="${s.id}:${i}:0"]`).classList.toggle('bad', !!e1 || (LTRY && !x.a && !!x.b));
+        card.querySelector(`[data-dt="${s.id}:${i}:1"]`).classList.toggle('bad', !!e2 || x.end || x.long || (LTRY && !x.b && !!x.a));
+        const errs = [...new Set([e1 && `${t('FROM')}: ${e1}`, e2 && `${t('TO')}: ${e2}`, x.end && t('dend'), x.long && t('dlong'), !e1 && !e2 && miss].filter(Boolean))];
+        if (errs.length) { el.innerHTML = errs.map((m) => `<span class="er">⚠ ${esc(m)}</span>`).join(''); return; }
         if (!x.ok) { el.innerHTML = ''; return; }
         const sp = mSplit(x.f, x.e), back = addD(x.e, 1), hol = Object.keys(LP.holidays).filter((d) => d >= x.f && d <= x.e);
         const holN = [...new Set(hol.map((d) => LP.holidays[d]))];
@@ -869,8 +884,7 @@
   $('vLp').addEventListener('input', (ev) => {
     const d = ev.target.dataset.lpd, n = ev.target.dataset.lpn;
     if (d) {
-      const [id, i, j] = d.split(':'), el = ev.target; let v = el.value.replace(/[^\d\/]/g, '');
-      if (!/^\d\/|\/\d\//.test(v)) { const g = v.replace(/\D/g, '').slice(0, 6); v = g.length > 4 ? `${g.slice(0, 2)}/${g.slice(2, 4)}/${g.slice(4)}` : g.length > 2 ? `${g.slice(0, 2)}/${g.slice(2)}` : g; }
+      const [id, i, j] = d.split(':'), el = ev.target; const v = fmtDigits(el.value);
       el.value = v; LR[id].p[+i][+j] = v; lpTyped();
       if (+j === 0 && pDmy(v) && !LR[id].p[+i][1]) { /* jump to TO */ const nx = document.querySelector(`[data-lpd="${id}:${i}:1"]`); if (v.length === 8 && nx) nx.focus(); }
       lpRefresh();
@@ -892,7 +906,7 @@
   });
   $('lpSave').onclick = async () => {
     const bad = LP.staff.some((s) => lpPer(s.id).some((x) => (x.a || x.b) && !x.ok));
-    if (bad) { lpRefresh(); toast(t('lpBad')); const el = document.querySelector('.ldt.bad'); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
+    if (bad) { LTRY = true; lpRefresh(); toast(t('lpBad')); const el = document.querySelector('.ldt.bad'); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
     const out = {}; for (const s of LP.staff) out[s.id] = { p: lpValid(s.id).map((x) => [x.f, x.e]), n: (LR[s.id].n || '').trim() };
     $('lpSave').disabled = true;
     try { const j = await api('?lp=1', { method: 'POST', body: JSON.stringify({ rows: out }) }); toast(t('lpSaved')); LP.at = j.at; await loadLp(); }

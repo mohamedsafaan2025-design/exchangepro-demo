@@ -114,8 +114,8 @@
   const AR = (localStorage.getItem('msr-lang') || '') === 'ar';
   const T = { TEAM: 'الفريق', 'Leave plan 2027': '🌴 خطة الإجازات 2027', sub: 'كل مسؤول فرع يكتب الخطة من لينكه ويحفظها. راجعها واعتمدها: تنقفل على لينكه وما يعدّلها إلا الأدمن.', Excel: 'Excel', Print: 'طباعة', Branches: 'الفروع', brHint: 'اضغط على الفرع عشان تراجع خطته أو تعتمدها أو تعدّلها', mTitle: '✈ كم موظف مسافر كل شهر — حسب الفرع', mHint: 'الإجازة اللي بين شهرين تنحسب في الشهرين · ↪ = مكمّلة من الشهر اللي قبله', '1 staff': 'موظف واحد', 'overlap in branch': 'تداخل في الفرع', cont: '↪ مكمّلة من الشهر اللي قبله', crossT: '↪ إجازات بين شهرين', ovT: '⚠ تداخلات في نفس الفرع', 'Loading…': 'جاري التحميل…',
     Staff: 'الموظفين', 'Branches sent': 'فروع أرسلت', Approved: 'معتمدة', 'Staff planned': 'خطّطوا', 'Not planned': 'ما خطّطوا', Overlaps: 'تداخلات', 'Not sent': 'ما أرسل', Waiting: 'بانتظار الاعتماد', travelling: 'مسافر', YEAR: 'السنة', leaves: 'إجازة', staff: 'موظف', Employee: 'الموظف', Branch: 'الفرع', 'From – To': 'من – إلى', Split: 'التقسيم', Days: 'الأيام', none: 'ما فيه', Approve: '✓ اعتماد', 'Open for the manager': 'افتح للمدير يعدّل', Edit: '✎ تعديل', Save: 'حفظ', Cancel: 'إلغاء', Periods: 'الفترات', Total: 'المجموع', Note: 'ملاحظة', 'Not planned yet': 'ما خطّط', 'Second period': 'فترة ثانية', Close: 'إغلاق',
-    sentBy: 'أرسلها {b} · {t}', okBy: 'اعتمدها {b} · {t}', editBy: 'آخر تعديل من الأدمن: {b} · {t}', qOk: 'تعتمد خطة {b}؟ بتنقفل على المدير وما يعدّلها إلا الأدمن.', qOpen: 'تفتح خطة {b} للمدير عشان يعدّلها؟ (بتحتاج اعتماد من جديد)', okDone: 'اعتمدت ✓', openDone: 'انفتحت للمدير', saved: 'انحفظ ✓', bad: 'فيه تاريخ غلط (بالأحمر). اكتبه DD/MM/YY', onlyAdmin: 'الاعتماد والتعديل للأدمن بس', ovWith: 'تتداخل مع {n} · {f} – {t}', 'All branches': 'كل الفروع', 'All months': 'كل الشهور', 'All jobs': 'كل الوظائف', 'Search name or ID': 'ابحث بالاسم أو الـ ID', travIn: 'المسافرين في {m}', daysIn: 'أيام {m}', 'Leave days': 'أيام الإجازات', 'Staff and their leave': 'الموظفين وإجازاتهم', Status: 'الحالة' };
-  const EN = { sentBy: 'Sent by {b} · {t}', okBy: 'Approved by {b} · {t}', editBy: 'Last changed by the admin: {b} · {t}', qOk: 'Approve the plan of {b}? It locks on the manager\'s link; only the admin can change it.', qOpen: 'Open the plan of {b} again for the manager? (It needs approving again.)', okDone: 'Approved ✓', openDone: 'Opened for the manager', saved: 'Saved ✓', bad: 'A date is wrong (in red). Write it DD/MM/YY', onlyAdmin: 'Only the admin can approve or change it', ovWith: 'Overlaps with {n} · {f} – {t}', travIn: 'Travelling in {m}', daysIn: 'Days in {m}' };
+    sentBy: 'أرسلها {b} · {t}', okBy: 'اعتمدها {b} · {t}', editBy: 'آخر تعديل من الأدمن: {b} · {t}', qOk: 'تعتمد خطة {b}؟ بتنقفل على المدير وما يعدّلها إلا الأدمن.', qOpen: 'تفتح خطة {b} للمدير عشان يعدّلها؟ (بتحتاج اعتماد من جديد)', okDone: 'اعتمدت ✓', openDone: 'انفتحت للمدير', saved: 'انحفظ ✓', bad: 'فيه تاريخ غلط (بالأحمر). اكتبه DD/MM/YY', onlyAdmin: 'الاعتماد والتعديل للأدمن بس', ovWith: 'تتداخل مع {n} · {f} – {t}', From: 'من', To: 'إلى', dfmt: 'اكتب التاريخ DD/MM/YY (مثال 05/03/27)', dmon: 'الشهر لازم من 01 إلى 12', dday: 'شهر {m} فيه {n} يوم بس', dyr: 'بداية الإجازة لازم تكون في {y}', dyrTo: 'نهاية الإجازة لازم بين 01/01/{a} و 31/01/{b}', dend: 'تاريخ النهاية قبل البداية', dlong: 'الفترة الوحدة لازم ما تزيد عن 120 يوم', 'All branches': 'كل الفروع', 'All months': 'كل الشهور', 'All jobs': 'كل الوظائف', 'Search name or ID': 'ابحث بالاسم أو الـ ID', travIn: 'المسافرين في {m}', daysIn: 'أيام {m}', 'Leave days': 'أيام الإجازات', 'Staff and their leave': 'الموظفين وإجازاتهم', Status: 'الحالة' };
+  const EN = { sentBy: 'Sent by {b} · {t}', okBy: 'Approved by {b} · {t}', editBy: 'Last changed by the admin: {b} · {t}', qOk: 'Approve the plan of {b}? It locks on the manager\'s link; only the admin can change it.', qOpen: 'Open the plan of {b} again for the manager? (It needs approving again.)', okDone: 'Approved ✓', openDone: 'Opened for the manager', saved: 'Saved ✓', bad: 'A date is wrong (in red). Write it DD/MM/YY', onlyAdmin: 'Only the admin can approve or change it', ovWith: 'Overlaps with {n} · {f} – {t}', dfmt: 'Write the date DD/MM/YY (e.g. 05/03/27)', dmon: 'The month must be 01 to 12', dday: 'Month {m} has only {n} days', dyr: 'The leave must start in {y}', dyrTo: 'The leave must end between 01/01/{a} and 31/01/{b}', dend: 'The end date is before the start', dlong: 'One period can be at most 120 days', travIn: 'Travelling in {m}', daysIn: 'Days in {m}' };
   const t = (k) => (AR ? T[k] : null) || EN[k] || k;
   const f$ = (k, o) => t(k).replace(/\{(\w+)\}/g, (m, x) => (o[x] ?? ''));
   const $ = (id) => document.getElementById(id);
@@ -128,7 +128,22 @@
   const mName = (i) => (AR ? MNA : MN)[i];
   const addD = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
   const dmy = (d) => (d ? `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(2, 4)}` : '');
-  const pDmy = (s) => { const m = String(s || '').trim().match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2}|\d{4})$/); if (!m) return ''; const y = m[3].length === 2 ? 2000 + +m[3] : +m[3], d = `${y}-${String(m[2]).padStart(2, '0')}-${String(m[1]).padStart(2, '0')}`; return !isNaN(Date.parse(d + 'T00:00:00Z')) && new Date(d + 'T00:00:00Z').toISOString().slice(0, 10) === d ? d : ''; };
+  // 📅 strict DD/MM/YY: two digits each, a real day of that month; FROM inside the plan year, TO by 31/01 of the next year
+  const vDmy = (s, yr, isTo) => { s = String(s || '').trim(); if (!s) return { d: '', er: '' };
+    if (!/^\d{2}\/\d{2}\/\d{2}$/.test(s)) return { d: '', er: 'fmt' };
+    const [dd, mm, yy] = s.split('/').map(Number), y = 2000 + yy;
+    if (mm < 1 || mm > 12) return { d: '', er: 'mon' };
+    const last = new Date(Date.UTC(y, mm, 0)).getUTCDate(); if (dd < 1 || dd > last) return { d: '', er: 'day', n: last, m: mm };
+    const d = `${y}-${String(mm).padStart(2, '0')}-${String(dd).padStart(2, '0')}`;
+    if (isTo ? d < `${yr}-01-01` || d > `${yr + 1}-01-31` : y !== yr) return { d: '', er: isTo ? 'yrTo' : 'yr' };
+    return { d, er: '' }; };
+  const fmtDigits = (v) => { const g = String(v || '').replace(/\D/g, '').slice(0, 6); return g.length > 4 ? `${g.slice(0, 2)}/${g.slice(2, 4)}/${g.slice(4)}` : g.length > 2 ? `${g.slice(0, 2)}/${g.slice(2)}` : g; };
+  const pDmy = (s) => vDmy(s, J ? J.year : 2027, true).d;
+  const dErr = (o) => (!o.er ? '' : f$('d' + o.er, { m: String(o.m || '').padStart(2, '0'), n: o.n, y: J.year, a: String(J.year).slice(2), b: String(J.year + 1).slice(2) }));
+  // one period being edited: [fromText, toText] → { f, e, msg }
+  const chk = (x) => { const A = vDmy(x[0], J.year, false), B = vDmy(x[1], J.year, true), f = A.d, e = B.d;
+    const msg = (x[0] || x[1]) && (!x[0] || !x[1]) ? t('dfmt') : dErr(A) ? `${t('From')}: ${dErr(A)}` : dErr(B) ? `${t('To')}: ${dErr(B)}` : f && e && e < f ? t('dend') : f && e && nDays(f, e) > 120 ? t('dlong') : '';
+    return { f, e, msg, ba: !!x[0] && !!A.er || (!x[0] && !!x[1]), bb: !!x[1] && !!B.er || (!x[1] && !!x[0]) || !!(f && e && (e < f || nDays(f, e) > 120)) }; };
   const nDays = (f, e) => Math.round((Date.parse(e) - Date.parse(f)) / 864e5) + 1;
   const mSplit = (f, e) => { const out = []; let d = f; while (d <= e) { const m = +d.slice(5, 7) - 1, last = new Date(Date.UTC(+d.slice(0, 4), m + 1, 0)).toISOString().slice(0, 10), end = last < e ? last : e; out.push([m, nDays(d, end)]); d = addD(end, 1); } return out; };
   const fmtAt = (s) => { try { return new Date(s).toLocaleString(AR ? 'ar-KW' : 'en-GB', { timeZone: 'Asia/Kuwait', day: '2-digit', month: '2-digit', year: '2-digit', hour: 'numeric', minute: '2-digit' }); } catch (e) { return ''; } };
@@ -218,9 +233,9 @@
       + `<button class="bt" type="button" data-a="close">${esc(t('Close'))}</button></div>`;
     h += `<div class="er hd"><span>${esc(t('Employee'))}</span><span>${esc(t('Total'))}</span><span>${esc(t('Periods'))}</span><span>${esc(t('Note'))}</span></div>`;
     for (const e of st) {
-      const ps = ed ? EDIT.rows[e.id].p : per(e).map((x) => [dmy(x[0]), dmy(x[1])]), ok = (ed ? ps.map((x) => [pDmy(x[0]), pDmy(x[1])]) : per(e)).filter((x) => x[0] && x[1] && x[0] <= x[1]);
+      const ps = ed ? EDIT.rows[e.id].p : per(e).map((x) => [dmy(x[0]), dmy(x[1])]), ok = (ed ? ps.map((x) => { const c = chk(x); return c.msg ? ['', ''] : [c.f, c.e]; }) : per(e)).filter((x) => x[0] && x[1] && x[0] <= x[1]);
       const tot = ok.reduce((a, x) => a + nDays(x[0], x[1]), 0), my = ov.filter((o) => o.a.id === e.id || o.b.id === e.id);
-      const perH = ed ? ps.map((x, i) => `<div class="pp"><input data-ed="${e.id}:${i}:0" value="${esc(x[0])}" placeholder="DD/MM/YY" maxlength="8" class="${x[0] && !pDmy(x[0]) ? 'bad' : ''}"> → <input data-ed="${e.id}:${i}:1" value="${esc(x[1])}" placeholder="DD/MM/YY" maxlength="8" class="${x[1] && (!pDmy(x[1]) || (pDmy(x[0]) && pDmy(x[1]) < pDmy(x[0]))) ? 'bad' : ''}"><button class="x" type="button" data-rm="${e.id}:${i}">✕</button></div>`).join('') + (ps.length < 3 ? `<button class="add" type="button" data-add="${e.id}">+ ${esc(t('Second period'))}</button>` : '')
+      const perH = ed ? ps.map((x, i) => { const c = chk(x); return `<div class="pp"><input data-ed="${e.id}:${i}:0" value="${esc(x[0])}" placeholder="DD/MM/YY" maxlength="8" inputmode="numeric" class="${c.ba ? 'bad' : ''}"> → <input data-ed="${e.id}:${i}:1" value="${esc(x[1])}" placeholder="DD/MM/YY" maxlength="8" inputmode="numeric" class="${c.bb ? 'bad' : ''}"><button class="x" type="button" data-rm="${e.id}:${i}">✕</button><span class="wl" data-msg="${e.id}:${i}">${c.msg ? '⚠ ' + esc(c.msg) : ''}</span></div>`; }).join('') + (ps.length < 3 ? `<button class="add" type="button" data-add="${e.id}">+ ${esc(t('Second period'))}</button>` : '')
         : ok.length ? ok.map((x) => { const sp = mSplit(x[0], x[1]); return `<div class="pp">${dmy(x[0])} – ${dmy(x[1])} <span class="tag" style="background:#f1f5f9;color:#475569">${nDays(x[0], x[1])}${AR ? ' يوم' : 'd'}</span>${sp.length > 1 ? `<span class="tag sp">↪ ${sp.map((m) => `${esc(mName(m[0]))} ${m[1]}`).join(' + ')}</span>` : ''}</div>`; }).join('') : `<span class="np">${esc(t('Not planned yet'))}</span>`;
       h += `<div class="er${my.length ? ' warn' : ''}"><div class="nm"><b>${esc(title(e.name))}</b><span><span class="cd">#${esc(e.code || '')}</span>${e.job ? ` · <span class="jb">${esc(e.job)}</span>` : ''}</span></div><div class="tot">${tot ? tot + (AR ? ' يوم' : ' d') : '–'}</div><div class="ps">${perH}${my.map((o) => `<div class="wl">⚠ ${esc(f$('ovWith', { n: title((o.a.id === e.id ? o.b : o.a).name), f: dmy(o.f), t: dmy(o.e) }))}</div>`).join('')}</div><div class="nt">${ed ? `<input data-en="${e.id}" value="${esc(EDIT.rows[e.id].n)}" maxlength="80">` : esc(noteOf(e))}</div></div>`;
     }
@@ -249,15 +264,17 @@
       if (act === 'reopen') { if (!confirm(f$('qOpen', { b: b.name }))) return; await post({ act: 'reopen', br: SEL }); toast(t('openDone')); return load(); }
       if (act === 'save') {
         const rows = {}; let bad = false;
-        for (const [id, r] of Object.entries(EDIT.rows)) { const p = []; for (const x of r.p) { if (!x[0] && !x[1]) continue; const f = pDmy(x[0]), e = pDmy(x[1]); if (!f || !e || e < f) bad = true; else p.push([f, e]); } rows[id] = { p, n: (r.n || '').trim() }; }
-        if (bad) { drawPanel(); return toast(t('bad')); }
+        for (const [id, r] of Object.entries(EDIT.rows)) { const p = []; for (const x of r.p) { if (!x[0] && !x[1]) continue; const c = chk(x); if (c.msg) bad = c.msg; else p.push([c.f, c.e]); } rows[id] = { p, n: (r.n || '').trim() }; }
+        if (bad) { drawPanel(); return toast(t('bad') + ' — ' + bad); }
         await post({ act: 'save', br: SEL, rows }); EDIT = null; toast(t('saved')); return load();
       }
     } catch (e) { toast(e.message); }
   });
   document.addEventListener('input', (ev) => {
     const d = ev.target.dataset.ed, n = ev.target.dataset.en; if (!EDIT) return;
-    if (d) { const [id, i, j] = d.split(':'); let v = ev.target.value.replace(/[^\d\/]/g, ''); if (!/^\d\/|\/\d\//.test(v)) { const g = v.replace(/\D/g, '').slice(0, 6); v = g.length > 4 ? `${g.slice(0, 2)}/${g.slice(2, 4)}/${g.slice(4)}` : g.length > 2 ? `${g.slice(0, 2)}/${g.slice(2)}` : g; } ev.target.value = v; EDIT.rows[id].p[+i][+j] = v; const r = EDIT.rows[id].p[+i], f = pDmy(r[0]), e = pDmy(r[1]); const a = document.querySelector(`[data-ed="${id}:${i}:0"]`), b = document.querySelector(`[data-ed="${id}:${i}:1"]`); if (a) a.classList.toggle('bad', !!r[0] && !f); if (b) b.classList.toggle('bad', !!r[1] && (!e || (f && e < f))); }
+    if (d) { const [id, i, j] = d.split(':'), v = fmtDigits(ev.target.value); ev.target.value = v; EDIT.rows[id].p[+i][+j] = v; const c = chk(EDIT.rows[id].p[+i]), full = (x) => x.length >= 8;
+      const a = document.querySelector(`[data-ed="${id}:${i}:0"]`), b = document.querySelector(`[data-ed="${id}:${i}:1"]`), m = document.querySelector(`[data-msg="${id}:${i}"]`), r = EDIT.rows[id].p[+i];
+      const show = full(r[0]) && (full(r[1]) || !r[1]) || full(r[1]); if (a) a.classList.toggle('bad', show && c.ba); if (b) b.classList.toggle('bad', show && c.bb); if (m) m.textContent = show && c.msg && !(c.msg === t('dfmt') && !full(r[0] + r[1])) ? '⚠ ' + c.msg : ''; }
     if (n) EDIT.rows[n].n = ev.target.value;
   });
   $('fBr').onchange = () => { if (EDIT && !confirm(AR ? 'فيه تعديل ما انحفظ. تتركه؟' : 'Leave without saving?')) { $('fBr').value = SEL; return; } EDIT = null; SEL = $('fBr').value; draw(); };
