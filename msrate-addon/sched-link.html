@@ -266,8 +266,9 @@
     'Wrong PIN for this branch.': 'الرمز غلط لهذا الفرع.', 'No staff in this branch.': 'ما في موظفين في هذا الفرع.', 'Unsaved changes': 'في تغييرات ما انحفظت', Employee: 'الموظف', Shift: 'الشفت', 'Hours from – to': 'الدوام من – إلى', Total: 'المجموع', Set: 'محدد' };
   const EN2 = { holNote: 'staff who work today earn a day in lieu (note it as “Day in lieu” on the day they take it).', swapText: 'pick who takes this day\'s hours in exchange:' };
   const t = (k) => (AR ? T[k] : null) || EN2[k] || k;
-  Object.assign(T, { pending: 'معلّقة', extra: 'زيادة', 'Key · Balance': 'المفتاح · الرصيد', 'Pending days': 'الأيام المعلقة', 'Extra hours': 'الساعات الزيادة', d: 'ي', 'Key holder': 'مع مين المفتاح', 'Keys today': 'المفاتيح', 'not chosen': 'ما انختار' });
+  Object.assign(T, { Edit: 'تعديل', 'Save changes': 'احفظ التعديل', balEdit: 'تقدر تصحح الأرقام لين {y}، وبعدين اضغط احفظ التعديل.', balEditQ: 'تحفظ التعديل على الرصيد السابق؟', pending: 'معلّقة', extra: 'زيادة', 'Key · Balance': 'المفتاح · الرصيد', 'Pending days': 'الأيام المعلقة', 'Extra hours': 'الساعات الزيادة', d: 'ي', 'Key holder': 'مع مين المفتاح', 'Keys today': 'المفاتيح', 'not chosen': 'ما انختار' });
   Object.assign(T, { 'Previous balance': 'الرصيد السابق', balTx: 'اكتب لكل موظف الساعات الزيادة وأيام الـ Off المعلقة لين أمس ({y}). مرة وحدة بس، ومن اليوم الجدول يحسب لحاله.', balOk: 'انكتب الرصيد السابق لكل الموظفين ✓', 'Enter now': 'اكتبه الحين', View: 'عرض', 'Extra hours': 'ساعات زيادة', 'Pending days': 'أيام معلقة', balNote: 'يتحفظ مرة وحدة. بعد الحفظ ما يتغيّر إلا من الإدارة.', 'Save once': 'احفظ (مرة وحدة)', balQ: 'متأكد من الأرقام؟ بعد الحفظ ما تقدر تغيّرها.', 'Saved by': 'كتبه', left: 'باقي', Close: 'إغلاق', 'Nothing to save.': 'ما في شي جديد تحفظه.', 'Check the numbers': 'راجع الأرقام', Employee: 'الموظف', 'Check the coverage': 'راجع التغطية', covQ: 'فيه ساعات الفرع فيها ناقص. تبي تعدّل ولا تحفظ كذا؟', 'Fix it': 'أعدّل', 'Save anyway': 'احفظ كذا', 'Nobody in': 'ما في أحد', 'Only': 'أقل من الحد الأدنى', 'people': 'موظفين' });
+  Object.assign(EN2, { balEdit: 'You can correct the numbers up to {y}, then press Save changes.', balEditQ: 'Save the changes to the previous balance?' });
   Object.assign(EN2, { balTx: 'Write each employee\'s extra hours and pending off days up to yesterday ({y}). Once only; from today the schedule counts by itself.', balOk: 'Previous balance entered for everyone ✓', balNote: 'Saved once. After that only the office can change it.', balQ: 'Are the numbers right? You cannot change them after saving.', covQ: 'Some hours have fewer staff than needed. Fix them, or save as it is?', 'Nobody in': 'Nobody in the branch', Only: 'Under the minimum' });
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -426,34 +427,35 @@
   const CV0 = 360, CVN = 36, toM = (v) => { const [h, m] = String(v).split(':').map(Number); return h * 60 + m; };
   const slotT = (i) => { const m = CV0 + i * 30; return h12s(`${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`); };
   // 🧾 previous balance (once): extra hours and pending off days from before, per employee of the branch
-  let BAL = null;
-  async function loadBal() { try { BAL = (await api('?bal=1')).staff || []; } catch (e) { BAL = null; } balBan(); }
+  let BAL = null, BALOPEN = false;
+  async function loadBal() { try { const j = await api('?bal=1'); BAL = j.staff || []; BALOPEN = !!j.open; } catch (e) { BAL = null; } balBan(); }
   function balBan() {
     const el = $('balBan'); if (!BAL || !BAL.length) { el.hidden = true; return; }
     const left = BAL.filter((x) => !x.done).length; el.hidden = false;
-    el.innerHTML = `<div class="balb${left ? '' : ' ok'}"><span class="ic">🧾</span><div><b>${t('Previous balance')}${left ? ` · ${left} ${t('left')}` : ''}</b><span>${left ? t('balTx').replace('{y}', fmt(addD(kwToday(), -1), { day: '2-digit', month: '2-digit' })) : t('balOk')}</span></div><button type="button" data-baldlg>${left ? t('Enter now') : t('View')}</button></div>`;
+    el.innerHTML = `<div class="balb${left ? '' : ' ok'}"><span class="ic">🧾</span><div><b>${t('Previous balance')}${left ? ` · ${left} ${t('left')}` : ''}</b><span>${left ? t('balTx').replace('{y}', fmt(addD(kwToday(), -1), { day: '2-digit', month: '2-digit' })) : t('balOk')}</span></div><button type="button" data-baldlg>${left ? t('Enter now') : BALOPEN ? '✎ ' + t('Edit') : t('View')}</button></div>`;
   }
   document.addEventListener('click', (ev) => { if (ev.target.closest('[data-baldlg]')) balDlg(); });
   function balDlg() {
     const w = document.createElement('div'); w.className = 'cwd bdl'; if (AR) w.dir = 'rtl';
     const n = (v) => String(Math.round((+v || 0) * 100) / 100);
+    const ED = BALOPEN, upto = (BAL.find((x) => x.done && x.done.upto) || {}).done?.upto || addD(kwToday(), -1);
     const left = BAL.filter((x) => !x.done).length, dd = (a) => new Date(a).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: '2-digit' });
     const whos = [...new Set(BAL.filter((x) => x.done).map((x) => x.done.by))], one = whos.length === 1 ? BAL.find((x) => x.done).done : null;
-    w.innerHTML = `<div class="bx"><div class="bh"><h4>🧾 ${t('Previous balance')} · ${esc(BR.name)}</h4><p style="margin:0">${left ? t('balTx').replace('{y}', fmt(addD(kwToday(), -1), { day: '2-digit', month: '2-digit' })) : t('balOk')}</p>${one ? `<span class="sv1">✓ ${t('Saved by')} ${esc(title(one.by))} · ${dd(one.at)}</span>` : ''}</div>
+    w.innerHTML = `<div class="bx"><div class="bh"><h4>🧾 ${t('Previous balance')} · ${esc(BR.name)}</h4><p style="margin:0">${left || ED ? t(left ? 'balTx' : 'balEdit').replace('{y}', fmt(left ? addD(kwToday(), -1) : upto, { day: '2-digit', month: '2-digit' })) : t('balOk')}</p>${one ? `<span class="sv1">✓ ${t('Saved by')} ${esc(title(one.by))} · ${dd(one.at)}</span>` : ''}</div>
       <div class="bl"><div class="br2 hd"><span>${t('Employee')}</span><span style="text-align:center">${t('Extra hours')}</span><span style="text-align:center">${t('Pending days')}</span></div>
       ${BAL.map((x) => `<div class="br2" data-e="${esc(x.id)}"><div><b>${esc(title(x.name))}${x.done && one ? '<span class="ok1">✓</span>' : ''}</b><small>${x.code ? '#' + esc(x.code) + ' · ' : ''}${esc(x.job)}</small>${x.done && !one ? `<div class="dn">✓ ${esc(title(x.done.by))} · ${dd(x.done.at)}</div>` : ''}</div>
-        ${x.done ? `<div class="lk">${n(x.hrs)}</div><div class="lk">${n(x.wo)}</div>` : `<input type="number" inputmode="decimal" step="0.5" data-h value="${n(x.hrs)}" aria-label="${t('Extra hours')}"><input type="number" inputmode="decimal" step="0.5" min="0" data-w value="${n(x.wo)}" aria-label="${t('Pending days')}">`}</div>`).join('')}</div>
-      <div class="bf">${left ? `<p>⚠ ${t('balNote')}</p>` : '<span style="flex:1"></span>'}<button type="button" data-k="0">${t('Close')}</button>${left ? `<button class="go" type="button" data-ok>${t('Save once')}</button>` : ''}</div></div>`;
+        ${x.done && !ED ? `<div class="lk">${n(x.hrs)}</div><div class="lk">${n(x.wo)}</div>` : `<input type="number" inputmode="decimal" step="0.5" data-h value="${n(x.hrs)}" aria-label="${t('Extra hours')}"><input type="number" inputmode="decimal" step="0.5" min="0" data-w value="${n(x.wo)}" aria-label="${t('Pending days')}">`}</div>`).join('')}</div>
+      <div class="bf">${left ? `<p>⚠ ${t('balNote')}</p>` : '<span style="flex:1"></span>'}<button type="button" data-k="0">${t('Close')}</button>${left || ED ? `<button class="go" type="button" data-ok>${left ? t('Save once') : t('Save changes')}</button>` : ''}</div></div>`;
     w.addEventListener('click', async (ev) => {
       if (ev.target === w || ev.target.closest('[data-k="0"]')) return w.remove();
       const ok = ev.target.closest('[data-ok]'); if (!ok) return;
       const items = [...w.querySelectorAll('.br2[data-e]')].filter((r) => r.querySelector('input')).map((r) => ({ e: r.dataset.e, hrs: r.querySelector('[data-h]').value, wo: r.querySelector('[data-w]').value }));
       const bad = items.find((x) => x.hrs === '' || x.wo === '' || +x.wo < 0); if (bad) { toast(t('Check the numbers')); const r = w.querySelector(`.br2[data-e="${CSS.escape(bad.e)}"] input`); if (r) r.focus(); return; }
-      if (!confirm(t('balQ'))) return;
+      if (!confirm(t(ED && !BAL.some((x) => !x.done) ? 'balEditQ' : 'balQ'))) return;
       ok.disabled = true;
       try {
         const old = new Map((BAL || []).map((x) => [x.id, x]));
-        BAL = (await api('?bal=1', { method: 'POST', body: JSON.stringify({ items }) })).staff; w.remove(); balBan(); toast(t('Saved ✓'));
+        { const j = await api('?bal=1', { method: 'POST', body: JSON.stringify({ items }) }); BAL = j.staff; BALOPEN = !!j.open; } w.remove(); balBan(); toast(t('Saved ✓'));
         // the rows and the WhatsApp picture show the new balance straight away (no reload needed)
         if (!dirty) { await openDay(CUR, true); return; }
         for (const e of D.staff) { const n = BAL.find((x) => x.id === e.id), o = old.get(e.id); if (!n || !o) continue; e.wo = Math.round(((+e.wo || 0) + (+n.wo || 0) - (+o.wo || 0)) * 100) / 100; e.hrs = Math.round(((+e.hrs || 0) + (+n.hrs || 0) - (+o.hrs || 0)) * 100) / 100; }

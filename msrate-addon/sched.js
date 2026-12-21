@@ -275,24 +275,28 @@ export async function runBal(env, co, emps, upto) {
 }
 async function balApi(env, req, co, br, by) {
   const list = async () => (await env.DB.prepare('SELECT id, code, name, job, wo, hrs FROM stf_emp WHERE co=? AND br=? AND act=1 ORDER BY ord, name').bind(co, br).all()).results;
-  let staff = await list(), locks = await balLocks(env, co);
+  // ✎ x:sched:balopen:<co> = '1': branch managers may change a saved balance (the first counting date stays as it was)
+  let staff = await list(), locks = await balLocks(env, co); const open = (await kvGet(env, `x:sched:balopen:${co}`)) === '1';
   if (req.method === 'POST') {
     const body = await req.json().catch(() => ({})), items = Array.isArray(body.items) ? body.items.slice(0, 200) : [];
     const mine = new Map(staff.map((e) => [e.id, e])), st = [], now = Date.now();
     const num = (v, lo, hi) => { const x = Math.round((+v) * 100) / 100; return v !== '' && v != null && Number.isFinite(x) && x >= lo && x <= hi ? x : null; };
     for (const it of items) {
-      const e = mine.get(String(it.e || '')); if (!e || locks[e.id]) continue;
+      const e = mine.get(String(it.e || '')); if (!e || (locks[e.id] && !open)) continue;
       const wo = num(it.wo, 0, 365), hrs = num(it.hrs, -2000, 5000);
       if (wo == null || hrs == null) return json({ error: `Check the numbers for ${e.name}.` }, 400);
+      const prev = locks[e.id];
+      if (prev && Math.abs(wo - (+e.wo || 0)) < 0.001 && Math.abs(hrs - (+e.hrs || 0)) < 0.001) continue; // unchanged
       st.push(env.DB.prepare('UPDATE stf_emp SET wo=?, hrs=? WHERE co=? AND id=? AND br=?').bind(wo, hrs, co, e.id, br));
-      locks[e.id] = { wo, hrs, wo0: +e.wo || 0, hrs0: +e.hrs || 0, by, at: now, upto: addDays(kwDay(), -1) };  // the balance is up to yesterday
+      // the balance is up to yesterday; a change later keeps the first date and the value before the very first entry
+      locks[e.id] = { wo, hrs, wo0: prev ? prev.wo0 : +e.wo || 0, hrs0: prev ? prev.hrs0 : +e.hrs || 0, by, at: now, upto: prev && prev.upto ? prev.upto : addDays(kwDay(), -1), ...(prev ? { edits: (prev.edits || 0) + 1 } : {}) };
     }
     if (!st.length) return json({ error: 'Nothing to save.' }, 400);
     st.push(kvSet(env, `x:sched:bal:${co}`, JSON.stringify(locks)));
     for (let i = 0; i < st.length; i += 50) await env.DB.batch(st.slice(i, i + 50));
     staff = await list();
   }
-  return json({ ok: true, staff: staff.map((e) => ({ id: e.id, code: e.code || '', name: e.name, job: e.job || '', wo: +e.wo || 0, hrs: +e.hrs || 0, done: locks[e.id] ? { by: locks[e.id].by, at: locks[e.id].at } : null })) });
+  return json({ ok: true, open, staff: staff.map((e) => ({ id: e.id, code: e.code || '', name: e.name, job: e.job || '', wo: +e.wo || 0, hrs: +e.hrs || 0, done: locks[e.id] ? { by: locks[e.id].by, at: locks[e.id].at, upto: locks[e.id].upto || '' } : null })) });
 }
 
 // 👤 each employee's own read-only link: x:sched:el:<co>:<emp> → token (22), x:sched:et:<token> → { co, e, dev }
