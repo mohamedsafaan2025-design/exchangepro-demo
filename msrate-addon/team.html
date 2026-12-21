@@ -9,35 +9,39 @@
 <style>
   *{box-sizing:border-box}
   body{margin:0;font-family:Cairo,Tahoma,sans-serif;color:#13234a}
+  .bnm{text-transform:none}
   main{max-width:1440px;margin:0 auto;padding:26px 22px 60px}
   .top{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:18px}
   .eyebrow{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:800;letter-spacing:2px;color:#a9bcdc}
   .eyebrow::before{content:"";width:22px;height:3px;border-radius:2px;background:#f7c21e}
-  h1{font-size:28px;font-weight:800;margin:6px 0 2px;color:#fff}
-  .sub{font-size:14px;margin:0;color:#c9d6ee}
+  h1{font-size:28px;font-weight:800;margin:6px 0 4px}
+  .sub{font-size:14px;margin:0}
   .tr{display:flex;align-items:center;gap:14px}
-  .clock{color:#fff;text-align:end}.clock b{font-size:30px;font-weight:900;display:block;line-height:1;letter-spacing:.5px}.clock span{color:#a9bcdc;font-size:12.5px;font-weight:700}
+  .clock{text-align:end}.clock b{font-size:30px;font-weight:900;display:block;line-height:1;letter-spacing:.5px}.clock span{opacity:.7;font-size:12.5px;font-weight:700}
   .kx-tile{height:38px;border-radius:11px;border:1px solid rgba(255,255,255,.16);background:#1d3a9a;color:#fff;font:inherit;font-weight:800;font-size:13px;padding:0 14px;display:inline-flex;align-items:center;gap:7px;cursor:pointer;text-decoration:none}
   .kx-tile > i{font-style:normal;color:#ffd84d}
   /* hero: coverage ring + tiles */
-  .hero{display:grid;grid-template-columns:260px 1fr;gap:14px;margin-bottom:14px}
-  .ring{background:linear-gradient(135deg,#1d3a9a,#0f2468);border:1px solid rgba(255,255,255,.12);border-radius:18px;padding:16px 18px;color:#fff;display:flex;align-items:center;gap:16px;box-shadow:0 10px 30px rgba(5,20,60,.3)}
-  .ring svg{width:96px;height:96px;flex:none}
-  .ring b{font-size:13px;font-weight:800;letter-spacing:1px;color:#a9bcdc;display:block;text-transform:uppercase}
-  .ring strong{font-size:16px;font-weight:800;display:block;line-height:1.35;margin-top:2px}
-  .ring small{font-size:12.5px;color:#c9d6ee;font-weight:700}
-  .kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
-  .k{background:#fff;border-radius:16px;padding:13px 15px 12px;box-shadow:0 10px 30px rgba(5,20,60,.25);position:relative;overflow:hidden;cursor:pointer;border:0;font:inherit;text-align:start;color:inherit;transition:transform .15s}
-  .k:hover{transform:translateY(-2px)}
-  .k::before{content:"";position:absolute;inset-inline-start:0;top:0;bottom:0;width:5px;background:var(--c)}
+  .hero{background:#fff;border-radius:16px;box-shadow:0 10px 30px rgba(5,20,60,.25);margin-bottom:14px;overflow:hidden}
+  .hero .hh{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 18px;border-bottom:1px solid #edf1f8;font-size:15px;font-weight:800}
+  .hero .hh span{font-size:12px;font-weight:700;color:#7a879f}
+  .hero .hb{display:grid;grid-template-columns:250px 1fr;gap:14px;padding:16px 18px;background:#fafbfe}
+  .ring{background:#fff;border:1px solid #e3e9f4;border-radius:12px;padding:12px 14px;display:flex;align-items:center;gap:14px}
+  .ring svg{width:84px;height:84px;flex:none}
+  .ring b{font-size:11.5px;font-weight:800;letter-spacing:.6px;color:#5b6b8c;display:block;text-transform:uppercase}
+  .ring strong{font-size:15px;font-weight:800;display:block;line-height:1.35;margin-top:2px}
+  .ring small{font-size:12px;color:#7a879f;font-weight:700}
+  .kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+  .k{background:#fff;border-radius:12px;padding:12px 14px 10px;border:1px solid #e3e9f4;position:relative;overflow:hidden;cursor:pointer;border:0;font:inherit;text-align:start;color:inherit;transition:transform .15s}
+  .k:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(5,20,60,.12)}
+  .k::before{content:"";position:absolute;inset-inline-start:0;top:0;bottom:0;width:4px;background:var(--c)}
   .k small{display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:800;letter-spacing:.6px;color:#5b6b8c;text-transform:uppercase;white-space:nowrap}
   .k small i{font-style:normal;width:22px;height:22px;border-radius:7px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 14%,#fff);font-size:12px}
   .k b{font-size:30px;font-weight:900;line-height:1.25;display:inline-block;margin-top:3px}
   .k em{font-style:normal;font-size:12.5px;font-weight:700;color:#7a879f;margin-inline-start:4px}
   .k.zero b{color:#9aa6bd}
   /* alerts */
-  .alerts{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
-  .al{display:inline-flex;align-items:center;gap:8px;border-radius:12px;padding:7px 12px;font-size:13px;font-weight:800;background:#fff;box-shadow:0 6px 18px rgba(5,20,60,.2);border-inline-start:4px solid var(--c)}
+  .alerts{display:flex;gap:8px;flex-wrap:wrap;padding:11px 18px;border-top:1px solid #edf1f8}
+  .al{display:inline-flex;align-items:center;gap:7px;border-radius:10px;padding:5px 11px;font-size:12.5px;font-weight:800;background:color-mix(in srgb,var(--c) 9%,#fff);border:1px solid color-mix(in srgb,var(--c) 30%,#fff)}
   .al span{color:#5b6b8c;font-weight:700}
   .al.ok{--c:#16a34a}
   /* layout */
@@ -51,9 +55,10 @@
   .empty{padding:18px;color:#7a879f;font-size:13.5px;font-weight:700;text-align:center}
   /* heatmap */
   .hm{padding:10px 18px 14px;overflow-x:auto}
-  .hm table{border-collapse:separate;border-spacing:2px;width:100%;min-width:760px}
+  .hm table{border-collapse:separate;border-spacing:2px;width:100%;min-width:700px}
   .hm th{font-size:11px;font-weight:800;color:#7a879f;padding:0 0 4px;text-align:center;white-space:nowrap}
   .hm th.bn{text-align:start;width:128px}
+  .hm td.bn,.hm th.bn{position:sticky;inset-inline-start:0;background:#fff;z-index:2}
   .hm td.bn{font-size:12.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:128px;padding-inline-end:6px}
   .hm td.c{height:26px;border-radius:5px;text-align:center;font-size:11.5px;font-weight:800;cursor:default;position:relative}
   .hm td.c.closed{background:repeating-linear-gradient(135deg,#f6f8fc 0 4px,#eef2f8 4px 8px);color:transparent}
@@ -99,8 +104,8 @@
   .err{background:#fee2e2;color:#991b1b;border-radius:12px;padding:12px 16px;font-weight:800;margin-bottom:14px}
   .sk{height:120px;border-radius:16px;background:linear-gradient(90deg,rgba(255,255,255,.07),rgba(255,255,255,.14),rgba(255,255,255,.07));background-size:200% 100%;animation:sk 1.2s infinite}
   @keyframes sk{to{background-position:-200% 0}}
-  @media (max-width:1150px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.grid{grid-template-columns:1fr}}
-  @media (max-width:700px){.ch > span{display:none}.hero{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}main{padding:18px 12px 50px}}
+  @media (max-width:1150px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.hero .hb{grid-template-columns:220px 1fr}.grid{grid-template-columns:1fr}}
+  @media (max-width:700px){.ch > span{display:none}.hero .hb{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}main{padding:18px 12px 50px}}
 </style>
 </head>
 <body>
@@ -208,10 +213,10 @@
     const pend = X.pending || [], ev = X.events || [];
     const fat = Object.keys(A.fat || {}).filter((id) => (A.fat[id].streak || 0) >= 7).map((id) => A.staff.find((e) => e.id === id)).filter(Boolean);
 
-    const ringC = zero.length ? '#f87171' : '#4ade80', R = 40, C = 2 * Math.PI * R;
+    const ringC = zero.length ? '#ef4444' : '#16a34a', R = 40, C = 2 * Math.PI * R;
     const kpi = (c, ic, label, n, em, go) => `<button class="k${n ? '' : ' zero'}" style="--c:${c}" data-go="${go}"><small><i>${ic}</i>${t(label)}</small><b>${n}</b><em>${em}</em></button>`;
-    let h = `<div class="hero">
-      <div class="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="${R}" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="10"/><circle cx="50" cy="50" r="${R}" fill="none" stroke="${ringC}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${(C * pct) / 100} ${C}" transform="rotate(-90 50 50)"/><text x="50" y="57" text-anchor="middle" fill="#fff" font-size="22" font-weight="900" font-family="Cairo">${pct}%</text></svg>
+    let h = `<div class="hero"><div class="hh">📍 ${fmt(kwToday(), { weekday: 'long', day: 'numeric', month: 'long' })}<span>${withStaff} ${t('branches')} · ${A.staff.length} ${t('people')}</span></div><div class="hb">
+      <div class="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="${R}" fill="none" stroke="#eef2f8" stroke-width="10"/><circle cx="50" cy="50" r="${R}" fill="none" stroke="${ringC}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${(C * pct) / 100} ${C}" transform="rotate(-90 50 50)"/><text x="50" y="57" text-anchor="middle" fill="#13234a" font-size="22" font-weight="900" font-family="Cairo">${pct}%</text></svg>
         <div><b>${t('Coverage now')}</b><strong>${zero.length ? (zero.length === 1 ? t('1 branch is empty now') : `${zero.length} ${t('branches are empty now')}`) : t('All branches covered')}</strong><small>${covered} / ${withStaff} ${t('branches')}</small></div></div>
       <div class="kpis">
         ${kpi('#16a34a', '●', 'Working now', inNow, `${t('of')} ${due.length}`, 'brs')}
@@ -223,11 +228,11 @@
       </div></div>`;
     // alerts
     const al = [];
-    for (const c of zero) al.push(`<div class="al" style="--c:#dc2626">⛔ ${esc(c.b.name)} <span>· ${t('nobody now')}</span></div>`);
-    for (const c of cards.filter((c) => c.flag === 'short')) al.push(`<div class="al" style="--c:#f59e0b">⚠ ${esc(c.b.name)} <span>· ${c.nowL.length}/${c.min} ${t('short')}</span></div>`);
-    for (const c of cards.filter((c) => c.flag === 'alone')) al.push(`<div class="al" style="--c:#f59e0b">👤 ${esc(c.b.name)} <span>· ${esc(first(c.nowL[0].name))} ${t('alone')}</span></div>`);
+    for (const c of zero) al.push(`<div class="al" style="--c:#dc2626">⛔ ${esc(title(c.b.name))} <span>· ${t('nobody now')}</span></div>`);
+    for (const c of cards.filter((c) => c.flag === 'short')) al.push(`<div class="al" style="--c:#f59e0b">⚠ ${esc(title(c.b.name))} <span>· ${c.nowL.length}/${c.min} ${t('short')}</span></div>`);
+    for (const c of cards.filter((c) => c.flag === 'alone')) al.push(`<div class="al" style="--c:#f59e0b">👤 ${esc(title(c.b.name))} <span>· ${esc(first(c.nowL[0].name))} ${t('alone')}</span></div>`);
     for (const e of fat.slice(0, 4)) al.push(`<div class="al" style="--c:#7c3aed">😓 ${esc(first(e.name))} <span>· ${t('Worked 7 days in a row')}</span></div>`);
-    if (al.length) h += `<div class="alerts">${al.join('')}</div>`;
+    h += (al.length ? `<div class="alerts">${al.join('')}</div>` : '') + '</div>';
 
     // heatmap 6 AM → midnight
     const H0 = 6, HN = 18, hrs = [...Array(HN)].map((_, i) => H0 + i), nowH = Math.floor(nowM / 60);
@@ -237,14 +242,14 @@
     h += `<div class="grid"><div class="col">
       <div class="card" id="hm"><div class="ch"><h2>🕒 ${t('Through the day')}</h2><span style="font-size:12px;color:#7a879f;font-weight:700">${t('people working each hour, per branch')}</span></div>
       <div class="hm"><table><thead><tr><th class="bn"></th>${hrs.map((hh) => `<th class="${hh === nowH ? 'now' : ''}">${h12(String(hh % 24).padStart(2, '0') + ':00').replace(' ', '')}</th>`).join('')}</tr></thead><tbody>
-      ${rows.map((c) => `<tr><td class="bn" title="${esc(c.b.name)}">${esc(c.b.name)}</td>${hrs.map((hh) => {
+      ${rows.map((c) => `<tr><td class="bn" title="${esc(title(c.b.name))}">${esc(title(c.b.name))}</td>${hrs.map((hh) => {
         const m = hh * 60 + 30, L = c.L.filter((e) => working(e, m)), n = L.length, op = isOpen(c.b, m);
         const anyDue = c.L.some((e) => spans(e.row).length), cls = [];
         if (op === false && !n) cls.push('closed');
         else if (!n && (op === true)) cls.push('gap');
         else if (n && c.min && n < c.min && op !== false) cls.push('low');
         if (hh === nowH) cls.push('now');
-        return `<td class="c ${cls.join(' ')}" style="${cls.includes('gap') || cls.includes('closed') ? '' : shade(n)}" data-b="${esc(c.b.name)}" data-h="${hh}" data-n="${esc(L.map((e) => first(e.name)).join(', '))}">${n || (cls.includes('gap') ? '0' : '')}</td>`; }).join('')}</tr>`).join('')}
+        return `<td class="c ${cls.join(' ')}" style="${cls.includes('gap') || cls.includes('closed') ? '' : shade(n)}" data-b="${esc(title(c.b.name))}" data-h="${hh}" data-n="${esc(L.map((e) => first(e.name)).join(', '))}">${n || (cls.includes('gap') ? '0' : '')}</td>`; }).join('')}</tr>`).join('')}
       </tbody></table></div>
       <div class="lg"><span><i style="background:hsl(222 70% 85%)"></i>1</span><span><i style="background:hsl(222 70% 40%)"></i>${maxN}</span><span><i style="background:#fee2e2;border:1px solid #fca5a5"></i>${t('Nobody')}</span><span><i style="box-shadow:inset 0 0 0 2px #f59e0b;background:#fff"></i>${t('Below minimum')}</span><span><i style="background:repeating-linear-gradient(135deg,#f6f8fc 0 3px,#e2e8f0 3px 6px)"></i>${t('Closed')}</span><span><i style="border-inline:2px solid #dc2626;background:#fff"></i>${t('Now')}</span></div></div>
 
@@ -255,7 +260,7 @@
         const pill = c.flag === 'zero' ? `<span class="pill p-red">${t('nobody now')}</span>` : c.flag === 'short' ? `<span class="pill p-amb">${t('short')}</span>` : c.flag === 'alone' ? `<span class="pill p-amb">${t('alone')}</span>` : c.nowL.length ? `<span class="pill p-grn">✓</span>` : '';
         const nx = c.next ? `${t('Next')}: ${esc(first(c.next.e.name))} ${c.next.k === 'in' ? t('comes in at') : t('leaves at')} ${h12(String(Math.floor(c.next.m / 60) % 24).padStart(2, '0') + ':' + String(c.next.m % 60).padStart(2, '0'))}` : (c.done.length ? t('Day finished') : t('Nobody due today'));
         const chip = (L, cls) => L.map((e) => `<span class="${cls}">${esc(first(e.name))}</span>`).join('');
-        return `<div class="br" data-br="${esc(c.b.id)}"><div class="h"><b>${esc(c.b.name)}${pill}</b><span class="n">${c.nowL.length} <span>/ ${c.L.length - c.lv.length}</span></span></div>
+        return `<div class="br" data-br="${esc(c.b.id)}"><div class="h"><b>${esc(title(c.b.name))}${pill}</b><span class="n">${c.nowL.length} <span>/ ${c.L.length - c.lv.length}</span></span></div>
           <div class="bar">${seg('#16a34a', c.nowL.length)}${seg('#60a5fa', c.later.length)}${seg('#cbd5e1', c.done.length)}${seg('#a78bfa', c.lv.length)}${seg('#fdba74', c.miss.length)}</div>
           <div class="ppl">${chip(c.nowL, 'now')}${chip(c.later, 'later')}${chip(c.lv, 'lv')}${chip(c.miss, 'miss')}${chip(c.off, 'off')}</div><div class="nx">⏭ ${nx}</div></div>`; }).join('')}</div></div>
     </div><div class="col">`;
@@ -269,7 +274,7 @@
     const msg = (b, x) => encodeURIComponent(`Dear ${first(x.name)},\nReminder: the *${b.name}* schedule for ${new Date(tm + 'T00:00:00Z').toLocaleDateString('en-GB', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' })} is not complete 👇\n${location.origin}/s/${x.plink}` + sign);
     h += `<div class="card" id="tm"><div class="ch"><h2>⏰ ${t('Tomorrow not filled')} <span class="c">${tmLeft.length}</span></h2>${tmLeft.length ? `<a href="schedule.html?d=${tm}&rem=1">${t('Remind all')} ›</a>` : ''}</div>
       ${tmLeft.length ? tmLeft.map((x) => { const bi = ((M.bi || {})[x.b.id] || []), ok = bi.filter((y) => waNum(y.phone) && y.plink);
-        return `<div class="li"><div class="t"><b>${esc(x.b.name)}</b><span>${x.done} / ${x.need} ${t('set')}${bi.length ? ' · ' + t('manager') + ': ' + esc(bi.map((y) => first(y.name)).join(', ')) : ''}</span></div>
+        return `<div class="li"><div class="t"><b>${esc(title(x.b.name))}</b><span>${x.done} / ${x.need} ${t('set')}${bi.length ? ' · ' + t('manager') + ': ' + esc(bi.map((y) => first(y.name)).join(', ')) : ''}</span></div>
         ${ok.length ? ok.map((y) => `<a class="btn b-wa" target="_blank" rel="noopener" href="https://wa.me/${waNum(y.phone)}?text=${msg(x.b, y)}">${WAI}${ok.length > 1 ? esc(first(y.name)) : 'WhatsApp'}</a>`).join('') : `<span class="btn b-off" title="${t('No manager phone')}">${WAI}WhatsApp</span>`}</div>`; }).join('') : `<div class="empty">✅ ${t('Every branch filled tomorrow')}</div>`}</div>`;
     // next 7 days
     const rel = (d) => (d === kwToday() ? t('today') : d === tm ? t('tomorrow') : fmt(d, { weekday: 'short' }));
@@ -282,10 +287,10 @@
     $('app').innerHTML = h;
     // on a narrow screen the hours scroll sideways: start near the current hour
     const hm = document.querySelector('.hm'), nc = hm && hm.querySelector('th.now');
-    if (hm && nc && hm.scrollWidth > hm.clientWidth) hm.scrollLeft += nc.getBoundingClientRect().left - hm.getBoundingClientRect().left - 170;
+    if (hm && nc && innerWidth < 900 && hm.scrollWidth > hm.clientWidth) hm.scrollLeft += nc.getBoundingClientRect().left - hm.getBoundingClientRect().left - 170;
     tick();
   }
-  const brName = (id) => ((A && A.branches) || []).find((b) => b.id === id)?.name || '';
+  const brName = (id) => title(((A && A.branches) || []).find((b) => b.id === id)?.name || '');
 
   // tiles jump to their section; branch card opens the Daily schedule
   $('app').addEventListener('click', (ev) => {
@@ -307,6 +312,8 @@
   $('app').addEventListener('mouseleave', () => { tip.hidden = true; });
 
   function tick() {
+    // the clock wears the title's colour (the system's theme sets it)
+    const hc = getComputedStyle($('h1')).color; if (hc && $('clk').style.color !== hc) { $('clk').style.color = hc; $('upd').style.color = getComputedStyle($('sub')).color || hc; }
     const n = kwNow(); let h = n.getUTCHours(); const m = n.getUTCMinutes(), ap = h < 12 ? 'AM' : 'PM'; h = h % 12 || 12;
     $('clk').textContent = `${h}:${String(m).padStart(2, '0')} ${ap}`;
     if (loadedAt) { const s = Math.round((Date.now() - loadedAt) / 60000); $('upd').textContent = `${t('updated')} ${s ? s + ' ' + t('min') : t('now')}`; }
@@ -317,5 +324,6 @@
   tick(); load();
 })();
 </script>
+<script src="/ms.js"></script>
 </body>
 </html>
