@@ -12,7 +12,7 @@ import REPORT_PAGE from './staffreport.html';
 import WA_AUTO from './wa-auto.userscript';
 import LINK_PAGE from './sched-link.html';
 import MY_PAGE from './myschedule.html';
-import { feedIn, feedSetup, feedStatus, compRates, tryRead, feedNeed, feedLog, BROWSER_HELPER } from './feed.js';
+import { feedIn, feedSetup, feedStatus, compRates, tryRead, feedNeed, feedLog } from './feed.js';
 import { publicApi, adminApi, personalApi, myApi, linkBrand, linkPage, linkLogo, linkCard } from './sched.js';
 
 let UPSTREAM = 'edf44739.ms-rate.pages.dev';
@@ -330,10 +330,11 @@ export default {
     if (ctx && ((path === '/api/tick' && req.method === 'POST') || (path === '/api/comp-rates' && req.method === 'GET'))) ctx.waitUntil(tryRead(env, req.cf && req.cf.colo, path === '/api/tick' ? 'timer' : 'page').catch(() => {}));
     // 🔎 until 24 Dec: keep a copy of the Competitor Rates page code and of the answers it reads (rates only, no sign-in data),
     //    to see where each company's rates come from (Al Muzaini fails since its servers stopped answering from abroad)
-    if (r.status === 200 && ctx && Date.now() < Date.parse('2026-12-24T00:00:00Z') && (/^\/competitors(\.html)?$/.test(path) || (path.startsWith('/api/') && /\/competitors(\.html)?/.test(req.headers.get('Referer') || '')))) {
-      const copy = r.clone(), key = path.startsWith('/api/') ? `x:dbg:comp:api:${req.method} ${path}` : 'x:dbg:comp:html';
+    if (r.status === 200 && ctx && Date.now() < Date.parse('2026-12-24T00:00:00Z') && (/^\/(competitors|ratelist)(\.html)?$/.test(path) || (/^\/api\/(comp-rates|ratelist|comps|market|base)$/.test(path) && /\/(competitors|ratelist)(\.html)?/.test(req.headers.get('Referer') || '')))) {
+      const pg = /ratelist/.test(path + (req.headers.get('Referer') || '')) ? 'rl' : 'comp';
+      const copy = r.clone(), key = path.startsWith('/api/') ? `x:dbg:${pg}:api:${req.method} ${path}` : `x:dbg:${pg}:html`;
       ctx.waitUntil(copy.text().then((s) => env.DB.prepare('INSERT INTO kv (k, v) VALUES (?, ?) ON CONFLICT (k) DO UPDATE SET v=excluded.v')
-        .bind(key, JSON.stringify({ at: new Date().toISOString(), q: [...url.searchParams.keys()], ct: r.headers.get('Content-Type') || '', body: s.slice(0, key.endsWith('html') ? 400000 : 6000) })).run()).catch(() => {}));
+        .bind(key, JSON.stringify({ at: new Date().toISOString(), q: [...url.searchParams.keys()], ct: r.headers.get('Content-Type') || '', body: s.slice(0, key.endsWith('html') ? 600000 : 6000) })).run()).catch(() => {}));
     }
     if (path === '/api/comp-rates' && req.method === 'GET' && r.status === 200) {
       const j = await compRates(env, r).catch(() => null);
@@ -343,7 +344,7 @@ export default {
       const src = await r.text();
       rh.delete('Content-Length'); rh.delete('ETag'); rh.delete('Content-Encoding');
       rh.set('Cache-Control', 'no-cache');
-      return new Response(patchMs(src) + BROWSER_HELPER, { status: 200, headers: rh });
+      return new Response(patchMs(src), { status: 200, headers: rh });
     }
     // 🔄 once per device: an installed app / browser that kept the old ms.js in its HTTP cache drops that cache
     //    (Clear-Site-Data "cache" only: sign-in, cookies and saved settings stay)
