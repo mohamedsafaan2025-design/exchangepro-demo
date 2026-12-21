@@ -123,7 +123,7 @@
 <main>
   <div class="top">
     <div><div class="eyebrow" id="eb">TEAM</div><h1 id="h1">Team today</h1><p class="sub" id="sub"></p></div>
-    <div class="tr"><a class="kx-tile" href="schedule.html"><i>📅</i><span id="tSch">Daily schedule</span></a><div class="clock"><b id="clk">--:--</b><span id="upd"></span></div></div>
+    <div class="tr"><div class="clock"><b id="clk">--:--</b><span id="upd"></span></div></div>
   </div>
   <div id="err"></div>
   <div id="app"><div class="sk"></div><div class="sk" style="margin-top:14px;height:340px"></div></div>
@@ -163,7 +163,7 @@
   const PAL = ['#1d3a9a', '#7c3aed', '#0891b2', '#db2777', '#16a34a', '#ea580c', '#4f46e5', '#0d9488'];
   const avc = (s) => PAL[[...String(s)].reduce((a, c) => a + c.charCodeAt(0), 0) % PAL.length];
   const ini = (s) => title(s).split(' ').filter(Boolean).slice(0, 2).map((w) => w[0]).join('');
-  ['eb', 'h1', 'tSch'].forEach((id) => { $(id).textContent = t($(id).textContent); });
+  ['eb', 'h1'].forEach((id) => { $(id).textContent = t($(id).textContent); });
   $('sub').textContent = fmt(kwToday(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + ' · ' + t('Everything about your staff on one screen');
 
   let A = null, M = null, X = null, CO_NAME = '', loadedAt = 0;
