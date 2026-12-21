@@ -18,6 +18,15 @@
   .sub{font-size:14px;margin:0}
   .tr{display:flex;align-items:center;gap:14px}
   .clock{text-align:end}.clock b{font-size:30px;font-weight:900;display:block;line-height:1;letter-spacing:.5px}.clock span{opacity:.7;font-size:12.5px;font-weight:700}
+  .dp{display:flex;align-items:center;gap:6px}
+  .dp button,.dp input{height:38px;border-radius:11px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:#fff;font:inherit;font-weight:800;font-size:13.5px;cursor:pointer}
+  .dp button{min-width:38px;padding:0 10px} .dp button:hover{background:rgba(255,255,255,.16)}
+  .dp input{padding:0 12px;width:150px;color-scheme:dark}
+  .dp .td{background:linear-gradient(135deg,#ffe066,#f7c21e);color:#0c1d55;border-color:transparent}
+  input[type=date][data-d]{position:relative}
+  input[type=date][data-d]::-webkit-datetime-edit{opacity:0}
+  input[type=date][data-d]::before{content:attr(data-d);position:absolute;inset-inline-start:12px;top:50%;transform:translateY(-50%);pointer-events:none;color:inherit;font:inherit;white-space:nowrap}
+  .dayban{display:flex;align-items:center;gap:8px;background:#fff7db;color:#7a5200;border:1px solid #f7d774;border-radius:12px;padding:8px 14px;font-weight:800;font-size:13px;margin-bottom:12px}
   .kx-tile{height:38px;border-radius:11px;border:1px solid rgba(255,255,255,.16);background:#1d3a9a;color:#fff;font:inherit;font-weight:800;font-size:13px;padding:0 14px;display:inline-flex;align-items:center;gap:7px;cursor:pointer;text-decoration:none}
   .kx-tile > i{font-style:normal;color:#ffd84d}
   /* hero: coverage ring + tiles */
@@ -113,6 +122,7 @@
     main .top{flex-direction:row!important;align-items:center!important}
     .tr{gap:8px} .tr .kx-tile{flex:none!important;width:auto!important;height:40px!important;flex-direction:row!important;padding:0 10px!important}
     .clock b{font-size:20px} .clock span{display:none}
+    .tr{width:100%;justify-content:space-between} .dp input{width:118px}
     .hm td.bn,.hm th.bn{box-shadow:3px 0 0 #fff;max-width:118px}
     [dir=rtl] .hm td.bn,[dir=rtl] .hm th.bn{box-shadow:-3px 0 0 #fff}
     .hero .hh{flex-wrap:wrap;gap:2px}
@@ -152,7 +162,7 @@
 <main>
   <div class="top">
     <div><div class="eyebrow" id="eb">TEAM</div><h1 id="h1">Team today</h1><p class="sub" id="sub"></p></div>
-    <div class="tr"><div class="clock"><b id="clk">--:--</b><span id="upd"></span></div></div>
+    <div class="tr"><div class="dp"><button id="dPrev" type="button" aria-label="Previous day">‹</button><input type="date" id="dDay"><button id="dNext" type="button" aria-label="Next day">›</button><button id="dToday" class="td" type="button" hidden>Today</button></div><div class="clock"><b id="clk">--:--</b><span id="upd"></span></div></div>
   </div>
   <div id="err"></div>
   <div id="app"><div class="sk"></div><div class="sk" style="margin-top:14px;height:340px"></div></div>
@@ -174,7 +184,7 @@
     'Next 7 days': 'الأيام السبعة الجاية', 'Nothing coming up': 'ما فيه شي جاي', 'starts leave': 'تبدأ إجازته', 'back from leave': 'يرجع من الإجازة', 'Public holiday': 'عطلة رسمية', today: 'اليوم', tomorrow: 'بكرة', until: 'لين',
     'Worked 7 days in a row': 'داوم 7 أيام ورا بعض', 'updated': 'آخر تحديث', 'Could not load': 'ما قدرنا نحمّل', annual: 'سنوية', sick: 'مرضية', mat: 'أمومة', emergency: 'طارئة', unpaid: 'بدون راتب', perm: 'استئذان', 'in': 'خلال', 'hrs': 'ساعات' };
   const t = (k) => (AR && T[k]) || k;
-  Object.assign(T, { 'Branch hours': 'ساعات الفروع', Share: 'مشاركة', 'working now': 'يداوم الحين', 'In the branch': 'في الفرع', 'every half hour': 'كل نص ساعة', Off: 'راحة', 'Not set': 'ما انحدد', min: 'الحد الأدنى' });
+  Object.assign(T, { Today: 'اليوم', 'Past day': 'يوم سابق', 'Coming day': 'يوم جاي', 'Back to today': 'ارجع لليوم', Coverage: 'التغطية', 'branches have empty hours': 'فروع فيها ساعات فاضية', Working: 'يداوم', working: 'يداوم', Hours: 'الساعات', 'hours scheduled': 'ساعة بالجدول', 'Next day not set': 'اليوم اللي بعده ناقص', 'empty hours': 'ساعات فاضية', 'First in': 'أول واحد', 'last out': 'آخر واحد يطلع', Branches: 'الفروع', 'Not filled': 'ناقص', 'Branch hours': 'ساعات الفروع', Share: 'مشاركة', 'working now': 'يداوم الحين', 'In the branch': 'في الفرع', 'every half hour': 'كل نص ساعة', Off: 'راحة', 'Not set': 'ما انحدد', min: 'الحد الأدنى' });
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const title = (s) => String(s || '').toLowerCase().replace(/(^|[\s(.-])([a-z])/g, (m, a, b) => a + b.toUpperCase());
@@ -196,14 +206,15 @@
   ['eb', 'h1'].forEach((id) => { $(id).textContent = t($(id).textContent); });
   $('sub').textContent = fmt(kwToday(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + ' · ' + t('Everything about your staff on one screen');
 
+  let DAY = /^\d{4}-\d{2}-\d{2}$/.test(new URLSearchParams(location.search).get('d') || '') ? new URLSearchParams(location.search).get('d') : kwToday();
   let A = null, M = null, X = null, CO_NAME = '', CO_LOGO = '', loadedAt = 0, LAST = null;
   fetch('/api/brand', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : {})).then((b) => { CO_NAME = (b && b.name) || ''; CO_LOGO = (b && b.logo) || ''; }).catch(() => {});
   const get = async (p) => { const r = await fetch('/api/x/sched-admin' + p, { credentials: 'same-origin' }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || r.status); return j; };
 
   async function load() {
-    const d = kwToday();
+    const d = DAY;
     try {
-      [A, M, X] = await Promise.all([get('?d=' + d), get('?d=' + addD(d, 1)), get('/team')]);
+      [A, M, X] = await Promise.all([get('?d=' + d), get('?d=' + addD(d, 1)), X && loadedAt && Date.now() - loadedAt < 50000 ? X : get('/team')]);
       loadedAt = Date.now(); $('err').innerHTML = ''; draw();
     } catch (e) { $('err').innerHTML = `<div class="err">${t('Could not load')}: ${esc(e.message)}</div>`; }
   }
@@ -226,7 +237,7 @@
   const shiftTxt = (r) => spans(r).map(([a, b]) => h12(String(Math.floor(a / 60) % 24).padStart(2, '0') + ':' + String(a % 60).padStart(2, '0')) + '–' + h12(String(Math.floor(b / 60) % 24).padStart(2, '0') + ':' + String(b % 60).padStart(2, '0'))).join(' + ');
 
   function draw() {
-    const now = kwNow(), nowM = now.getUTCHours() * 60 + now.getUTCMinutes();
+    const isT = DAY === kwToday(), now = kwNow(), nowM = isT ? now.getUTCHours() * 60 + now.getUTCMinutes() : DAY < kwToday() ? 99999 : -1;  // another day: everyone is 'later' (coming) or 'done' (past)
     const brs = A.branches || [], cfg = A.brcfg || {};
     const byBr = {}; for (const b of brs) byBr[b.id] = [];
     for (const e of A.staff) { const b = e.at || e.br; if (byBr[b]) byBr[b].push(e); }
@@ -248,6 +259,15 @@
       for (const e of L) if (!e.leave) for (const [a, z] of spans(e.row)) { if (a > nowM && (!next || a < next.m)) next = { m: a, e, k: 'in' }; if (z > nowM && a <= nowM && (!next || z < next.m)) next = { m: z, e, k: 'out' }; }
       return { b, L, nowL, later: g('later'), done: g('done'), off: g('off'), lv: g('lv'), miss: g('miss'), flag, next, min };
     });
+    const H0x = 6, hrsX = [...Array(18)].map((_, i) => H0x + i);
+    const runs = (L) => { const o = []; for (const hh of L) { if (o.length && o[o.length - 1][1] === hh) o[o.length - 1][1] = hh + 1; else o.push([hh, hh + 1]); } return o.map(([a, z]) => h12(String(a % 24).padStart(2, '0') + ':00').replace(' ', '') + '–' + h12(String(z % 24).padStart(2, '0') + ':00').replace(' ', '')).join(', '); };
+    if (!isT) for (const c of cards) {
+      const work = c.L.filter((e) => ['later', 'done'].includes(st[e.id]));
+      const gapH = [], lowH = []; for (const hh of hrsX) { const n = hourOf(c.L, hh).n, op = isOpen(c.b, hh * 60 + 30); if (!n && op === true) gapH.push(hh); else if (n && c.min && n < c.min && op !== false) lowH.push(hh); }
+      c.nowL = work; c.later = []; c.done = []; c.gapTx = runs(gapH); c.lowTx = runs(lowH);
+      c.flag = gapH.length ? 'zero' : lowH.length ? 'short' : '';
+      const S = work.flatMap((e) => spans(e.row)); c.first = S.length ? Math.min(...S.map((s) => s[0])) : null; c.last = S.length ? Math.max(...S.map((s) => s[1])) : null;
+    }
     const due = A.staff.filter((e) => ['now', 'later', 'done'].includes(st[e.id]));
     const inNow = cnt('now'), zero = cards.filter((c) => c.flag === 'zero');
     const covered = cards.filter((c) => c.L.length && c.flag !== 'zero').length, withStaff = cards.filter((c) => c.L.length).length;
@@ -260,27 +280,29 @@
 
     const ringC = zero.length ? '#ef4444' : '#16a34a', R = 40, C = 2 * Math.PI * R;
     const kpi = (c, ic, label, n, em, go) => `<button class="k${n ? '' : ' zero'}" style="--c:${c}" data-go="${go}"><small><i>${ic}</i>${t(label)}</small><b>${n}</b><em>${em}</em></button>`;
-    let h = `<div class="hero"><div class="hh">📍 ${fmt(kwToday(), { weekday: 'long', day: 'numeric', month: 'long' })}<span>${withStaff} ${t('branches')} · ${A.staff.length} ${t('people')}</span></div><div class="hb">
+    const hoursAll = Math.round(due.reduce((s, e) => s + spans(e.row).reduce((a, [x, y]) => a + (y - x), 0), 0) / 60);
+    let h = (isT ? '' : `<div class="dayban">📅 ${t(DAY < kwToday() ? 'Past day' : 'Coming day')} · ${fmt(DAY, { weekday: 'long', day: 'numeric', month: 'long' })}<span style="flex:1"></span><button class="btn b-gh" type="button" data-today>${t('Back to today')}</button></div>`)
+      + `<div class="hero"><div class="hh">📍 ${fmt(DAY, { weekday: 'long', day: 'numeric', month: 'long' })}<span>${withStaff} ${t('branches')} · ${A.staff.length} ${t('people')}</span></div><div class="hb">
       <div class="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="${R}" fill="none" stroke="#eef2f8" stroke-width="10"/><circle cx="50" cy="50" r="${R}" fill="none" stroke="${ringC}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${(C * pct) / 100} ${C}" transform="rotate(-90 50 50)"/><text x="50" y="57" text-anchor="middle" fill="#13234a" font-size="22" font-weight="900" font-family="Cairo">${pct}%</text></svg>
-        <div><b>${t('Coverage now')}</b><strong>${zero.length ? (zero.length === 1 ? t('1 branch is empty now') : `${zero.length} ${t('branches are empty now')}`) : t('All branches covered')}</strong><small>${covered} / ${withStaff} ${t('branches')}</small></div></div>
+        <div><b>${t(isT ? 'Coverage now' : 'Coverage')}</b><strong>${zero.length ? (isT ? (zero.length === 1 ? t('1 branch is empty now') : `${zero.length} ${t('branches are empty now')}`) : `${zero.length} ${t('branches have empty hours')}`) : t('All branches covered')}</strong><small>${covered} / ${withStaff} ${t('branches')}</small></div></div>
       <div class="kpis">
-        ${kpi('#16a34a', '●', 'Working now', inNow, `${t('of')} ${due.length}`, 'brs')}
-        ${kpi('#2563eb', '◔', 'Later today', cnt('later'), cnt('done') ? `${cnt('done')} ${t('left for today')}` : '', 'hm')}
+        ${isT ? kpi('#16a34a', '●', 'Working now', inNow, `${t('of')} ${due.length}`, 'brs') : kpi('#16a34a', '●', 'Working', due.length, `${t('of')} ${A.staff.length - cnt('lv')}`, 'brs')}
+        ${isT ? kpi('#2563eb', '◔', 'Later today', cnt('later'), cnt('done') ? `${cnt('done')} ${t('left for today')}` : '', 'hm') : kpi('#2563eb', '◔', 'Hours', hoursAll, t('hours scheduled'), 'hm')}
         ${kpi('#7c3aed', '✈', 'On leave', cnt('lv'), ev.filter((x) => x.t === 'back').length ? `${ev.filter((x) => x.t === 'back').length} ${t('back from leave')}` : '', 'ev')}
-        ${kpi('#94a3b8', '☾', 'Off today', cnt('off'), t('weekly off'), 'brs')}
-        ${cnt('miss') ? kpi('#f97316', '!', 'Not set today', cnt('miss'), t('people'), 'sch') : kpi('#f59e0b', '⏰', 'Tomorrow not set', tmLeft.length, tmLeft.length ? t('branches') : t('all filled'), 'tm')}
+        ${kpi('#94a3b8', '☾', isT ? 'Off today' : 'Off', cnt('off'), t('weekly off'), 'brs')}
+        ${cnt('miss') ? kpi('#f97316', '!', isT ? 'Not set today' : 'Not set', cnt('miss'), t('people'), 'sch') : kpi('#f59e0b', '⏰', isT ? 'Tomorrow not set' : 'Next day not set', tmLeft.length, tmLeft.length ? t('branches') : t('all filled'), 'tm')}
         ${kpi('#dc2626', '✓', 'Waiting in HR', pend.length, t('requests'), 'pend')}
       </div></div>`;
     // alerts
     const al = [];
-    for (const c of zero) al.push(`<div class="al" style="--c:#dc2626">⛔ ${esc(title(c.b.name))} <span>· ${t('nobody now')}</span></div>`);
-    for (const c of cards.filter((c) => c.flag === 'short')) al.push(`<div class="al" style="--c:#f59e0b">⚠ ${esc(title(c.b.name))} <span>· ${c.nowL.length}/${c.min} ${t('short')}</span></div>`);
+    for (const c of zero) al.push(`<div class="al" style="--c:#dc2626">⛔ ${esc(title(c.b.name))} <span>· ${isT ? t('nobody now') : t('Nobody') + ' ' + c.gapTx}</span></div>`);
+    for (const c of cards.filter((c) => c.flag === 'short')) al.push(`<div class="al" style="--c:#f59e0b">⚠ ${esc(title(c.b.name))} <span>· ${isT ? `${c.nowL.length}/${c.min} ${t('short')}` : t('Below minimum') + ' ' + c.lowTx}</span></div>`);
     for (const c of cards.filter((c) => c.flag === 'alone')) al.push(`<div class="al" style="--c:#f59e0b">👤 ${esc(title(c.b.name))} <span>· ${esc(first(c.nowL[0].name))} ${t('alone')}</span></div>`);
     for (const e of fat.slice(0, 4)) al.push(`<div class="al" style="--c:#7c3aed">😓 ${esc(first(e.name))} <span>· ${t('Worked 7 days in a row')}</span></div>`);
     h += (al.length ? `<div class="alerts">${al.join('')}</div>` : '') + '</div>';
 
     // heatmap 6 AM → midnight
-    const H0 = 6, HN = 18, hrs = [...Array(HN)].map((_, i) => H0 + i), nowH = Math.floor(nowM / 60);
+    const H0 = 6, HN = 18, hrs = [...Array(HN)].map((_, i) => H0 + i), nowH = isT ? Math.floor(nowM / 60) : -9;
     const rows = cards.filter((c) => c.L.length);
     const maxN = Math.max(1, ...rows.flatMap((c) => hrs.map((hh) => hourOf(c.L, hh).n)));
     const shade = (n) => { if (!n) return ''; const k = n / maxN; const L = 92 - k * 52; return `background:hsl(222 70% ${L}%);color:${L < 62 ? '#fff' : '#1e3a8a'}`; };
@@ -296,14 +318,14 @@
         if (hh === nowH) cls.push('now');
         return `<td class="c ${cls.join(' ')}" style="${cls.includes('gap') || cls.includes('closed') ? '' : shade(n)}" data-b="${esc(title(c.b.name))}" data-h="${hh}" data-n="${esc(L.map((e) => first(e.name) + ' · ' + shiftTxt(e.row)).join('\n'))}">${n || (cls.includes('gap') ? '0' : '')}</td>`; }).join('')}</tr>`).join('')}
       </tbody></table></div>
-      <div class="lg"><span><i style="background:hsl(222 70% 85%)"></i>1</span><span><i style="background:hsl(222 70% 40%)"></i>${maxN}</span><span><i style="background:#fee2e2;border:1px solid #fca5a5"></i>${t('Nobody')}</span><span><i style="box-shadow:inset 0 0 0 2px #f59e0b;background:#fff"></i>${t('Below minimum')}</span><span><i style="background:repeating-linear-gradient(135deg,#f6f8fc 0 3px,#e2e8f0 3px 6px)"></i>${t('Closed')}</span><span><i style="border-inline:2px solid #dc2626;background:#fff"></i>${t('Now')}</span></div></div>
+      <div class="lg"><span><i style="background:hsl(222 70% 85%)"></i>1</span><span><i style="background:hsl(222 70% 40%)"></i>${maxN}</span><span><i style="background:#fee2e2;border:1px solid #fca5a5"></i>${t('Nobody')}</span><span><i style="box-shadow:inset 0 0 0 2px #f59e0b;background:#fff"></i>${t('Below minimum')}</span><span><i style="background:repeating-linear-gradient(135deg,#f6f8fc 0 3px,#e2e8f0 3px 6px)"></i>${t('Closed')}</span>${isT ? `<span><i style="border-inline:2px solid #dc2626;background:#fff"></i>${t('Now')}</span>` : ''}</div></div>
 
-      <div class="card" id="brs"><div class="ch"><h2>🏢 ${t('Branches right now')}</h2><a href="schedule.html">${t('Open Daily schedule')} ›</a></div>
-      <div class="lg" style="padding-top:10px"><span><i style="background:#16a34a"></i>${t('Working now')}</span><span><i style="background:#60a5fa"></i>${t('Later today')}</span><span><i style="background:#cbd5e1"></i>${t('left for today')}</span><span><i style="background:#a78bfa"></i>${t('On leave')}</span><span><i style="background:#fdba74"></i>${t('not set')}</span><span><i style="background:#f1f5f9;border:1px solid #cbd5e1"></i>${t('off')}</span></div>
+      <div class="card" id="brs"><div class="ch"><h2>🏢 ${t(isT ? 'Branches right now' : 'Branches')}</h2><a href="schedule.html">${t('Open Daily schedule')} ›</a></div>
+      <div class="lg" style="padding-top:10px"><span><i style="background:#16a34a"></i>${t(isT ? 'Working now' : 'Working')}</span><span${isT ? '' : ' hidden'}><i style="background:#60a5fa"></i>${t('Later today')}</span><span${isT ? '' : ' hidden'}><i style="background:#cbd5e1"></i>${t('left for today')}</span><span><i style="background:#a78bfa"></i>${t('On leave')}</span><span><i style="background:#fdba74"></i>${t('not set')}</span><span><i style="background:#f1f5f9;border:1px solid #cbd5e1"></i>${t('off')}</span></div>
       <div class="brs">${cards.filter((c) => c.L.length).sort((a, b) => ({ zero: 0, short: 1, alone: 2 }[a.flag] ?? 3) - ({ zero: 0, short: 1, alone: 2 }[b.flag] ?? 3)).map((c) => {
         const seg = (col, n) => (n ? `<i style="background:${col};flex:${n}"></i>` : '');
-        const pill = c.flag === 'zero' ? `<span class="pill p-red">${t('nobody now')}</span>` : c.flag === 'short' ? `<span class="pill p-amb">${t('short')}</span>` : c.flag === 'alone' ? `<span class="pill p-amb">${t('alone')}</span>` : c.nowL.length ? `<span class="pill p-grn">✓</span>` : '';
-        const nx = c.next ? `${t('Next')}: ${esc(first(c.next.e.name))} ${c.next.k === 'in' ? t('comes in at') : t('leaves at')} ${h12(String(Math.floor(c.next.m / 60) % 24).padStart(2, '0') + ':' + String(c.next.m % 60).padStart(2, '0'))}` : (c.done.length ? t('Day finished') : t('Nobody due today'));
+        const pill = c.flag === 'zero' ? `<span class="pill p-red">${t(isT ? 'nobody now' : 'empty hours')}</span>` : c.flag === 'short' ? `<span class="pill p-amb">${t('short')}</span>` : c.flag === 'alone' ? `<span class="pill p-amb">${t('alone')}</span>` : c.nowL.length ? `<span class="pill p-grn">✓</span>` : '';
+        const nx = !isT ? (c.first != null ? `${t('First in')} ${hm2(c.first)} · ${t('last out')} ${hm2(c.last)}` : t('Nobody due today')) : c.next ? `${t('Next')}: ${esc(first(c.next.e.name))} ${c.next.k === 'in' ? t('comes in at') : t('leaves at')} ${h12(String(Math.floor(c.next.m / 60) % 24).padStart(2, '0') + ':' + String(c.next.m % 60).padStart(2, '0'))}` : (c.done.length ? t('Day finished') : t('Nobody due today'));
         const chip = (L, cls) => L.map((e) => `<span class="${cls}">${esc(first(e.name))}</span>`).join('');
         return `<div class="br" data-br="${esc(c.b.id)}"><div class="h"><b>${esc(title(c.b.name))}${pill}</b><span class="n">${c.nowL.length} <span>/ ${c.L.length - c.lv.length}</span></span></div>
           <div class="bar">${seg('#16a34a', c.nowL.length)}${seg('#60a5fa', c.later.length)}${seg('#cbd5e1', c.done.length)}${seg('#a78bfa', c.lv.length)}${seg('#fdba74', c.miss.length)}</div>
@@ -315,14 +337,14 @@
     h += `<div class="card" id="pend"><div class="ch"><h2>✅ ${t('Waiting in HR')} <span class="c">${pend.length}</span></h2><a href="hr.html">${t('Open HR')} ›</a></div>
       ${pend.length ? pend.slice(0, 8).map((p) => `<div class="li"><div class="av" style="background:${avc(p.name)}">${esc(ini(p.name) || '?')}</div><div class="t"><b>${esc(title(p.name))} · ${t(kName[p.t])}${p.k ? ' (' + esc(t(p.k)) + ')' : ''}</b><span>${esc(brName(p.br))}${p.d1 ? ' · ' + fmt(p.d1, { day: '2-digit', month: '2-digit' }) + (p.d2 && p.d2 !== p.d1 ? ' → ' + fmt(p.d2, { day: '2-digit', month: '2-digit' }) : '') : ''}${p.days ? ' · ' + p.days + ' ' + t('days') : ''}${p.with ? ' · ' + t('with') + ' ' + esc(first(p.with)) : ''}</span></div><a class="btn b-gh" href="hr.html">${t('Open HR')}</a></div>`).join('') : `<div class="empty">🎉 ${t('Nothing waiting')}</div>`}</div>`;
     // tomorrow not filled
-    const tm = addD(kwToday(), 1), sign = `\n— ${CO_NAME || 'Management'}`;
+    const tm = addD(DAY, 1), tmr = addD(kwToday(), 1), sign = `\n— ${CO_NAME || 'Management'}`;
     const msg = (b, x) => encodeURIComponent(`Dear ${first(x.name)},\nReminder: the *${b.name}* schedule for ${new Date(tm + 'T00:00:00Z').toLocaleDateString('en-GB', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' })} is not complete 👇\n${location.origin}/s/${x.plink}` + sign);
-    h += `<div class="card" id="tm"><div class="ch"><h2>⏰ ${t('Tomorrow not filled')} <span class="c">${tmLeft.length}</span></h2>${tmLeft.length ? `<a href="schedule.html?d=${tm}&rem=1">${t('Remind all')} ›</a>` : ''}</div>
+    h += `<div class="card" id="tm"><div class="ch"><h2>⏰ ${isT ? t('Tomorrow not filled') : t('Not filled') + ' · ' + fmt(tm, { weekday: 'short', day: 'numeric', month: 'short' })} <span class="c">${tmLeft.length}</span></h2>${tmLeft.length ? `<a href="schedule.html?d=${tm}&rem=1">${t('Remind all')} ›</a>` : ''}</div>
       ${tmLeft.length ? tmLeft.map((x) => { const bi = ((M.bi || {})[x.b.id] || []), ok = bi.filter((y) => waNum(y.phone) && y.plink);
         return `<div class="li"><div class="t"><b>${esc(title(x.b.name))}</b><span>${x.done} / ${x.need} ${t('set')}${bi.length ? ' · ' + t('manager') + ': ' + esc(bi.map((y) => first(y.name)).join(', ')) : ''}</span></div>
         ${ok.length ? ok.map((y) => `<a class="btn b-wa" target="_blank" rel="noopener" href="https://wa.me/${waNum(y.phone)}?text=${msg(x.b, y)}">${WAI}${ok.length > 1 ? esc(first(y.name)) : 'WhatsApp'}</a>`).join('') : `<span class="btn b-off" title="${t('No manager phone')}">${WAI}WhatsApp</span>`}</div>`; }).join('') : `<div class="empty">✅ ${t('Every branch filled tomorrow')}</div>`}</div>`;
     // next 7 days
-    const rel = (d) => (d === kwToday() ? t('today') : d === tm ? t('tomorrow') : fmt(d, { weekday: 'short' }));
+    const rel = (d) => (d === kwToday() ? t('today') : d === tmr ? t('tomorrow') : fmt(d, { weekday: 'short' }));
     let lastD = '';
     h += `<div class="card" id="ev"><div class="ch"><h2>📆 ${t('Next 7 days')}</h2></div>
       ${ev.length ? ev.slice(0, 14).map((x) => { const hd = x.d !== lastD ? `<div class="day">${rel(x.d)} · ${fmt(x.d, { day: '2-digit', month: '2-digit' })}</div>` : ''; lastD = x.d;
@@ -330,7 +352,7 @@
         const st2 = x.t === 'start'; return hd + `<div class="li"><div class="av" style="background:${st2 ? '#7c3aed' : '#16a34a'}">${st2 ? '✈' : '↩'}</div><div class="t"><b>${esc(title(x.name))}</b><span>${st2 ? t('starts leave') : t('back from leave')} · ${esc(brName(x.br))}${st2 && x.d2 ? ' · ' + t('until') + ' ' + fmt(x.d2, { day: '2-digit', month: '2-digit' }) : ''}</span></div><span class="tag" style="background:${st2 ? '#ede9fe;color:#5b21b6' : '#dcfce7;color:#166534'}">${esc(t(x.k || 'annual'))}</span></div>`; }).join('') : `<div class="empty">${t('Nothing coming up')}</div>`}</div>`;
     h += `</div></div>`;
     $('app').innerHTML = h;
-    LAST = { cards, nowM, cfg, isOpen, hrs, maxN, rows };
+    LAST = { cards, nowM, cfg, isOpen, hrs, maxN, rows, isT };
     // on a narrow screen the hours scroll sideways: start near the current hour
     const hm = document.querySelector('.hm'), nc = hm && hm.querySelector('th.now');
     if (hm && nc && innerWidth < 900 && hm.scrollWidth > hm.clientWidth) hm.scrollLeft += nc.getBoundingClientRect().left - hm.getBoundingClientRect().left - 170;
@@ -342,6 +364,7 @@
   $('app').addEventListener('click', (ev) => {
     const k = ev.target.closest('[data-go]');
     if (k) { const g = k.dataset.go; if (g === 'sch') { location.href = 'schedule.html'; return; } const el = $(g); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+    if (ev.target.closest('[data-today]')) { setDay(kwToday()); return; }
     const tl = ev.target.closest('[data-tl]'); if (tl) { timeline(tl.dataset.tl); return; }
     if (ev.target.closest('[data-share]')) { sharePic(ev.target.closest('[data-share]')); return; }
     const bc = ev.target.closest('.br'); if (bc) timeline(bc.dataset.br);
@@ -358,10 +381,10 @@
     // closed time from the branch's hours
     let closed = '';
     if (cf.open && cf.close) { const [a, z] = span(cf.open, cf.close); if (a > T0) closed += `<div class="cl" style="${side(0)};width:${pos(a)}%"></div>`; if (z < T0 + TW) closed += `<div class="cl" style="${side(pos(z))};width:${100 - pos(z)}%"></div>`; }
-    const nl = nowM >= T0 ? `<div class="nl" style="${side(pos(nowM))}"></div>` : '';
-    const pillAt = nowM > T0 + 60 && nowM < T0 + TW - 120 ? `margin-left:calc(${pos(nowM)}% + 10px)` : 'margin-left:10px';  // the label sits next to the now line, where the eye already is
+    const nl = LAST.isT && nowM >= T0 ? `<div class="nl" style="${side(pos(nowM))}"></div>` : '';
+    const pillAt = LAST.isT && nowM > T0 + 60 && nowM < T0 + TW - 120 ? `margin-left:calc(${pos(nowM)}% + 10px)` : 'margin-left:10px';  // the label sits next to the now line, where the eye already is
     const row = (e) => {
-      const S = spans(e.row), cls = (a, z) => (nowM >= a && nowM < z ? 'now' : z <= nowM ? 'done' : 'later');
+      const S = spans(e.row), cls = (a, z) => (!LAST.isT ? 'later' : nowM >= a && nowM < z ? 'now' : z <= nowM ? 'done' : 'later');
       let inner = '';
       if (e.leave) inner = `<div class="ct"><span class="pill p-amb" style="background:#ede9fe;color:#5b21b6;${pillAt}">✈ ${t('On leave')}</span></div>`;
       else if (!S.length) inner = `<div class="ct"><span class="pill ${e.row && e.row.off || e.isWo ? 'p-gry' : 'p-amb'}" style="${pillAt}">${e.row && e.row.off || e.isWo ? t('Off') : t('Not set')}</span></div>`;
@@ -375,9 +398,9 @@
       return `<i style="${bg}" title="${hm2(T0 + i * 30)} – ${hm2(T0 + i * 30 + 30)}: ${n}">${n || ''}</i>`; }).join('');
     const ax = [...Array(10)].map((_, i) => `<span style="left:${(i * 2 / 18) * 100}%">${h12(String((6 + i * 2) % 24).padStart(2, '0') + ':00').replace(' ', '')}</span>`).join('');
     const w = document.createElement('div'); w.className = 'tlw'; if (AR) w.dir = 'rtl';
-    w.innerHTML = `<div class="tlb"><div class="tlh"><div><h3>🕘 ${esc(title(c.b.name))}</h3><small>${fmt(kwToday(), { weekday: 'long', day: 'numeric', month: 'long' })} · ${c.nowL.length} ${t('working now')}${min ? ' · ' + t('min') + ' ' + min : ''}${cf.open && cf.close ? ' · 🏪 ' + h12(cf.open) + ' – ' + h12(cf.close) : ''}</small></div><button class="x" type="button" data-x aria-label="Close">×</button></div>
+    w.innerHTML = `<div class="tlb"><div class="tlh"><div><h3>🕘 ${esc(title(c.b.name))}</h3><small>${fmt(DAY, { weekday: 'long', day: 'numeric', month: 'long' })} · ${c.nowL.length} ${t(LAST.isT ? 'working now' : 'working')}${min ? ' · ' + t('min') + ' ' + min : ''}${cf.open && cf.close ? ' · 🏪 ' + h12(cf.open) + ' – ' + h12(cf.close) : ''}</small></div><button class="x" type="button" data-x aria-label="Close">×</button></div>
       <div class="tls"><div class="tlg"><div></div><div class="ax">${ax}</div>${L.map(row).join('')}<div class="nm"><b>${t('In the branch')}</b><span>${t('every half hour')}</span></div><div class="tr2" style="background:none"><div class="cv">${cells}</div></div></div></div>
-      <div class="tlf"><span><i style="background:#16a34a"></i>${t('Working now')}</span><span><i style="background:#3b82f6"></i>${t('Later today')}</span><span><i style="background:#cbd5e1"></i>${t('left for today')}</span><span><i style="background:#fee2e2;border:1px solid #fca5a5"></i>${t('Nobody')}</span>${min ? `<span><i style="background:#fef3c7;box-shadow:inset 0 0 0 2px #f59e0b"></i>${t('Below minimum')}</span>` : ''}<a class="btn b-gh" href="schedule.html?br=${encodeURIComponent(id)}">${t('Open Daily schedule')} ›</a></div></div>`;
+      <div class="tlf">${LAST.isT ? `<span><i style="background:#16a34a"></i>${t('Working now')}</span><span><i style="background:#3b82f6"></i>${t('Later today')}</span><span><i style="background:#cbd5e1"></i>${t('left for today')}</span>` : `<span><i style="background:#3b82f6"></i>${t('Working')}</span>`}<span><i style="background:#fee2e2;border:1px solid #fca5a5"></i>${t('Nobody')}</span>${min ? `<span><i style="background:#fef3c7;box-shadow:inset 0 0 0 2px #f59e0b"></i>${t('Below minimum')}</span>` : ''}<a class="btn b-gh" href="schedule.html?br=${encodeURIComponent(id)}&d=${DAY}">${t('Open Daily schedule')} ›</a></div></div>`;
     w.addEventListener('click', (ev) => { if (ev.target === w || ev.target.closest('[data-x]')) w.remove(); });
     document.addEventListener('keydown', function esc2(ev) { if (ev.key === 'Escape') { w.remove(); document.removeEventListener('keydown', esc2); } });
     document.body.appendChild(w);
@@ -403,7 +426,7 @@
       try { const im = new Image(); im.src = CO_LOGO || '/ms-logo.png'; await im.decode(); x.fillStyle = '#fff'; rr(PAD, 40, 110, 110, 24); x.fill(); const s = Math.min(90 / im.width, 90 / im.height); x.drawImage(im, PAD + 55 - im.width * s / 2, 95 - im.height * s / 2, im.width * s, im.height * s); tx = PAD + 140; } catch (e) {}
       x.fillStyle = '#9fb3e6'; x.font = F(800, 22); x.fillText(((CO_NAME ? CO_NAME + ' · ' : '') + 'Staff coverage').toUpperCase(), tx, 74);
       x.fillStyle = '#fff'; x.font = F(900, 46); x.fillText('People in each branch, hour by hour', tx, 124);
-      x.fillStyle = '#ffd84d'; x.font = F(800, 26); x.fillText(new Date(kwToday() + 'T00:00:00Z').toLocaleDateString('en-GB', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }), tx, 164);
+      x.fillStyle = '#ffd84d'; x.font = F(800, 26); x.fillText(new Date(DAY + 'T00:00:00Z').toLocaleDateString('en-GB', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }), tx, 164);
       // white card
       const cy = HEAD + 26; x.fillStyle = '#fff'; rr(PAD - 16, cy, W - PAD * 2 + 32, TOPT + rows.length * RH + 8, 20); x.fill();
       x.font = F(800, 18); x.textAlign = 'center'; x.fillStyle = '#7a879f';
@@ -431,7 +454,7 @@
       const working2 = A.staff.filter((e) => spans(e.row).length && !e.leave).length, lv = A.staff.filter((e) => e.leave).length;
       x.textAlign = 'right'; x.fillStyle = '#0c1d55'; x.font = F(900, 20); x.fillText(`${working2} working · ${lv} on leave · ${gaps} empty hours · ${lows} hours under minimum`, W - PAD, ly);
       const blob = await new Promise((ok) => cv.toBlob(ok, 'image/png'));
-      const file = new File([blob], `coverage-${kwToday()}.png`, { type: 'image/png' });
+      const file = new File([blob], `coverage-${DAY}.png`, { type: 'image/png' });
       if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file] }); } catch (e) {} }
       else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
     } finally { btn.disabled = false; }
@@ -449,6 +472,14 @@
   });
   $('app').addEventListener('mouseleave', () => { tip.hidden = true; });
 
+  // 📅 any day: ‹ › and the date box; Today comes back
+  function setDay(d) { if (!d || d === DAY) return; DAY = d; history.replaceState(null, '', d === kwToday() ? location.pathname : '?d=' + d); dayUi(); $('app').innerHTML = '<div class="sk"></div><div class="sk" style="margin-top:14px;height:340px"></div>'; load(); }
+  function dayUi() { $('dDay').value = DAY; $('dToday').hidden = DAY === kwToday(); $('dToday').textContent = t('Today');
+    $('sub').textContent = fmt(DAY, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + ' · ' + t('Everything about your staff on one screen'); }
+  $('dPrev').onclick = () => setDay(addD(DAY, -1)); $('dNext').onclick = () => setDay(addD(DAY, 1)); $('dToday').onclick = () => setDay(kwToday());
+  $('dDay').onchange = () => setDay($('dDay').value);
+  setInterval(() => document.querySelectorAll('input[type=date]').forEach((i) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(i.value), v = m ? `${m[3]}/${m[2]}/${m[1].slice(2)}` : ''; if (i.dataset.d !== v) i.dataset.d = v; }), 200);
+  dayUi();
   function tick() {
     // the clock wears the title's colour (the system's theme sets it)
     const hc = getComputedStyle($('h1')).color; if (hc && $('clk').style.color !== hc) { $('clk').style.color = hc; $('upd').style.color = getComputedStyle($('sub')).color || hc; }
