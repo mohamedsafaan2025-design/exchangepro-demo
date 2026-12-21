@@ -95,6 +95,24 @@
   .bar{height:6px;border-radius:3px;background:#e6ebf5;margin-top:4px;overflow:hidden} .bar i{display:block;height:100%;background:#16a34a}
   tfoot td{position:sticky;bottom:0;background:#0c1d55!important;color:#fff;font-weight:900;z-index:2} tfoot td:first-child{z-index:3}
   @media (max-width:900px){ .kpis{grid-template-columns:repeat(3,minmax(0,1fr))} }
+  /* 📄 the staff table fits the page: no scroll box, columns share the width, headers wrap (narrow screens still scroll sideways) */
+  @media (min-width:1100px){
+    .tw:has(table.st){overflow:visible;max-height:none}
+    table.st{width:100%;min-width:0;table-layout:fixed;font-size:12px}
+    table.st col.c1{width:clamp(150px,13vw,200px)}
+    table.st th,table.st td{padding:6px 3px;min-width:0;white-space:normal;overflow-wrap:anywhere}
+    table.st thead tr.h th{font-size:10.5px;line-height:1.15;letter-spacing:0;padding:6px 2px;vertical-align:middle}
+    table.st thead tr.g th{font-size:11px}
+    table.st tr.g th:first-child,table.st tbody td:first-child,table.st tfoot td:first-child{min-width:0;padding-inline-start:12px;box-shadow:none;inset-inline-start:auto}
+    table.st tbody td:first-child{position:static} table.st tr.brh td:first-child{position:static}
+    table.st thead tr.h th{overflow-wrap:normal;word-break:normal;hyphens:manual}
+    table.st td:has(.edb[data-bal]){white-space:nowrap}
+    table.st td .nm{font-size:12.5px;line-height:1.25} table.st td .sm{font-size:10.5px}
+    table.st td .bar{margin-top:3px}
+    table.st .edb{padding:0 2px}
+    .tw:has(table.st){border-radius:16px;overflow:clip}
+    .tw:has(table.st) thead th{top:0} .tw:has(table.st) thead tr.h th{top:30px}
+  }
   @media print{ .tb,.flt,.nav{display:none!important} .tw{max-height:none;overflow:visible;box-shadow:none} table{min-width:0;font-size:9.5px} th,td{padding:4px} thead th,tfoot td,tbody td{position:static} }
 
   thead tr.h th[data-k]{cursor:pointer;user-select:none} thead tr.h th[data-k]:hover{color:#1d4ed8} thead tr.h th.srt{color:#1d4ed8;background:#eef4ff}
@@ -273,7 +291,7 @@
     const zv = (v, txt) => (v ? `<span class="v">${txt ?? v}</span>` : '<span class="z">0</span>');
     let lastBr = null, body = '';
     for (const p of L) {
-      if (!SK && p.br !== lastBr) { lastBr = p.br; const n = L.filter((x) => x.br === p.br).length; body += `<tr class="brh"><td colspan="25">${esc(brName(p.br))} · ${n}</td></tr>`; }
+      if (!SK && p.br !== lastBr) { lastBr = p.br; const n = L.filter((x) => x.br === p.br).length; body += `<tr class="brh"><td colspan="26">${esc(brName(p.br))} · ${n}</td></tr>`; }
       const avg = p.workDays ? p.workM / p.workDays : 0, pv = PV ? PV[p.id] || null : null;
       const exH = Math.round(p.extraM / 60 * 100) / 100;
       const okCell = p.otOk != null ? `<span class="okd${Math.abs(p.otOk - exH) > 0.01 ? ' ch' : ''}"${D.canEdit ? ` data-ok="${esc(p.id)}"` : ''} title="${esc(t('Approved by') + ' ' + (p.otBy || '') + (Math.abs(p.otOk - exH) > 0.01 ? ' · ' + t('Schedule now shows') + ' ' + H(p.extraM) + t('h') : ''))}">✓ ${num(p.otOk)}</span>` : p.extraM && D.canEdit ? `<button class="okb" data-ok="${esc(p.id)}" type="button">✓ ${t('Approve')}</button>` : '<span class="z">—</span>';
@@ -288,7 +306,7 @@
     const foot = `<tr><td>${t('Total')} · ${L.length}</td><td class="grp">${S((p) => p.workDays)}</td><td>${H(S((p) => p.workM))}</td><td></td><td class="grp">${H(S((p) => p.extraM))}</td><td>${S((p) => p.extraDays)}</td><td>${num(S((p) => p.otOk || 0))}</td><td>${num(S((p) => p.hrsSys || 0))}</td><td class="grp">${H(S((p) => p.permM))}</td><td>${S((p) => p.permN)}</td>
       <td class="grp">${S((p) => p.weeklyOff)}</td><td>${S((p) => p.offDue)}</td><td>${S((p) => p.offMissed)}</td><td>${num(S((p) => p.woSys))}</td><td>${num(S((p) => p.offPending))}</td><td class="grp">${S((p) => p.leaveDays)}</td><td></td>
       <td class="grp">${S((p) => p.sick)}</td><td>${S((p) => p.half)}</td><td>${S((p) => p.holiday)}</td><td>${S((p) => p.late)}</td><td>${S((p) => p.notSet)}</td><td>${num(S((p) => p.otHr))}</td><td></td><td>${S((p) => p.holWorked || 0)}</td><td>${S((p) => p.lieuOwed || 0)}</td></tr>`;
-    $('tw').innerHTML = `<table><thead><tr class="g"><th rowspan="2">${t('Employee')}</th><th class="grp" colspan="3">${t('Work')}</th><th class="grp" colspan="4">${t('Extra')}</th><th class="grp" colspan="2">${t('Permission')}</th><th class="grp" colspan="5">${t('Off days')}</th><th class="grp" colspan="2">${t('Leave')}</th><th class="grp" colspan="9">${t('Other')}</th></tr>
+    $('tw').innerHTML = `<table class="st"><colgroup><col class="c1"></colgroup><thead><tr class="g"><th rowspan="2">${t('Employee')}</th><th class="grp" colspan="3">${t('Work')}</th><th class="grp" colspan="4">${t('Extra')}</th><th class="grp" colspan="2">${t('Permission')}</th><th class="grp" colspan="5">${t('Off days')}</th><th class="grp" colspan="2">${t('Leave')}</th><th class="grp" colspan="9">${t('Other')}</th></tr>
       <tr class="h">${[['grp', 'Days', 'workDays'], ['', 'Hours', 'workM'], ['', 'Avg', 'avg'], ['grp', 'Over 8h', 'extraM'], ['', 'Days >8h', 'extraDays'], ['', 'Approved', 'otOk'], ['', 'Before', 'hrsSys'], ['grp', 'Hours', 'permM'], ['', 'Times', 'permN'], ['grp', 'Taken', 'weeklyOff'], ['', 'Due', 'offDue'], ['', 'Missed', 'offMissed'], ['', 'From system', 'woSys'], ['', 'Pending', 'offPending'], ['grp', 'This month', 'leaveDays'], ['', 'Annual left', 'annual'], ['grp', 'Sick', 'sick'], ['', 'Half day', 'half'], ['', 'Public holiday', 'holiday'], ['', 'Late', 'late'], ['', 'Not set', 'notSet'], ['', 'HR OT', 'otHr'], ['', 'In a row', 'maxRun'], ['', 'Holidays worked', 'holWorked'], ['', 'Days in lieu owed', 'lieuOwed']].map(([c, l, k]) => `<th class="${c}${SK === k ? ' srt' : ''}" data-k="${k}">${t(l)}${SK === k ? `<span class="ar">${SD > 0 ? '▲' : '▼'}</span>` : ''}</th>`).join('')}</tr></thead><tbody>${body}</tbody><tfoot>${foot}</tfoot></table>`;
   }
   $('bXls').onclick = () => {
