@@ -234,7 +234,8 @@
   @media (max-width:520px){ #vLp.card{padding:14px 12px} .lemp{padding:11px 10px} .lemps{grid-template-columns:1fr} }
   .lsaved{margin-top:12px;font-size:12px;color:#64748b;font-weight:700;text-align:center}
   #lpPick{position:fixed;opacity:0;pointer-events:none;width:1px;height:1px;left:50%;top:50%}
-  .toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);z-index:50;background:#0c1d55;color:#fff;border-radius:12px;padding:10px 18px;font-weight:800;box-shadow:0 10px 30px rgba(0,0,0,.3);max-width:90vw;text-align:center}
+  .bdl .bmsg{background:#fee2e2;color:#b91c1c;font-weight:800;font-size:13.5px;padding:9px 14px;border-top:1px solid #fecaca} .bdl input.bad{border-color:#dc2626!important;background:#fef2f2}
+  .toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);z-index:120;background:#0c1d55;color:#fff;border-radius:12px;padding:10px 18px;font-weight:800;box-shadow:0 10px 30px rgba(0,0,0,.3);max-width:90vw;text-align:center}
   .saved{font-size:12px;font-weight:700;color:#16a34a;margin-top:8px}
   [hidden]{display:none!important}
   @media (max-width:420px){ .ht{font-size:20px} .seg button{font-size:12px} }
@@ -494,13 +495,17 @@
     w.innerHTML = `<div class="bx"><div class="bh"><h4>🧾 ${t('Previous balance')} · ${esc(BR.name)}</h4><p style="margin:0">${left || ED ? t(left ? 'balTx' : 'balEdit').replace('{y}', fmt(left ? addD(kwToday(), -1) : upto, { day: '2-digit', month: '2-digit' })) : t('balOk')}</p>${one ? `<span class="sv1">✓ ${t('Saved by')} ${esc(title(one.by))} · ${dd(one.at)}</span>` : ''}</div>
       <div class="bl"><div class="br2 hd"><span>${t('Employee')}</span><span style="text-align:center">${t('Extra hours')}</span><span style="text-align:center">${t('Pending days')}</span></div>
       ${BAL.map((x) => `<div class="br2" data-e="${esc(x.id)}"><div><b>${esc(title(x.name))}${x.done && one ? '<span class="ok1">✓</span>' : ''}</b><small>${x.code ? '#' + esc(x.code) + ' · ' : ''}${esc(x.job)}</small>${x.done && !one ? `<div class="dn">✓ ${esc(title(x.done.by))} · ${dd(x.done.at)}</div>` : ''}</div>
-        ${x.done && !ED ? `<div class="lk">${n(x.hrs)}</div><div class="lk">${n(x.wo)}</div>` : `<input type="number" inputmode="decimal" step="0.5" data-h value="${n(x.hrs)}" aria-label="${t('Extra hours')}"><input type="number" inputmode="decimal" step="0.5" min="0" data-w value="${n(x.wo)}" aria-label="${t('Pending days')}">`}</div>`).join('')}</div>
+        ${x.done && !ED ? `<div class="lk">${n(x.hrs)}</div><div class="lk">${n(x.wo)}</div>` : `<input type="text" inputmode="decimal" autocomplete="off" data-h value="${n(x.hrs)}" aria-label="${t('Extra hours')}"><input type="text" inputmode="decimal" autocomplete="off" data-w value="${n(x.wo)}" aria-label="${t('Pending days')}">`}</div>`).join('')}</div>
       <div class="bf">${left ? `<p>⚠ ${t('balNote')}</p>` : '<span style="flex:1"></span>'}<button type="button" data-k="0">${t('Close')}</button>${left || ED ? `<button class="go" type="button" data-ok>${left ? t('Save once') : t('Save changes')}</button>` : ''}</div></div>`;
     w.addEventListener('click', async (ev) => {
       if (ev.target === w || ev.target.closest('[data-k="0"]')) return w.remove();
       const ok = ev.target.closest('[data-ok]'); if (!ok) return;
-      const items = [...w.querySelectorAll('.br2[data-e]')].filter((r) => r.querySelector('input')).map((r) => ({ e: r.dataset.e, hrs: r.querySelector('[data-h]').value, wo: r.querySelector('[data-w]').value }));
-      const bad = items.find((x) => x.hrs === '' || x.wo === '' || +x.wo < 0); if (bad) { toast(t('Check the numbers')); const r = w.querySelector(`.br2[data-e="${CSS.escape(bad.e)}"] input`); if (r) r.focus(); return; }
+      // numbers as typed on any phone keyboard: 2,5 · ٢٫٥ · 2.5 → 2.5
+      const numOf = (v) => { const s = String(v || '').trim().replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٫,]/g, '.').replace(/\s/g, ''); return /^-?\d+(\.\d+)?$/.test(s) ? s : ''; };
+      w.querySelectorAll('.br2 input').forEach((i) => i.classList.remove('bad'));
+      const items = [...w.querySelectorAll('.br2[data-e]')].filter((r) => r.querySelector('input')).map((r) => ({ e: r.dataset.e, hrs: numOf(r.querySelector('[data-h]').value), wo: numOf(r.querySelector('[data-w]').value) }));
+      const bad = items.find((x) => x.hrs === '' || x.wo === '' || +x.wo < 0);
+      if (bad) { const r = w.querySelector(`.br2[data-e="${CSS.escape(bad.e)}"]`); if (r) { const i = bad.hrs === '' ? r.querySelector('[data-h]') : r.querySelector('[data-w]'); i.classList.add('bad'); i.scrollIntoView({ block: 'center' }); } balMsg(t('Check the numbers')); return; }
       if (!confirm(t(ED && !BAL.some((x) => !x.done) ? 'balEditQ' : 'balQ'))) return;
       ok.disabled = true;
       try {
@@ -511,8 +516,10 @@
         for (const e of D.staff) { const n = BAL.find((x) => x.id === e.id), o = old.get(e.id); if (!n || !o) continue; e.wo = Math.round(((+e.wo || 0) + (+n.wo || 0) - (+o.wo || 0)) * 100) / 100; e.hrs = Math.round(((+e.hrs || 0) + (+n.hrs || 0) - (+o.hrs || 0)) * 100) / 100; }
         $('emps').innerHTML = D.staff.map(rowHtml).join('') + '<div class="keyl" id="keyl"></div>'; keyLine();
       }
-      catch (e) { ok.disabled = false; toast(t(e.message)); }
+      catch (e) { ok.disabled = false; balMsg(t(e.message)); }
     });
+    // a message inside the window (above the buttons), so it is never hidden behind it
+    const balMsg = (s) => { let m = w.querySelector('.bmsg'); if (!m) { m = document.createElement('div'); m.className = 'bmsg'; w.querySelector('.bf').before(m); } m.textContent = '⚠ ' + s; };
     document.body.appendChild(w);
     const f = w.querySelector('input'); if (f && innerWidth > 700) f.focus();
   }
