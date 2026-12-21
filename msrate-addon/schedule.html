@@ -224,6 +224,49 @@
   .tip div{display:flex;justify-content:space-between;gap:10px;font-size:13px;font-weight:700;color:#13234a;padding:3px 0;border-bottom:1px dashed #eef2f8} .tip div:last-child{border-bottom:0}
   .tip div small{color:#6b7a99;font-weight:700;white-space:nowrap} .tip .none{color:#8a97b1;font-weight:700;font-size:13px;padding:4px 0}
   .has-tip{cursor:help;outline:none} .has-tip:hover .tip,.has-tip:focus-within .tip,.has-tip:focus .tip{display:block}
+
+  /* 📱 phones: toolbar buttons in an even grid (names never run into each other), page top stacked */
+  @media (max-width:700px){
+    main .top{flex-direction:column!important;align-items:stretch!important;gap:10px!important}
+    main .top .tb{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:6px!important;width:100%}
+    main .top .tb .kx-tile{flex:none!important;width:auto!important;min-width:0!important;height:54px!important;padding:6px 3px!important;gap:4px!important}
+    main .top .tb .kx-tile > span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10.5px!important}
+    main .top .tb .kx-chk{grid-column:1/-1}
+    main input[type=date],main input[type=month],main select,main input[type=search]{min-width:0;max-width:100%}
+  }
+
+  @media (max-width:700px){
+    .bar{display:grid!important;grid-template-columns:42px minmax(0,1fr) 42px auto;gap:8px!important;padding:12px!important}
+    .bar .vt{grid-column:1/-1;display:flex} .bar .vt button{flex:1}
+    .bar #fD{width:100%} .bar #fBr{grid-column:1/-1;width:100%}
+    .bar .dayname{grid-column:1/-1;margin:2px 0 0;font-size:15px}
+    .stats{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px!important;padding:12px!important}
+    .st{min-width:0!important;padding:8px 10px!important}
+  }
+
+  @media (max-width:700px){
+    table{min-width:0!important} col.c-t{width:100px!important} col.c-o{width:40px!important} col.c-h{width:70px!important}
+    td,th{padding:6px 6px!important} .tm{font-size:12.5px!important;padding:0 2px!important}
+  }
+
+  /* 📱 phones: each employee is a small card — name on top, From / To / Off under it, hours at the bottom */
+  @media (max-width:700px){
+    table.dt colgroup,table.dt thead{display:none}
+    table.dt,table.dt tbody{display:block;min-width:0!important;width:100%}
+    table.dt tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 52px;gap:6px 8px;padding:10px 12px;border-bottom:1px solid #eef2f8;align-items:end}
+    table.dt tr:last-child{border-bottom:0}
+    table.dt td{display:block;padding:0!important;border:0!important;white-space:normal;min-width:0}
+    table.dt td.who{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+    table.dt td.who .nm{font-size:15px} table.dt td.who .id{flex:1 1 auto}
+    table.dt tr > td:nth-child(2)::before{content:var(--lf);display:block;font-size:10.5px;font-weight:800;color:#7a879f;text-transform:uppercase;letter-spacing:.4px;margin-bottom:3px}
+    table.dt tr > td:nth-child(3)::before{content:var(--lt);display:block;font-size:10.5px;font-weight:800;color:#7a879f;text-transform:uppercase;letter-spacing:.4px;margin-bottom:3px}
+    table.dt tr > td.ctr::before{content:var(--lo);display:block;font-size:10.5px;font-weight:800;color:#7a879f;text-transform:uppercase;letter-spacing:.4px;margin-bottom:3px;text-align:center}
+    table.dt td.ctr{text-align:center} table.dt .offc{display:inline-flex;height:36px;align-items:center}
+    table.dt .tm{width:100%!important;height:38px!important;font-size:13.5px!important}
+    table.dt td.end{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:start}
+    table.dt td.end .spb{margin:0}
+    table.dt tr.lv td.end{justify-content:flex-start}
+  }
 </style>
 </head>
 <body>
@@ -633,7 +676,7 @@
     const woN = D.canEdit ? g.filter((e) => e.isWo && !e.leave && !(edits[b.id] && edits[b.id][e.id]) && (!e.row || (!e.row.off && !e.row.s))).length : 0;
     const ap = woN ? `<button type="button" class="applyw" data-applyw title="${t('applyTip')}">🗓 ${t('Apply weekly off')} · ${woN}</button>` : '';
     return `<section class="bc" data-br="${esc(b.id)}"><div class="bh"><span class="bn">${esc(b.name)}</span>${pill}${nobody}${lw}${gapChip(g, b)}${ap}<span class="sp"></span>${by}</div>
-      ${covHtml(g, b)}<div class="tw"><table><colgroup><col><col class="c-t"><col class="c-t"><col class="c-o"><col class="c-h"></colgroup><thead><tr><th>${t('Name')}</th><th>${t('From')}</th><th>${t('To')}</th><th class="ctr">${t('Off')}</th><th class="end">${t('Hours')}</th></tr></thead><tbody>${g.map((e) => tr(e)).join('')}</tbody></table></div>
+      ${covHtml(g, b)}<div class="tw"><table class="dt" style="--lf:'${esc(t('From'))}';--lt:'${esc(t('To'))}';--lo:'${esc(t('Off'))}'"><colgroup><col><col class="c-t"><col class="c-t"><col class="c-o"><col class="c-h"></colgroup><thead><tr><th>${t('Name')}</th><th>${t('From')}</th><th>${t('To')}</th><th class="ctr">${t('Off')}</th><th class="end">${t('Hours')}</th></tr></thead><tbody>${g.map((e) => tr(e)).join('')}</tbody></table></div>
       ${D.canEdit ? `<div class="bf"${ch ? '' : ' hidden'}><button class="sv ghost" data-undo type="button">${t('Undo')}</button><button class="sv" data-save type="button">${t('Save')}</button></div>` : ''}</section>`;
   }
   function tr(e) {

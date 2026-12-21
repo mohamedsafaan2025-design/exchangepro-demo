@@ -136,6 +136,25 @@
   .shbox{max-width:520px} .shopt{display:block;width:100%;text-align:start;border:1.5px solid #dbe3f1;background:#fff;border-radius:14px;padding:14px 16px;margin:10px 0;cursor:pointer;font:inherit;position:relative}
   .shopt:hover{border-color:#16a34a;background:#f3fcf6} .shopt b{display:block;font-size:15.5px;font-weight:900;color:#13234a} .shopt span{display:block;font-size:13px;color:#5b6b8c;margin-top:4px;line-height:1.6}
   .shopt em{position:absolute;top:12px;inset-inline-end:14px;font-style:normal;font-size:11px;font-weight:900;color:#15803d;background:#e7f8ee;border-radius:999px;padding:2px 9px} .shopt.busy{opacity:.6} .shopt:disabled{cursor:wait}
+
+  /* 📱 phones: toolbar buttons in an even grid (names never run into each other), page top stacked */
+  @media (max-width:700px){
+    main .top{flex-direction:column!important;align-items:stretch!important;gap:10px!important}
+    main .top .tb{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:6px!important;width:100%}
+    main .top .tb .kx-tile{flex:none!important;width:auto!important;min-width:0!important;height:54px!important;padding:6px 3px!important;gap:4px!important}
+    main .top .tb .kx-tile > span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10.5px!important}
+    main .top .tb .kx-chk{grid-column:1/-1}
+    main input[type=date],main input[type=month],main select,main input[type=search]{min-width:0;max-width:100%}
+  }
+
+  @media (max-width:700px){
+    .kpis{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important;padding:12px!important}
+  }
+
+  @media (max-width:700px){
+    .g1 col.h{width:80px} .g1 col.tt{width:42px}
+    .g1 td.who .nm,.g1 td.who .id{white-space:normal;overflow-wrap:anywhere;line-height:1.25}
+  }
 </style>
 </head>
 <body>

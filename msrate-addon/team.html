@@ -54,7 +54,9 @@
   .ch a,.ch button.lnk{font:inherit;font-size:12.5px;font-weight:800;color:#1d3a9a;text-decoration:none;background:none;border:0;cursor:pointer;padding:0;white-space:nowrap}
   .empty{padding:18px;color:#7a879f;font-size:13.5px;font-weight:700;text-align:center}
   /* heatmap */
-  .hm{padding:10px 18px 14px;overflow-x:auto}
+  .hm{padding:10px 18px 14px 0;overflow-x:auto}
+  .hm td.bn,.hm th.bn{padding-inline-start:18px!important}
+  [dir=rtl] .hm{padding:10px 0 14px 18px}
   .hm table{border-collapse:separate;border-spacing:2px;width:100%;min-width:700px}
   .hm th{font-size:11px;font-weight:800;color:#7a879f;padding:0 0 4px;text-align:center;white-space:nowrap}
   .hm th.bn{text-align:start;width:128px}
@@ -106,6 +108,15 @@
   @keyframes sk{to{background-position:-200% 0}}
   @media (max-width:1150px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.hero .hb{grid-template-columns:220px 1fr}.grid{grid-template-columns:1fr}}
   @media (max-width:700px){.ch > span{display:none}.hero .hb{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}main{padding:18px 12px 50px}}
+
+  @media (max-width:700px){
+    main .top{flex-direction:row!important;align-items:center!important}
+    .tr{gap:8px} .tr .kx-tile{flex:none!important;width:auto!important;height:40px!important;flex-direction:row!important;padding:0 10px!important}
+    .clock b{font-size:20px} .clock span{display:none}
+    .hm td.bn,.hm th.bn{box-shadow:3px 0 0 #fff;max-width:118px}
+    [dir=rtl] .hm td.bn,[dir=rtl] .hm th.bn{box-shadow:-3px 0 0 #fff}
+    .hero .hh{flex-wrap:wrap;gap:2px}
+  }
 </style>
 </head>
 <body>
