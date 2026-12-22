@@ -55,6 +55,11 @@
   .dlg .g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
   .dlg label{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:800;color:#33456d}
   .dlg label.w{grid-column:1/-1}
+.dlg .mvx{display:flex;flex-direction:column;gap:10px;margin-top:4px} .dlg .mvs{border-radius:14px;background:#f7f9fd;border:1px solid #e6ebf5;padding:10px 12px}
+  .dlg .mvs h4{margin:0 0 8px;font-size:13.5px;display:flex;justify-content:space-between;gap:8px} .dlg .mvs h4 span{color:#64748b;font-size:12px;font-weight:800}
+  .dlg .mvk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px} .dlg .mvk div{background:#fff;border:1px solid #e1e7f2;border-radius:10px;padding:5px 9px} .dlg .mvk b{display:block;font-size:17px;font-weight:900;color:#1d3a9a;line-height:1.2} .dlg .mvk span{font-size:10.5px;font-weight:800;color:#5b6b8c}
+  .dlg .mvp{display:flex;gap:8px} .dlg .mvp div{flex:1;border-radius:11px;padding:6px 10px;font-weight:900;font-size:15px} .dlg .mvp small{display:block;font-size:10.5px;font-weight:800;opacity:.85} .dlg .mvp .x{background:#f4f0ff;color:#6d28d9;box-shadow:inset 0 0 0 1px #c4b5fd} .dlg .mvp .p{background:#fff4e6;color:#c2410c;box-shadow:inset 0 0 0 1px #fdba74}
+  .dlg .mvw{background:#fef3c7;color:#92400e;border-radius:12px;padding:8px 11px;font-size:12.5px;font-weight:800;line-height:1.5}
   .dlg input,.dlg select{height:42px;border:1px solid #d5ddec;border-radius:11px;padding:0 12px;font:inherit;font-size:14px;font-weight:700;color:#13234a;background:#fff}
   .dlg .from{display:flex;align-items:center;gap:10px;font-weight:900;color:#0c1d55;margin:4px 0 14px;flex-wrap:wrap}
   .dlg .from span{background:#eef2fb;border-radius:10px;padding:6px 12px}
@@ -185,6 +190,10 @@
     'Leave saved': 'انحفظت الإجازة', 'Leave ended': 'انتهت الإجازة', endText: 'الإجازة تنتهي أمس، ويرجع الموظف للدوام من اليوم. لو الإجازة ما بدأت، تنلغي.', Back: 'رجع', 'Branch In charge': 'مسؤول الفرع', Marketing: 'تسويق', Collapse: 'طي', 'In branch': 'في فرع', Expand: 'فتح',
   };
   const EN = { toHint: 'Not sure when they are back? Leave “To” empty and press Back when they return.', needTo: 'A leave that starts later needs a “To” date.', annual: 'Annual', sick: 'Sick', emergency: 'Emergency', unpaid: 'Unpaid', mat: 'Maternity', endText: 'The leave ends yesterday and they are back at work today. A leave that has not started yet is cancelled.', copiedPic: 'Picture copied — paste it in WhatsApp (Ctrl+V)', savedPic: 'Picture saved on this device', sub: "Every branch's staff — name, ID, nationality and gender.", stopText: 'They leave the branch and the schedule; their file and history stay saved. You can bring them back any time.' };
+  Object.assign(T, { 'Note (optional)': 'ملاحظة (اختياري)', 'e.g. cover for leave': 'مثال: تغطية إجازة', 'At {b} this month': 'في {b} هذا الشهر', 'Days worked': 'أيام الدوام', Hours: 'الساعات', 'Extra hours': 'الساعات الزيادة', 'Off days': 'أيام الـ Off',
+    'Moves with them to {b}': 'ينتقل معه إلى {b}', 'balance today': 'الرصيد اليوم', 'extra hours': 'ساعات زيادة', 'pending off days': 'أيام Off معلقة', h: 'س',
+    mvNote: 'الرصيد يبقى مع الموظف ويكمل في الفرع الجديد. فرع {b} يحتفظ في تقاريره بالـ {n} يوم اللي اشتغلها عنده.', mvAhead: 'عنده دوام في جدول {b} يوم {d}. بعد النقل هذي الأيام تنتقل إلى {t}.' });
+  Object.assign(EN, { mvNote: 'The balance stays with the employee and keeps counting in the new branch. {b} keeps the {n} days worked there in its reports.', mvAhead: 'On the {b} schedule on {d}. After the transfer those days move to {t}.' });
   const t = (k) => (AR ? T[k] : EN[k]) || k;
   if (AR) { document.documentElement.lang = 'ar'; document.documentElement.dir = 'rtl'; }
   document.querySelectorAll('[data-t]').forEach((el) => { el.textContent = t(el.dataset.t); });
@@ -326,6 +335,25 @@
     });
     document.body.appendChild(w); const first = f.querySelector('input,select'); if (first) first.focus();
   }
+  // 🔁 inside the transfer window: this month at the branch, the balance that moves with them, schedule days ahead
+  async function moveBox(e) {
+    const box = document.querySelector('.dlg [data-mv]'), sel = document.querySelector('.dlg [data-mvto]'); if (!box) return;
+    let o = null;
+    try { const r = await fetch('/api/x/staffinfo/move?id=' + encodeURIComponent(e.id), { credentials: 'same-origin' }); o = await r.json(); if (!r.ok) throw new Error(o.error || 'Error'); }
+    catch (x) { box.innerHTML = ''; return; }
+    const H = (m) => { const h = Math.round(m / 6) / 10; return (Number.isInteger(h) ? h : h.toFixed(1)) + t('h'); };
+    const n2 = (v) => String(Math.round((+v || 0) * 100) / 100), dm = (d) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
+    const paint = () => {
+      const to = sel.value ? brName(sel.value) : '…', from = brName(o.from);
+      box.innerHTML = `<div class="mvs"><h4>📍 ${esc(t('At {b} this month').replace('{b}', from))}<span>${dm(o.m0)} – ${dm(o.today)}</span></h4>
+          <div class="mvk"><div><b>${o.days}</b><span>${t('Days worked')}</span></div><div><b>${H(o.workM)}</b><span>${t('Hours')}</span></div><div><b>+${H(o.extraM)}</b><span>${t('Extra hours')}</span></div><div><b>${o.off}</b><span>${t('Off days')}</span></div></div></div>
+        <div class="mvs"><h4>🧳 ${esc(t('Moves with them to {b}').replace('{b}', to))}<span>${t('balance today')}</span></h4>
+          <div class="mvp"><div class="x">⏱ ${n2(o.hrs)}${t('h')}<small>${t('extra hours')}</small></div><div class="p">⏳ ${n2(o.wo)}${AR ? ' يوم' : 'd'}<small>${t('pending off days')}</small></div></div>
+          <div style="margin-top:6px;font-size:12px;font-weight:700;color:#5b6b8c;line-height:1.5">${esc(t('mvNote').replace('{b}', from).replace('{n}', o.days))}</div></div>
+        ${o.ahead.length ? `<div class="mvw">⚠ ${esc(t('mvAhead').replace('{b}', from).replace('{d}', o.ahead.slice(0, 6).map(dm).join(', ') + (o.ahead.length > 6 ? ' …' : '')).replace('{t}', to))}</div>` : ''}`;
+    };
+    paint(); sel.addEventListener('change', paint);
+  }
   async function post(path, body) {
     const r = await fetch('/api/x/staffinfo/' + path, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     const j = await r.json().catch(() => ({}));
@@ -353,8 +381,11 @@
       async (v) => { const r = await post('save', { id: e.id, ...v }); await load(true); toast(r.moved ? `${t('Transferred to')} ${brName(v.br)}` : t('Saved')); }); },
     transfer(e) { modal(`<h3>${t('Transfer employee')}</h3><div class="who">${esc(title(e.name))} · #${esc(e.code)}</div>
         <div class="from"><span>${esc(brName(e.br))}</span> ${AR ? '←' : '→'}</div>
-        <label>${t('To branch')}<select name="br" required><option value="">—</option>${brOpts('', e.br)}</select></label>`,
-      async (v) => { if (!v.br) throw new Error(t('To branch')); await post('transfer', { id: e.id, br: v.br }); await load(true); toast(`${t('Transferred to')} ${brName(v.br)}`); }, t('Transfer')); },
+        <label>${t('To branch')}<select name="br" required data-mvto><option value="">—</option>${brOpts('', e.br)}</select></label>
+        <label>${t('Note (optional)')}<input name="note" maxlength="120" placeholder="${esc(t('e.g. cover for leave'))}"></label>
+        <div class="mvx" data-mv><div class="mvs"><span class="sm">${t('Loading…')}</span></div></div>`,
+      async (v) => { if (!v.br) throw new Error(t('To branch')); await post('transfer', { id: e.id, br: v.br, note: v.note || '' }); await load(true); toast(`${t('Transferred to')} ${brName(v.br)}`); }, '🔁 ' + t('Transfer'));
+      moveBox(e); },
     add(br) { modal(`<h3>${t('New employee')}</h3><div class="who">${t('In branch')} ${esc(brName(br || $('fBr').value || (D.branches[0] || {}).id))}</div>${empFields({ name: '', code: '', job: 'Teller', nat: '', gender: '', phone: '', br: br || $('fBr').value || (D.branches[0] || {}).id })}`,
       async (v) => { await post('add', v); await load(true); toast(t('Added')); }, t('Add employee')); },
     stop(e) { modal(`<h3>${t('Stop work')}</h3><div class="who">${esc(title(e.name))} · #${esc(e.code)} · ${esc(brName(e.br))}</div><p class="note">${t('stopText')}</p>`,

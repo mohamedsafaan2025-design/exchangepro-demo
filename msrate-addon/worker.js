@@ -16,7 +16,7 @@ import LINK_PAGE from './sched-link.html';
 import MY_PAGE from './myschedule.html';
 import { rlOffApi, patchRatelist } from './ratelist.js';
 import { feedIn, feedSetup, feedStatus, compRates, tryRead, feedNeed, feedLog } from './feed.js';
-import { publicApi, adminApi, personalApi, myApi, linkBrand, linkPage, linkLogo, linkCard, runBal } from './sched.js';
+import { publicApi, adminApi, personalApi, myApi, linkBrand, linkPage, linkLogo, linkCard, runBal, moveInfo, moveDone } from './sched.js';
 
 let UPSTREAM = 'edf44739.ms-rate.pages.dev';
 let UP_ORIGIN = 'https://' + UPSTREAM;  // the ms-rate deployment live on 2026-12-20 (env UPSTREAM overrides it for local tests)
@@ -148,11 +148,12 @@ async function saveEmp(env, me, b, onlyBranch) {
       ON CONFLICT (co, e) DO UPDATE SET v = json_set(CASE WHEN json_valid(stf_prof.v) THEN stf_prof.v ELSE '{}' END, '$.nat', json_extract(excluded.v, '$.nat'), '$.gender', json_extract(excluded.v, '$.gender')), "by" = excluded."by", at = excluded.at`)
       .bind(me.co, id, nat, gender, me.name, now));
   }
-  const moved = br !== emp.br;
+  const moved = br !== emp.br, histId = rid(), info = moved ? await moveInfo(env, me.co, id).catch(() => null) : null;
   st.push(env.DB.prepare(`UPDATE stf_emp SET name=?, code=?, job=?, phone=?, br=?, ord=CASE WHEN ? THEN coalesce((SELECT MAX(ord) + 1 FROM stf_emp WHERE co=? AND br=?), 0) ELSE ord END, at=? WHERE co=? AND id=?`)
     .bind(next.name, next.code, next.job, next.phone, br, moved ? 1 : 0, me.co, br, now, me.co, id));
-  if (moved) st.push(env.DB.prepare('INSERT INTO stf_hist (co, id, e, at, k, a, b, "by") VALUES (?, ?, ?, ?, ?, ?, ?, ?)').bind(me.co, rid(), id, now, 'transfer', emp.br || '', br, me.name));
+  if (moved) st.push(env.DB.prepare('INSERT INTO stf_hist (co, id, e, at, k, a, b, "by") VALUES (?, ?, ?, ?, ?, ?, ?, ?)').bind(me.co, histId, id, now, 'transfer', emp.br || '', br, me.name));
   await env.DB.batch(st);
+  if (moved) await moveDone(env, me.co, id, emp.br || '', br, histId, info, str(b.note, 120)).catch(() => {});
   return json({ ok: true, moved });
 }
 
@@ -352,6 +353,14 @@ export default {
         if (req.method === 'POST') { const o = req.headers.get('Origin'); if (o && o !== url.origin) return json({ error: 'Bad origin' }, 403); }
         if (!env.DB) return json({ error: 'Database not linked' }, 500);
         return await personalApi(env, req, url, pp[1]);
+      }
+      // 🔁 before a transfer: this month at the branch, the balance that moves, schedule days ahead
+      if (path === '/api/x/staffinfo/move' && req.method === 'GET') {
+        const me = await whoAmI(req);
+        if (!me) return json({ error: 'Sign in again' }, 401);
+        if (!me.ok || !me.edit) return json({ error: 'No permission to edit staff' }, 403);
+        const o = await moveInfo(env, me.co, str(url.searchParams.get('id'), 20));
+        return o ? json(o) : json({ error: 'Employee not found' }, 404);
       }
       if (/^\/api\/x\/staffinfo\/(save|transfer|add|status|order|leave|leaveend|away)$/.test(path) && req.method === 'POST') {
         const origin = req.headers.get('Origin');

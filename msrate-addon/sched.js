@@ -489,7 +489,7 @@ export async function adminApi(env, req, url, me, act) {
     const annualDef = Number.isFinite(+cfg.annualDays) && cfg.annualDays !== '' && cfg.annualDays != null ? +cfg.annualDays : 30;
     const [emps, rows, lv, used, bal, ot, first, otOk] = await Promise.all([
       env.DB.prepare('SELECT e.id, e.code, e.name, e.br, e.job, e.phone, e.wo, e.po, e.hrs, p.v prof FROM stf_emp e LEFT JOIN stf_prof p ON p.co=e.co AND p.e=e.id WHERE e.co=? AND e.act=1 ORDER BY e.ord, e.name').bind(me.co).all(),
-      env.DB.prepare('SELECT e, d, s, t, s2, t2, off, n FROM stf_sched WHERE co=? AND d>=? AND d<=?').bind(me.co, m0, m1).all(),
+      env.DB.prepare('SELECT e, d, s, t, s2, t2, off, n, br FROM stf_sched WHERE co=? AND d>=? AND d<=?').bind(me.co, m0, m1).all(),
       env.DB.prepare("SELECT e, k, d1, d2 FROM hr_leave WHERE co=? AND st='ok' AND d1<=? AND d2>=?").bind(me.co, m1, m0).all(),
       env.DB.prepare("SELECT e, COALESCE(SUM(days),0) n FROM hr_leave WHERE co=? AND k='annual' AND st='ok' AND substr(d1,1,4)=? GROUP BY e").bind(me.co, y).all(),
       env.DB.prepare('SELECT e, v FROM hr_bal WHERE co=?').bind(me.co).all(),
@@ -499,6 +499,14 @@ export async function adminApi(env, req, url, me, act) {
       env.DB.prepare("SELECT e, COALESCE(SUM(h),0) h, MAX(\"by\") who FROM hr_ot WHERE co=? AND d>=? AND d<=? AND k='sched' GROUP BY e").bind(me.co, m0, m1).all(),
     ]);
     const balLk = await balLocks(env, me.co), RB = await runBal(env, me.co, emps.results, today);
+    // 🔁 transfers this month (Kuwait time), each with what was kept when it happened
+    const t0 = Date.parse(m0 + 'T00:00:00+03:00'), t1 = Date.parse(addDays(m1, 1) + 'T00:00:00+03:00');
+    const [mvs, mvk] = await Promise.all([
+      env.DB.prepare("SELECT id, e, at, a, b, \"by\" FROM stf_hist WHERE co=? AND k='transfer' AND at>=? AND at<? ORDER BY at").bind(me.co, t0, t1).all().then((r) => r.results).catch(() => []),
+      env.DB.prepare('SELECT k, v FROM kv WHERE k >= ? AND k < ?').bind(`x:mv:${me.co}:`, `x:mv:${me.co}:\uffff`).all().then((r) => r.results).catch(() => []),
+    ]);
+    const mvInfo = {}; for (const r of mvk) { try { mvInfo[r.k.split(':').pop()] = JSON.parse(r.v); } catch (x) {} }
+    const mvBy = {}; for (const h of mvs) { const i = mvInfo[h.id] || {}; (mvBy[h.e] = mvBy[h.e] || []).push({ at: h.at, d: new Date(h.at + 3 * 3600e3).toISOString().slice(0, 10), a: h.a, b: h.b, by: h.by || '', n: i.n || '', wo: i.wo, hrs: i.hrs }); }
     const okBy = {}; otOk.results.forEach((r) => (okBy[r.e] = { h: +r.h || 0, by: r.who || '' }));
     // counting starts on the first day the schedule was used (days before it are not "not set")
     const start = first && first.d && first.d > m0 ? first.d : m0, HOL = await holidays(env, me.co);
@@ -517,6 +525,8 @@ export async function adminApi(env, req, url, me, act) {
         workDays: 0, workM: 0, extraM: 0, extraDays: 0, splitDays: 0, off: 0, weeklyOff: 0, permM: 0, permN: 0, half: 0, sick: 0, holiday: 0, late: 0, training: 0,
         leaveDays: 0, leaveBy: {}, notSet: 0, otHr: otBy[e.id] || 0, otOk: okBy[e.id] ? okBy[e.id].h : null, otBy: okBy[e.id] ? okBy[e.id].by : '', lvUpto: 0, phone: e.phone || '', maxRun: 0, holWorked: 0, lieuTaken: 0 };
       let run = 0; const cells = grid ? [] : null;
+      // 📍 each branch this month (days worked, hours, extra, offs) from the branch saved on each schedule day
+      const BB = {}, tb = (r, d) => { const k = r.br || e.br, o = (BB[k] = BB[k] || { br: k, d0: d, d1: d, days: 0, m: 0, ex: 0, off: 0 }); o.d1 = d; return o; };
       for (const d of days) {
         const l = (lvBy[e.id] || []).find((x) => x.d1 <= d && x.d2 >= d) || (isDay(p.away) && p.away <= d ? { k: 'annual' } : null);
         const r = (rowBy[e.id] || {})[d];
@@ -530,10 +540,10 @@ export async function adminApi(env, req, url, me, act) {
           if (/sick/i.test(n)) R.sick++; if (/public holiday/i.test(n)) R.holiday++; if (/half day/i.test(n)) R.half++; if (/\blate\b/i.test(n)) R.late++; if (/training/i.test(n)) R.training++;
           const pm = permM(n); if (pm) { R.permM += pm; R.permN++; }
           if (r.off && /in\s*lieu/i.test(n)) R.lieuTaken++;
-          if (r.off) { R.off++; if (!/sick|public holiday|in\s*lieu/i.test(n)) R.weeklyOff++; continue; }
+          if (r.off) { tb(r, d).off++; R.off++; if (!/sick|public holiday|in\s*lieu/i.test(n)) R.weeklyOff++; continue; }
           const w = mins(r.s, r.t) + (r.s2 && r.t2 ? mins(r.s2, r.t2) : 0);
           if (w && HOL[d]) R.holWorked++;
-          if (w) { R.workDays++; R.workM += w; if (r.s2 && r.t2) R.splitDays++; if (w > DAY) { R.extraM += w - DAY; R.extraDays++; } }
+          if (w) { const o = tb(r, d); o.days++; o.m += w; if (w > DAY) o.ex += w - DAY; R.workDays++; R.workM += w; if (r.s2 && r.t2) R.splitDays++; if (w > DAY) { R.extraM += w - DAY; R.extraDays++; } }
           else if (d <= last && d >= start) R.notSet++;
         } else if (d <= last && d >= start) R.notSet++;
       }
@@ -541,6 +551,7 @@ export async function adminApi(env, req, url, me, act) {
       // a day off marked sick leave or public holiday is not the weekly off
       const upto = days.filter((d) => d <= last && d >= start).length - R.lvUpto;
       if (cells) R.cells = cells;
+      { const bl = Object.values(BB).sort((a, b) => (a.d0 < b.d0 ? -1 : 1)); if (bl.length > 1 || (bl.length === 1 && bl[0].br !== e.br)) R.byBr = bl; if (mvBy[e.id]) R.moves = mvBy[e.id]; }
       R.lieuOwed = Math.max(0, R.holWorked - R.lieuTaken);
       R.offDue = Math.floor(Math.max(0, upto) / 7); R.offMissed = Math.max(0, R.offDue - R.weeklyOff);
       // 🧮 the running balance (what the manager entered + counted from the next day): pending offs and extra hours now
@@ -796,4 +807,34 @@ async function lpAdminPost(env, req, me, brs) {
   } else return json({ error: 'Unknown action.' }, 400);
   await kvSet(env, key, JSON.stringify({ rows: {}, ...rec })).run();
   return json({ ok: true, approved: rec.ok || null });
+}
+
+// 🔁 moving an employee to another branch: what they did at their branch this month, the balance that moves with them
+// (it stays on the employee and keeps counting) and the schedule days ahead at the old branch (those move too).
+// x:mv:<co>:<stf_hist id> → { n, wo, hrs, days, workM, extraM, off } — kept with each transfer for the report
+export async function moveInfo(env, co, id) {
+  const e = await env.DB.prepare('SELECT id, br, wo, hrs FROM stf_emp WHERE co=? AND id=? AND act=1').bind(co, id).first();
+  if (!e) return null;
+  const today = kwDay(), m0 = today.slice(0, 7) + '-01';
+  const [rows, ahead, rb] = await Promise.all([
+    env.DB.prepare('SELECT d, s, t, s2, t2, off, br FROM stf_sched WHERE co=? AND e=? AND d>=? AND d<=?').bind(co, id, m0, today).all(),
+    env.DB.prepare('SELECT d FROM stf_sched WHERE co=? AND e=? AND d>? AND br=? ORDER BY d LIMIT 40').bind(co, id, today, e.br).all(),
+    runBal(env, co, [e], today),
+  ]);
+  const mn = (a, b) => { if (!a || !b) return 0; const [h1, n1] = a.split(':').map(Number), [h2, n2] = b.split(':').map(Number); let x = h2 * 60 + n2 - (h1 * 60 + n1); if (x <= 0) x += 1440; return x; };
+  const o = { from: e.br, m0, today, days: 0, workM: 0, extraM: 0, off: 0 };
+  for (const r of rows.results) {
+    if ((r.br || e.br) !== e.br) continue;
+    if (r.off) { o.off++; continue; }
+    const w = mn(r.s, r.t) + (r.s2 && r.t2 ? mn(r.s2, r.t2) : 0); if (!w) continue;
+    o.days++; o.workM += w; if (w > 480) o.extraM += w - 480;
+  }
+  const b = rb[id] || {};
+  return { ...o, wo: Math.round((b.wo ?? (+e.wo || 0)) * 100) / 100, hrs: Math.round((b.hrs ?? (+e.hrs || 0)) * 100) / 100, ahead: ahead.results.map((r) => r.d) };
+}
+// after the move: the days ahead go with them to the new branch; the summary is kept with the transfer
+export async function moveDone(env, co, id, from, to, histId, info, note) {
+  const st = [env.DB.prepare('UPDATE stf_sched SET br=? WHERE co=? AND e=? AND d>? AND br=?').bind(to, co, id, kwDay(), from)];
+  if (info) { const { days, workM, extraM, off, wo, hrs } = info; st.push(kvSet(env, `x:mv:${co}:${histId}`, JSON.stringify({ n: String(note || '').slice(0, 120), days, workM, extraM, off, wo, hrs }))); }
+  await env.DB.batch(st);
 }

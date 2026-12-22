@@ -94,6 +94,10 @@
   thead tr.g th:first-child{z-index:4;background:#0c1d55}
   tbody tr:nth-child(even) td{background:#f8fafd} tbody tr:hover td{background:#eef4ff}
   td .nm{font-weight:800;color:#13234a} td .sm{font-size:11.5px;color:#6b7a99;font-weight:700}
+  .mvt{display:inline-block;background:#fef3c7;color:#92400e;border-radius:7px;padding:0 7px;font-size:11px;font-weight:800;margin-inline-start:6px;vertical-align:1px;white-space:nowrap} .mvt.lt{background:#ecfeff;color:#0e7490} .mvt.g{background:#f1f5f9;color:#64748b}
+  tr.bsub td{background:#fbfcff!important;font-size:12.5px;font-weight:700;color:#475569;text-align:start!important;padding:5px 12px 5px 30px!important;border-top:1px dashed #e2e8f0} tr.bsub .dt{color:#64748b;margin-inline-end:6px} tr.bsub .sg{display:inline-block;background:#f1f5f9;border-radius:6px;padding:0 7px;margin-inline-end:5px;font-weight:800;color:#334155} tr.bsub .sg.x{background:#f4f0ff;color:#6d28d9}
+  tr.bmv td{background:#fffbeb!important;font-size:12px;font-weight:800;color:#92400e;text-align:start!important;padding:4px 12px 4px 30px!important;border-top:1px dashed #fde68a}
+  tr.ghost td{background:#fafbfc!important;color:#94a3b8;text-align:start!important} tr.ghost .nm{color:#94a3b8}
   tr.brh td{background:#eaf0fb!important;font-weight:900;color:#1d3a9a;text-align:start;position:static}
   tr.brh td:first-child{position:sticky}
   .v{font-weight:800;color:#13234a} .z{color:#c0c8d8;font-weight:700}
@@ -224,6 +228,8 @@
     noteTxt: '<b>How it is counted:</b> hours come from the daily schedule. <b>Extra</b> = time over 8 hours in a day. <b>Permission</b> from the notes Permission 1h / 2h. <b>Offs due</b> = one every 7 days up to today; <b>Balance</b> (extra hours and pending offs) = what the branch manager entered up to 20/12 + what the schedule adds from 21/12 up to today: hours over 8 a day, and one off every 7 days minus the offs taken. No approval needed. <b>Annual left</b> = the year\'s balance ({A} days by default + carried over) minus approved annual leave this year. Days with no hours set are not counted.' };
   EN.startNote = '(the first day the schedule was used).';
   Object.assign(EN, { sendNote: 'Tick who gets it and press “Open next”: the chat opens with the message ready — press Send, come back here for the next one.' });
+  Object.assign(T, { from: 'من', at: 'في', lent: 'إعارة', extra: 'زيادة', Moved: 'نُقل', 'balance then': 'رصيده وقتها', pending: 'معلقة', 'moved to': 'انتقل إلى', 'days here only': 'أيامه هنا بس' });
+  if (!T.days) T.days = 'يوم';
   const t = (k) => (AR ? T[k] : null) || EN[k] || k;
   Object.assign(T, { Before: 'من قبل', 'Entered by': 'كتبه', 'press to let the manager enter it again': 'اضغط عشان المدير يقدر يكتبه مرة ثانية', balOpenQ: 'تخلي مدير الفرع يكتب الرصيد السابق لهذا الموظف مرة ثانية؟ الأرقام الحالية تبقى لين يغيّرها.', Opened: 'انفتح للمدير' });
   Object.assign(EN, { balOpenQ: 'Let the branch manager enter this employee\'s previous balance again? The current numbers stay until they change them.', Before: 'Before' });
@@ -288,6 +294,30 @@
       return `<tr><td>${esc(b.name)}</td><td>${A.length}</td><td><div class="hb"><i style="width:${Math.max(2, w / mx * 160)}px"></i><span>${H(w)}${t('h')}</span></div></td><td>${H(Math.round(w / A.length))}</td><td>${H(S(A, (p) => p.extraM))}</td><td>${H(S(A, (p) => p.permM))}</td><td>${num(S(A, (p) => p.offPending))}</td><td>${S(A, (p) => p.leaveDays)}</td><td>${S(A, (p) => p.sick)}</td><td>${S(A, (p) => p.notSet) ? `<span class="b ns">${S(A, (p) => p.notSet)}</span>` : 0}</td><td>${A.filter((p) => p.maxRun >= 7).length ? `<span class="b run7">${A.filter((p) => p.maxRun >= 7).length}</span>` : 0}</td></tr>`; }).join('');
     $('tw').innerHTML = `<div class="bv"><table><thead><tr class="h"><th>${t('Branch')}</th><th>${t('Staff')}</th><th>${t('Hours worked')}</th><th>${t('Hours per person')}</th><th>${t('Extra hours')}</th><th>${t('Permission hours')}</th><th>${t('Offs pending')}</th><th>${t('Leave days')}</th><th>${t('Sick')}</th><th>${t('Not set')}</th><th title="${t('Most days in a row without an off')}">😓 7+</th></tr></thead><tbody>${rowsH}</tbody></table></div>`;
   }
+  // 🔁 an employee who worked in more than one branch this month: a tag on the name, a line per branch, the transfer line
+  const dm2 = (d) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
+  const movedIn = (p) => (p.moves || []).filter((m) => m.b === p.br).slice(-1)[0];
+  const lentSegs = (p) => (p.byBr || []).filter((s) => s.br !== p.br && !(p.moves || []).some((m) => m.a === s.br || m.b === s.br));
+  function mvTag(p) {
+    const m = movedIn(p); if (m) return ` <span class="mvt">🔁 ${esc(t('from'))} ${esc(brName(m.a))} · ${dm2(m.d)}</span>`;
+    const l = lentSegs(p); if (l.length) return ` <span class="mvt lt">🤝 ${l.map((s) => `${s.days + s.off} ${esc(t('days'))} ${esc(t('at'))} ${esc(brName(s.br))}`).join(' · ')}</span>`;
+    return '';
+  }
+  const segTxt = (s, p) => `📍 <b>${esc(brName(s.br))}</b> <span class="dt">${dm2(s.d0)} – ${dm2(s.d1)}${s.br !== p.br && !(p.moves || []).some((m) => m.a === s.br) ? ' · ' + esc(t('lent')) : ''}</span><span class="sg">${s.days} ${esc(t('days'))}</span><span class="sg">${H(s.m)}${t('h')}</span><span class="sg x">+${H(s.ex)}${t('h')} ${esc(t('extra'))}</span><span class="sg">${s.off} Off</span>`;
+  const mvTxt = (m) => `🔁 ${esc(t('Moved'))} ${dm2(m.d)}/${m.d.slice(2, 4)} · ${esc(brName(m.a))} → ${esc(brName(m.b))}${m.by ? ' · ' + esc(m.by) : ''}${m.wo != null ? ` · ${esc(t('balance then'))}: ${num(m.hrs)}${t('h')} ${esc(t('extra'))} · ${num(m.wo)} ${esc(t('days'))} ${esc(t('pending'))}` : ''}${m.n ? ` · 📝 ${esc(m.n)}` : ''}`;
+  function subRows(p, cols) {
+    if (!p.byBr && !p.moves) return '';
+    const it = [...(p.byBr || []).map((s) => ({ d: s.d0, h: `<tr class="bsub"><td colspan="${cols}">${segTxt(s, p)}</td></tr>` })), ...(p.moves || []).map((m) => ({ d: m.d, h: `<tr class="bmv"><td colspan="${cols}">${mvTxt(m)}</td></tr>` }))];
+    return it.sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : 0)).map((x) => x.h).join('');
+  }
+  // the branch they left this month: their name stays there (faded) with the days worked there only
+  function ghostRows(br, cols) {
+    if (!br) return '';
+    return D.people.filter((p) => p.br !== br && (p.moves || []).some((m) => m.a === br)).map((p) => {
+      const m = (p.moves || []).filter((x) => x.a === br).slice(-1)[0], s = (p.byBr || []).find((x) => x.br === br);
+      return `<tr class="ghost"><td><div class="nm">${esc(title(p.name))} <span class="mvt g">🔁 ${esc(t('moved to'))} ${esc(brName(m.b))} · ${dm2(m.d)}</span></div><div class="sm">${p.code ? '#' + esc(p.code) : ''}</div></td><td colspan="${cols - 1}">${s ? segTxt(s, p) : ''} <span class="sm">${esc(t('days here only'))}</span></td></tr>`;
+    }).join('');
+  }
   function draw() {
     const L = rows(), S = (f) => L.reduce((s, p) => s + f(p), 0), who = (f, x) => L.filter((p) => f(p) > 0).sort((a, b) => f(b) - f(a)).map((p) => ({ br: brName(p.br), name: p.name, x: x(p) }));
     // ▲▼ the same people last month (only those in the list now)
@@ -304,18 +334,19 @@
     if (DET === 'short') return drawShort(L, z, zv);
     let lastBr = null, body = '';
     for (const p of L) {
-      if (!SK && p.br !== lastBr) { lastBr = p.br; const n = L.filter((x) => x.br === p.br).length; body += `<tr class="brh"><td colspan="26">${esc(brName(p.br))} · ${n}</td></tr>`; }
+      if (!SK && p.br !== lastBr) { body += ghostRows(lastBr, 26); lastBr = p.br; const n = L.filter((x) => x.br === p.br).length; body += `<tr class="brh"><td colspan="26">${esc(brName(p.br))} · ${n}</td></tr>`; }
       const avg = p.workDays ? p.workM / p.workDays : 0, pv = PV ? PV[p.id] || null : null;
       const exH = Math.round(p.extraM / 60 * 100) / 100;
       const okCell = p.otOk != null ? `<span class="okd${Math.abs(p.otOk - exH) > 0.01 ? ' ch' : ''}"${D.canEdit ? ` data-ok="${esc(p.id)}"` : ''} title="${esc(t('Approved by') + ' ' + (p.otBy || '') + (Math.abs(p.otOk - exH) > 0.01 ? ' · ' + t('Schedule now shows') + ' ' + H(p.extraM) + t('h') : ''))}">✓ ${num(p.otOk)}</span>` : '<span class="z">—</span>';
-      body += `<tr data-e="${esc(p.id)}"><td><div class="nm">${esc(title(p.name))}</div><div class="sm">${SK ? esc(brName(p.br)) + ' · ' : ''}${p.code ? '#' + esc(p.code) + ' · ' : ''}${esc(p.job || '')}</div></td>
+      body += `<tr data-e="${esc(p.id)}"><td><div class="nm">${esc(title(p.name))}${mvTag(p)}</div><div class="sm">${SK ? esc(brName(p.br)) + ' · ' : ''}${p.code ? '#' + esc(p.code) + ' · ' : ''}${esc(p.job || '')}</div></td>
         <td class="grp">${zv(p.workDays)}</td><td>${z(p.workM, 'ok', H(p.workM))}${pv ? dv(p.workM, pv.workM, 'm') : ''}</td><td>${avg ? H(Math.round(avg)) : '<span class="z">—</span>'}</td>
         <td class="grp">${z(p.extraM, 'ex', H(p.extraM))}${pv && (p.extraM || pv.extraM) ? dv(p.extraM, pv.extraM, 'm', 1) : ''}</td><td>${zv(p.extraDays)}</td><td>${okCell}</td><td>${zv(p.hrsSys ? num(p.hrsSys) : 0)}${lockB(p)}</td>
         <td class="grp">${z(p.permM, 'pm', H(p.permM))}</td><td>${zv(p.permN)}</td>
         <td class="grp">${zv(p.weeklyOff)}</td><td>${zv(p.offDue)}</td><td>${z(p.offMissed, 'wo')}</td><td>${zv(num(p.woSys) === '0' ? 0 : num(p.woSys))}${lockB(p)}</td><td>${z(p.offPending, 'wo', num(p.offPending))}</td>
         <td class="grp" title="${esc(lvTxt(p))}">${z(p.leaveDays, 'lv')}</td><td><span class="v">${num(p.annual.left)}</span> <span class="sm">/ ${num(p.annual.ent)}</span>${D.canEdit ? `<button class="edb" data-bal="${esc(p.id)}" type="button" title="${esc(t('Edit balance'))}">✎</button>` : ''}<div class="bar"><i style="width:${Math.max(0, Math.min(100, p.annual.ent ? p.annual.left / p.annual.ent * 100 : 0))}%"></i></div></td>
-        <td class="grp">${zv(p.sick)}</td><td>${zv(p.half)}</td><td>${zv(p.holiday)}</td><td>${zv(p.late)}</td><td>${p.notSet ? `<span class="b ns">${p.notSet}</span>` : '<span class="z">0</span>'}${pv && (p.notSet || pv.notSet) ? dv(p.notSet, pv.notSet, 'n', 1) : ''}</td><td>${zv(p.otHr ? num(p.otHr) : 0)}</td><td title="${t('Most days in a row without an off')}">${p.maxRun >= 7 ? `<span class="b run7">${p.maxRun}</span>` : zv(p.maxRun)}</td><td>${zv(p.holWorked || 0)}</td><td>${p.lieuOwed ? `<span class="b wo">${p.lieuOwed}</span>` : '<span class="z">0</span>'}</td></tr>`;
+        <td class="grp">${zv(p.sick)}</td><td>${zv(p.half)}</td><td>${zv(p.holiday)}</td><td>${zv(p.late)}</td><td>${p.notSet ? `<span class="b ns">${p.notSet}</span>` : '<span class="z">0</span>'}${pv && (p.notSet || pv.notSet) ? dv(p.notSet, pv.notSet, 'n', 1) : ''}</td><td>${zv(p.otHr ? num(p.otHr) : 0)}</td><td title="${t('Most days in a row without an off')}">${p.maxRun >= 7 ? `<span class="b run7">${p.maxRun}</span>` : zv(p.maxRun)}</td><td>${zv(p.holWorked || 0)}</td><td>${p.lieuOwed ? `<span class="b wo">${p.lieuOwed}</span>` : '<span class="z">0</span>'}</td></tr>` + subRows(p, 26);
     }
+    if (!SK) body += ghostRows(lastBr, 26);
     const foot = `<tr><td>${t('Total')} · ${L.length}</td><td class="grp">${S((p) => p.workDays)}</td><td>${H(S((p) => p.workM))}</td><td></td><td class="grp">${H(S((p) => p.extraM))}</td><td>${S((p) => p.extraDays)}</td><td>${num(S((p) => p.otOk || 0))}</td><td>${num(S((p) => p.hrsSys || 0))}</td><td class="grp">${H(S((p) => p.permM))}</td><td>${S((p) => p.permN)}</td>
       <td class="grp">${S((p) => p.weeklyOff)}</td><td>${S((p) => p.offDue)}</td><td>${S((p) => p.offMissed)}</td><td>${num(S((p) => p.woSys))}</td><td>${num(S((p) => p.offPending))}</td><td class="grp">${S((p) => p.leaveDays)}</td><td></td>
       <td class="grp">${S((p) => p.sick)}</td><td>${S((p) => p.half)}</td><td>${S((p) => p.holiday)}</td><td>${S((p) => p.late)}</td><td>${S((p) => p.notSet)}</td><td>${num(S((p) => p.otHr))}</td><td></td><td>${S((p) => p.holWorked || 0)}</td><td>${S((p) => p.lieuOwed || 0)}</td></tr>`;
@@ -329,14 +360,14 @@
     const exTot = (p) => p.extraM + Math.round((+p.hrsSys || 0) * 60);
     const fd = (d) => d ? new Date(d + 'T00:00:00Z').toLocaleDateString(AR ? 'ar-KW' : 'en-GB', { timeZone: 'UTC', day: '2-digit', month: '2-digit' }) : '';
     const since = (p) => p.balFrom ? `${t('since')} ${fd(p.balFrom)}` : t('this month');
-    const row = (p) => { const exNew = Math.round((p.exNewM || 0) / 60 * 100) / 100; return `<tr data-e="${esc(p.id)}"><td><div class="nm">${esc(title(p.name))}</div><div class="sm">${SK ? esc(brName(p.br)) + ' · ' : ''}${p.code ? '#' + esc(p.code) + ' · ' : ''}${esc(p.job || '')}</div></td>
+    const row = (p) => { const exNew = Math.round((p.exNewM || 0) / 60 * 100) / 100; return `<tr data-e="${esc(p.id)}"><td><div class="nm">${esc(title(p.name))}${mvTag(p)}</div><div class="sm">${SK ? esc(brName(p.br)) + ' · ' : ''}${p.code ? '#' + esc(p.code) + ' · ' : ''}${esc(p.job || '')}</div></td>
       <td class="grp">${z(p.hrsNow, 'ex', num(p.hrsNow) + t('h'))}${p.hrsSys || exNew ? `<div class="sm">${t('Before')} ${num(p.hrsSys)}${lockB(p)} + ${since(p)} ${num(exNew)}</div>` : ''}</td>
-      <td class="grp">${p.offPending ? `<span class="b wo">${num(p.offPending)}</span>` : '<span class="z">0</span>'}${(() => { const dd = Math.round((p.offPending - p.woSys) * 100) / 100; return p.woSys || dd ? `<div class="sm">${t('Before')} ${num(p.woSys)}${lockB(p)} ${dd < 0 ? '−' : '+'} ${since(p)} ${num(Math.abs(dd))}</div>` : ''; })()}</td></tr>`; };
+      <td class="grp">${p.offPending ? `<span class="b wo">${num(p.offPending)}</span>` : '<span class="z">0</span>'}${(() => { const dd = Math.round((p.offPending - p.woSys) * 100) / 100; return p.woSys || dd ? `<div class="sm">${t('Before')} ${num(p.woSys)}${lockB(p)} ${dd < 0 ? '−' : '+'} ${since(p)} ${num(Math.abs(dd))}</div>` : ''; })()}</td></tr>` + subRows(p, 3); };
     let body = '';
     if (SK) body = L.map(row).join('');
     else {
       const groups = new Map(); L.forEach((p) => { if (!groups.has(p.br)) groups.set(p.br, []); groups.get(p.br).push(p); });
-      for (const [br, A] of groups) body += `<tr class="brh bt"><td>${esc(brName(br))} · ${A.length}</td><td class="grp"><span class="b ex">${num(S(A, (p) => p.hrsNow))}${t('h')}</span></td><td class="grp"><span class="b wo">${num(S(A, (p) => p.offPending))} ${t('days')}</span></td></tr>` + A.map(row).join('');
+      for (const [br, A] of groups) body += `<tr class="brh bt"><td>${esc(brName(br))} · ${A.length}</td><td class="grp"><span class="b ex">${num(S(A, (p) => p.hrsNow))}${t('h')}</span></td><td class="grp"><span class="b wo">${num(S(A, (p) => p.offPending))} ${t('days')}</span></td></tr>` + A.map(row).join('') + ghostRows(br, 3);
     }
     const foot = `<tr><td>${t('Total')} · ${L.length}</td><td class="grp">${num(S(L, (p) => p.hrsNow))}${t('h')}</td><td class="grp">${num(S(L, (p) => p.offPending))} ${t('days')}</td></tr>`;
     const hd = [['grp', 'Extra hours', 'hrsNow'], ['grp', 'Offs pending', 'offPending']];
@@ -346,6 +377,14 @@
     if (!D) return; const L = rows(), q = (s) => `"${String(s ?? '').replace(/"/g, '""')}"`, hr = (m) => (m / 60).toFixed(2);
     const head = ['Branch', 'ID', 'Name', 'Job', 'Days worked', 'Hours worked', 'Extra hours (over 8h/day)', 'Days over 8h', 'Extra approved (hours)', 'Extra hours before (system)', 'Permission hours', 'Permissions (times)', 'Offs taken', 'Offs due', 'Offs missed', 'Offs owed (system)', 'Offs pending', 'Leave days (month)', 'Leave by type', 'Annual entitled', 'Annual used (year)', 'Annual left', 'Sick', 'Half day', 'Public holiday', 'Late', 'Not set days', 'HR OT hours', 'Most days in a row', 'Public holidays worked', 'Days in lieu owed'];
     const lines = [head.map(q).join(',')].concat(L.map((p) => [brName(p.br), p.code, title(p.name), p.job, p.workDays, hr(p.workM), hr(p.extraM), p.extraDays, p.otOk ?? '', p.hrsSys || 0, hr(p.permM), p.permN, p.weeklyOff, p.offDue, p.offMissed, p.woSys, p.offPending, p.leaveDays, Object.entries(p.leaveBy).map(([k, n]) => `${LK[k] || k} ${n}`).join('; '), p.annual.ent, p.annual.used, p.annual.left, p.sick, p.half, p.holiday, p.late, p.notSet, p.otHr, p.maxRun, p.holWorked || 0, p.lieuOwed || 0].map(q).join(',')));
+    const multi = L.filter((p) => p.byBr || p.moves);
+    if (multi.length) {
+      lines.push('', q('Branch detail (staff who worked in more than one branch this month)'), ['Employee', 'ID', 'Branch now', 'Branch', 'From', 'To', 'Days worked', 'Hours', 'Extra hours', 'Offs', 'Transfer'].map(q).join(','));
+      for (const p of multi) {
+        for (const s of p.byBr || []) { const m = (p.moves || []).find((x) => x.b === s.br); lines.push([title(p.name), p.code, brName(p.br), brName(s.br), dm2(s.d0), dm2(s.d1), s.days, hr(s.m), hr(s.ex), s.off, m ? `moved in ${m.d} from ${brName(m.a)}${m.by ? ' by ' + m.by : ''}` : s.br !== p.br && !(p.moves || []).some((x) => x.a === s.br) ? 'lent' : ''].map(q).join(',')); }
+        for (const m of p.moves || []) if (!(p.byBr || []).length) lines.push([title(p.name), p.code, brName(p.br), '', '', '', '', '', '', '', `moved ${m.d}: ${brName(m.a)} → ${brName(m.b)}`].map(q).join(','));
+      }
+    }
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' })); a.download = `staff-report-${D.m}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   };
   $('bPrint').onclick = () => print();
