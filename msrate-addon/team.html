@@ -102,6 +102,7 @@
   .ppl span.off{background:#f1f5f9;color:#94a3b8;text-decoration:line-through}
   .nx{font-size:11.5px;color:#7a879f;font-weight:700;margin-top:6px}
   /* side lists */
+  .mrn{height:38px;border-radius:11px;border:0;background:#16a34a;color:#fff;font:inherit;font-weight:900;font-size:13.5px;padding:0 14px;cursor:pointer;white-space:nowrap} .mrn:disabled{opacity:.6}
   .tp{display:inline-block;border-radius:8px;padding:2px 8px;font-size:12px;font-weight:900;white-space:nowrap} .tp.g{background:#dcfce7;color:#166534} .tp.y{background:#fef3c7;color:#92400e} .tp.r{background:#fee2e2;color:#b91c1c}
   .anx{padding:10px 18px;border-bottom:1px solid #f1f4fa} .anx>b{display:block;font-size:13.5px;white-space:pre-wrap} .anx .sm{font-size:11.5px;color:#7a879f;font-weight:700} .anbar{height:8px;background:#eef2f7;border-radius:6px;margin:7px 0;overflow:hidden} .anbar i{display:block;height:100%;background:#16a34a}
   .anr{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12.5px;font-weight:800;flex-wrap:wrap}
@@ -171,7 +172,7 @@
 <main>
   <div class="top">
     <div><div class="eyebrow" id="eb">TEAM</div><h1 id="h1">Team today</h1><p class="sub" id="sub"></p></div>
-    <div class="tr"><div class="dp"><button id="dPrev" type="button" aria-label="Previous day">‹</button><input type="date" id="dDay"><button id="dNext" type="button" aria-label="Next day">›</button><button id="dToday" class="td" type="button" hidden>Today</button></div><div class="clock"><b id="clk">--:--</b><span id="upd"></span></div></div>
+    <div class="tr"><div class="dp"><button id="dPrev" type="button" aria-label="Previous day">‹</button><input type="date" id="dDay"><button id="dNext" type="button" aria-label="Next day">›</button><button id="dToday" class="td" type="button" hidden>Today</button></div><button id="bMorn" class="mrn" type="button">📋 <span>Morning summary</span></button><div class="clock"><b id="clk">--:--</b><span id="upd"></span></div></div>
   </div>
   <div id="err"></div>
   <div id="app"><div class="sk"></div><div class="sk" style="margin-top:14px;height:340px"></div></div>
@@ -196,7 +197,7 @@
     'Pending off days more than 4': 'أيام معلقة أكثر من 4', 'Extra hours more than 40': 'ساعات زيادة أكثر من 40', '8 or more days in a row without an Off': '8 أيام أو أكثر ورا بعض بدون Off' });
   if (!T.days) T.days = 'يوم'; if (!T.since) T.since = 'من'; if (!T.h) T.h = 'س';
   const t = (k) => (AR && T[k]) || k;
-  Object.assign(T, { '{n} working today have not used check-in yet (send them their link from Staff list)': '{n} من دوام اليوم ما استخدموا تسجيل الحضور للحين (أرسل لهم لينكهم من قائمة الموظفين)', Attendance: 'الحضور', 'On time': 'بالوقت', Late: 'متأخر', m: 'د', 'm ': 'م', 'Not arrived': 'ما وصل', shift: 'الشفت', in: 'وصل', out: 'طلع', 'far from the branch': 'بعيد عن الفرع', 'no location': 'بدون موقع',
+  Object.assign(T, { 'Morning summary': 'ملخص اليوم', '{n} working today have not used check-in yet (send them their link from Staff list)': '{n} من دوام اليوم ما استخدموا تسجيل الحضور للحين (أرسل لهم لينكهم من قائمة الموظفين)', Attendance: 'الحضور', 'On time': 'بالوقت', Late: 'متأخر', m: 'د', 'm ': 'م', 'Not arrived': 'ما وصل', shift: 'الشفت', in: 'وصل', out: 'طلع', 'far from the branch': 'بعيد عن الفرع', 'no location': 'بدون موقع',
     Announcements: 'التعميمات', New: 'جديد', 'All branches': 'كل الفروع', Read: 'قرأ', of: 'من', 'not read': 'ما قرأ', Remind: 'ذكّر', 'Take down': 'إلغاء التعميم', 'No announcements yet': 'ما فيه تعميمات للحين', 'New announcement': 'تعميم جديد', 'Write it here…': 'اكتبه هنا…',
     To: 'إلى', 'all branches, or pick some': 'كل الفروع، أو اختر فروع', Cancel: 'إلغاء', Publish: 'نشر', 'Write the announcement': 'اكتب التعميم', 'Take this announcement down?': 'تلغي هذا التعميم؟', 'Remind who has not read it': 'ذكّر اللي ما قرأوا', sent: 'انرسل',
     'without a phone': 'بدون رقم', Opened: 'انفتح', Send: 'إرسال', Close: 'إغلاق', 'Send next': 'أرسل التالي', 'Documents expiring': 'وثائق قربت تنتهي', 'Staff list': 'قائمة الموظفين', 'Civil ID': 'البطاقة المدنية', Residency: 'الإقامة', Passport: 'الجواز', Contract: 'العقد', Ended: 'منتهية', 'in {n} days': 'بعد {n} يوم' });
@@ -313,6 +314,9 @@
       c.flag = gapH.length ? 'zero' : lowH.length ? 'short' : '';
       const S = work.flatMap((e) => spans(e.row)); c.first = S.length ? Math.min(...S.map((s) => s[0])) : null; c.last = S.length ? Math.max(...S.map((s) => s[1])) : null;
     }
+    // 📋 for the morning summary: empty hours and hours under the minimum in each branch, the whole day
+    const cov = cards.filter((c) => c.L.length).map((c) => { const gapH = [], lowH = []; for (const hh of hrsX) { const n = hourOf(c.L, hh).n, op = isOpen(c.b, hh * 60 + 30); if (!n && op === true) gapH.push(hh); else if (n && c.min && n < c.min && op !== false) lowH.push(hh); }
+      return { name: c.b.name, gap: runs(gapH), low: runs(lowH), lv: c.lv.map((e) => e.name) }; });
     const due = A.staff.filter((e) => ['now', 'later', 'done'].includes(st[e.id]));
     const inNow = cnt('now'), zero = cards.filter((c) => c.flag === 'zero');
     const covered = cards.filter((c) => c.L.length && c.flag !== 'zero').length, withStaff = cards.filter((c) => c.L.length).length;
@@ -439,7 +443,7 @@
     h += `</div></div>`;
     $('app').innerHTML = h;
     bindAnn();
-    LAST = { cards, nowM, cfg, isOpen, hrs, maxN, rows, isT };
+    LAST = { cards, nowM, cfg, isOpen, hrs, maxN, rows, isT, cov, pend };
     // on a narrow screen the hours scroll sideways: start near the current hour
     const hm = document.querySelector('.hm'), nc = hm && hm.querySelector('th.now');
     if (hm && nc && innerWidth < 900 && hm.scrollWidth > hm.clientWidth) hm.scrollLeft += nc.getBoundingClientRect().left - hm.getBoundingClientRect().left - 170;
@@ -546,6 +550,52 @@
       else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
     } finally { btn.disabled = false; }
   }
+  // 📋 the morning summary as one picture: coverage, check-ins, leave today, what waits for you, documents
+  async function morningPic(btn) {
+    if (!LAST) return; btn.disabled = true;
+    try {
+      try { await document.fonts.load('900 20px Cairo'); await document.fonts.load('700 20px Cairo'); } catch (e) {}
+      const { cov, pend } = LAST, W = 1080, PAD = 56, F = (w, s) => `${w} ${s}px Cairo, Tahoma, sans-serif`, hk = (ms) => new Date(ms + 3 * 3600e3).toISOString().slice(11, 16), mm = (v) => +v.slice(0, 2) * 60 + +v.slice(3);
+      // what goes in each section: [text, right text, colour]
+      const S = [], sec = (ic, h, L) => S.push({ h: ic + '  ' + h, L: L.length ? L : [['—', '', '#94a3b8']] });
+      const bad = cov.filter((c) => c.gap || c.low);
+      sec('👥', 'Coverage', [[`${cov.length - bad.length} of ${cov.length} branches fully covered`, bad.length ? '' : '✓', '#166534'], ...bad.map((c) => [title(c.name), c.gap ? 'Empty ' + c.gap : 'Under minimum ' + c.low, c.gap ? '#b91c1c' : '#b45309'])]);
+      if (AT && AT.list.some((x) => x.att || x.user)) {
+        const nowK = mm(hk(AT.now)), L = AT.list.map((x) => { const a = x.att, s = mm(x.s); return { ...x, k: a && a.in ? (mm(hk(a.in)) - s > AT.grace ? 'late' : 'ok') : x.user && (AT.d < AT.today || nowK > s + AT.grace) ? 'miss' : '' }; });
+        const n = (k) => L.filter((x) => x.k === k).length;
+        sec('🕘', `Check-ins (${h12(hk(AT.now))})`, [[`On time ${n('ok')} · Late ${n('late')} · Not arrived ${n('miss')}`, '', '#0c1d55'], ...L.filter((x) => x.k === 'late' || x.k === 'miss').slice(0, 8).map((x) => [`${title(x.name)} · ${brName(x.br)}`, x.k === 'late' ? `Late ${mm(hk(x.att.in)) - mm(x.s)} min` : 'Not arrived', x.k === 'late' ? '#b45309' : '#b91c1c'])]);
+      }
+      const lv = cov.flatMap((c) => c.lv.map((n) => [title(n), title(c.name), '#6d28d9']));
+      sec('🌴', `On leave today (${lv.length})`, lv.slice(0, 10).concat(lv.length > 10 ? [[`+${lv.length - 10} more`, '', '#64748b']] : []));
+      const pk = {}; pend.forEach((p) => (pk[p.t] = (pk[p.t] || 0) + 1)); const KN = { leave: 'Leave requests', ereq: 'Employee requests', swap: 'Shift swaps', req: 'Requests' };
+      sec('✅', 'Waiting for your approval', Object.entries(pk).map(([k, n]) => [KN[k] || k, String(n), '#1d3a9a']));
+      if (DC) { const end = DC.items.filter((x) => x.left < 0), soon = DC.items.filter((x) => x.left >= 0 && x.left <= 30);
+        sec('🪪', 'Documents', [[`Ended ${end.length} · Within 30 days ${soon.length}`, '', end.length ? '#b91c1c' : '#0c1d55'], ...end.concat(soon).slice(0, 6).map((x) => [`${title(x.name)} · ${x.what}`, `${x.d.slice(8, 10)}/${x.d.slice(5, 7)}/${x.d.slice(2, 4)}`, x.left < 0 ? '#b91c1c' : '#b45309'])]); }
+      const HEAD = 200, LH = 46, H = HEAD + 30 + S.reduce((s, x) => s + 70 + x.L.length * LH + 18, 0) + 60;
+      const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d');
+      const rr = (X, Y, w, h, r) => { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); };
+      const fit = (s, w) => { if (x.measureText(s).width <= w) return s; while (s.length > 1 && x.measureText(s + '…').width > w) s = s.slice(0, -1); return s + '…'; };
+      x.fillStyle = '#f4f7fc'; x.fillRect(0, 0, W, H);
+      const g = x.createLinearGradient(0, 0, W, HEAD); g.addColorStop(0, '#0c1d55'); g.addColorStop(1, '#1d3a9a'); x.fillStyle = g; x.fillRect(0, 0, W, HEAD); x.fillStyle = '#f7c21e'; x.fillRect(0, HEAD, W, 6);
+      x.fillStyle = '#9fb3e6'; x.font = F(800, 22); x.fillText(((CO_NAME ? CO_NAME + ' · ' : '') + 'Daily summary').toUpperCase(), PAD, 70);
+      x.fillStyle = '#fff'; x.font = F(900, 48); x.fillText('📋 Summary of the day', PAD, 128);
+      x.fillStyle = '#ffd84d'; x.font = F(800, 26); x.fillText(new Date(DAY + 'T00:00:00Z').toLocaleDateString('en-GB', { timeZone: 'UTC', weekday: 'long', day: '2-digit', month: '2-digit', year: '2-digit' }), PAD, 172);
+      let y = HEAD + 30;
+      for (const s of S) {
+        const hh = 70 + s.L.length * LH; x.fillStyle = '#fff'; rr(PAD - 16, y, W - PAD * 2 + 32, hh, 20); x.fill();
+        x.fillStyle = '#0c1d55'; x.font = F(900, 28); x.textAlign = 'left'; x.fillText(s.h, PAD + 6, y + 46);
+        let ly = y + 70; for (const [a, b, c] of s.L) { x.strokeStyle = '#eef2f7'; x.lineWidth = 2; x.beginPath(); x.moveTo(PAD + 6, ly); x.lineTo(W - PAD - 6, ly); x.stroke();
+          x.textAlign = 'left'; x.fillStyle = b ? '#0c1d55' : c; x.font = F(800, 23); x.fillText(fit(a, b ? 560 : W - PAD * 2 - 20), PAD + 6, ly + 32);
+          if (b) { x.textAlign = 'right'; x.fillStyle = c; x.font = F(900, 22); x.fillText(fit(b, 380), W - PAD - 6, ly + 32); } ly += LH; }
+        y += hh + 18;
+      }
+      x.textAlign = 'left'; x.fillStyle = '#94a3b8'; x.font = F(700, 18); x.fillText('MS Nextora · ' + new Date().toLocaleString('en-GB', { timeZone: 'Asia/Kuwait', hour: 'numeric', minute: '2-digit', hour12: true }), PAD, H - 24);
+      const blob = await new Promise((r) => cv.toBlob(r, 'image/png')), file = new File([blob], `summary-${DAY}.png`, { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file] }); } catch (e) {} }
+      else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+    } finally { btn.disabled = false; }
+  }
+  $('bMorn').onclick = () => morningPic($('bMorn'));
   // heatmap hover: who is working that hour
   const tip = $('tip');
   $('app').addEventListener('mousemove', (ev) => {
@@ -561,7 +611,7 @@
 
   // 📅 any day: ‹ › and the date box; Today comes back
   function setDay(d) { if (!d || d === DAY) return; DAY = d; history.replaceState(null, '', d === kwToday() ? location.pathname : '?d=' + d); dayUi(); $('app').innerHTML = '<div class="sk"></div><div class="sk" style="margin-top:14px;height:340px"></div>'; load(); }
-  function dayUi() { $('dDay').value = DAY; $('dToday').hidden = DAY === kwToday(); $('dToday').textContent = t('Today');
+  function dayUi() { $('dDay').value = DAY; $('dToday').hidden = DAY === kwToday(); $('dToday').textContent = t('Today'); $('bMorn').lastChild.textContent = t('Morning summary');
     $('sub').textContent = fmt(DAY, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + ' · ' + t('Everything about your staff on one screen'); }
   $('dPrev').onclick = () => setDay(addD(DAY, -1)); $('dNext').onclick = () => setDay(addD(DAY, 1)); $('dToday').onclick = () => setDay(kwToday());
   $('dDay').onchange = () => setDay($('dDay').value);

@@ -236,6 +236,7 @@
 (function () {
   const AR = (localStorage.getItem('msr-lang') || '') === 'ar';
   if (AR) { document.documentElement.dir = 'rtl'; document.documentElement.lang = 'ar'; }
+  const T0 = { Attendance: 'الحضور', Late: 'تأخير', m: 'د', 'No check-in': 'ما سجّل وصول', 'Far from the branch': 'بعيد عن الفرع', far: 'بعيد', 'On time': 'بالوقت' };
   const T = { TEAM: 'الفريق', 'Staff report': 'تقرير الموظفين', sub: 'شهر كل موظف: الساعات، الساعات الإضافية، الاستئذان، أيام الـ Off المعلقة، الإجازات ورصيد السنوية.', Excel: 'إكسل', Print: 'طباعة', Month: 'الشهر', 'All branches': 'كل الفروع', 'Search name or ID…': 'ابحث بالاسم أو الرقم…', 'Loading…': 'جاري التحميل…',
     Staff: 'الموظفين', 'Hours worked': 'ساعات الدوام', 'Extra hours': 'ساعات إضافية', 'Permission hours': 'ساعات الاستئذان', 'Offs pending': 'Off معلّقة', 'Leave days': 'أيام الإجازة',
     Employee: 'الموظف', Work: 'الدوام', Days: 'أيام', Hours: 'ساعات', Avg: 'المعدل', Extra: 'إضافي', 'Over 8h': 'فوق 8س', 'Days >8h': 'أيام >8س', Permission: 'الاستئذان', Times: 'مرات', 'Off days': 'أيام الـ Off', Taken: 'أخذها', Due: 'المستحقة', Missed: 'ما أخذها', 'From system': 'من السيستم', Pending: 'المعلّقة',
@@ -260,6 +261,7 @@
   Object.assign(T, { 'Close month': 'إقفال الشهر', Closed: 'مقفل', 'numbers as they were when it was closed; managers can no longer change these days': 'الأرقام زي ما كانت يوم الإقفال، ومدراء الفروع ما يقدرون يعدّلون أيامه', Reopen: 'فتح الشهر', 'Closed months': 'الشهور المقفلة',
     closeQ: 'إقفال {m}؟ الأرقام بتنحفظ زي ما هي الحين، ومدراء الفروع ما بيقدرون يعدّلون أيام هذا الشهر.', reopenQ: 'فتح الشهر مرة ثانية؟ الأرقام بترجع تنحسب من الجدول.', 'Closed ✓': 'انقفل ✓', Reopened: 'انفتح' });
   EN.closeQ = EN.closeQ || 'Close {m}? The numbers are kept as they are now and branch managers can no longer change this month.'; EN.reopenQ = EN.reopenQ || 'Reopen this month? The numbers will be counted from the schedule again.';
+  Object.keys(T0).forEach((k) => { if (!(k in T)) T[k] = T0[k]; });
   const t = (k) => (AR ? T[k] : null) || EN[k] || k;
   Object.assign(T, { Before: 'من قبل', 'Entered by': 'كتبه', 'press to let the manager enter it again': 'اضغط عشان المدير يقدر يكتبه مرة ثانية', balOpenQ: 'تخلي مدير الفرع يكتب الرصيد السابق لهذا الموظف مرة ثانية؟ الأرقام الحالية تبقى لين يغيّرها.', Opened: 'انفتح للمدير' });
   Object.assign(EN, { balOpenQ: 'Let the branch manager enter this employee\'s previous balance again? The current numbers stay until they change them.', Before: 'Before' });
@@ -394,23 +396,26 @@
     const exTot = (p) => p.extraM + Math.round((+p.hrsSys || 0) * 60);
     const fd = (d) => d ? new Date(d + 'T00:00:00Z').toLocaleDateString(AR ? 'ar-KW' : 'en-GB', { timeZone: 'UTC', day: '2-digit', month: '2-digit' }) : '';
     const since = (p) => p.balFrom ? `${t('since')} ${fd(p.balFrom)}` : t('this month');
+    const AO = !!D.attOn, NC = AO ? 4 : 3;
+    const attC = (p) => !p.attN && !p.noIn ? '<span class="z">—</span>' : `<span class="v">${p.attN}</span><span class="sm">/${p.attN + p.noIn}</span>${p.lateN ? ` <span class="b ex" title="${esc(t('Late'))}">⏰ ${p.lateN} · ${p.lateM}${t('m')}</span>` : ''}${p.noIn ? ` <span class="b wo" title="${esc(t('No check-in'))}">✗ ${p.noIn}</span>` : ''}${p.farN ? ` <span class="b wo" title="${esc(t('Far from the branch'))}">📍 ${p.farN}</span>` : ''}`;
     const row = (p) => { const exNew = Math.round((p.exNewM || 0) / 60 * 100) / 100; return `<tr data-e="${esc(p.id)}"><td><div class="nm">${esc(title(p.name))}${mvTag(p)}</div><div class="sm">${SK ? esc(brName(p.br)) + ' · ' : ''}${p.code ? '#' + esc(p.code) + ' · ' : ''}${esc(p.job || '')}</div></td>
       <td class="grp">${z(p.hrsNow, 'ex', num(p.hrsNow) + t('h'))}${p.hrsSys || exNew ? `<div class="sm">${t('Before')} ${num(p.hrsSys)}${lockB(p)} + ${since(p)} ${num(exNew)}</div>` : ''}</td>
-      <td class="grp">${p.offPending ? `<span class="b wo">${num(p.offPending)}</span>` : '<span class="z">0</span>'}${(() => { const dd = Math.round((p.offPending - p.woSys) * 100) / 100; return p.woSys || dd ? `<div class="sm">${t('Before')} ${num(p.woSys)}${lockB(p)} ${dd < 0 ? '−' : '+'} ${since(p)} ${num(Math.abs(dd))}</div>` : ''; })()}</td></tr>` + subRows(p, 3); };
+      <td class="grp">${p.offPending ? `<span class="b wo">${num(p.offPending)}</span>` : '<span class="z">0</span>'}${(() => { const dd = Math.round((p.offPending - p.woSys) * 100) / 100; return p.woSys || dd ? `<div class="sm">${t('Before')} ${num(p.woSys)}${lockB(p)} ${dd < 0 ? '−' : '+'} ${since(p)} ${num(Math.abs(dd))}</div>` : ''; })()}</td>${AO ? `<td class="grp">${attC(p)}</td>` : ''}</tr>` + subRows(p, NC); };
     let body = '';
     if (SK) body = L.map(row).join('');
     else {
       const groups = new Map(); L.forEach((p) => { if (!groups.has(p.br)) groups.set(p.br, []); groups.get(p.br).push(p); });
-      for (const [br, A] of groups) body += `<tr class="brh bt"><td>${esc(brName(br))} · ${A.length}</td><td class="grp"><span class="b ex">${num(S(A, (p) => p.hrsNow))}${t('h')}</span></td><td class="grp"><span class="b wo">${num(S(A, (p) => p.offPending))} ${t('days')}</span></td></tr>` + A.map(row).join('') + ghostRows(br, 3);
+      for (const [br, A] of groups) body += `<tr class="brh bt"><td>${esc(brName(br))} · ${A.length}</td><td class="grp"><span class="b ex">${num(S(A, (p) => p.hrsNow))}${t('h')}</span></td><td class="grp"><span class="b wo">${num(S(A, (p) => p.offPending))} ${t('days')}</span></td>${AO ? `<td class="grp">${S(A, (p) => p.lateN) ? `<span class="b ex">⏰ ${S(A, (p) => p.lateN)}</span>` : ''}</td>` : ''}</tr>` + A.map(row).join('') + ghostRows(br, NC);
     }
-    const foot = `<tr><td>${t('Total')} · ${L.length}</td><td class="grp">${num(S(L, (p) => p.hrsNow))}${t('h')}</td><td class="grp">${num(S(L, (p) => p.offPending))} ${t('days')}</td></tr>`;
-    const hd = [['grp', 'Extra hours', 'hrsNow'], ['grp', 'Offs pending', 'offPending']];
-    $('tw').innerHTML = `<table class="st sh"><colgroup><col class="c1"><col><col></colgroup><thead><tr class="h"><th>${t('Employee')}</th>${hd.map(([c, l, k]) => `<th class="${c}${SK === k ? ' srt' : ''}" data-k="${k}">${t(l)}${SK === k ? `<span class="ar">${SD > 0 ? '▲' : '▼'}</span>` : ''}</th>`).join('')}</tr></thead><tbody>${body}</tbody><tfoot>${foot}</tfoot></table>`;
+    const foot = `<tr><td>${t('Total')} · ${L.length}</td><td class="grp">${num(S(L, (p) => p.hrsNow))}${t('h')}</td><td class="grp">${num(S(L, (p) => p.offPending))} ${t('days')}</td>${AO ? `<td class="grp">⏰ ${S(L, (p) => p.lateN)} · ✗ ${S(L, (p) => p.noIn)}</td>` : ''}</tr>`;
+    const hd = [['grp', 'Extra hours', 'hrsNow'], ['grp', 'Offs pending', 'offPending']].concat(AO ? [['grp', 'Attendance', 'lateN']] : []);
+    $('tw').innerHTML = `<table class="st sh"><colgroup><col class="c1"><col><col>${AO ? '<col>' : ''}</colgroup><thead><tr class="h"><th>${t('Employee')}</th>${hd.map(([c, l, k]) => `<th class="${c}${SK === k ? ' srt' : ''}" data-k="${k}">${t(l)}${SK === k ? `<span class="ar">${SD > 0 ? '▲' : '▼'}</span>` : ''}</th>`).join('')}</tr></thead><tbody>${body}</tbody><tfoot>${foot}</tfoot></table>`;
   }
   $('bXls').onclick = () => {
     if (!D) return; const L = rows(), q = (s) => `"${String(s ?? '').replace(/"/g, '""')}"`, hr = (m) => (m / 60).toFixed(2);
-    const head = ['Branch', 'ID', 'Name', 'Job', 'Days worked', 'Hours worked', 'Extra hours (over 8h/day)', 'Days over 8h', 'Extra approved (hours)', 'Extra hours before (system)', 'Permission hours', 'Permissions (times)', 'Offs taken', 'Offs due', 'Offs missed', 'Offs owed (system)', 'Offs pending', 'Leave days (month)', 'Leave by type', 'Annual entitled', 'Annual used (year)', 'Annual left', 'Sick', 'Half day', 'Public holiday', 'Late', 'Not set days', 'HR OT hours', 'Most days in a row', 'Public holidays worked', 'Days in lieu owed'];
-    const lines = [head.map(q).join(',')].concat(L.map((p) => [brName(p.br), p.code, title(p.name), p.job, p.workDays, hr(p.workM), hr(p.extraM), p.extraDays, p.otOk ?? '', p.hrsSys || 0, hr(p.permM), p.permN, p.weeklyOff, p.offDue, p.offMissed, p.woSys, p.offPending, p.leaveDays, Object.entries(p.leaveBy).map(([k, n]) => `${LK[k] || k} ${n}`).join('; '), p.annual.ent, p.annual.used, p.annual.left, p.sick, p.half, p.holiday, p.late, p.notSet, p.otHr, p.maxRun, p.holWorked || 0, p.lieuOwed || 0].map(q).join(',')));
+    const head0 = ['Branch', 'ID', 'Name', 'Job', 'Days worked', 'Hours worked', 'Extra hours (over 8h/day)', 'Days over 8h', 'Extra approved (hours)', 'Extra hours before (system)', 'Permission hours', 'Permissions (times)', 'Offs taken', 'Offs due', 'Offs missed', 'Offs owed (system)', 'Offs pending', 'Leave days (month)', 'Leave by type', 'Annual entitled', 'Annual used (year)', 'Annual left', 'Sick', 'Half day', 'Public holiday', 'Late', 'Not set days', 'HR OT hours', 'Most days in a row', 'Public holidays worked', 'Days in lieu owed'];
+    const head = head0.concat(['Checked in (days)', 'Late (times)', 'Late (minutes)', 'No check-in (days)', 'Far from branch (times)']);
+    const lines = [head.map(q).join(',')].concat(L.map((p) => [brName(p.br), p.code, title(p.name), p.job, p.workDays, hr(p.workM), hr(p.extraM), p.extraDays, p.otOk ?? '', p.hrsSys || 0, hr(p.permM), p.permN, p.weeklyOff, p.offDue, p.offMissed, p.woSys, p.offPending, p.leaveDays, Object.entries(p.leaveBy).map(([k, n]) => `${LK[k] || k} ${n}`).join('; '), p.annual.ent, p.annual.used, p.annual.left, p.sick, p.half, p.holiday, p.late, p.notSet, p.otHr, p.maxRun, p.holWorked || 0, p.lieuOwed || 0, p.attN || 0, p.lateN || 0, p.lateM || 0, p.noIn || 0, p.farN || 0].map(q).join(',')));
     const multi = L.filter((p) => p.byBr || p.moves);
     if (multi.length) {
       lines.push('', q('Branch detail (staff who worked in more than one branch this month)'), ['Employee', 'ID', 'Branch now', 'Branch', 'From', 'To', 'Days worked', 'Hours', 'Extra hours', 'Offs', 'Transfer'].map(q).join(','));
@@ -517,13 +522,16 @@
     catch (e) { ov.querySelector('.dl').innerHTML = `<div style="padding:30px;text-align:center">${esc(e.message)}</div>`; return; }
     const p = j.person, mName = new Date(j.m0 + 'T00:00:00Z').toLocaleDateString(AR ? 'ar-KW' : 'en-GB', { timeZone: 'UTC', month: 'long', year: 'numeric' });
     const lvName = (k) => (AR ? LKAR[k] : LK[k]) || k;
+    const ATT = j.detail.some((x) => x.at || x.noIn), CS = ATT ? 4 : 3;
     const rowsH = j.detail.filter((x) => x.d >= j.start).map((x) => {
       const wk = new Date(x.d + 'T00:00:00Z').getUTCDay() === 5 ? ' class="wk"' : '';
-      if (x.lv) return `<tr${wk}><td>${fd(x.d)}</td><td colspan="3"><span class="pl lv">${t('On leave')} · ${esc(lvName(x.lv))}</span></td><td></td><td></td></tr>`;
-      if (x.off) return `<tr${wk}><td>${fd(x.d)}</td><td colspan="3"><span class="pl off">${t('Off')}</span></td><td></td><td>${esc(x.n || '')}</td></tr>`;
-      if (!x.s) return x.d > j.last ? '' : `<tr${wk}><td>${fd(x.d)}</td><td colspan="3"><span class="pl ns">⚠ ${t('Not set')}</span></td><td></td><td>${esc(x.n || '')}</td></tr>`;
+      if (x.lv) return `<tr${wk}><td>${fd(x.d)}</td><td colspan="3"><span class="pl lv">${t('On leave')} · ${esc(lvName(x.lv))}</span></td><td></td>${ATT ? '<td></td>' : ''}<td></td></tr>`;
+      if (x.off) return `<tr${wk}><td>${fd(x.d)}</td><td colspan="3"><span class="pl off">${t('Off')}</span></td><td></td>${ATT ? '<td></td>' : ''}<td>${esc(x.n || '')}</td></tr>`;
+      if (!x.s) return x.d > j.last ? '' : `<tr${wk}><td>${fd(x.d)}</td><td colspan="3"><span class="pl ns">⚠ ${t('Not set')}</span></td><td></td>${ATT ? '<td></td>' : ''}<td>${esc(x.n || '')}</td></tr>`;
       const m = span(x.s, x.t) + span(x.s2, x.t2), ex = Math.max(0, m - 480);
-      return `<tr${wk}><td>${fd(x.d)}</td><td>${h12(x.s)}${x.s2 ? `<span class="t2">${h12(x.s2)}</span>` : ''}</td><td>${h12(x.t)}${x.t2 ? `<span class="t2">${h12(x.t2)}</span>` : ''}</td><td><span class="pl hr">${H(m)}${t('h')}</span></td><td>${ex ? `<span class="pl ex">+${H(ex)}</span>` : '<span class="z">—</span>'}</td><td>${esc(x.n || '')}</td></tr>`;
+      const hk = (ms) => new Date(ms + 3 * 3600e3).toISOString().slice(11, 16);
+      const atc = !ATT ? '' : x.at ? `<td><bdi>${h12(hk(x.at.in))}${x.at.out ? ' – ' + h12(hk(x.at.out)) : ''}</bdi> ${x.at.late ? `<span class="pl ex">${t('Late')} ${x.at.late}${t('m')}</span>` : `<span class="pl hr">${t('On time')}</span>`}${x.at.far ? ` <span class="pl ns">📍 ${t('far')}</span>` : ''}</td>` : x.noIn ? `<td><span class="pl ns">✗ ${t('No check-in')}</span></td>` : '<td></td>';
+      return `<tr${wk}><td>${fd(x.d)}</td><td>${h12(x.s)}${x.s2 ? `<span class="t2">${h12(x.s2)}</span>` : ''}</td><td>${h12(x.t)}${x.t2 ? `<span class="t2">${h12(x.t2)}</span>` : ''}</td><td><span class="pl hr">${H(m)}${t('h')}</span></td><td>${ex ? `<span class="pl ex">+${H(ex)}</span>` : '<span class="z">—</span>'}</td>${atc}<td>${esc(x.n || '')}</td></tr>`;
     }).join('');
     const mk = [[p.workDays, t('Days worked')], [H(p.workM), t('Hours worked')], [H(p.extraM), t('Extra hours')], [H(p.permM), t('Permission hours')], [num(p.offPending), t('Offs pending')], [p.leaveDays, t('Leave days')], [num(p.annual.left) + ' / ' + num(p.annual.ent), t('Annual left')]];
     const ph = waNum(j.phone);
@@ -534,7 +542,7 @@
     ov.querySelector('.dl').innerHTML = `<div class="hd"><div><h3>${esc(title(p.name))}</h3><div class="sm">${esc(brName(p.br))}${p.code ? ' · #' + esc(p.code) : ''}${p.job ? ' · ' + esc(p.job) : ''} · ${esc(mName)}</div></div><span class="sp"></span>
       ${ph ? `<a class="wa" target="_blank" rel="noopener" href="https://wa.me/${ph}?text=${encodeURIComponent(txt)}">${WAI}<span>${t('Send on WhatsApp')}</span></a>` : `<span class="sm">${t('No phone number')}</span>`}${CVADM ? `<button class="stb" type="button" data-cv="${esc(id)}">⏱ ${t('Convert')}</button>` : ''}<button class="stb" type="button" data-stm>📄 ${t('Statement')}</button><button class="x" type="button" aria-label="Close">×</button></div>
       <div class="mk">${mk.map(([b, s]) => `<div><b>${b}</b><span>${esc(s)}</span></div>`).join('')}</div>
-      <div class="dt"><table><thead><tr><th>${t('Date')}</th><th>${t('From')}</th><th>${t('To')}</th><th>${t('Hours')}</th><th>${t('Extra')}</th><th>${t('Note')}</th></tr></thead><tbody>${rowsH || `<tr><td colspan="6" style="text-align:center">${t('Nothing to show')}</td></tr>`}</tbody></table></div>`;
+      <div class="dt"><table><thead><tr><th>${t('Date')}</th><th>${t('From')}</th><th>${t('To')}</th><th>${t('Hours')}</th><th>${t('Extra')}</th>${ATT ? `<th>🕘 ${t('Attendance')}</th>` : ''}<th>${t('Note')}</th></tr></thead><tbody>${rowsH || `<tr><td colspan="6" style="text-align:center">${t('Nothing to show')}</td></tr>`}</tbody></table></div>`;
   }
   // 📄 monthly statement: one picture per employee (days, hours, offs, extra, permission, sick + the balance now)
   async function stmtBlob(p) {
@@ -605,8 +613,8 @@
     if (!D || !D.closed) return toast(t('Close the month first'));
     const q = (s) => `"${String(s ?? '').replace(/"/g, '""')}"`, hr = (m) => (m / 60).toFixed(2), L = D.people.slice().sort((a, b) => brName(a.br).localeCompare(brName(b.br)) || String(a.code).localeCompare(String(b.code), undefined, { numeric: true }));
     const paid = (p) => (p.convs || []).filter((c) => c.k === 'paid').reduce((s, c) => s + c.h, 0), absent = (p) => (p.leaveBy || {}).absent || (p.leaveBy || {}).abs || 0;
-    const anl = (p) => (p.leaveBy || {}).annual || 0, cols = (p) => [p.workDays, hr(p.workM), paid(p), p.offPending, anl(p), p.sick, absent(p), hr(p.permM), p.late, p.holWorked || 0];
-    const head = ['Days worked', 'Hours worked', 'Extra hours paid', 'Pending off days (month end)', 'Annual leave taken', 'Sick', 'Absent', 'Permission hours', 'Late', 'Public holidays worked'];
+    const anl = (p) => (p.leaveBy || {}).annual || 0, cols = (p) => [p.workDays, hr(p.workM), paid(p), p.offPending, anl(p), p.sick, absent(p), hr(p.permM), p.late, p.holWorked || 0, p.lateN || 0, p.lateM || 0, p.noIn || 0];
+    const head = ['Days worked', 'Hours worked', 'Extra hours paid', 'Pending off days (month end)', 'Annual leave taken', 'Sick', 'Absent', 'Permission hours', 'Late', 'Public holidays worked', 'Late check-ins (times)', 'Late check-ins (minutes)', 'No check-in (days)'];
     const mn = new Date(D.m + '-01T00:00:00Z').toLocaleDateString('en-GB', { timeZone: 'UTC', month: 'long', year: 'numeric' });
     const lines = [q(`Payroll · ${mn} · closed ${new Date(D.closed.at).toLocaleDateString('en-GB')} by ${D.closed.by}`), '', ['ID', 'Name', 'Job', 'Branch', ...head].map(q).join(',')];
     for (const p of L) lines.push([p.code, title(p.name), p.job, brName(p.br), ...cols(p)].map(q).join(','));

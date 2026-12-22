@@ -50,6 +50,13 @@
   .ib.tr{color:#9a6b00;border-color:#f3d98a;background:#fffaf0} .ib.tr:hover{background:#f7c21e;color:#0c2a8a;border-color:#f7c21e}
   .dlg{position:fixed;inset:0;z-index:3000;background:rgba(6,18,48,.55);display:grid;place-items:center;padding:16px}
   .dlg form{background:#fff;border-radius:16px;width:min(520px,100%);max-height:92vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.35);padding:20px}
+  .dlg form.wide{width:min(820px,100%)} .lkt{display:flex;align-items:center;gap:8px;flex-wrap:wrap} .lkt select{height:36px;border:1.5px solid #d5ddec;border-radius:10px;font:inherit;font-weight:800;padding:0 8px}
+  .lkbar{display:flex;height:10px;border-radius:6px;overflow:hidden;background:#eef2f7} .lkbar i{display:block;height:100%}
+  .lkl{margin-top:10px;max-height:52vh;overflow:auto;border:1px solid #edf1f8;border-radius:12px} .lkr{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid #f1f4fa} .lkr>div{flex:1;min-width:0} .lkr b{display:block;font-size:13.5px} .lkr .sm{font-size:11.5px}
+  .lkp{display:inline-block;border-radius:8px;padding:2px 8px;font-size:11.5px;font-weight:900;white-space:nowrap} .lkp.op{background:#dcfce7;color:#166534} .lkp.sn{background:#fef3c7;color:#92400e} .lkp.np{background:#fee2e2;color:#b91c1c} .lkp.no{background:#f1f5f9;color:#64748b}
+  .lkbtn{display:inline-flex;align-items:center;height:30px;padding:0 12px;border-radius:9px;background:#16a34a;color:#fff;font-weight:900;font-size:12.5px;text-decoration:none;white-space:nowrap} .lkbtn.ag{background:#fff;color:#1d3a9a;box-shadow:inset 0 0 0 1.5px #1d3a9a} .lkbtn.big{height:38px;font-size:13.5px}
+  textarea.imp{width:100%;min-height:120px;border:1.5px dashed #94a3b8;border-radius:12px;padding:10px;font:12.5px ui-monospace,Consolas,monospace;box-sizing:border-box;background:#f8fafd}
+  .ipt{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:10px} .ipt th{background:#0e3a6e;color:#fff;padding:6px;font-weight:800} .ipt td{padding:5px 6px;border-bottom:1px solid #eef2f7;text-align:center}
   .dlg h3{margin:0 0 4px;font-size:19px;font-weight:900;color:#0c1d55}
   .dlg .who{color:#5b6b8c;font-weight:700;font-size:13px;margin-bottom:14px}
   .dch{margin:14px 0 6px;font-weight:900;font-size:13.5px;color:#0c1d55} .dch .sm{font-weight:700} .dlg input.bad{border-color:#dc2626!important;background:#fef2f2}
@@ -159,6 +166,8 @@
       <button class="kx-tile wa" id="bRep" type="button"><i><svg class="wai" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg></i><span data-t="WhatsApp">WhatsApp</span></button>
       <button class="kx-tile addc" id="bAdd" type="button" hidden><i>+</i><span data-t="Add employee">Add employee</span></button>
       <button class="kx-tile" id="bOff" type="button"><i>⛔</i><span id="offTxt">Stopped</span></button>
+      <button class="kx-tile" id="bLinks" type="button"><i>📱</i><span data-t="Employee links">Employee links</span></button>
+      <button class="kx-tile" id="bDocImp" type="button" hidden><i>🪪</i><span data-t="Import documents">Import documents</span></button>
       <button class="kx-tile" id="bCsv" type="button"><i>⬇</i><span data-t="Excel">Excel</span></button>
       <button class="kx-tile" id="bPrint" type="button"><i>🖨</i><span data-t="Print">Print</span></button>
     </div>
@@ -180,7 +189,11 @@
 <script>
 (function () {
   const AR = (localStorage.getItem('msr-lang') || '') === 'ar';
-  const T = { pending: 'معلّقة', extra: 'زيادة', Balance: 'الرصيد', 'Pending days': 'الأيام المعلقة', 'Extra hours': 'الساعات الزيادة', d: 'ي', h: 'س',
+  const T = { 'Employee links': 'لينكات الموظفين', 'Import documents': 'استيراد الوثائق', linksTxt: 'أرسل لكل موظف لينكه الخاص على الواتس، واحد ورا واحد. «فتح» يعني فتحه من جواله.', 'Send next': 'أرسل التالي', 'Everyone with a phone has it': 'كل اللي عندهم رقم وصلهم',
+    Opened: 'فتح', of: 'من', 'sent, not opened': 'انرسل وما فتح', 'not sent': 'ما انرسل', 'no phone': 'بدون رقم', 'last opened': 'آخر فتح', 'Add a phone in Edit': 'أضف رقم من تعديل', 'Send again': 'أرسل مرة ثانية', Send: 'إرسال', Sent: 'انرسل', 'not opened': 'ما فتح',
+    'No phone': 'بدون رقم', 'Not sent': 'ما انرسل', 'All branches': 'كل الفروع', impTxt: 'انسخ من Excel الأعمدة بهالترتيب: الكود · البطاقة المدنية · الإقامة · الجواز · العقد (DD/MM/YY)، والصقها هنا.', 'Code not found': 'كود ما موجود', 'Wrong date': 'تاريخ غلط', 'No dates': 'بدون تواريخ',
+    'Empty cells keep the date already saved.': 'الخانات الفاضية ما تمسح التواريخ الموجودة.', 'Save {n} employees': 'حفظ {n} موظف', Employee: 'الموظف',
+    pending: 'معلّقة', extra: 'زيادة', Balance: 'الرصيد', 'Pending days': 'الأيام المعلقة', 'Extra hours': 'الساعات الزيادة', d: 'ي', h: 'س',
     TEAM: 'الفريق', 'Staff list': 'قائمة الموظفين', sub: 'موظفين كل فرع — الاسم والرقم والجنسية والنوع.', Excel: 'إكسل', Print: 'طباعة',
     'Loading…': 'جاري التحميل…', 'All branches': 'كل الفروع', 'All nationalities': 'كل الجنسيات', 'All genders': 'ذكور وإناث', 'All jobs': 'كل الوظائف',
     Male: 'ذكر', Female: 'أنثى', 'Search name or ID': 'بحث بالاسم أو الرقم', Staff: 'الموظفين', Branches: 'الفروع', Males: 'ذكور', Females: 'إناث',
@@ -196,7 +209,7 @@
     'Leave saved': 'انحفظت الإجازة', 'Leave ended': 'انتهت الإجازة', endText: 'الإجازة تنتهي أمس، ويرجع الموظف للدوام من اليوم. لو الإجازة ما بدأت، تنلغي.', Back: 'رجع', 'Branch In charge': 'مسؤول الفرع', Marketing: 'تسويق', Collapse: 'طي', 'In branch': 'في فرع', Expand: 'فتح',
   };
   Object.assign(T, { Documents: 'الوثائق', 'end date': 'تاريخ الانتهاء', 'Civil ID': 'البطاقة المدنية', Residency: 'الإقامة', Passport: 'الجواز', Contract: 'العقد', 'All documents': 'كل الوثائق', 'Expiring soon': 'قربت تنتهي', ended: 'منتهية', 'write the date like 31/12/27': 'اكتب التاريخ مثل 31/12/27' });
-  const EN = { toHint: 'Not sure when they are back? Leave “To” empty and press Back when they return.', needTo: 'A leave that starts later needs a “To” date.', annual: 'Annual', sick: 'Sick', emergency: 'Emergency', unpaid: 'Unpaid', mat: 'Maternity', endText: 'The leave ends yesterday and they are back at work today. A leave that has not started yet is cancelled.', copiedPic: 'Picture copied — paste it in WhatsApp (Ctrl+V)', savedPic: 'Picture saved on this device', sub: "Every branch's staff — name, ID, nationality and gender.", stopText: 'They leave the branch and the schedule; their file and history stay saved. You can bring them back any time.' };
+  const EN = { linksTxt: 'Send each employee their own link on WhatsApp, one after another. “Opened” means they opened it on their phone.', impTxt: 'Copy from Excel in this order: code · civil ID · residency · passport · contract (DD/MM/YY), and paste here.', toHint: 'Not sure when they are back? Leave “To” empty and press Back when they return.', needTo: 'A leave that starts later needs a “To” date.', annual: 'Annual', sick: 'Sick', emergency: 'Emergency', unpaid: 'Unpaid', mat: 'Maternity', endText: 'The leave ends yesterday and they are back at work today. A leave that has not started yet is cancelled.', copiedPic: 'Picture copied — paste it in WhatsApp (Ctrl+V)', savedPic: 'Picture saved on this device', sub: "Every branch's staff — name, ID, nationality and gender.", stopText: 'They leave the branch and the schedule; their file and history stay saved. You can bring them back any time.' };
   Object.assign(T, { 'Note (optional)': 'ملاحظة (اختياري)', 'e.g. cover for leave': 'مثال: تغطية إجازة', 'At {b} this month': 'في {b} هذا الشهر', 'Days worked': 'أيام الدوام', Hours: 'الساعات', 'Extra hours': 'الساعات الزيادة', 'Off days': 'أيام الـ Off',
     'Moves with them to {b}': 'ينتقل معه إلى {b}', 'balance today': 'الرصيد اليوم', 'extra hours': 'ساعات زيادة', 'pending off days': 'أيام Off معلقة', h: 'س',
     mvNote: 'الرصيد يبقى مع الموظف ويكمل في الفرع الجديد. فرع {b} يحتفظ في تقاريره بالـ {n} يوم اللي اشتغلها عنده.', mvAhead: 'عنده دوام في جدول {b} يوم {d}. بعد النقل هذي الأيام تنتقل إلى {t}.' });
@@ -351,8 +364,60 @@
       const j = await r.json(); if (!r.ok || !j.links || !j.links[e.id]) throw new Error(j.error || 'Error');
       const msg = `Dear ${title(e.name).split(' ')[0]},\nYour schedule, extra hours, pending off days and approved leave any time 👇\n${location.origin}/me/${j.links[e.id]}\n(Opens with your WhatsApp number)`;
       const u = `https://wa.me/${waNum(e.phone)}?text=${encodeURIComponent(msg)}`; if (win) win.location = u; else location.href = u;
+      fetch('/api/x/sched-admin/estat', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sent: e.id }) }).catch(() => {});
     } catch (x) { if (win) win.close(); toast(x.message); }
   }
+  // 📱 send every employee their own link, one WhatsApp after another, and see who opened it
+  const linkMsg = (e, tok) => `Dear ${title(e.name).split(' ')[0]},\nYour schedule, extra hours, pending off days and approved leave any time 👇\n${location.origin}/me/${tok}\n(Opens with your WhatsApp number)`;
+  const dt = (ms) => { const d = new Date(ms + 3 * 3600e3).toISOString(); return `${d.slice(8, 10)}/${d.slice(5, 7)} ${d.slice(11, 16)}`; };
+  async function linksDlg() {
+    const w = document.createElement('div'); w.className = 'dlg'; if (AR) w.dir = 'rtl';
+    w.innerHTML = `<form class="wide"><h3>📱 ${t('Employee links')}</h3><div class="who">${t('linksTxt')}</div><div class="lkb"><span class="sm">${t('Loading…')}</span></div><div class="btns"><button type="button" class="no" data-x>${t('Close')}</button></div></form>`;
+    w.addEventListener('click', (ev) => { if (ev.target === w || ev.target.hasAttribute('data-x')) w.remove(); }); document.body.appendChild(w);
+    const box = w.querySelector('.lkb'); let J, TOK = {}, BR = '';
+    const api = async (p, b) => { const r = await fetch('/api/x/sched-admin/' + p, b ? { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) } : { credentials: 'same-origin' }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || r.status); return j; };
+    try { J = await api('estat'); TOK = (await api('elinks', { ids: J.list.filter((e) => waNum(e.phone)).map((e) => e.id) })).links || {}; } catch (x) { box.textContent = x.message; return; }
+    const st = (e) => (!waNum(e.phone) ? 'np' : e.open ? 'op' : e.sent ? 'sn' : 'no');
+    const paint = () => {
+      const L = J.list.filter((e) => !BR || e.br === BR), n = (k) => L.filter((e) => st(e) === k).length, nx = L.find((e) => st(e) === 'no' && TOK[e.id]), pc = (k) => (L.length ? (n(k) / L.length) * 100 : 0);
+      const ord = { no: 0, sn: 1, np: 2, op: 3 }, S = L.slice().sort((a, b) => ord[st(a)] - ord[st(b)]);
+      const act = (e) => { const k = st(e); if (k === 'np') return `<span class="sm">${t('Add a phone in Edit')}</span>`; if (!TOK[e.id]) return ''; const h = `https://wa.me/${waNum(e.phone)}?text=${encodeURIComponent(linkMsg(e, TOK[e.id]))}`;
+        return k === 'op' ? '' : `<a class="lkbtn${k === 'sn' ? ' ag' : ''}" target="_blank" rel="noopener" href="${h}" data-snd="${esc(e.id)}">${k === 'sn' ? t('Send again') : t('Send')}</a>`; };
+      const pill = (e) => { const k = st(e); return k === 'op' ? `<span class="lkp op">✓ ${t('Opened')}</span>` : k === 'sn' ? `<span class="lkp sn">${t('Sent')} ${dt(e.sent).slice(0, 5)} · ${t('not opened')}</span>` : k === 'np' ? `<span class="lkp np">${t('No phone')}</span>` : `<span class="lkp no">${t('Not sent')}</span>`; };
+      box.innerHTML = `<div class="lkt"><select data-br><option value="">${t('All branches')}</option>${J.branches.map((b) => `<option value="${esc(b.id)}"${b.id === BR ? ' selected' : ''}>${esc(b.name)}</option>`).join('')}</select><span style="flex:1"></span>
+          ${nx ? `<a class="lkbtn big" target="_blank" rel="noopener" href="https://wa.me/${waNum(nx.phone)}?text=${encodeURIComponent(linkMsg(nx, TOK[nx.id]))}" data-snd="${esc(nx.id)}">${t('Send next')} · ${esc(title(nx.name).split(' ')[0])} ›</a>` : `<b style="color:#166534">✓ ${t('Everyone with a phone has it')}</b>`}</div>
+        <div class="sm" style="margin:10px 0 5px">${t('Opened')} ${n('op')} ${t('of')} ${L.length} · ${t('sent, not opened')} ${n('sn')} · ${t('not sent')} ${n('no')} · ${t('no phone')} ${n('np')}</div>
+        <div class="lkbar"><i style="width:${pc('op')}%;background:#16a34a"></i><i style="width:${pc('sn')}%;background:#f59e0b"></i><i style="width:${pc('no')}%;background:#cbd5e1"></i><i style="width:${pc('np')}%;background:#fca5a5"></i></div>
+        <div class="lkl">${S.map((e) => `<div class="lkr"><div><b>${esc(title(e.name))}</b><span class="sm">${e.code ? '#' + esc(e.code) + ' · ' : ''}${esc(brName(e.br))}${e.open ? ' · ' + t('last opened') + ' <bdi>' + dt(e.open) + '</bdi>' : ''}</span></div>${pill(e)}${act(e)}</div>`).join('')}</div>`;
+    };
+    box.addEventListener('change', (ev) => { if (ev.target.matches('[data-br]')) { BR = ev.target.value; paint(); } });
+    box.addEventListener('click', (ev) => { const a = ev.target.closest('[data-snd]'); if (!a) return; const e = J.list.find((x) => x.id === a.dataset.snd); if (e) e.sent = Date.now();
+      api('estat', { sent: a.dataset.snd }).catch(() => {}); setTimeout(paint, 300); });
+    paint();
+  }
+  // 🪪 many document dates at once: paste from Excel (code · civil ID · residency · passport · contract)
+  function docImpDlg() {
+    const w = document.createElement('div'); w.className = 'dlg'; if (AR) w.dir = 'rtl';
+    w.innerHTML = `<form class="wide"><h3>🪪 ${t('Import documents')}</h3><div class="who">${t('impTxt')}</div><textarea class="imp" dir="ltr" placeholder="1159	15/02/27	15/02/27	03/09/29	31/12/26"></textarea><div class="ipv"></div>
+      <div class="msg"></div><div class="btns"><button type="button" class="no" data-x>${t('Cancel')}</button><button type="submit" class="ok" disabled>${t('Save')}</button></div></form>`;
+    w.addEventListener('click', (ev) => { if (ev.target === w || ev.target.hasAttribute('data-x')) w.remove(); }); document.body.appendChild(w);
+    const f = w.querySelector('form'), ta = w.querySelector('textarea'), pv = w.querySelector('.ipv'), ok = w.querySelector('.ok'), byCode = new Map(D.items.map((e) => [String(e.code).trim(), e]));
+    let GOOD = [];
+    const parse = () => {
+      const lines = ta.value.split(/\r?\n/).map((l) => l.split(/\t|;|,(?=\s*\d{1,2}[\/.-])/).map((x) => x.trim())).filter((c) => c.some(Boolean));
+      const R = lines.filter((c) => !/^(code|id|كود|الكود|رقم)/i.test(c[0] || '')).map((c) => { const code = String(c[0] || '').replace(/^#/, ''), e = byCode.get(code), cells = DOCK.map(([k], i) => { const raw = c[i + 1] || ''; return { k, raw, iso: raw ? pDmy(raw) : '' }; });
+        const bad = cells.some((x) => x.raw && !x.iso), none = !cells.some((x) => x.iso); return { code, e, cells, err: !e ? t('Code not found') : bad ? t('Wrong date') : none ? t('No dates') : '' }; });
+      GOOD = R.filter((r) => !r.err);
+      pv.innerHTML = R.length ? `<table class="ipt"><thead><tr><th>${t('ID')}</th><th>${t('Employee')}</th>${DOCK.map(([, l]) => `<th>${t(l)}</th>`).join('')}<th></th></tr></thead><tbody>${R.map((r) => `<tr><td>${esc(r.code)}</td><td>${r.e ? esc(title(r.e.name)) : '—'}</td>${r.cells.map((x) => `<td>${!x.raw ? '<span class="sm">—</span>' : x.iso ? dmy(x.iso) : `<span class="lkp np">${esc(x.raw)} ✗</span>`}</td>`).join('')}<td>${r.err ? `<span class="lkp np">${r.err}</span>` : '<span class="lkp op">✓</span>'}</td></tr>`).join('')}</tbody></table>
+        <div class="sm" style="margin-top:6px">${t('Empty cells keep the date already saved.')}</div>` : '';
+      ok.disabled = !GOOD.length; ok.textContent = GOOD.length ? t('Save {n} employees').replace('{n}', GOOD.length) : t('Save');
+    };
+    ta.addEventListener('input', parse); setTimeout(() => ta.focus(), 50);
+    f.addEventListener('submit', async (ev) => { ev.preventDefault(); ok.disabled = true;
+      try { const r = await fetch('/api/x/sched-admin/docs', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ rows: GOOD.map((g) => ({ code: g.code, ...Object.fromEntries(g.cells.filter((x) => x.iso).map((x) => [x.k, x.iso])) })) }) });
+        const j = await r.json(); if (!r.ok) throw new Error(j.error || r.status); toast(t('Saved') + ' · ' + j.saved); w.remove(); load(); } catch (x) { w.querySelector('.msg').textContent = x.message; ok.disabled = false; } });
+  }
+  $('bLinks').onclick = linksDlg; $('bDocImp').onclick = docImpDlg;
   // 🕘 one employee's history: joined, transfers (balance kept then) and days lent to other branches
   async function histDlg(e) {
     const w = document.createElement('div'); w.className = 'dlg'; if (AR) w.dir = 'rtl';
@@ -763,7 +828,7 @@
       if (r.status === 401) { location.replace('/?next=staffinfo.html'); return; }
       const j = await r.json(); if (!r.ok) throw new Error(j.error || r.status);
       D = Object.assign({ inactive: [] }, j);
-      $('bAdd').hidden = !D.canEdit;
+      $('bAdd').hidden = !D.canEdit; $('bDocImp').hidden = !D.canEdit;
       $('fBr').innerHTML = `<option value="">${t('All branches')}</option>` + D.branches.map((b) => `<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('');
       const nats = [...new Set(D.items.map((e) => e.nat).filter(Boolean))].sort();
       $('fNat').innerHTML = `<option value="">${t('All nationalities')}</option>` + nats.map((n) => `<option>${esc(n)}</option>`).join('');
