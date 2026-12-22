@@ -55,6 +55,9 @@
   .dlg .g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
   .dlg label{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:800;color:#33456d}
   .dlg label.w{grid-column:1/-1}
+.dlg .htl{position:relative;padding-inline-start:22px;margin:8px 0 4px;max-height:60vh;overflow:auto} .dlg .htl:before{content:'';position:absolute;inset-inline-start:7px;top:6px;bottom:6px;width:2px;background:#e2e8f0}
+  .dlg .hev{position:relative;margin-bottom:12px} .dlg .hev:before{content:'';position:absolute;inset-inline-start:-19px;top:7px;width:10px;height:10px;border-radius:50%;background:#1d3a9a;box-shadow:0 0 0 3px #dbeafe} .dlg .hev.l:before{background:#0e7490;box-shadow:0 0 0 3px #cffafe} .dlg .hev.j:before{background:#16a34a;box-shadow:0 0 0 3px #dcfce7}
+  .dlg .hev b{font-size:13.5px} .dlg .hev .hd{font-size:12px;color:#64748b;font-weight:800} .dlg .hev .hs{font-size:12px;font-weight:700;color:#475569;line-height:1.5}
 .dlg .mvx{display:flex;flex-direction:column;gap:10px;margin-top:4px} .dlg .mvs{border-radius:14px;background:#f7f9fd;border:1px solid #e6ebf5;padding:10px 12px}
   .dlg .mvs h4{margin:0 0 8px;font-size:13.5px;display:flex;justify-content:space-between;gap:8px} .dlg .mvs h4 span{color:#64748b;font-size:12px;font-weight:800}
   .dlg .mvk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px} .dlg .mvk div{background:#fff;border:1px solid #e1e7f2;border-radius:10px;padding:5px 9px} .dlg .mvk b{display:block;font-size:17px;font-weight:900;color:#1d3a9a;line-height:1.2} .dlg .mvk span{font-size:10.5px;font-weight:800;color:#5b6b8c}
@@ -193,6 +196,7 @@
   Object.assign(T, { 'Note (optional)': 'ملاحظة (اختياري)', 'e.g. cover for leave': 'مثال: تغطية إجازة', 'At {b} this month': 'في {b} هذا الشهر', 'Days worked': 'أيام الدوام', Hours: 'الساعات', 'Extra hours': 'الساعات الزيادة', 'Off days': 'أيام الـ Off',
     'Moves with them to {b}': 'ينتقل معه إلى {b}', 'balance today': 'الرصيد اليوم', 'extra hours': 'ساعات زيادة', 'pending off days': 'أيام Off معلقة', h: 'س',
     mvNote: 'الرصيد يبقى مع الموظف ويكمل في الفرع الجديد. فرع {b} يحتفظ في تقاريره بالـ {n} يوم اللي اشتغلها عنده.', mvAhead: 'عنده دوام في جدول {b} يوم {d}. بعد النقل هذي الأيام تنتقل إلى {t}.' });
+  Object.assign(T, { History: 'السجل', 'Newest first': 'الأحدث أولاً', Close: 'إغلاق', by: 'بواسطة', 'Balance then': 'الرصيد وقتها', days: 'يوم', 'worked {n} days at {b} that month': 'اشتغل {n} يوم في {b} ذاك الشهر', '(before balances were kept)': '(قبل ما ينحفظ الرصيد مع النقل)', 'Lent to': 'إعارة إلى', Joined: 'انضم', 'No history yet': 'ما فيه سجل للحين' });
   Object.assign(EN, { mvNote: 'The balance stays with the employee and keeps counting in the new branch. {b} keeps the {n} days worked there in its reports.', mvAhead: 'On the {b} schedule on {d}. After the transfer those days move to {t}.' });
   const t = (k) => (AR ? T[k] : EN[k]) || k;
   if (AR) { document.documentElement.lang = 'ar'; document.documentElement.dir = 'rtl'; }
@@ -254,7 +258,7 @@
   function rowHtml(e, i, br, flat) {
     const ord = ordering && ordering.br === br;
     const acts = ord ? `<td class="act"><button class="ib" data-up="${esc(e.id)}" ${i === 0 ? 'disabled' : ''}>▲</button><button class="ib" data-dn="${esc(e.id)}">▼</button></td>`
-      : D.canEdit ? `<td class="act">${e.leave ? `<button class="ib lvb on" data-lvend="${esc(e.id)}" title="${t('End leave')}">↩ <em>${t('Back')}</em></button>` : `<button class="ib lvb" data-lv="${esc(e.id)}" title="${t('Add leave')}">🌴 <em>${t('Leave')}</em></button>`}<button class="ib" data-ed="${esc(e.id)}" title="${t('Edit')}">✎ <em>${t('Edit')}</em></button><button class="ib tr" data-tr="${esc(e.id)}" title="${t('Transfer')}">⇄ <em>${t('Transfer')}</em></button>` +
+      : D.canEdit ? `<td class="act">${e.leave ? `<button class="ib lvb on" data-lvend="${esc(e.id)}" title="${t('End leave')}">↩ <em>${t('Back')}</em></button>` : `<button class="ib lvb" data-lv="${esc(e.id)}" title="${t('Add leave')}">🌴 <em>${t('Leave')}</em></button>`}<button class="ib" data-ed="${esc(e.id)}" title="${t('Edit')}">✎ <em>${t('Edit')}</em></button><button class="ib tr" data-tr="${esc(e.id)}" title="${t('Transfer')}">⇄ <em>${t('Transfer')}</em></button><button class="ib" data-hist="${esc(e.id)}" title="${t('History')}">🕘</button>` +
         `${e.phone ? `<button class="ib wa" data-wa="${esc(e.id)}" title="${t('WhatsApp')}"><svg class="wai" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg></button>` : ''}<button class="ib del" data-stop="${esc(e.id)}" title="${t('Stop')}">⛔</button></td>`
       : `<td class="act">${e.phone ? `<button class="ib wa" data-wa="${esc(e.id)}"><svg class="wai" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg></button>` : ''}</td>`;
     const tag = e.leave ? `<span class="lt">🌴 ${e.leave.away ? t('On leave') + (e.leave.d1 < D.today ? ` · ${t('since')} ${fmtD(e.leave.d1)}` : '') : `${t(e.leave.k)} · ${t('until')} ${fmtD(e.leave.d2)}`}</span>` : e.nextLeave ? `<span class="lt nx">${t('Leave from')} ${fmtD(e.nextLeave.d1)}</span>` : '';
@@ -334,6 +338,23 @@
       try { await onSubmit(Object.fromEntries(new FormData(f))); close(); } catch (e) { f.querySelector('.msg').textContent = e.message; ok.disabled = false; }
     });
     document.body.appendChild(w); const first = f.querySelector('input,select'); if (first) first.focus();
+  }
+  // 🕘 one employee's history: joined, transfers (balance kept then) and days lent to other branches
+  async function histDlg(e) {
+    const w = document.createElement('div'); w.className = 'dlg'; if (AR) w.dir = 'rtl';
+    w.innerHTML = `<form><h3>🕘 ${t('History')} · ${esc(title(e.name))} <span style="color:#1d4ed8">#${esc(e.code)}</span></h3><div class="who">${t('Newest first')}</div><div class="htl"><span class="sm">${t('Loading…')}</span></div><div class="btns"><button type="button" data-x>${t('Close')}</button></div></form>`;
+    const close = () => w.remove(); w.addEventListener('click', (ev) => { if (ev.target === w || ev.target.hasAttribute('data-x')) close(); });
+    document.body.appendChild(w);
+    const box = w.querySelector('.htl'), dmy = (d) => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(2, 4)}`, H = (m) => { const h = Math.round(m / 6) / 10; return (Number.isInteger(h) ? h : h.toFixed(1)) + t('h'); }, n2 = (v) => String(Math.round((+v || 0) * 100) / 100);
+    try {
+      const r = await fetch('/api/x/staffinfo/hist?id=' + encodeURIComponent(e.id), { credentials: 'same-origin' }); const j = await r.json(); if (!r.ok) throw new Error(j.error || 'Error');
+      box.innerHTML = j.events.length ? j.events.map((x) => {
+        if (x.k === 'transfer') { const i = x.info; return `<div class="hev"><b>🔁 ${esc(brName(x.a))} → ${esc(brName(x.b))}</b> <span class="hd">· ${dmy(x.d)}${x.by ? ' · ' + esc(t('by')) + ' ' + esc(x.by) : ''}</span><div class="hs">${i ? `${t('Balance then')}: ⏱ ${n2(i.hrs)}${t('h')} · ⏳ ${n2(i.wo)} ${t('days')}${i.n ? ' · 📝 ' + esc(i.n) : ''} · ${esc(t('worked {n} days at {b} that month').replace('{n}', i.days).replace('{b}', brName(x.a)))}` : esc(t('(before balances were kept)'))}</div></div>`; }
+        if (x.k === 'lent') return `<div class="hev l"><b>🤝 ${t('Lent to')} ${esc(brName(x.b))}</b> <span class="hd">· ${x.d1 && x.d1 !== x.d ? dmy(x.d) + ' – ' + dmy(x.d1) : dmy(x.d)}</span><div class="hs">${x.days} ${t('days')} · ${H(x.m)}</div></div>`;
+        if (x.k === 'join') return `<div class="hev j"><b>➕ ${t('Joined')}${x.b ? ' · ' + esc(brName(x.b)) : ''}</b> <span class="hd">· ${dmy(x.d)}${x.by ? ' · ' + esc(t('by')) + ' ' + esc(x.by) : ''}</span></div>`;
+        return `<div class="hev"><b>${esc(x.k)}</b> <span class="hd">· ${dmy(x.d)}</span></div>`;
+      }).join('') : `<div class="sm">${t('No history yet')}</div>`;
+    } catch (x) { box.innerHTML = `<div class="msg">${esc(x.message)}</div>`; }
   }
   // 🔁 inside the transfer window: this month at the branch, the balance that moves with them, schedule days ahead
   async function moveBox(e) {
@@ -753,7 +774,7 @@
     const b = ev.target.closest('button'); if (!b || !b.closest('main')) return;
     const d = b.dataset;
     if (d.lv) A.away(find(d.lv)); else if (d.lvend) A.leaveEnd(find(d.lvend), ev.target.closest('button'));
-    else if (d.ed) A.edit(find(d.ed)); else if (d.tr) A.transfer(find(d.tr)); else if (d.stop) A.stop(find(d.stop)); else if (d.back) A.back(find(d.back));
+    else if (d.hist) histDlg(find(d.hist)); else if (d.ed) A.edit(find(d.ed)); else if (d.tr) A.transfer(find(d.tr)); else if (d.stop) A.stop(find(d.stop)); else if (d.back) A.back(find(d.back));
     else if (d.wa) A.wa(find(d.wa)); else if (d.bwa) A.branchWa(d.bwa, b); else if (d.badd) A.add(d.badd);
     else if (d.bcsv) csvOf(rows().filter((e) => e.br === d.bcsv), 'staff-' + brName(d.bcsv).toLowerCase().replace(/[^a-z0-9]+/g, '-'));
     else if (d.fold) { folded.has(d.fold) ? folded.delete(d.fold) : folded.add(d.fold); sessionStorage.setItem('msr-staffinfo-fold', JSON.stringify([...folded])); draw(); }

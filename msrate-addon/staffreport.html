@@ -177,6 +177,7 @@
     .kpis{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;padding:12px!important}
     .kpi span{line-height:1.3;display:block}
   }
+  .stb{border:1px solid #1d3a9a;background:#fff;color:#1d3a9a;border-radius:10px;font:inherit;font-weight:900;font-size:13px;padding:6px 12px;cursor:pointer;margin-inline-end:6px}
 </style>
 </head>
 <body>
@@ -192,6 +193,7 @@
       <button class="kx-tile" id="bOk" type="button" hidden><i>✓</i><span data-t="Approve extra">Approve extra</span></button>
       <button class="kx-tile" id="bXls" type="button"><i>⬇</i><span data-t="Excel">Excel</span></button>
       <button class="kx-tile" id="bXlsD" type="button"><i>📅</i><span data-t="Excel day by day">Excel day by day</span></button>
+      <button class="kx-tile" id="bStm" type="button"><i>📄</i><span data-t="Statements">Statements</span></button>
       <button class="kx-tile" id="bPrint" type="button"><i>🖨</i><span data-t="Print">Print</span></button>
     </div>
   </div>
@@ -230,6 +232,7 @@
   Object.assign(EN, { sendNote: 'Tick who gets it and press “Open next”: the chat opens with the message ready — press Send, come back here for the next one.' });
   Object.assign(T, { from: 'من', at: 'في', lent: 'إعارة', extra: 'زيادة', Moved: 'نُقل', 'balance then': 'رصيده وقتها', pending: 'معلقة', 'moved to': 'انتقل إلى', 'days here only': 'أيامه هنا بس' });
   if (!T.days) T.days = 'يوم';
+  Object.assign(T, { Statement: 'كشف الشهر', Statements: 'كشوف الشهر', 'Preparing…': 'جاري التجهيز…', 'Choose a branch first': 'اختر فرع أول' });
   const t = (k) => (AR ? T[k] : null) || EN[k] || k;
   Object.assign(T, { Before: 'من قبل', 'Entered by': 'كتبه', 'press to let the manager enter it again': 'اضغط عشان المدير يقدر يكتبه مرة ثانية', balOpenQ: 'تخلي مدير الفرع يكتب الرصيد السابق لهذا الموظف مرة ثانية؟ الأرقام الحالية تبقى لين يغيّرها.', Opened: 'انفتح للمدير' });
   Object.assign(EN, { balOpenQ: 'Let the branch manager enter this employee\'s previous balance again? The current numbers stay until they change them.', Before: 'Before' });
@@ -271,7 +274,10 @@
     const cur = $('fBr').value; $('fBr').innerHTML = `<option value="">${t('All branches')}</option>` + D.branches.map((b) => `<option value="${esc(b.id)}">${esc(b.name)}</option>`).join(''); $('fBr').value = cur;
     $('bOk').hidden = true; // no approval: the balance adds up by itself from the schedule
     draw();
+    // 👆 opened from Team today with ?e=<employee>: open their month
+    if (!OPENED) { OPENED = 1; const e = new URLSearchParams(location.search).get('e'); if (e && D.people.some((p) => p.id === e)) person(e); }
   }
+  let OPENED = 0;
   const brName = (id) => ((D.branches.find((b) => b.id === id) || {}).name || '—');
   function rows() {
     const q = $('fQ').value.trim().toLowerCase(), br = $('fBr').value, ord = D.branches.map((b) => b.id);
@@ -496,11 +502,47 @@
     const txt = [`*${title(p.name)}*${p.code ? ' #' + p.code : ''}`, `${brName(p.br)} · ${mName}`, '',
       `${AR ? 'أيام الدوام' : 'Days worked'}: ${p.workDays}`, `${AR ? 'ساعات الدوام' : 'Hours worked'}: ${H(p.workM)}`, `${AR ? 'ساعات إضافية' : 'Extra hours'}: ${H(p.extraM)}`,
       `${AR ? 'ساعات الاستئذان' : 'Permission hours'}: ${H(p.permM)}`, `${AR ? 'Off معلّقة' : 'Offs pending'}: ${num(p.offPending)}`, `${AR ? 'أيام الإجازة' : 'Leave days'}: ${p.leaveDays}`, `${AR ? 'باقي السنوية' : 'Annual leave left'}: ${num(p.annual.left)}`].join('\n');
+    ov.querySelector('.dl').dataset.e = id;
     ov.querySelector('.dl').innerHTML = `<div class="hd"><div><h3>${esc(title(p.name))}</h3><div class="sm">${esc(brName(p.br))}${p.code ? ' · #' + esc(p.code) : ''}${p.job ? ' · ' + esc(p.job) : ''} · ${esc(mName)}</div></div><span class="sp"></span>
-      ${ph ? `<a class="wa" target="_blank" rel="noopener" href="https://wa.me/${ph}?text=${encodeURIComponent(txt)}">${WAI}<span>${t('Send on WhatsApp')}</span></a>` : `<span class="sm">${t('No phone number')}</span>`}<button class="x" type="button" aria-label="Close">×</button></div>
+      ${ph ? `<a class="wa" target="_blank" rel="noopener" href="https://wa.me/${ph}?text=${encodeURIComponent(txt)}">${WAI}<span>${t('Send on WhatsApp')}</span></a>` : `<span class="sm">${t('No phone number')}</span>`}<button class="stb" type="button" data-stm>📄 ${t('Statement')}</button><button class="x" type="button" aria-label="Close">×</button></div>
       <div class="mk">${mk.map(([b, s]) => `<div><b>${b}</b><span>${esc(s)}</span></div>`).join('')}</div>
       <div class="dt"><table><thead><tr><th>${t('Date')}</th><th>${t('From')}</th><th>${t('To')}</th><th>${t('Hours')}</th><th>${t('Extra')}</th><th>${t('Note')}</th></tr></thead><tbody>${rowsH || `<tr><td colspan="6" style="text-align:center">${t('Nothing to show')}</td></tr>`}</tbody></table></div>`;
   }
+  // 📄 monthly statement: one picture per employee (days, hours, offs, extra, permission, sick + the balance now)
+  async function stmtBlob(p) {
+    await (document.fonts && document.fonts.ready);
+    const W = 840, Hh = 1000, c = document.createElement('canvas'); c.width = W; c.height = Hh; const x = c.getContext('2d');
+    const F = (w, s) => `${w} ${s}px Cairo, Tahoma, sans-serif`, rr = (a, b, w, h, r) => { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); };
+    const fit = (s, w) => { let o = s; while (o.length > 3 && x.measureText(o).width > w) o = o.slice(0, -1); return o === s ? s : o.slice(0, -1) + '…'; };
+    const mName = new Date(D.m0 + 'T00:00:00Z').toLocaleDateString('en-GB', { timeZone: 'UTC', month: 'long', year: 'numeric' });
+    x.fillStyle = '#eef2f7'; x.fillRect(0, 0, W, Hh);
+    x.save(); rr(30, 30, W - 60, Hh - 60, 34); x.clip(); x.fillStyle = '#fff'; x.fillRect(30, 30, W - 60, Hh - 60);
+    const g = x.createLinearGradient(30, 30, W - 30, 260); g.addColorStop(0, '#1d3a9a'); g.addColorStop(1, '#0c1d55'); x.fillStyle = g; x.fillRect(30, 30, W - 60, 230); x.restore();
+    x.fillStyle = '#fff'; x.font = F(900, 40); x.fillText(fit(title(p.name), W - 140), 70, 108);
+    x.font = F(800, 24); let cx = 70; const seg = (s, col) => { x.fillStyle = col; x.fillText(s, cx, 152); cx += x.measureText(s).width; };
+    if (p.code) { seg('#' + p.code, '#fde68a'); seg(' · ', '#c7d2fe'); } if (p.job) { seg(p.job, '#86efac'); seg(' · ', '#c7d2fe'); } seg(brName(p.br), '#e0e7ff');
+    x.fillStyle = '#c7d2fe'; x.font = F(800, 24); x.fillText('Monthly statement · ' + mName, 70, 210);
+    const hh = (m) => { const v = Math.round(m / 6) / 10; return (Number.isInteger(v) ? v : v.toFixed(1)) + 'h'; }, n2 = (v) => String(Math.round((+v || 0) * 100) / 100);
+    const K = [[String(p.workDays), 'Days worked'], [hh(p.workM), 'Hours'], [String(p.off), 'Off days'], ['+' + hh(p.extraM), 'Extra this month'], [hh(p.permM), 'Permission'], [String(p.sick), 'Sick']];
+    const cw = (W - 140 - 2 * 20) / 3;
+    K.forEach(([v, l], i) => { const a = 70 + (i % 3) * (cw + 20), b = 300 + Math.floor(i / 3) * 170; x.strokeStyle = '#e1e7f2'; x.lineWidth = 2; rr(a, b, cw, 150, 20); x.stroke();
+      x.fillStyle = '#1d3a9a'; x.font = F(900, 46); x.fillText(v, a + 24, b + 72); x.fillStyle = '#5b6b8c'; x.font = F(800, 22); x.fillText(l, a + 24, b + 118); });
+    const P = [['⏱ ' + n2(p.hrsNow) + 'h', 'Extra balance', '#f4f0ff', '#6d28d9', '#c4b5fd'], ['⏳ ' + n2(p.offPending) + 'd', 'Pending offs', '#fff4e6', '#c2410c', '#fdba74'], ['🌴 ' + n2(p.annual.left), 'Annual left', '#ecfdf5', '#047857', '#6ee7b7']];
+    P.forEach(([v, l, bg, fg, bd], i) => { const a = 70 + i * (cw + 20), b = 660; x.fillStyle = bg; rr(a, b, cw, 140, 20); x.fill(); x.strokeStyle = bd; x.lineWidth = 2.5; x.stroke();
+      x.fillStyle = fg; x.font = F(900, 38); x.fillText(v, a + 22, b + 66); x.font = F(800, 22); x.fillText(l, a + 22, b + 108); });
+    x.fillStyle = '#94a3b8'; x.font = F(700, 20); x.textAlign = 'center'; x.fillText(`${CO || 'MS Nextora'} · as of ${D.last.slice(8, 10)}/${D.last.slice(5, 7)}/${D.last.slice(2, 4)}`, W / 2, 900); x.textAlign = 'start';
+    return await new Promise((ok) => c.toBlob(ok, 'image/png'));
+  }
+  let CO = ''; fetch('/api/brand', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : {})).then((b) => { CO = (b && b.name) || ''; }).catch(() => {});
+  async function shareStm(list) {
+    if (!list.length) return toast(t('Nothing to show'));
+    toast(t('Preparing…'));
+    const files = []; for (const p of list) { const b = await stmtBlob(p); files.push(new File([b], `statement-${(p.code || p.id)}-${D.m}.png`, { type: 'image/png' })); }
+    if (navigator.canShare && navigator.canShare({ files })) { try { await navigator.share({ files }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+    for (const f of files) { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 3000); await new Promise((r) => setTimeout(r, 250)); }
+  }
+  document.addEventListener('click', (ev) => { const b = ev.target.closest('[data-stm]'); if (!b) return; const id = b.closest('.dl') && b.closest('.dl').dataset.e; const p = D && D.people.find((x) => x.id === id); if (p) shareStm([p]); });
+  $('bStm').onclick = () => { if (!D) return; const br = $('fBr').value; if (!br) return toast(t('Choose a branch first')); shareStm(rows().filter((p) => p.br === br)); };
   $('fM').onchange = () => { if (/^\d{4}-\d{2}$/.test($('fM').value)) { M = $('fM').value; load(); } };
   $('mPrev').onclick = () => { M = addM(M, -1); load(); };
   $('mNext').onclick = () => { M = addM(M, 1); load(); };

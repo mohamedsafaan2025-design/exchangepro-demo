@@ -16,7 +16,7 @@ import LINK_PAGE from './sched-link.html';
 import MY_PAGE from './myschedule.html';
 import { rlOffApi, patchRatelist } from './ratelist.js';
 import { feedIn, feedSetup, feedStatus, compRates, tryRead, feedNeed, feedLog } from './feed.js';
-import { publicApi, adminApi, personalApi, myApi, linkBrand, linkPage, linkLogo, linkCard, runBal, moveInfo, moveDone } from './sched.js';
+import { publicApi, adminApi, personalApi, myApi, linkBrand, linkPage, linkLogo, linkCard, runBal, moveInfo, moveDone, empHist } from './sched.js';
 
 let UPSTREAM = 'edf44739.ms-rate.pages.dev';
 let UP_ORIGIN = 'https://' + UPSTREAM;  // the ms-rate deployment live on 2026-12-20 (env UPSTREAM overrides it for local tests)
@@ -360,6 +360,13 @@ export default {
         if (!me) return json({ error: 'Sign in again' }, 401);
         if (!me.ok || !me.edit) return json({ error: 'No permission to edit staff' }, 403);
         const o = await moveInfo(env, me.co, str(url.searchParams.get('id'), 20));
+        return o ? json(o) : json({ error: 'Employee not found' }, 404);
+      }
+      if (path === '/api/x/staffinfo/hist' && req.method === 'GET') {
+        const me = await whoAmI(req);
+        if (!me) return json({ error: 'Sign in again' }, 401);
+        if (!me.ok) return json({ error: 'No permission' }, 403);
+        const o = await empHist(env, me.co, str(url.searchParams.get('id'), 20));
         return o ? json(o) : json({ error: 'Employee not found' }, 404);
       }
       if (/^\/api\/x\/staffinfo\/(save|transfer|add|status|order|leave|leaveend|away)$/.test(path) && req.method === 'POST') {

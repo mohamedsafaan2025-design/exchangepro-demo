@@ -62,6 +62,11 @@ async function day(env, co, d, br) {
   ]);
   const hol = (await holidays(env, co))[d] || '';
   const leave = {}; for (const l of lv.results) leave[l.e] = { k: l.k, d1: l.d1, d2: l.d2 };
+  // 🌴 approved leave plan: on leave that day unless the branch already gave them hours ("work anyway")
+  // 🔁 moved to this branch in the last 7 days: "new from …"
+  const [PLAN, mv] = await Promise.all([lpApproved(env, co),
+    env.DB.prepare("SELECT e, a, at FROM stf_hist WHERE co=? AND k='transfer' AND at >= ? ORDER BY at").bind(co, Date.parse(d + 'T00:00:00+03:00') - 7 * 864e5).all().then((r) => r.results).catch(() => [])]);
+  const newFrom = {}; for (const h of mv) if (h.at <= Date.parse(d + 'T23:59:59+03:00')) newFrom[h.e] = { br: h.a || '', d: new Date(h.at + 3 * 3600e3).toISOString().slice(0, 10) };
   const saved = {}, where = {}; for (const r of rows.results) { saved[r.e] = { s: r.s || '', t: r.t || '', s2: r.s2 || '', t2: r.t2 || '', off: r.off ? 1 : 0, n: r.n || '', by: r.by || '', at: r.at || 0 }; where[r.e] = r.br || ''; }
   // 🔁 lent for the day: someone from another branch working here (guest), or one of ours working elsewhere (at)
   const home = new Set(emps.results.map((e) => e.id)), guestIds = br ? rows.results.filter((r) => r.br === br && !home.has(r.e)).map((r) => r.e) : [];
@@ -71,7 +76,9 @@ async function day(env, co, d, br) {
     const away = isDay(p.away) && p.away <= d ? { k: 'annual', d1: p.away, d2: '', away: 1 } : null;
     const wod = Number.isInteger(p.wod) && p.wod >= 0 && p.wod <= 6 ? p.wod : null;
     const w = where[e.id] || '', at = w && w !== e.br ? w : '';
-    return { id: e.id, code: e.code || '', name: e.name || '', br: e.br || '', job: e.job || '', leave: leave[e.id] || away, row: saved[e.id] || null, wod, isWo: wod !== null && wod === dow(d), at, guest: !home.has(e.id), wo: +e.wo || 0, hrs: +e.hrs || 0 };
+    const pl = planOn(PLAN, e.id, d), sv = saved[e.id], worked = sv && (sv.off || sv.s);
+    const plan = pl ? { k: 'plan', d1: pl[0], d2: pl[1] } : null;
+    return { id: e.id, code: e.code || '', name: e.name || '', br: e.br || '', job: e.job || '', leave: leave[e.id] || away || (plan && !worked ? plan : null), plan, newFrom: newFrom[e.id] && newFrom[e.id].br !== e.br ? newFrom[e.id] : null, row: saved[e.id] || null, wod, isWo: wod !== null && wod === dow(d), at, guest: !home.has(e.id), wo: +e.wo || 0, hrs: +e.hrs || 0 };
   });
   const kall = await keysOf(env, co, d);
   return { d, today: kwDay(), staff, shifts: SHIFTS, holiday: hol, keys: br ? (kall[br] || {}) : kall };
@@ -99,7 +106,7 @@ async function save(env, co, d, br, list, by) {
   const now = Date.now(), st = [];
   for (const r of Array.isArray(list) ? list.slice(0, 300) : []) {
     const e = mine.get(str(r.e, 20));
-    if (!e || e.leave) continue;
+    if (!e || (e.leave && e.leave.k !== 'plan')) continue;
     if (br && e.at && e.at !== br) continue; // working at another branch that day: that branch sets the hours
     const wbr = br || e.at || e.br;
     const off = r.off ? 1 : 0, s = off ? '' : str(r.s, 5), t = off ? '' : str(r.t, 5), n = str(r.n, 80);
@@ -232,7 +239,7 @@ export async function personalApi(env, req, url, tok) {
   const sheet = await day(env, L.co, d, b.id);
   { const rbal = await runBal(env, L.co, sheet.staff, today); sheet.staff.forEach((e) => { const o = rbal[e.id]; if (o) { e.wo = o.wo; e.hrs = o.hrs; } }); }
   const bn = Object.fromEntries(brs.map((x) => [x.id, x.name]));
-  sheet.staff.forEach((e) => { if (e.at) e.atName = bn[e.at] || ''; if (e.guest) e.fromName = bn[e.br] || ''; delete e.br; });
+  sheet.staff.forEach((e) => { if (e.at) e.atName = bn[e.at] || ''; if (e.guest) e.fromName = bn[e.br] || ''; if (e.newFrom) e.newFromName = bn[e.newFrom.br] || ''; delete e.br; });
   const cfg = (await brCfgAll(env, L.co))[b.id] || {};
   return json({ ...sheet, branch: b.name, brId: b.id, me: who.name, shifts: shiftsOf(cfg), cfg, min: addDays(today, -1), max: addDays(today, 14), status: await dayStatus(env, L.co, b.id, addDays(today, -1), addDays(today, 14)) });
 }
@@ -478,7 +485,31 @@ export async function adminApi(env, req, url, me, act) {
     }
     for (const [d, n] of Object.entries(hol || {})) if (d >= today && d <= wk) events.push({ t: 'hol', d, name: String(n || '') });
     events.sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : 0));
-    return json({ today, pending, events });
+    // ⚠ needs attention: approved plan leave in the next 14 days, pending offs > 4, extra hours > 40, 8+ days in a row without an off
+    const attn = { leave: [], pending: [], extra: [], run: [] };
+    try {
+      const emps = (await env.DB.prepare('SELECT id, name, code, br, wo, hrs FROM stf_emp WHERE co=? AND act=1').bind(me.co).all()).results;
+      const [PLAN, RB, wk2] = await Promise.all([lpApproved(env, me.co), runBal(env, me.co, emps, today),
+        env.DB.prepare('SELECT e, d, s, t, off FROM stf_sched WHERE co=? AND d >= ? AND d <= ?').bind(me.co, addDays(today, -30), today).all().then((r) => r.results)]);
+      const by = Object.fromEntries(emps.map((e) => [e.id, e])), d14 = addDays(today, 14), nBr = {};
+      emps.forEach((e) => (nBr[e.br] = (nBr[e.br] || 0) + 1));
+      for (const [e, ps] of Object.entries(PLAN)) { const x = by[e]; if (!x) continue;
+        for (const [a, b] of ps) if (a > today && a <= d14) {
+          const away = emps.filter((y) => y.br === x.br && planOn(PLAN, y.id, a)).length;
+          attn.leave.push({ e, name: x.name, br: x.br, d1: a, d2: b, left: (nBr[x.br] || 0) - away }); } }
+      attn.leave.sort((a, b) => (a.d1 < b.d1 ? -1 : 1));
+      for (const x of emps) { const o = RB[x.id] || {}, wo = o.wo ?? (+x.wo || 0), hrs = o.hrs ?? (+x.hrs || 0);
+        if (wo > 4) attn.pending.push({ e: x.id, name: x.name, br: x.br, v: Math.round(wo * 100) / 100 });
+        if (hrs > 40) attn.extra.push({ e: x.id, name: x.name, br: x.br, v: Math.round(hrs * 100) / 100 }); }
+      attn.pending.sort((a, b) => b.v - a.v); attn.extra.sort((a, b) => b.v - a.v);
+      const rows = {}; for (const r of wk2) (rows[r.e] = rows[r.e] || {})[r.d] = r;
+      for (const [e, m] of Object.entries(rows)) { const x = by[e]; if (!x) continue;
+        let n = 0, d = today; if (!(m[d] && !m[d].off && m[d].s)) d = addDays(today, -1);
+        while (m[d] && !m[d].off && m[d].s && n < 31) { n++; d = addDays(d, -1); }
+        if (n >= 8) attn.run.push({ e, name: x.name, br: x.br, v: n, since: addDays(d, 1) }); }
+      attn.run.sort((a, b) => b.v - a.v);
+    } catch (x) {}
+    return json({ today, pending, events, attn });
   }
   if (req.method === 'GET' && act === 'report') {
     // 📑 monthly staff report (?m=YYYY-MM): hours worked, extra over 8h a day, permissions, offs owed, leave and the annual balance
@@ -498,7 +529,7 @@ export async function adminApi(env, req, url, me, act) {
       // ✓ extra hours approved from this report (saved in the HR overtime table as kind 'sched')
       env.DB.prepare("SELECT e, COALESCE(SUM(h),0) h, MAX(\"by\") who FROM hr_ot WHERE co=? AND d>=? AND d<=? AND k='sched' GROUP BY e").bind(me.co, m0, m1).all(),
     ]);
-    const balLk = await balLocks(env, me.co), RB = await runBal(env, me.co, emps.results, today);
+    const balLk = await balLocks(env, me.co), RB = await runBal(env, me.co, emps.results, today), PLAN = await lpApproved(env, me.co);
     // 🔁 transfers this month (Kuwait time), each with what was kept when it happened
     const t0 = Date.parse(m0 + 'T00:00:00+03:00'), t1 = Date.parse(addDays(m1, 1) + 'T00:00:00+03:00');
     const [mvs, mvk] = await Promise.all([
@@ -528,8 +559,8 @@ export async function adminApi(env, req, url, me, act) {
       // 📍 each branch this month (days worked, hours, extra, offs) from the branch saved on each schedule day
       const BB = {}, tb = (r, d) => { const k = r.br || e.br, o = (BB[k] = BB[k] || { br: k, d0: d, d1: d, days: 0, m: 0, ex: 0, off: 0 }); o.d1 = d; return o; };
       for (const d of days) {
-        const l = (lvBy[e.id] || []).find((x) => x.d1 <= d && x.d2 >= d) || (isDay(p.away) && p.away <= d ? { k: 'annual' } : null);
         const r = (rowBy[e.id] || {})[d];
+        const l = (lvBy[e.id] || []).find((x) => x.d1 <= d && x.d2 >= d) || (isDay(p.away) && p.away <= d ? { k: 'annual' } : null) || (planOn(PLAN, e.id, d) && !(r && (r.off || r.s)) ? { k: 'annual' } : null);
         if (e.id === one) detail.push(l ? { d, lv: l.k } : r ? { d, s: r.s || '', t: r.t || '', s2: r.s2 || '', t2: r.t2 || '', off: r.off ? 1 : 0, n: r.n || '' } : { d });
         // 😓 longest run of working days in a row this month
         if (!l && r && !r.off && r.s && r.t) { run++; if (run > R.maxRun) R.maxRun = run; } else run = 0;
@@ -747,6 +778,17 @@ export async function adminApi(env, req, url, me, act) {
 // after that only the admin can change it from the system page (or open it again for the manager).
 // x:lp:<co>:<year>:<br> → { by, at, rows: { <emp>: { p: [[from, to], …], n } }, ok: { by, at } | null, edits: [{ by, at }] }
 export const LP_YEAR = 2027;
+// 🌴 approved leave-plan periods for the company: { <emp>: [[from, to], …] } (only branches the admin approved)
+async function lpApproved(env, co) {
+  const out = {};
+  try {
+    const r = await env.DB.prepare('SELECT v FROM kv WHERE k >= ? AND k < ?').bind(`x:lp:${co}:`, `x:lp:${co}:\uffff`).all();
+    for (const x of r.results) { let o; try { o = JSON.parse(x.v); } catch (e) { continue; } if (!o || !o.ok) continue;
+      for (const [e, v] of Object.entries(o.rows || {})) for (const pr of (v && v.p) || []) if (Array.isArray(pr) && isDay(pr[0]) && isDay(pr[1])) (out[e] = out[e] || []).push([pr[0], pr[1]]); }
+  } catch (e) {}
+  return out;
+}
+const planOn = (P, e, d) => (P[e] || []).find(([a, b]) => a <= d && b >= d) || null;
 async function lpRec(env, co, year, br) { try { return JSON.parse((await kvGet(env, `x:lp:${co}:${year}:${br}`)) || 'null') || { rows: {} }; } catch (e) { return { rows: {} }; } }
 // a real calendar day (31/02 or 00/05 are refused)
 const realDay = (s) => isDay(s) && new Date(s + 'T00:00:00Z').toISOString().slice(0, 10) === s;
@@ -837,4 +879,33 @@ export async function moveDone(env, co, id, from, to, histId, info, note) {
   const st = [env.DB.prepare('UPDATE stf_sched SET br=? WHERE co=? AND e=? AND d>? AND br=?').bind(to, co, id, kwDay(), from)];
   if (info) { const { days, workM, extraM, off, wo, hrs } = info; st.push(kvSet(env, `x:mv:${co}:${histId}`, JSON.stringify({ n: String(note || '').slice(0, 120), days, workM, extraM, off, wo, hrs }))); }
   await env.DB.batch(st);
+}
+
+// 🕘 one employee's history: joined, transfers (with what was kept then) and days lent to other branches (last 12 months)
+export async function empHist(env, co, id) {
+  const e = await env.DB.prepare('SELECT id, br FROM stf_emp WHERE co=? AND id=?').bind(co, id).first();
+  if (!e) return null;
+  const today = kwDay(), from = addDays(today, -365);
+  const [h, rows] = await Promise.all([
+    env.DB.prepare('SELECT id, at, k, a, b, "by" FROM stf_hist WHERE co=? AND e=? ORDER BY at').bind(co, id).all().then((r) => r.results).catch(() => []),
+    env.DB.prepare('SELECT d, br, s, t, s2, t2, off FROM stf_sched WHERE co=? AND e=? AND d >= ? AND d <= ? ORDER BY d').bind(co, id, from, today).all().then((r) => r.results).catch(() => []),
+  ]);
+  const ids = h.filter((x) => x.k === 'transfer').map((x) => `x:mv:${co}:${x.id}`), info = {};
+  if (ids.length) { const r = await env.DB.prepare(`SELECT k, v FROM kv WHERE k IN (${ids.map(() => '?').join(',')})`).bind(...ids).all(); for (const x of r.results) { try { info[x.k.split(':').pop()] = JSON.parse(x.v); } catch (y) {} } }
+  const dayOf = (at) => new Date(at + 3 * 3600e3).toISOString().slice(0, 10);
+  const tr = h.filter((x) => x.k === 'transfer');
+  // the branch they belonged to on a day: walk the transfers
+  const homeOn = (d) => { let b = tr.length ? tr[0].a : e.br; for (const x of tr) if (dayOf(x.at) < d) b = x.b; return b || e.br; };
+  const mn = (a, b) => { if (!a || !b) return 0; const [h1, n1] = a.split(':').map(Number), [h2, n2] = b.split(':').map(Number); let x = h2 * 60 + n2 - (h1 * 60 + n1); if (x <= 0) x += 1440; return x; };
+  const lent = []; let cur = null;
+  for (const r of rows) {
+    if (!r.br || r.br === homeOn(r.d) || r.off) continue;
+    const m = mn(r.s, r.t) + (r.s2 && r.t2 ? mn(r.s2, r.t2) : 0);
+    if (cur && cur.br === r.br && addDays(cur.d1, 1) >= r.d && r.d <= addDays(cur.d1, 2)) { cur.d1 = r.d; cur.days++; cur.m += m; }
+    else { cur = { br: r.br, d0: r.d, d1: r.d, days: 1, m }; lent.push(cur); }
+  }
+  const ev = h.map((x) => ({ k: x.k, d: dayOf(x.at), at: x.at, a: x.a || '', b: x.b || '', by: x.by || '', ...(info[x.id] ? { info: info[x.id] } : {}) }))
+    .concat(lent.map((l) => ({ k: 'lent', d: l.d0, d1: l.d1, b: l.br, days: l.days, m: l.m })));
+  ev.sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : 0));
+  return { id, br: e.br, events: ev };
 }

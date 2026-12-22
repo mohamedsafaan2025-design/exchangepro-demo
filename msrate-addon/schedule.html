@@ -708,7 +708,7 @@
     const nm = `<td class="who"><div class="nm" title="${esc(title(e.name))}">${esc(title(e.name))}</div><div class="id">#${esc(e.code)}${e.job ? ' · ' + esc(e.job) : ''}</div>${e.wod !== null && e.wod !== undefined ? `<span class="wodt${e.isWo ? ' today' : ''}" title="${t('Weekly off')}">🗓 ${t('Off')} · ${esc(DN(e.wod))}</span>` : ''}${e.at ? `<span class="wodt lnt">🔁 ${t('From')} ${esc(brName(e.br))}</span>` : ''}${fatTag(e)}${D.canEdit && !e.leave ? `<button type="button" class="hist" data-lend title="${t('Work at another branch today')}">🔁</button>` : ''}${D.canEdit ? `<button type="button" class="hist" data-hist title="${t('History')}">🕘</button>` : ''}${nt}</td>`;
     if (e.leave) {
       const l = e.leave, txt = l.away ? (l.d1 < CUR ? ` · ${t('since')} ${fmt(l.d1, { day: 'numeric', month: 'short' })}` : '') : ` · ${t('until')} ${fmt(l.d2, { day: 'numeric', month: 'short' })}`;
-      return `<tr class="lv">${nm}<td colspan="4" class="end"><span class="lvt">🌴 ${t('On leave')}${txt}</span></td></tr>`;
+      return `<tr class="lv">${nm}<td colspan="4" class="end"><span class="lvt">🌴 ${l.k === 'plan' ? (AR ? 'إجازة سنوية (من الخطة)' : 'Annual leave (plan)') : t('On leave')}${txt}</span></td></tr>`;
     }
     const r = rowOf(e), sp = !r.off && isSp(r), ok = stOf(e) === 'ok';
     const h = r.off ? `<span class="h off">${t('Off')}</span>` : ok ? `<span class="h${totH(r) > 720 ? ' long' : ''}">${totH(r) > 720 ? '⚠ ' : ''}${hTxt(totH(r))}</span>${sp ? `<span class="h2">${t('Two shifts')}</span>` : ''}` : `<span class="h miss">${t('Not set')}</span>`;

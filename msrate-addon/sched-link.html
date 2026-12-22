@@ -256,6 +256,8 @@
     .bin{gap:8px} .wab{padding:0 10px;flex:none} .rep{flex:1 1 auto;min-width:0;max-width:none;width:100%}
     .bar .btn{min-width:84px!important;padding:0 12px!important;flex:none}
   }
+.lvt.pln{background:#ecfeff;color:#0e7490;box-shadow:inset 0 0 0 1px #a5f3fc;display:flex;flex-wrap:wrap;align-items:center;gap:6px} .wany{margin-inline-start:auto;border:1px solid #0e7490;background:#fff;color:#0e7490;border-radius:9px;font:inherit;font-weight:900;font-size:12px;padding:3px 10px;cursor:pointer}
+.nwf{display:inline-block;background:#dcfce7;color:#166534;border-radius:6px;padding:0 6px;font-size:10.5px;font-weight:800;vertical-align:2px;white-space:nowrap} .nwf.pl{background:#ecfeff;color:#0e7490}
 </style>
 </head>
 <body>
@@ -317,6 +319,9 @@
     'Nothing saved for yesterday.': 'ما في جدول محفوظ لأمس.', 'Copied from yesterday — press Save.': 'نسخت جدول أمس — اضغط حفظ.', 'Not set': 'ما تحدد', h: 'س',
     'Wrong PIN for this branch.': 'الرمز غلط لهذا الفرع.', 'No staff in this branch.': 'ما في موظفين في هذا الفرع.', 'Unsaved changes': 'في تغييرات ما انحفظت', Employee: 'الموظف', Shift: 'الشفت', 'Hours from – to': 'الدوام من – إلى', Total: 'المجموع', Set: 'محدد' };
   const EN2 = { holNote: 'staff who work today earn a day in lieu (note it as “Day in lieu” on the day they take it).', swapText: 'pick who takes this day\'s hours in exchange:' };
+  Object.assign(T, { 'Annual leave (plan)': 'إجازة سنوية (من الخطة)', back: 'يرجع', 'Work anyway': 'يداوم رغم الإجازة', 'new from': 'جديد من', 'plan leave': 'إجازة بالخطة', working: 'يداوم', 'Approved leave': 'إجازة معتمدة',
+    planQ: '{n} عنده إجازة معتمدة من {a} لـ {b}. متأكد تبي تعطيه دوام هذا اليوم؟' });
+  EN2.planQ = EN2.planQ || '{n} has approved leave from {a} to {b}. Give hours on this day anyway?';
   const t = (k) => (AR ? T[k] : null) || EN2[k] || k;
   Object.assign(T, { Edit: 'تعديل', 'Save changes': 'احفظ التعديل', balEdit: 'تقدر تصحح الأرقام لين {y}، وبعدين اضغط احفظ التعديل.', balEditQ: 'تحفظ التعديل على الرصيد السابق؟', pending: 'معلّقة', extra: 'زيادة', 'Key · Balance': 'المفتاح · الرصيد', 'Pending days': 'الأيام المعلقة', 'Extra hours': 'الساعات الزيادة', d: 'ي', 'Key holder': 'مع مين المفتاح', 'Keys today': 'المفاتيح', 'not chosen': 'ما انختار' });
   Object.assign(T, { 'Tap again to save': 'اضغط مرة ثانية للحفظ', 'Previous balance': 'الرصيد السابق', balTx: 'اكتب لكل موظف الساعات الزيادة وأيام الـ Off المعلقة لين أمس ({y}). مرة وحدة بس، ومن اليوم الجدول يحسب لحاله.', balOk: 'انكتب الرصيد السابق لكل الموظفين ✓', 'Enter now': 'اكتبه الحين', View: 'عرض', 'Extra hours': 'ساعات زيادة', 'Pending days': 'أيام معلقة', balNote: 'يتحفظ مرة وحدة. بعد الحفظ ما يتغيّر إلا من الإدارة.', 'Save once': 'احفظ (مرة وحدة)', balQ: 'متأكد من الأرقام؟ بعد الحفظ ما تقدر تغيّرها.', 'Saved by': 'كتبه', left: 'باقي', Close: 'إغلاق', 'Nothing to save.': 'ما في شي جديد تحفظه.', 'Check the numbers': 'راجع الأرقام', Employee: 'الموظف', 'Check the coverage': 'راجع التغطية', covQ: 'فيه ساعات الفرع فيها ناقص. تبي تعدّل ولا تحفظ كذا؟', 'Fix it': 'أعدّل', 'Save anyway': 'احفظ كذا', 'Nobody in': 'ما في أحد', 'Only': 'أقل من الحد الأدنى', 'people': 'موظفين' });
@@ -356,6 +361,7 @@
   }
   const kwToday = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10);
   const addD = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+  const dmyS = (d) => (d ? `${d.slice(8, 10)}/${d.slice(5, 7)}` : '');
   const fmt = (d, o) => new Date(d + 'T00:00:00Z').toLocaleDateString(AR ? 'ar-KW' : 'en-GB', { timeZone: 'UTC', ...o });
   const mins = (s) => { const [h, m] = s.split(':').map(Number); return h * 60 + m; };
   const dur = (s, e) => { let x = mins(e) - mins(s); if (x <= 0) x += 1440; return x; };
@@ -440,13 +446,14 @@
     const ini = esc((e.name.trim()[0] || '?').toUpperCase()), job = e.job ? ' · ' + esc(e.job) : '';
     const gt = e.guest ? `<span class="wodt gst">🔁 ${t('From')} ${esc(e.fromName || '')}</span>` : '';
     const wt = gt + (e.wod !== null && e.wod !== undefined && !e.leave ? `<span class="wodt${e.isWo ? ' today' : ''}">🗓 ${t('Off')} · ${esc(new Date(Date.UTC(2026, 0, 4 + e.wod)).toLocaleDateString(AR ? 'ar-KW' : 'en-GB', { weekday: 'short', timeZone: 'UTC' }))}${rows[e.id] && rows[e.id].auto ? ' · ' + t('auto') : ''}</span>` : '');
-    const head = (bg) => `<div class="eh"><span class="av" style="background:${bg}">${ini}</span><div><div class="en">${esc(title(e.name))}</div><div class="es"><span class="cd">#${esc(e.code)}</span>${e.job ? ` · <span class="jb">${esc(e.job)}</span>` : ''}</div>${wt}</div>${e.leave || e.at ? '' : `<button type="button" class="swp" data-swap title="${t('Swap hours with someone')}">⇄ ${t('Swap')}</button>`}</div>`;
+    const head = (bg) => `<div class="eh"><span class="av" style="background:${bg}">${ini}</span><div><div class="en">${esc(title(e.name))}${e.newFrom ? ` <span class="nwf">🔁 ${t('new from')} ${esc(e.newFromName || '')}</span>` : ''}${e.plan && !e.leave ? ` <span class="nwf pl">🌴 ${t('plan leave')} · ${t('working')}</span>` : ''}</div><div class="es"><span class="cd">#${esc(e.code)}</span>${e.job ? ` · <span class="jb">${esc(e.job)}</span>` : ''}</div>${wt}</div>${e.leave || e.at ? '' : `<button type="button" class="swp" data-swap title="${t('Swap hours with someone')}">⇄ ${t('Swap')}</button>`}</div>`;
     const nbx = (v, cls, sfx) => `<span class="${+v ? cls : 'b0'}">${cls === 'bp' ? '⏳' : '⏱'} ${+v ? numS(v) : 0}${sfx} ${t(cls === 'bp' ? 'pending' : 'extra')}</span>`;
     const nb = `<div class="nb" title="${t('Pending days')} · ${t('Extra hours')}">${nbx(e.wo, 'bp', t('d'))}${nbx(e.hrs, 'bx', t('h'))}</div>`;
     const canKey = !e.leave && !e.at;
     const bl = `<div class="bl">${canKey ? `<div class="ks">${['k1', 'k2'].map((k) => `<button type="button" class="kb${KEYS[k] === e.id ? ' on' : ''}" data-key="${k}" title="${t('Key holder')}">🔑 S${k[1]}</button>`).join('')}</div>` : ''}${nb}</div>`;
     if (e.leave) {
       const l = e.leave, txt = l.away ? (l.d1 < CUR ? `${t('since')} ${fmt(l.d1, { day: 'numeric', month: 'short' })}` : '') : `${t('until')} ${fmt(l.d2, { day: 'numeric', month: 'short' })}`;
+      if (l.k === 'plan') return `<div class="emp lv" data-e="${esc(e.id)}">${head('#0e7490')}${bl}<div class="lvt pln">🌴 ${t('Annual leave (plan)')} · ${dmyS(l.d1)} → ${dmyS(l.d2)} · ${t('back')} ${fmt(addD(l.d2, 1), { weekday: 'short' })} ${dmyS(addD(l.d2, 1))}<button type="button" class="wany" data-wany>${t('Work anyway')}</button></div></div>`;
       return `<div class="emp lv">${head('#94a3b8')}${bl}<div class="lvt">🌴 ${t('On leave')}${txt ? ' · ' + txt : ''}</div></div>`;
     }
     if (e.at) return `<div class="emp lv lent">${head('#7c3aed')}${bl}<div class="lvt">🔁 ${t('Working at')} ${esc(e.atName || '')}${rows[e.id] && rows[e.id].s ? ` · ${h12s(rows[e.id].s)}–${h12s(rows[e.id].t)}` : ''}</div></div>`;
@@ -542,6 +549,16 @@
       document.body.appendChild(w);
     });
   }
+  // 🌴 approved leave plan: giving hours that day needs a yes
+  function planAsk(e) {
+    return new Promise((ok) => {
+      const w = document.createElement('div'); w.className = 'cwd'; if (AR) w.dir = 'rtl';
+      w.innerHTML = `<div class="bx"><h4>🌴 ${t('Approved leave')}</h4><p>${esc(t('planQ').replace('{n}', title(e.name).split(' ')[0]).replace('{a}', dmyS(e.plan.d1)).replace('{b}', dmyS(e.plan.d2)))}</p>
+        <div class="ft"><button type="button" data-k="0">${t('Cancel')}</button><button class="go" type="button" data-k="1">${t('Work anyway')}</button></div></div>`;
+      w.addEventListener('click', (ev) => { const b = ev.target.closest('[data-k]'); if (ev.target !== w && !b) return; w.remove(); ok(!!(b && b.dataset.k === '1')); });
+      document.body.appendChild(w);
+    });
+  }
   function coverage() {
     const n = new Array(CVN).fill(0), nm = Array.from({ length: CVN }, () => []);
     const add = (s, e, who) => { if (!s || !e) return; const a = toM(s); let z = toM(e); if (z <= a) z += 1440; for (let i = 0; i < CVN; i++) { const m = CV0 + i * 30; if (m >= a && m < z) { n[i]++; nm[i].push(who); } } };
@@ -588,6 +605,8 @@
     el.innerHTML = `🔑 ${t('Keys today')}: ` + ['k1', 'k2'].map((k) => KEYS[k] && nm(KEYS[k]) ? `<b>S${k[1]} · ${esc(nm(KEYS[k]))}</b>` : `<b class="miss">S${k[1]} · ${t('not chosen')}</b>`).join('');
   }
   $('emps').onclick = (ev) => {
+    const wa = ev.target.closest('[data-wany]');
+    if (wa) { const e = D.staff.find((x) => x.id === wa.closest('[data-e]').dataset.e); if (e) planAsk(e).then((go) => { if (!go) return; e.leave = null; dirty = true; draw(); }); return; }
     const kb = ev.target.closest('[data-key]');
     if (kb) {
       const id = kb.closest('[data-e]').dataset.e, k = kb.dataset.key, o = k === 'k1' ? 'k2' : 'k1';

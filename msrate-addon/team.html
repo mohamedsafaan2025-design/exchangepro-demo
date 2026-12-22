@@ -156,6 +156,9 @@
   .tlf i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-inline-end:5px;vertical-align:-2px}
   .tlf a{margin-inline-start:auto}
   @media (max-width:700px){ .tlg{grid-template-columns:120px 1fr;min-width:620px} .tlw{padding:0;place-items:end stretch} .tlb{border-radius:18px 18px 0 0;max-height:88vh} .cha .lb{display:none} }
+#attn .atg{border-radius:12px;padding:8px 12px;margin:0 0 8px} #attn h4{margin:0 0 4px;font-size:13px} #attn .atg.l{background:#ecfeff} #attn .l h4{color:#0e7490} #attn .atg.p{background:#fff4e6} #attn .p h4{color:#c2410c} #attn .atg.x{background:#f4f0ff} #attn .x h4{color:#6d28d9} #attn .atg.r{background:#fef2f2} #attn .r h4{color:#b91c1c}
+#attn .ati{display:flex;justify-content:space-between;gap:10px;font-size:13px;font-weight:700;padding:4px 0;border-top:1px dashed rgba(0,0,0,.07);color:#13234a;text-decoration:none} #attn .ati:first-of-type{border-top:0} #attn .ati:hover b{text-decoration:underline} #attn .ati i{font-style:normal;color:#64748b} #attn .ati>span:last-child{text-align:end;white-space:nowrap} #attn .atm{font-size:12px;color:#64748b;font-weight:800}
+@media(max-width:600px){#attn .ati{flex-direction:column;gap:0} #attn .ati>span:last-child{text-align:start;white-space:normal;color:#475569}}
 </style>
 </head>
 <body>
@@ -183,6 +186,9 @@
     'Tomorrow not filled': 'بكرة ما تعبّى', 'Remind all': 'ذكّرهم كلهم', 'Every branch filled tomorrow': 'كل الفروع عبّت بكرة', set: 'متعبّي', 'No manager phone': 'ما فيه رقم للمدير', manager: 'المدير',
     'Next 7 days': 'الأيام السبعة الجاية', 'Nothing coming up': 'ما فيه شي جاي', 'starts leave': 'تبدأ إجازته', 'back from leave': 'يرجع من الإجازة', 'Public holiday': 'عطلة رسمية', today: 'اليوم', tomorrow: 'بكرة', until: 'لين',
     'Worked 7 days in a row': 'داوم 7 أيام ورا بعض', 'updated': 'آخر تحديث', 'Could not load': 'ما قدرنا نحمّل', annual: 'سنوية', sick: 'مرضية', mat: 'أمومة', emergency: 'طارئة', unpaid: 'بدون راتب', perm: 'استئذان', 'in': 'خلال', 'hrs': 'ساعات' };
+  Object.assign(T, { 'Needs attention': 'يحتاج انتباه', 'tap a name to open': 'اضغط على الاسم للتفاصيل', 'Leave in the next 14 days (Leave plan 2027)': 'إجازات خلال 14 يوم (خطة 2027)', '{b} left with {n}': '{b} يبقى فيه {n}',
+    'Pending off days more than 4': 'أيام معلقة أكثر من 4', 'Extra hours more than 40': 'ساعات زيادة أكثر من 40', '8 or more days in a row without an Off': '8 أيام أو أكثر ورا بعض بدون Off' });
+  if (!T.days) T.days = 'يوم'; if (!T.since) T.since = 'من'; if (!T.h) T.h = 'س';
   const t = (k) => (AR && T[k]) || k;
   Object.assign(T, { Today: 'اليوم', 'Past day': 'يوم سابق', 'Coming day': 'يوم جاي', 'Back to today': 'ارجع لليوم', Coverage: 'التغطية', 'branches have empty hours': 'فروع فيها ساعات فاضية', Working: 'يداوم', working: 'يداوم', Hours: 'الساعات', 'hours scheduled': 'ساعة بالجدول', 'Next day not set': 'اليوم اللي بعده ناقص', 'empty hours': 'ساعات فاضية', 'First in': 'أول واحد', 'last out': 'آخر واحد يطلع', Branches: 'الفروع', 'Not filled': 'ناقص', 'Branch hours': 'ساعات الفروع', Share: 'مشاركة', 'working now': 'يداوم الحين', 'In the branch': 'في الفرع', 'every half hour': 'كل نص ساعة', Off: 'راحة', 'Not set': 'ما انحدد', min: 'الحد الأدنى' });
   const $ = (id) => document.getElementById(id);
@@ -332,6 +338,15 @@
           <div class="ppl">${chip(c.nowL, 'now')}${chip(c.later, 'later')}${chip(c.lv, 'lv')}${chip(c.miss, 'miss')}${chip(c.off, 'off')}</div><div class="nx">⏭ ${nx}</div></div>`; }).join('')}</div></div>
     </div><div class="col">`;
 
+    // ⚠ needs attention: plan leave in the next 14 days, high balances, long runs without an off
+    { const at = X.attn || {}, dm = (d) => `${d.slice(8, 10)}/${d.slice(5, 7)}`, go = (e) => `staffreport.html?e=${encodeURIComponent(e)}`;
+      const li = (x, right) => `<a class="ati" href="${go(x.e)}"><span><b>${esc(title(x.name))}</b> <i>· ${esc(brName(x.br))}</i></span><span>${right}</span></a>`;
+      const grp = (c, h4, L, f) => L && L.length ? `<div class="atg ${c}"><h4>${h4}</h4>${L.slice(0, 8).map((x) => li(x, f(x))).join('')}${L.length > 8 ? `<div class="atm">+${L.length - 8}</div>` : ''}</div>` : '';
+      const body = grp('l', `🌴 ${t('Leave in the next 14 days (Leave plan 2027)')}`, at.leave, (x) => `${dm(x.d1)} → ${dm(x.d2)} · ${esc(t('{b} left with {n}').replace('{b}', brName(x.br)).replace('{n}', x.left))}`)
+        + grp('p', `⏳ ${t('Pending off days more than 4')}`, at.pending, (x) => `${x.v} ${t('days')}`)
+        + grp('x', `⏱ ${t('Extra hours more than 40')}`, at.extra, (x) => `${x.v}${t('h')}`)
+        + grp('r', `😓 ${t('8 or more days in a row without an Off')}`, at.run, (x) => `${x.v} ${t('days')} (${t('since')} ${dm(x.since)})`);
+      if (body) h += `<div class="card" id="attn"><div class="ch"><h2>⚠ ${t('Needs attention')}</h2><span style="font-size:12px;color:#7a879f;font-weight:700">${t('tap a name to open')}</span></div>${body}</div>`; }
     // waiting in HR
     const kName = { leave: 'Leave request', ereq: 'Employee request', swap: 'Shift swap', req: 'Request' };
     h += `<div class="card" id="pend"><div class="ch"><h2>✅ ${t('Waiting in HR')} <span class="c">${pend.length}</span></h2><a href="hr.html">${t('Open HR')} ›</a></div>
