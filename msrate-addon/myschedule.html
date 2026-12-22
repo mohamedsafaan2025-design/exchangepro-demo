@@ -44,6 +44,22 @@
   .bal{display:grid;grid-template-columns:repeat(3,1fr);gap:8px} .bal div{border-radius:12px;padding:8px 10px;font-weight:900;font-size:17px} .bal small{display:block;font-size:11px;font-weight:800}
   .bal .x{background:#f4f0ff;color:#6d28d9;box-shadow:inset 0 0 0 1px #c4b5fd} .bal .p{background:#fff4e6;color:#c2410c;box-shadow:inset 0 0 0 1px #fdba74} .bal .a{background:#ecfdf5;color:#047857;box-shadow:inset 0 0 0 1px #6ee7b7}
   .lvb{background:#ecfeff;color:#0e7490;border-radius:12px;padding:8px 12px;font-weight:900;font-size:13.5px;box-shadow:inset 0 0 0 1px #a5f3fc;margin-top:8px}
+  .acts{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap} .ab{flex:1 1 30%;min-width:96px;height:42px;border-radius:12px;font:inherit;font-weight:900;font-size:13px;cursor:pointer}
+  .ab.a1{background:#1d3a9a;color:#fff;border:0} .ab.a2{background:#fff;color:#1d3a9a;border:1.5px solid #1d3a9a}
+  .ct{display:block;font-size:14px;color:#0c1d55;margin-bottom:4px}
+  .rqi{border-inline-start:4px solid #f59e0b;background:#fffbeb;border-radius:10px;padding:8px 10px;margin-top:8px;font-size:13px;font-weight:800;color:#0c1d55}
+  .rqi.ok{border-color:#16a34a;background:#f0fdf4} .rqi.no,.rqi.x{border-color:#94a3b8;background:#f8fafc;color:#64748b} .rqi.in{border-color:#7c3aed;background:#f5f3ff}
+  .rqi .st{display:block;font-size:12px;font-weight:800;margin-top:3px} .st.g{color:#16a34a} .st.w{color:#b45309} .st.r{color:#b91c1c} .st.m{color:#64748b}
+  .rqi .bb{display:flex;gap:6px;margin-top:6px} .rqi .bb button{border-radius:9px;padding:6px 12px;font:inherit;font-weight:900;font-size:12.5px;cursor:pointer;border:1.5px solid #1d3a9a;background:#fff;color:#1d3a9a} .rqi .bb .y{background:#16a34a;border-color:#16a34a;color:#fff} .rqi .bb .n{border-color:#dc2626;color:#dc2626}
+  .sov{position:fixed;inset:0;background:rgba(8,20,60,.5);z-index:50;display:flex;align-items:flex-end;justify-content:center}
+  .sbx{background:#fff;width:min(560px,100%);border-radius:20px 20px 0 0;padding:16px 16px 22px;max-height:92vh;overflow:auto}
+  @media(min-width:600px){.sov{align-items:center}.sbx{border-radius:20px}}
+  .sbx h3{margin:0 0 4px;font-size:17px;color:#0c1d55} .sbx label{display:block;font-size:12px;font-weight:800;color:#5b6b8c;margin:10px 0 4px}
+  .sbx input,.sbx select{width:100%;box-sizing:border-box;height:46px;border:1.5px solid #d5ddec;border-radius:12px;padding:0 12px;font:inherit;font-weight:800;font-size:15px;color:#0c1d55;background:#fff}
+  .sbx input.bad{border-color:#dc2626}
+  .sbx .two{display:grid;grid-template-columns:1fr 1fr;gap:8px} .sbx .inf{font-size:13px;font-weight:800;color:#5b6b8c;margin-top:10px;min-height:1.2em} .sbx .inf.r{color:#b91c1c}
+  .sbx .fb{display:flex;gap:8px;margin-top:14px} .sbx .fb button{flex:1;height:46px;border-radius:12px;font:inherit;font-weight:900;font-size:15px;cursor:pointer} .sbx .go{background:#1d3a9a;color:#fff;border:0} .sbx .go:disabled{opacity:.45} .sbx .cn{background:#fff;color:#1d3a9a;border:1.5px solid #1d3a9a}
+  .swp{display:grid;grid-template-columns:1fr 28px 1fr;gap:6px;align-items:center;margin-top:10px} .swp div{background:#f8fafd;border-radius:10px;padding:8px;font-size:12.5px;font-weight:800;text-align:center;color:#5b6b8c} .swp b{display:block;color:#1d3a9a;font-size:13.5px} .swp i{font-style:normal;font-size:18px;text-align:center}
   [hidden]{display:none!important}
 </style>
 </head>
@@ -57,7 +73,8 @@
   <section class="card" id="vStop" hidden><div class="gate"><h2>🔒 <span data-t="Link not available">Link not available</span></h2><div class="msg" id="sM"></div></div></section>
   <div id="vMain" hidden>
     <section class="card"><div class="sum" id="sum"></div></section>
-    <section class="card" id="balC" hidden><div class="bal" id="bal"></div><div id="plans"></div></section>
+    <section class="card" id="balC" hidden><div class="bal" id="bal"></div><div id="plans"></div><div class="acts"><button class="ab a1" type="button" data-ask="off">＋ <span data-t="Ask for Off">Ask for Off</span></button><button class="ab a2" type="button" data-ask="annual">＋ <span data-t="Ask for leave">Ask for leave</span></button><button class="ab a2" type="button" data-ask="swap">🔁 <span data-t="Swap a shift">Swap a shift</span></button></div></section>
+    <section class="card" id="rqC" hidden><b class="ct" data-t="My requests">My requests</b><div id="rq"></div></section>
     <div id="list"></div>
     <p class="muted" style="text-align:center;margin-top:16px" data-t="foot">Hours set by your branch. Ask your branch in-charge for any change.</p>
   </div>
@@ -71,6 +88,11 @@
     'Too many wrong numbers. Ask the office for a new link.': 'أرقام غلط كثير. اطلب لينك جديد من المكتب.',
     'Your WhatsApp number is not on file yet. Ask the office to add it, then open the link again.': 'رقمك مو مسجل عندنا. اطلب من المكتب يضيفه وافتح اللينك مرة ثانية.',
     'This link is not valid any more. Ask the office for the new one.': 'هذا اللينك ما عاد يشتغل. اطلب الجديد من المكتب.' };
+  Object.assign(T, { 'Ask for Off': 'اطلب Off', 'Ask for leave': 'اطلب إجازة', 'Swap a shift': 'بدّل شفت', 'My requests': 'طلباتي', Off: 'Off', 'Annual leave': 'إجازة سنوية', From: 'من', To: 'إلى', 'Note (optional)': 'ملاحظة (اختياري)', Send: 'إرسال', Cancel: 'إلغاء', Type: 'النوع',
+    'Off (from pending)': 'Off (من المعلقة)', days: 'يوم', day: 'يوم', 'left after': 'يبقى بعدها', 'Waiting for your branch in-charge': 'ينتظر مسؤول الفرع', 'Branch in-charge agreed': 'مسؤول الفرع وافق', 'Waiting for the office': 'ينتظر المكتب', Approved: 'معتمد', Refused: 'مرفوض', Cancelled: 'ملغي',
+    'Cancel request': 'إلغاء الطلب', 'Sent': 'انرسل', 'Day': 'اليوم', With: 'مع', Me: 'أنا', 'You take': 'تاخذ', 'You give': 'تعطي', 'wants to swap with you': 'يبي يبدّل معك', Agree: 'موافق', No: 'لا', 'Waiting for': 'ينتظر', 'Waiting for the branch in-charge': 'ينتظر مسؤول الفرع',
+    'Done: the schedule was changed': 'تم: الجدول تعدّل', 'The hours changed, so it was cancelled': 'الدوام تغيّر، فانلغى', 'Pick a day with hours set': 'اختر يوم فيه دوام محدد', 'Not set': 'ما تحدد', 'Write the date like 28/12/26': 'اكتب التاريخ كذا 28/12/26', 'The end is before the start': 'النهاية قبل البداية',
+    'Only': 'متاح', 'free': 'بس', 'After the branch in-charge, the office approves too.': 'بعد مسؤول الفرع، المكتب يعتمد بعد.', 'They agree, then the branch in-charge approves.': 'زميلك يوافق، وبعدها مسؤول الفرع يعتمد.', 'Same hours': 'نفس الدوام', swap: 'تبديل' });
   Object.assign(T, { 'Extra hours': 'ساعات زيادة', 'Pending off days': 'أيام Off معلقة', 'Annual leave left': 'السنوية الباقية', 'Approved leave': 'إجازة معتمدة' });
   const t = (k) => (AR ? T[k] : null) || k;
   const $ = (id) => document.getElementById(id);
@@ -126,8 +148,73 @@
       $('balC').hidden = false;
       $('bal').innerHTML = `<div class="x">⏱ ${n2(D.bal.hrs)}${AR ? ' س' : 'h'}<small>${t('Extra hours')}</small></div><div class="p">⏳ ${n2(D.bal.wo)}<small>${t('Pending off days')}</small></div><div class="a">🌴 ${n2(D.bal.annual)}<small>${t('Annual leave left')}</small></div>`;
       $('plans').innerHTML = (D.plans || []).map(([a, b]) => `<div class="lvb">🌴 ${t('Approved leave')}: ${dmy(a)} → ${dmy(b)}</div>`).join(''); }
+    drawReqs();
     const el = document.querySelector('.dy.today'); if (el) el.scrollIntoView({ block: 'center' });
   }
+  // 🙋 requests and 🔁 swaps
+  const dmy2 = (d) => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(2, 4)}`;
+  const pD = (s) => { const m = /^\s*(\d{1,2})[\/\-. ](\d{1,2})[\/\-. ](\d{2}|\d{4})\s*$/.exec(s || ''); if (!m) return ''; const y = m[3].length === 2 ? '20' + m[3] : m[3], d = `${y}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`; const x = new Date(d + 'T00:00:00Z'); return !isNaN(x) && x.toISOString().slice(0, 10) === d ? d : ''; };
+  const nDays = (a, b) => Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 864e5) + 1;
+  const n2 = (v) => String(Math.round((+v || 0) * 100) / 100);
+  async function send(q, body) { const r = await fetch('/api/x/sched-me/' + TOK + q, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Dev': DEV, 'X-Phone': PHONE }, body: JSON.stringify(body) }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(t(j.error || 'Error')); return j; }
+  const stTxt = (st) => st === 'mgr' ? `<span class="st w">⏳ ${t('Waiting for your branch in-charge')}</span>` : st === 'adm' ? `<span class="st g">✓ ${t('Branch in-charge agreed')}</span><span class="st w">⏳ ${t('Waiting for the office')}</span>` : st === 'ok' ? `<span class="st g">✓ ${t('Approved')}</span>` : st === 'no' ? `<span class="st r">✗ ${t('Refused')}</span>` : `<span class="st m">${t('Cancelled')}</span>`;
+  function drawReqs() {
+    const R = D.reqs || [], S = D.swaps || [];
+    const me = D.name, rq = R.map((r) => `<div class="rqi ${r.st === 'ok' ? 'ok' : r.st === 'no' ? 'no' : r.st === 'x' ? 'x' : ''}">${r.k === 'off' ? '⏳ Off' : '🌴 ' + t('Annual leave')} · <span dir="ltr">${dmy2(r.d1)}${r.d2 !== r.d1 ? ' → ' + dmy2(r.d2) : ''}</span> (${r.days} ${t(r.days === 1 ? 'day' : 'days')})${stTxt(r.st)}${r.st === 'mgr' || r.st === 'adm' ? `<div class="bb"><button type="button" class="n" data-rqx="${esc(r.id)}">${t('Cancel request')}</button></div>` : ''}</div>`);
+    const sw = S.map((s) => { const mine = s.a === D.me_id, other = mine ? s.bn : s.an, give = mine ? s.ra : s.rb, take = mine ? s.rb : s.ra;
+      const st = s.st === 'peer' ? (mine ? `<span class="st w">⏳ ${t('Waiting for')} ${esc(title(other))}</span>` : '') : s.st === 'mgr' ? `<span class="st w">⏳ ${t('Waiting for the branch in-charge')}</span>` : s.st === 'ok' ? `<span class="st g">✓ ${t('Done: the schedule was changed')}</span>` : s.st === 'no' ? `<span class="st r">✗ ${s.why === 'changed' ? t('The hours changed, so it was cancelled') : t('Refused')}</span>` : `<span class="st m">${t('Cancelled')}</span>`;
+      const ask = !mine && s.st === 'peer';
+      return `<div class="rqi ${ask ? 'in' : s.st === 'ok' ? 'ok' : s.st === 'no' ? 'no' : s.st === 'x' ? 'x' : ''}">🔁 ${ask ? `<b>${esc(title(other))}</b> ${t('wants to swap with you')}` : `${t('swap')} · ${esc(title(other))}`} · <span dir="ltr">${dmy2(s.d)}</span>
+        <div class="swp"><div>${t('You give')}<b dir="ltr">${esc(give)}</b></div><i>⇄</i><div>${t('You take')}<b dir="ltr">${esc(take)}</b></div></div>${st}
+        ${ask ? `<div class="bb"><button type="button" class="y" data-swok="${esc(s.id)}">✓ ${t('Agree')}</button><button type="button" class="n" data-swno="${esc(s.id)}">✗ ${t('No')}</button></div>` : mine && (s.st === 'peer' || s.st === 'mgr') ? `<div class="bb"><button type="button" class="n" data-swx="${esc(s.id)}">${t('Cancel request')}</button></div>` : ''}</div>`; });
+    // incoming swaps first
+    const inc = S.filter((s) => s.a !== D.me_id && s.st === 'peer').length;
+    $('rqC').hidden = !(R.length || S.length);
+    $('rq').innerHTML = [...sw.filter((_, i) => S[i].a !== D.me_id && S[i].st === 'peer'), ...rq, ...sw.filter((_, i) => !(S[i].a !== D.me_id && S[i].st === 'peer'))].join('');
+    if (inc && !drawReqs.seen) { drawReqs.seen = 1; setTimeout(() => $('rqC').scrollIntoView({ block: 'center' }), 300); }
+  }
+  function sheet(html, onGo, onInput) {
+    const w = document.createElement('div'); w.className = 'sov'; if (AR) w.dir = 'rtl';
+    w.innerHTML = `<div class="sbx">${html}<div class="inf" data-inf></div><div class="fb"><button class="cn" type="button" data-c>${t('Cancel')}</button><button class="go" type="button" data-go>${t('Send')}</button></div></div>`;
+    const close = () => w.remove(), inf = w.querySelector('[data-inf]');
+    w.addEventListener('click', async (e) => { if (e.target === w || e.target.closest('[data-c]')) return close(); const g = e.target.closest('[data-go]'); if (!g) return; g.disabled = true; try { await onGo(w); close(); await load(); } catch (x) { inf.className = 'inf r'; inf.textContent = x.message; g.disabled = false; } });
+    w.addEventListener('input', () => onInput && onInput(w, inf)); w.addEventListener('change', () => onInput && onInput(w, inf));
+    document.body.appendChild(w); onInput && onInput(w, inf); return w;
+  }
+  function askDlg(k) {
+    const off = k === 'off', free = off ? D.bal.woFree : D.bal.annualFree;
+    sheet(`<h3>${off ? '⏳ ' + t('Ask for Off') : '🌴 ' + t('Ask for leave')}</h3><div class="muted">${off ? t('Off (from pending)') : t('Annual leave')} · ${t('Only')} ${n2(free)} ${t('days')} ${t('free')}</div>
+      <div class="two"><div><label>${t('From')}</label><input data-d1 inputmode="numeric" placeholder="DD/MM/YY" maxlength="10"></div><div><label>${t('To')}</label><input data-d2 inputmode="numeric" placeholder="DD/MM/YY" maxlength="10"></div></div>
+      <label>${t('Note (optional)')}</label><input data-n maxlength="120"><div class="muted" style="margin-top:8px">${t('After the branch in-charge, the office approves too.')}</div>`,
+      async (w) => { const d1 = pD(w.querySelector('[data-d1]').value), d2 = pD(w.querySelector('[data-d2]').value || w.querySelector('[data-d1]').value); if (!d1 || !d2) throw new Error(t('Write the date like 28/12/26')); if (d2 < d1) throw new Error(t('The end is before the start')); await send('?req=1', { k, d1, d2, n: w.querySelector('[data-n]').value }); toastMe('✓ ' + t('Sent')); },
+      (w, inf) => { const i1 = w.querySelector('[data-d1]'), i2 = w.querySelector('[data-d2]'), d1 = pD(i1.value), d2 = pD(i2.value || i1.value); i1.classList.toggle('bad', !!i1.value && !d1); i2.classList.toggle('bad', !!i2.value && !pD(i2.value));
+        inf.className = 'inf'; if (!d1 || !d2) { inf.textContent = ''; return; } if (d2 < d1) { inf.className = 'inf r'; inf.textContent = t('The end is before the start'); return; }
+        const n = nDays(d1, d2); inf.className = 'inf' + (n > free ? ' r' : ''); inf.textContent = `${n} ${t(n === 1 ? 'day' : 'days')} · ${t('left after')}: ${n2(free - n)}`; });
+  }
+  function swapDlg() {
+    const days = [...new Set((D.mrows || []).filter((r) => r.e === D.me_id).map((r) => r.d))].sort();
+    const rowOf = (e, d) => (D.mrows || []).find((r) => r.e === e && r.d === d);
+    const fd = (d) => new Date(d + 'T00:00:00Z').toLocaleDateString(AR ? 'ar-KW-u-nu-latn' : 'en-GB', { timeZone: 'UTC', weekday: 'short' }) + ' ' + dmy2(d);
+    sheet(`<h3>🔁 ${t('Swap a shift')}</h3><label>${t('Day')}</label><select data-d>${days.map((d) => `<option value="${d}">${fd(d)} · ${esc(rowOf(D.me_id, d).txt)}</option>`).join('') || `<option value="">${t('Pick a day with hours set')}</option>`}</select>
+      <label>${t('With')}</label><select data-w></select><div class="swp" data-pv></div><div class="muted" style="margin-top:8px">${t('They agree, then the branch in-charge approves.')}</div>`,
+      async (w) => { const d = w.querySelector('[data-d]').value, b = w.querySelector('[data-w]').value; if (!d || !b) throw new Error(t('Pick a day with hours set')); await send('?swap=1', { d, with: b }); toastMe('✓ ' + t('Sent')); },
+      (w, inf) => { const d = w.querySelector('[data-d]').value, sel = w.querySelector('[data-w]'), cur = sel.value, mine = d && rowOf(D.me_id, d);
+        const L = (D.mates || []).map((m) => ({ m, r: d && rowOf(m.id, d) })).filter((x) => x.r && mine && x.r.txt !== mine.txt);
+        if (sel.dataset.d !== d) { sel.dataset.d = d; sel.innerHTML = L.map((x) => `<option value="${esc(x.m.id)}">${esc(title(x.m.name))} · ${esc(x.r.txt)}</option>`).join(''); if (L.some((x) => x.m.id === cur)) sel.value = cur; }
+        const o = L.find((x) => x.m.id === sel.value); w.querySelector('[data-pv]').innerHTML = mine && o ? `<div>${t('You give')}<b dir="ltr">${esc(mine.txt)}</b></div><i>⇄</i><div>${t('You take')}<b dir="ltr">${esc(o.r.txt)}</b></div>` : '';
+        w.querySelector('[data-go]').disabled = !o; inf.textContent = ''; });
+  }
+  function toastMe(s) { const d = document.createElement('div'); d.textContent = s; d.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0c1d55;color:#fff;padding:10px 18px;border-radius:12px;font-weight:900;z-index:60'; document.body.appendChild(d); setTimeout(() => d.remove(), 2200); }
+  document.addEventListener('click', async (e) => {
+    const a = e.target.closest('[data-ask]'); if (a && D) { if (a.dataset.ask === 'swap') swapDlg(); else askDlg(a.dataset.ask); return; }
+    const b = e.target.closest('[data-rqx],[data-swok],[data-swno],[data-swx]'); if (!b || !D) return; b.disabled = true;
+    try {
+      if (b.dataset.rqx) await send('?req=1', { cancel: b.dataset.rqx });
+      else if (b.dataset.swx) await send('?swap=1', { id: b.dataset.swx, cancel: 1 });
+      else await send('?swap=1', { id: b.dataset.swok || b.dataset.swno, ok: !!b.dataset.swok });
+      await load();
+    } catch (x) { toastMe(x.message); b.disabled = false; }
+  });
   applyLang(); if (!TOK) { show('vStop'); $('sM').textContent = t('This link is not valid any more. Ask the office for the new one.'); } else load();
 })();
 </script>

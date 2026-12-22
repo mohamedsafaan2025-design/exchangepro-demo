@@ -221,6 +221,12 @@ export async function personalApi(env, req, url, tok) {
   if (!b) return json({ error: 'Branch not found.' }, 404);
   if (url.searchParams.get('bal') === '1') return balApi(env, req, L.co, b.id, who.name);
   if (url.searchParams.get('lp') === '1') return lpLink(env, req, L.co, b.id, who.name);
+  if (url.searchParams.get('req') === '1') {
+    // 🙋🔁 the branch manager: staff requests (off / leave) and shift swaps for this branch
+    if (req.method === 'GET') return json(await reqBoard(env, L.co, b.id));
+    const body = await req.json().catch(() => ({}));
+    return body.kind === 'swap' ? swapDecide(env, L.co, str(body.id, 12), !!body.ok, who.name, 'mgr', '', b.id) : reqDecide(env, L.co, str(body.id, 12), !!body.ok, who.name, 'mgr', b.id);
+  }
   if (url.searchParams.get('conv') === '1') {
     // ⏱→⏳ the branch manager's side: approve the office's requests, or ask to turn someone's extra hours into off days
     if (req.method === 'GET') {
@@ -283,13 +289,15 @@ export async function runBal(env, co, emps, upto) {
   ]);
   const rb = {}; for (const r of rows.results) (rb[r.e] = rb[r.e] || {})[r.d] = r;
   const lb = {}; for (const l of lv.results) (lb[l.e] = lb[l.e] || []).push(l);
+  // 🌴 approved leave from the leave plan / the employee's link counts as leave too (unless they worked that day)
+  { const P = await lpApproved(env, co); for (const [e, ps] of Object.entries(P)) for (const [a, b] of ps) if (b >= lo && a <= upto) (lb[e] = lb[e] || []).push({ d1: a, d2: b, plan: 1 }); }
   for (const e of emps) {
     const o = out[e.id]; if (!o.from || o.from > upto) continue;
     // weeks of 7 working-calendar days (leave days left out): a full week owes one off; the week in progress owes
     // nothing yet, but an extra off taken in it (more than one) already counts against the balance
     let n = 0; const wk = [];
     for (let d = o.from; d <= upto; d = addDays(d, 1)) {
-      if ((lb[e.id] || []).some((l) => l.d1 <= d && l.d2 >= d)) continue;
+      { const lr = (lb[e.id] || []).find((l) => l.d1 <= d && l.d2 >= d), r0 = (rb[e.id] || {})[d]; if (lr && !(lr.plan && r0 && (r0.off || r0.s))) continue; }
       const k = Math.floor(n / 7); n++; wk[k] = wk[k] || 0; const r = (rb[e.id] || {})[d]; if (!r) continue;
       if (r.off) { if (!/sick|public holiday|in\s*lieu/i.test(r.n || '')) { o.taken++; wk[k]++; } continue; }
       const w = (r.s && r.t ? spanM(r.s, r.t) : 0) + (r.s2 && r.t2 ? spanM(r.s2, r.t2) : 0);
@@ -331,6 +339,129 @@ async function convDecide(env, co, id, ok, by, side, br) {
   if (c.st !== side) return json({ error: 'Already decided' }, 409);
   c[side] = { by, at: Date.now() }; c.st = ok ? 'ok' : 'no'; if (ok) c.d = kwDay();
   await convSave(env, co, a); return json({ ok: true, conv: c });
+}
+// 🙋 requests from the employee's own link: x:sched:req:<co> → [{ id, e, br, k: 'off'|'annual', d1, d2, days, n, st, at, mgr, adm }]
+// st: 'mgr' waits for the branch manager, then 'adm' waits for the admin, then 'ok' (applied) · 'no' refused · 'x' cancelled by the employee.
+// Off days (from the pending balance) are written into the schedule as Off when the admin approves; annual leave shows as leave like the leave plan.
+async function reqList(env, co) { try { const a = JSON.parse((await kvGet(env, `x:sched:req:${co}`)) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+const reqSave = (env, co, a) => kvSet(env, `x:sched:req:${co}`, JSON.stringify(a.slice(-3000))).run();
+const dayCount = (a, b) => Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 864e5) + 1;
+const overlap = (a1, a2, b1, b2) => a1 <= b2 && b1 <= a2;
+// 🌴 annual leave left this year: entitled (HR balance or the company default) + carried − approved in HR − approved/waiting here
+async function annualLeft(env, co, e, y, RQ) {
+  let cfg = {}; try { cfg = JSON.parse((await kvGet(env, `v2:co:${co}:hrcfg`)) || '{}') || {}; } catch (x) {}
+  const def = Number.isFinite(+cfg.annualDays) && cfg.annualDays !== '' && cfg.annualDays != null ? +cfg.annualDays : 30;
+  let hb = {}; try { hb = JSON.parse(((await env.DB.prepare('SELECT v FROM hr_bal WHERE co=? AND e=?').bind(co, e).first().catch(() => null)) || {}).v || '{}') || {}; } catch (x) {}
+  const used = +(((await env.DB.prepare("SELECT COALESCE(SUM(days),0) n FROM hr_leave WHERE co=? AND e=? AND k='annual' AND st='ok' AND substr(d1,1,4)=?").bind(co, e, y).first().catch(() => null)) || {}).n || 0);
+  const mine = (RQ || []).filter((r) => r.e === e && r.k === 'annual' && r.d1.slice(0, 4) === y), ok = mine.filter((r) => r.st === 'ok').reduce((s, r) => s + r.days, 0), wait = mine.filter((r) => r.st === 'mgr' || r.st === 'adm').reduce((s, r) => s + r.days, 0);
+  const left = Math.round(((hb.annual ?? def) + (+hb.carry || 0) - used - ok) * 10) / 10;
+  return { left, free: Math.round((left - wait) * 10) / 10 };
+}
+// pending offs still free to ask for: the balance now − days waiting − approved days not yet passed
+async function offFree(env, co, emp, RQ) {
+  const today = kwDay(), b = ((await runBal(env, co, [emp], today))[emp.id] || {}).wo ?? (+emp.wo || 0);
+  let held = 0; for (const r of RQ) { if (r.e !== emp.id || r.k !== 'off') continue; if (r.st === 'mgr' || r.st === 'adm') held += r.days; else if (r.st === 'ok') for (let d = r.d1; d <= r.d2; d = addDays(d, 1)) if (d > today) held++; }
+  return { bal: b, free: Math.round((b - held) * 100) / 100 };
+}
+async function reqNew(env, co, emp, body) {
+  const today = kwDay(), k = body.k === 'annual' ? 'annual' : 'off', d1 = String(body.d1 || ''), d2 = String(body.d2 || body.d1 || '');
+  if (!realDay(d1) || !realDay(d2) || d2 < d1) return json({ error: 'Check the dates.' }, 400);
+  if (d1 <= today) return json({ error: 'Pick a day from tomorrow on.' }, 400);
+  if (d1 > addDays(today, 400)) return json({ error: 'That is too far ahead.' }, 400);
+  const days = dayCount(d1, d2); if (days > (k === 'off' ? 14 : 60)) return json({ error: k === 'off' ? 'Up to 14 off days at a time.' : 'Up to 60 days at a time.' }, 400);
+  const cl = await closedMonths(env, co); for (let d = d1; d <= d2; d = addDays(d, 1)) if (cl[d.slice(0, 7)]) return json({ error: 'That month is closed.' }, 400);
+  const RQ = await reqList(env, co);
+  if (RQ.some((r) => r.e === emp.id && ['mgr', 'adm', 'ok'].includes(r.st) && overlap(d1, d2, r.d1, r.d2))) return json({ error: 'You already have a request on these days.' }, 409);
+  if (k === 'off') { const f = await offFree(env, co, emp, RQ); if (days > f.free + 0.001) return json({ error: `You have ${Math.max(0, f.free)} pending off days free to ask for.` }, 400); }
+  else { const a = await annualLeft(env, co, emp.id, d1.slice(0, 4), RQ); if (days > a.free + 0.001) return json({ error: `You have ${Math.max(0, a.free)} annual leave days left.` }, 400); }
+  const rec = { id: token(10), e: emp.id, br: emp.br, k, d1, d2, days, n: str(body.n, 120), st: 'mgr', at: Date.now() };
+  RQ.push(rec); await reqSave(env, co, RQ); return json({ ok: true, req: rec });
+}
+// the branch manager (side 'mgr') or the admin (side 'adm') decides; the admin's yes applies it
+async function reqDecide(env, co, id, ok, by, side, br) {
+  const RQ = await reqList(env, co), r = RQ.find((x) => x.id === id);
+  if (!r || (br && r.br !== br)) return json({ error: 'Not found' }, 404);
+  if (side === 'mgr' ? r.st !== 'mgr' : !(r.st === 'adm' || (!ok && r.st === 'mgr'))) return json({ error: 'Already decided' }, 409);
+  r[side] = { by, at: Date.now() };
+  if (!ok) { r.st = 'no'; await reqSave(env, co, RQ); return json({ ok: true, req: r }); }
+  if (side === 'mgr') { r.st = 'adm'; await reqSave(env, co, RQ); return json({ ok: true, req: r }); }
+  const today = kwDay();
+  if (r.k === 'off') {
+    // ⏳ off days from the pending balance: written as Off on each day (the balance goes down as each day passes)
+    for (let d = r.d1; d <= r.d2; d = addDays(d, 1)) { const x = await save(env, co, d, '', [{ e: r.e, off: 1, n: 'Off (pending)' }], by + ' (request)'); if (x.status !== 200) return x; }
+    r.st = 'ok'; await reqSave(env, co, RQ);
+  } else {
+    // 🌴 annual leave: shown as leave from now on; hours already set on those days are cleared
+    r.st = 'ok'; await reqSave(env, co, RQ);
+    const rows = (await env.DB.prepare('SELECT d FROM stf_sched WHERE co=? AND e=? AND d>=? AND d<=?').bind(co, r.e, r.d1 > today ? r.d1 : addDays(today, 1), r.d2).all()).results;
+    for (const x of rows) await save(env, co, x.d, '', [{ e: r.e }], by + ' (leave)');
+  }
+  return json({ ok: true, req: r });
+}
+// 🔁 shift swaps: x:sched:swap:<co> → [{ id, br, d, a, b, ra, rb, st: 'peer'|'mgr'|'ok'|'no'|'x', at, peer, mgr }]
+// a asks, b (same branch) agrees from their link, the branch manager approves: the two rows of that day change places.
+async function swapList(env, co) { try { const a = JSON.parse((await kvGet(env, `x:sched:swap:${co}`)) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+const swapSave = (env, co, a) => kvSet(env, `x:sched:swap:${co}`, JSON.stringify(a.slice(-3000))).run();
+const swRow = (r) => (r ? { s: r.s || '', t: r.t || '', s2: r.s2 || '', t2: r.t2 || '', off: r.off ? 1 : 0, n: r.n || '' } : null);
+async function swapRows(env, co, d, a, b) {
+  const r = (await env.DB.prepare('SELECT e, br, s, t, s2, t2, off, n FROM stf_sched WHERE co=? AND d=? AND e IN (?, ?)').bind(co, d, a, b).all()).results;
+  return { A: r.find((x) => x.e === a) || null, B: r.find((x) => x.e === b) || null };
+}
+async function swapNew(env, co, emp, body) {
+  const today = kwDay(), d = String(body.d || ''), b = str(body.with, 20);
+  if (!isDay(d) || d <= today || d > addDays(today, 14)) return json({ error: 'Pick a day from tomorrow to two weeks ahead.' }, 400);
+  if ((await closedMonths(env, co))[d.slice(0, 7)]) return json({ error: 'That month is closed.' }, 400);
+  const mate = await env.DB.prepare('SELECT id, br, name FROM stf_emp WHERE co=? AND id=? AND act=1').bind(co, b).first();
+  if (!mate || mate.br !== emp.br || mate.id === emp.id) return json({ error: 'Pick someone from your branch.' }, 400);
+  const { A, B } = await swapRows(env, co, d, emp.id, b);
+  if (!A || !B) return json({ error: 'Both of you need hours (or Off) set on that day first.' }, 400);
+  if (A.br !== emp.br || B.br !== emp.br) return json({ error: 'One of you works at another branch that day.' }, 400);
+  if (rowTxt(A) === rowTxt(B)) return json({ error: 'You both have the same hours that day.' }, 400);
+  const SW = await swapList(env, co);
+  if (SW.some((s) => s.d === d && (s.st === 'peer' || s.st === 'mgr') && [s.a, s.b].some((x) => x === emp.id || x === b))) return json({ error: 'There is already a swap waiting for that day.' }, 409);
+  const rec = { id: token(10), br: emp.br, d, a: emp.id, b, ra: rowTxt(A), rb: rowTxt(B), n: str(body.n, 120), st: 'peer', at: Date.now() };
+  SW.push(rec); await swapSave(env, co, SW); return json({ ok: true, swap: rec });
+}
+// side: 'peer' (the colleague, from their link) · 'mgr' (the branch manager) · 'x' (the one who asked, to cancel)
+async function swapDecide(env, co, id, ok, by, side, who, br) {
+  const SW = await swapList(env, co), s = SW.find((x) => x.id === id);
+  if (!s || (br && s.br !== br)) return json({ error: 'Not found' }, 404);
+  if (side === 'peer' && (s.b !== who || s.st !== 'peer')) return json({ error: 'Already decided' }, 409);
+  if (side === 'x' && (s.a !== who || !(s.st === 'peer' || s.st === 'mgr'))) return json({ error: 'Already decided' }, 409);
+  if (side === 'mgr' && s.st !== 'mgr') return json({ error: 'Already decided' }, 409);
+  const sign = { by, at: Date.now() };
+  if (side === 'x') { s.st = 'x'; s.xat = sign.at; await swapSave(env, co, SW); return json({ ok: true, swap: s }); }
+  s[side] = sign;
+  if (!ok) { s.st = 'no'; await swapSave(env, co, SW); return json({ ok: true, swap: s }); }
+  if (side === 'peer') { s.st = 'mgr'; await swapSave(env, co, SW); return json({ ok: true, swap: s }); }
+  // ✓ the manager: only if both days are still as they were when it was asked
+  const { A, B } = await swapRows(env, co, s.d, s.a, s.b);
+  if (!A || !B || rowTxt(A) !== s.ra || rowTxt(B) !== s.rb) { s.st = 'no'; s.why = 'changed'; await swapSave(env, co, SW); return json({ error: 'The hours of that day changed since they asked. The swap was cancelled.' }, 409); }
+  const x = await save(env, co, s.d, s.br, [{ e: s.a, ...swRow(B) }, { e: s.b, ...swRow(A) }], by + ' (swap)'); if (x.status !== 200) return x;
+  s.st = 'ok'; await swapSave(env, co, SW); return json({ ok: true, swap: s });
+}
+// 🙋🔁 what a branch manager (or the admin, br '') sees: requests and swaps with names and how many are working those days
+async function reqBoard(env, co, br) {
+  const today = kwDay(), lo = addDays(today, -30);
+  const [RQ, SW, emps, cfg] = await Promise.all([reqList(env, co), swapList(env, co), env.DB.prepare('SELECT id, name, code, br, job FROM stf_emp WHERE co=?').bind(co).all(), brCfgAll(env, co)]);
+  const nm = Object.fromEntries(emps.results.map((e) => [e.id, e]));
+  const reqs = RQ.filter((r) => (!br || r.br === br) && (r.st === 'mgr' || r.st === 'adm' || r.d2 >= lo)).slice(-200);
+  const swaps = SW.filter((s) => (!br || s.br === br) && (s.st === 'peer' || s.st === 'mgr' || s.d >= lo)).slice(-200);
+  // 👥 for each waiting request: the fewest staff working in the branch on its days (them left out), and who else is away then
+  const open = reqs.filter((r) => r.st === 'mgr' || r.st === 'adm');
+  if (open.length) {
+    const hi = open.reduce((m, r) => (r.d2 > m ? r.d2 : m), today), dlo = open.reduce((m, r) => (r.d1 < m ? r.d1 : m), hi);
+    const rows = (await env.DB.prepare("SELECT d, e, br FROM stf_sched WHERE co=? AND d>=? AND d<=? AND off=0 AND s<>''").bind(co, dlo, hi).all()).results;
+    const PLAN = await lpApproved(env, co);
+    for (const r of open) {
+      let low = null, lowD = ''; for (let d = r.d1, i = 0; d <= r.d2 && i < 60; d = addDays(d, 1), i++) { const n = rows.filter((x) => x.d === d && x.br === r.br && x.e !== r.e).length; if (low == null || n < low) { low = n; lowD = d; } }
+      r.low = low; r.lowD = lowD; r.min = ((cfg[r.br] || {}).min) || 2;
+      r.clash = [...new Set([...RQ.filter((x) => x.id !== r.id && x.br === r.br && x.e !== r.e && ['mgr', 'adm', 'ok'].includes(x.st) && overlap(r.d1, r.d2, x.d1, x.d2)).map((x) => x.e),
+        ...Object.entries(PLAN).filter(([e, ps]) => e !== r.e && (nm[e] || {}).br === r.br && ps.some(([a, b]) => overlap(r.d1, r.d2, a, b))).map(([e]) => e)])].map((e) => (nm[e] || {}).name || e);
+    }
+  }
+  const N = (id) => { const e = nm[id] || {}; return { name: e.name || id, code: e.code || '', job: e.job || '' }; };
+  return { reqs: reqs.map((r) => ({ ...r, who: N(r.e) })), swaps: swaps.map((s) => ({ ...s, aw: N(s.a), bw: N(s.b) })) };
 }
 async function balApi(env, req, co, br, by) {
   const list = async () => (await env.DB.prepare('SELECT id, code, name, job, wo, hrs FROM stf_emp WHERE co=? AND br=? AND act=1 ORDER BY ord, name').bind(co, br).all()).results;
@@ -374,6 +505,17 @@ export async function myApi(env, req, url, tok) {
   if (!who || !who.act) return json({ error: 'This link is not valid any more. Ask the office for the new one.', lock: 1 }, 404);
   { const g = await phoneGate(env, req, L, `x:sched:et:${tok}`, `x:sched:fail:e:${tok}`, who.phone); if (g) return g; }
   await ensure(env);
+  if (req.method === 'POST') {
+    // 🙋 ask for off days / annual leave · 🔁 ask a colleague to swap a day · answer a colleague · cancel
+    const body = await req.json().catch(() => ({})), emp = await env.DB.prepare('SELECT id, br, wo, hrs FROM stf_emp WHERE co=? AND id=?').bind(L.co, L.e).first();
+    if (url.searchParams.get('swap') === '1') {
+      if (body.id && body.cancel) return swapDecide(env, L.co, str(body.id, 12), false, who.name, 'x', who.id);
+      if (body.id) return swapDecide(env, L.co, str(body.id, 12), !!body.ok, who.name, 'peer', who.id);
+      return swapNew(env, L.co, emp, body);
+    }
+    if (body.cancel) { const RQ = await reqList(env, L.co), r = RQ.find((x) => x.id === str(body.cancel, 12) && x.e === who.id); if (!r || !(r.st === 'mgr' || r.st === 'adm')) return json({ error: 'Already decided' }, 409); r.st = 'x'; r.xat = Date.now(); await reqSave(env, L.co, RQ); return json({ ok: true }); }
+    return reqNew(env, L.co, emp, body);
+  }
   const today = kwDay(), lo = addDays(today, -7), hi = addDays(today, 14);
   const [rows, lv, brs, hol, prof] = await Promise.all([
     env.DB.prepare('SELECT d, br, s, t, s2, t2, off, n FROM stf_sched WHERE co=? AND e=? AND d >= ? AND d <= ?').bind(L.co, L.e, lo, hi).all(),
@@ -390,13 +532,20 @@ export async function myApi(env, req, url, tok) {
   const annualDef = Number.isFinite(+cfg.annualDays) && cfg.annualDays !== '' && cfg.annualDays != null ? +cfg.annualDays : 30;
   let hb = {}; try { hb = JSON.parse(((await env.DB.prepare('SELECT v FROM hr_bal WHERE co=? AND e=?').bind(L.co, L.e).first().catch(() => null)) || {}).v || '{}') || {}; } catch (e) {}
   const used = +(((await env.DB.prepare("SELECT COALESCE(SUM(days),0) n FROM hr_leave WHERE co=? AND e=? AND k='annual' AND st='ok' AND substr(d1,1,4)=?").bind(L.co, L.e, today.slice(0, 4)).first().catch(() => null)) || {}).n || 0);
-  const bal = { hrs: rb.hrs ?? (+emp.hrs || 0), wo: rb.wo ?? (+emp.wo || 0), annual: Math.round(((hb.annual ?? annualDef) + (+hb.carry || 0) - used) * 10) / 10 };
+  const RQ = await reqList(env, L.co), SW = await swapList(env, L.co), AL = await annualLeft(env, L.co, L.e, today.slice(0, 4), RQ), OF = await offFree(env, L.co, emp, RQ);
+  const bal = { hrs: rb.hrs ?? (+emp.hrs || 0), wo: rb.wo ?? (+emp.wo || 0), annual: AL.left, annualFree: AL.free, woFree: OF.free }; void used; void hb; void annualDef;
+  // 🔁 colleagues in the branch and their days ahead (to pick a swap), my requests and swaps
+  const mates = (await env.DB.prepare('SELECT id, name FROM stf_emp WHERE co=? AND br=? AND act=1 AND id<>? ORDER BY ord, name').bind(L.co, who.br, L.e).all()).results;
+  const mrows = (await env.DB.prepare('SELECT e, d, br, s, t, s2, t2, off, n FROM stf_sched WHERE co=? AND br=? AND d>? AND d<=?').bind(L.co, who.br, today, addDays(today, 14)).all()).results.map((r) => ({ e: r.e, d: r.d, txt: rowTxt(r), off: r.off ? 1 : 0 }));
+  const nmOf = Object.fromEntries(mates.map((m) => [m.id, m.name])); nmOf[L.e] = who.name;
+  const reqs = RQ.filter((r) => r.e === L.e).slice(-20).reverse();
+  const swaps = SW.filter((s) => (s.a === L.e || s.b === L.e) && (s.st === 'peer' || s.st === 'mgr' || s.d >= addDays(today, -14))).slice(-20).reverse().map((s) => ({ ...s, an: nmOf[s.a] || '', bn: nmOf[s.b] || '' }));
   const days = []; for (let d = lo; d <= hi; d = addDays(d, 1)) {
     const r = by[d], l = lv.results.find((x) => x.d1 <= d && x.d2 >= d) || (planOn(PLAN, L.e, d) && !(r && (r.off || r.s)) ? { k: 'annual' } : null);
     days.push({ d, holiday: hol[d] || '', leave: l ? l.k : '', row: r ? { s: r.s || '', t: r.t || '', s2: r.s2 || '', t2: r.t2 || '', off: r.off ? 1 : 0, n: r.n || '' } : null, at: r && r.br && r.br !== who.br ? bn[r.br] || '' : '' });
   }
   let brand = {}; try { brand = JSON.parse((await kvGet(env, `co:${L.co}:brand`)) || '{}') || {}; } catch (e) {}
-  return json({ name: who.name, code: who.code || '', job: who.job || '', branch: bn[who.br] || '', today, days, wod: Number.isInteger(p.wod) ? p.wod : null, co: String(brand.name || '').slice(0, 60), bal, plans });
+  return json({ name: who.name, code: who.code || '', job: who.job || '', branch: bn[who.br] || '', today, days, wod: Number.isInteger(p.wod) ? p.wod : null, co: String(brand.name || '').slice(0, 60), bal, plans, mates, mrows, reqs, swaps, me_id: L.e });
 }
 
 // 🟢 each day's state for one branch (lo … hi): ok = everyone set, part = some, none = nobody yet (staff on leave do not count)
@@ -518,6 +667,39 @@ export async function adminApi(env, req, url, me, act) {
     return json({ days, today, branches: brs, people: [...people.values()], cells, keys });
   }
   if (act === 'lp') return req.method === 'POST' ? lpAdminPost(env, req, me, brs) : lpAll(env, me.co, brs, me);
+  if (act === 'req') {
+    // 🙋🔁 employees' requests and shift swaps (all branches); the admin gives the final yes to requests
+    if (req.method === 'GET') return json({ ...(await reqBoard(env, me.co, '')), admin: !!me.admin });
+    if (!me.admin) return json({ error: 'Only the admin can do this' }, 403);
+    const b = await req.json().catch(() => ({}));
+    return reqDecide(env, me.co, str(b.id, 12), !!b.ok, me.name, 'adm');
+  }
+  if (req.method === 'GET' && act === 'trend') {
+    // 📈 the last 6 months for each branch: extra hours (over 8h a day), staff who worked there, days worked, pending offs at the month's end
+    const today = kwDay(), mEnd = /^\d{4}-\d{2}$/.test(url.searchParams.get('m') || '') ? url.searchParams.get('m') : today.slice(0, 7);
+    const months = []; { let x = mEnd + '-01'; for (let i = 0; i < 6; i++) { months.unshift(x.slice(0, 7)); x = addDays(x, -1).slice(0, 7) + '-01'; } }
+    const lo = months[0] + '-01', end = (m) => addDays(addDays(m + '-01', 32).slice(0, 7) + '-01', -1), hi = end(mEnd);
+    const [rows, emps, first] = await Promise.all([
+      env.DB.prepare('SELECT e, d, br, s, t, s2, t2, off FROM stf_sched WHERE co=? AND d>=? AND d<=?').bind(me.co, lo, hi).all(),
+      env.DB.prepare('SELECT id, br, wo, hrs FROM stf_emp WHERE co=? AND act=1').bind(me.co).all(),
+      env.DB.prepare('SELECT MIN(d) d FROM stf_sched WHERE co=?').bind(me.co).first(),
+    ]);
+    const f0 = (first && first.d) || '', balFrom = (await kvGet(env, `x:sched:balfrom:${me.co}`)) || f0;
+    const out = {}; for (const b of brs) out[b.id] = months.map(() => ({ exM: 0, staff: 0, days: 0, wo: null }));
+    const seen = months.map(() => ({}));
+    for (const r of rows.results) {
+      const i = months.indexOf(r.d.slice(0, 7)), o = out[r.br] && out[r.br][i]; if (!o || r.off || !r.s || !r.t) continue;
+      const w = spanM(r.s, r.t) + (r.s2 && r.t2 ? spanM(r.s2, r.t2) : 0); o.days++; if (w > 480) o.exM += w - 480;
+      const k = r.br + '|' + r.e; if (!seen[i][k]) { seen[i][k] = 1; o.staff++; }
+    }
+    // pending offs at each month's end (by the branch each person is in now); months before the balance started have none
+    for (let i = 0; i < months.length; i++) {
+      const m = months[i], upto = end(m) < today ? end(m) : today; if (!balFrom || upto < balFrom || m > today.slice(0, 7)) continue;
+      const RB = await runBal(env, me.co, emps.results, upto);
+      for (const e of emps.results) { const o = out[e.br] && out[e.br][i]; if (!o) continue; o.wo = Math.round(((o.wo || 0) + ((RB[e.id] || {}).wo ?? 0)) * 100) / 100; }
+    }
+    return json({ months, branches: brs, data: out, from: f0, today });
+  }
   if (act === 'conv') {
     if (req.method === 'GET') { const e = str(url.searchParams.get('e'), 20); return json({ list: (await convList(env, me.co)).filter((x) => !e || x.e === e).slice(-500), admin: !!me.admin }); }
     if (!me.admin) return json({ error: 'Only the admin can do this' }, 403);
@@ -616,7 +798,7 @@ export async function adminApi(env, req, url, me, act) {
       // ✓ extra hours approved from this report (saved in the HR overtime table as kind 'sched')
       env.DB.prepare("SELECT e, COALESCE(SUM(h),0) h, MAX(\"by\") who FROM hr_ot WHERE co=? AND d>=? AND d<=? AND k='sched' GROUP BY e").bind(me.co, m0, m1).all(),
     ]);
-    const balLk = await balLocks(env, me.co), RB = await runBal(env, me.co, emps.results, today), PLAN = await lpApproved(env, me.co), CVM = (await convList(env, me.co)).filter((c) => c.st === 'ok' && c.d >= m0 && c.d <= m1);
+    const balLk = await balLocks(env, me.co), RB = await runBal(env, me.co, emps.results, today), PLAN = await lpApproved(env, me.co), RQY = (await reqList(env, me.co)).filter((r) => r.k === 'annual' && r.st === 'ok' && r.d1.slice(0, 4) === y), CVM = (await convList(env, me.co)).filter((c) => c.st === 'ok' && c.d >= m0 && c.d <= m1);
     // 🔁 transfers this month (Kuwait time), each with what was kept when it happened
     const t0 = Date.parse(m0 + 'T00:00:00+03:00'), t1 = Date.parse(addDays(m1, 1) + 'T00:00:00+03:00');
     const [mvs, mvk] = await Promise.all([
@@ -630,7 +812,7 @@ export async function adminApi(env, req, url, me, act) {
     const start = first && first.d && first.d > m0 ? first.d : m0, HOL = await holidays(env, me.co);
     const mins = (a, b) => { if (!a || !b) return 0; const [h1, n1] = a.split(':').map(Number), [h2, n2] = b.split(':').map(Number); let x = h2 * 60 + n2 - (h1 * 60 + n1); if (x <= 0) x += 1440; return x; };
     const permM = (n) => { const mm = /permission\s*(\d+(?:\.\d+)?)\s*h/i.exec(n || ''); return mm ? Math.round(+mm[1] * 60) : 0; };
-    const usedBy = {}; used.results.forEach((r) => (usedBy[r.e] = +r.n || 0));
+    const usedBy = {}; used.results.forEach((r) => (usedBy[r.e] = +r.n || 0)); RQY.forEach((r) => (usedBy[r.e] = (usedBy[r.e] || 0) + r.days));
     const balBy = {}; bal.results.forEach((r) => { try { balBy[r.e] = JSON.parse(r.v || '{}') || {}; } catch (e) {} });
     const otBy = {}; ot.results.forEach((r) => (otBy[r.e] = +r.h || 0));
     const rowBy = {}; rows.results.forEach((r) => ((rowBy[r.e] = rowBy[r.e] || {})[r.d] = r));
@@ -875,6 +1057,8 @@ async function lpApproved(env, co) {
     for (const x of r.results) { let o; try { o = JSON.parse(x.v); } catch (e) { continue; } if (!o || !o.ok) continue;
       for (const [e, v] of Object.entries(o.rows || {})) for (const pr of (v && v.p) || []) if (Array.isArray(pr) && isDay(pr[0]) && isDay(pr[1])) (out[e] = out[e] || []).push([pr[0], pr[1]]); }
   } catch (e) {}
+  // 🙋 annual leave asked from the employee's link and approved by the admin
+  for (const r of await reqList(env, co)) if (r.k === 'annual' && r.st === 'ok') (out[r.e] = out[r.e] || []).push([r.d1, r.d2]);
   return out;
 }
 const planOn = (P, e, d) => (P[e] || []).find(([a, b]) => a <= d && b >= d) || null;

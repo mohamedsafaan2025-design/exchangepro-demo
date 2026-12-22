@@ -44,6 +44,9 @@
   .bh{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px} .bh .nm{font-size:19px;font-weight:900;color:#0c1d55} .bh .sp{flex:1}
   .kpis{display:flex;gap:8px}
   .cvb2{margin-top:10px;background:#f5f3ff;border:1px solid #ddd6fe;border-radius:14px;padding:10px 12px} .cvh{display:flex;justify-content:space-between;align-items:center;gap:8px} .cvh b{color:#5b21b6;font-size:14px} .cvh button,.cvi2 button{border:1px solid #7c3aed;background:#fff;color:#6d28d9;border-radius:9px;font:inherit;font-weight:900;font-size:12.5px;padding:4px 10px;cursor:pointer}
+ .rqb{margin-top:10px;background:#fff7ed;border:1px solid #fed7aa;border-radius:14px;padding:10px 12px} .rqb>b{color:#9a3412;font-size:14px}
+  .rqi2{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;font-weight:700;padding:7px 0;border-top:1px dashed #fed7aa;margin-top:4px} .rqi2 small{display:block;font-size:11.5px;color:#64748b;font-weight:700} .rqi2 small.r{color:#b91c1c} .rqi2 small.g{color:#15803d}
+  .rqi2 button{border:1px solid #dc2626;background:#fff;color:#dc2626;border-radius:9px;padding:5px 10px;font:inherit;font-weight:900;font-size:12.5px;cursor:pointer;white-space:nowrap} .rqi2 button.ok{background:#16a34a;border-color:#16a34a;color:#fff;margin-inline-end:4px} .rqi2.w{opacity:.75}
   .cvi2{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;font-weight:700;padding:6px 0;border-top:1px dashed #ddd6fe;margin-top:4px} .cvi2 small{display:block;font-size:11.5px;color:#64748b} .cvi2 button.ok{background:#16a34a;border-color:#16a34a;color:#fff;margin-inline-end:4px} .cvi2 button.no{border-color:#b91c1c;color:#b91c1c} .cvi2.e{color:#64748b;font-size:12.5px}
   .cwd .cvs,.cwd .cvh2{display:block;width:100%;height:40px;border:1px solid #d5ddec;border-radius:10px;padding:0 10px;font:inherit;font-weight:800;font-size:14.5px;margin:6px 0;box-sizing:border-box;background:#fff} .cwd .cvm{font-size:13px;font-weight:800;color:#5b21b6;min-height:18px}
   .balb{display:flex;align-items:center;gap:12px;margin-top:12px;background:linear-gradient(135deg,#fff8e1,#fff3c4);border:1px solid #f7d774;border-radius:14px;padding:12px 14px}
@@ -287,6 +290,7 @@
       <div class="dayrow"><button class="dnav" id="dPrev" type="button">‹</button><div class="days" id="days"></div><button class="dnav" id="dNext" type="button">›</button></div>
       <div class="dleg"><span><i class="ds ok"></i><span data-t="Filled">Filled</span></span><span><i class="ds part"></i><span data-t="Partly">Partly</span></span><span><i class="ds none"></i><span data-t="Not yet">Not yet</span></span></div>
       <div id="balBan" hidden></div>
+      <div id="rqBan" hidden></div>
       <div id="cvBan" hidden></div>
     </section>
     <section class="card">
@@ -326,6 +330,7 @@
   Object.assign(T, { 'Annual leave (plan)': 'إجازة سنوية (من الخطة)', back: 'يرجع', 'Work anyway': 'يداوم رغم الإجازة', 'new from': 'جديد من', 'plan leave': 'إجازة بالخطة', working: 'يداوم', 'Approved leave': 'إجازة معتمدة',
     planQ: '{n} عنده إجازة معتمدة من {a} لـ {b}. متأكد تبي تعطيه دوام هذا اليوم؟' });
   EN2.planQ = EN2.planQ || '{n} has approved leave from {a} to {b}. Give hours on this day anyway?';
+  Object.assign(T, { day: 'يوم', 'Staff requests': 'طلبات الموظفين', 'Annual leave': 'إجازة سنوية', 'Working that day': 'الموجودين ذاك اليوم', min: 'الحد', 'Also away then': 'بعد مسافر بنفس الفترة', agreed: 'وافق', 'waiting for': 'ينتظر', 'Refuse this request?': 'ترفض الطلب؟' });
   Object.assign(T, { 'Extra hours to off days': 'تحويل الساعات الزيادة لأيام Off', Ask: 'طلب', 'from the office': 'من المكتب', Approve: 'موافقة', 'waiting for the office': 'ينتظر موافقة المكتب', 'Nothing waiting': 'ما فيه طلبات', 'every 8 hours = 1 off day · the office approves too': 'كل 8 ساعات = يوم Off معلق · ويوافق عليه المكتب بعد',
     'Hours (4, 8, 12 …)': 'الساعات (4، 8، 12 …)', 'Nobody has 4 extra hours or more': 'ما فيه أحد عنده 4 ساعات زيادة أو أكثر', Send: 'إرسال', 'Use 4, 8, 12, 16 … hours': 'اكتب 4 أو 8 أو 12 أو 16 … ساعة', 'More than the extra balance': 'أكثر من رصيد الزيادة', 'Sent to the office ✓': 'انرسل للمكتب ✓', 'Approved ✓': 'تمت الموافقة ✓', Rejected: 'مرفوض', left: 'يبقى' });
   const t = (k) => (AR ? T[k] : null) || EN2[k] || k;
@@ -439,6 +444,7 @@
       let autoW = 0; for (const e of D.staff) if (!e.row && e.isWo && !e.leave) { rows[e.id] = { s: '', t: '', s2: '', t2: '', off: 1, n: 'Weekly off', auto: 1 }; autoW++; }
       if (PERS && !BAL) loadBal();
       if (PERS && !CV) loadConv();
+      if (PERS && !RQB) loadReq();
       // 📣 opened from the office's reminder (…#lp): straight to the leave plan
       if (PERS && location.hash === '#lp' && !window.__lpH) { window.__lpH = 1; setTimeout(() => { const b = document.querySelector('[data-lpt="lp"]'); if (b) b.click(); }, 50); }
       show('sheet'); draw(); if (WK) { ['emps', 'cov', 'hol'].forEach((id) => ($(id).hidden = true)); openWeek(); } if (autoW) toast(t('Weekly offs filled — press Save.'));
@@ -500,6 +506,30 @@
   let BAL = null, BALOPEN = false;
   // ⏱→⏳ extra hours to off days: the office's requests wait for the manager's yes; the manager can ask too (the admin then approves)
   let CV = null;
+  // 🙋🔁 staff requests (off / annual leave) and shift swaps from their own links: the branch manager says yes or no
+  let RQB = null;
+  async function loadReq() { try { RQB = await api('?req=1'); } catch (e) { RQB = null; } rqBan(); }
+  function rqBan() {
+    const el = $('rqBan'); if (!RQB) { el.hidden = true; return; }
+    const d2 = (d) => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(2, 4)}`, rng = (a, b) => `<span dir="ltr">${d2(a)}${b && b !== a ? ' → ' + d2(b) : ''}</span>`;
+    const rw = RQB.reqs.filter((r) => r.st === 'mgr'), ra = RQB.reqs.filter((r) => r.st === 'adm'), sw = RQB.swaps.filter((s) => s.st === 'mgr'), sp = RQB.swaps.filter((s) => s.st === 'peer');
+    if (!rw.length && !ra.length && !sw.length && !sp.length) { el.hidden = true; return; }
+    const ctx = (r) => (r.low != null ? `<small class="${r.low < r.min ? 'r' : 'g'}">👥 ${t('Working that day')}: ${r.low} (${t('min')} ${r.min})${r.lowD && r.d2 !== r.d1 ? ' · ' + d2(r.lowD) : ''}${r.low < r.min ? ' ⚠' : ' ✓'}</small>` : '') + (r.clash && r.clash.length ? `<small class="r">⚠ ${t('Also away then')}: ${esc(r.clash.map(title).join(', '))}</small>` : '');
+    el.hidden = false;
+    el.innerHTML = `<div class="rqb"><b>🙋 ${t('Staff requests')} (${rw.length + sw.length})</b>
+      ${rw.map((r) => `<div class="rqi2"><span><b>${esc(title(r.who.name))}</b> · ${r.k === 'off' ? '⏳ Off' : '🌴 ' + t('Annual leave')} · ${rng(r.d1, r.d2)} (${r.days} ${t(r.days === 1 ? 'day' : 'days')})${r.n ? `<small>“${esc(r.n)}”</small>` : ''}${ctx(r)}</span><span><button type="button" class="ok" data-rqok="${esc(r.id)}">✓ ${t('Approve')}</button><button type="button" data-rqno="${esc(r.id)}">✗</button></span></div>`).join('')}
+      ${sw.map((s) => `<div class="rqi2"><span>🔁 <b>${esc(title(s.aw.name))}</b> ⇄ <b>${esc(title(s.bw.name))}</b> · ${rng(s.d)}<small dir="ltr">${esc(s.ra)} ⇄ ${esc(s.rb)}</small><small class="g">✓ ${esc(title(s.bw.name))} ${t('agreed')}</small></span><span><button type="button" class="ok" data-swok="${esc(s.id)}">✓ ${t('Approve')}</button><button type="button" data-swno="${esc(s.id)}">✗</button></span></div>`).join('')}
+      ${ra.map((r) => `<div class="rqi2 w"><span><b>${esc(title(r.who.name))}</b> · ${r.k === 'off' ? '⏳ Off' : '🌴 ' + t('Annual leave')} · ${rng(r.d1, r.d2)}<small>⏳ ${t('waiting for the office')}</small></span></div>`).join('')}
+      ${sp.map((s) => `<div class="rqi2 w"><span>🔁 ${esc(title(s.aw.name))} ⇄ ${esc(title(s.bw.name))} · ${rng(s.d)}<small>⏳ ${t('waiting for')} ${esc(title(s.bw.name))}</small></span></div>`).join('')}</div>`;
+  }
+  document.addEventListener('click', async (ev) => {
+    const b = ev.target.closest('[data-rqok],[data-rqno],[data-swok],[data-swno]'); if (!b) return;
+    const sw = !!(b.dataset.swok || b.dataset.swno), ok = !!(b.dataset.rqok || b.dataset.swok);
+    if (!ok && !confirm(t('Refuse this request?'))) return;
+    b.disabled = true;
+    try { await api('?req=1', { method: 'POST', body: JSON.stringify({ id: b.dataset.rqok || b.dataset.rqno || b.dataset.swok || b.dataset.swno, ok, kind: sw ? 'swap' : 'req' }) }); toast(ok ? t('Approved ✓') : t('Rejected')); loadReq(); if (sw && ok && !dirty) openDay(CUR, true); }
+    catch (x) { toast(x.message); b.disabled = false; loadReq(); }
+  });
   async function loadConv() { try { CV = await api('?conv=1'); } catch (e) { CV = null; } cvBan(); }
   function cvBan() {
     const el = $('cvBan'); if (!CV) { el.hidden = true; return; }
