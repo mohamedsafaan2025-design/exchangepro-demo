@@ -99,8 +99,11 @@ async function saveKeys(env, co, d, br, keys) {
 // 🕘 change log: one line per change (old → new, who, when)
 const rowTxt = (r) => (r.off ? 'Off' : r.s && r.t ? `${r.s}-${r.t}` + (r.s2 && r.t2 ? ` + ${r.s2}-${r.t2}` : '') : '') + (r.n ? ` · ${r.n}` : '');
 const logIt = (env, co, d, e, old, nw, by, at) => env.DB.prepare('INSERT INTO stf_sched_log (co, d, e, old, new, "by", at) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(co, d, e, old, nw, by, at);
+// 🔒 closed months: x:sched:close:<co> → { 'YYYY-MM': { by, at } }; the report then comes from x:sched:closesnap:<co>:<YYYY-MM>
+async function closedMonths(env, co) { try { return JSON.parse((await kvGet(env, `x:sched:close:${co}`)) || '{}') || {}; } catch (e) { return {}; } }
 async function save(env, co, d, br, list, by) {
   await ensure(env);
+  if ((await closedMonths(env, co))[String(d).slice(0, 7)]) return json({ error: 'This month is closed. Ask the admin to reopen it.', closed: 1 }, 423);
   const sheet = await day(env, co, d, br);
   const mine = new Map(sheet.staff.map((e) => [e.id, e]));
   const now = Date.now(), st = [];
@@ -218,6 +221,19 @@ export async function personalApi(env, req, url, tok) {
   if (!b) return json({ error: 'Branch not found.' }, 404);
   if (url.searchParams.get('bal') === '1') return balApi(env, req, L.co, b.id, who.name);
   if (url.searchParams.get('lp') === '1') return lpLink(env, req, L.co, b.id, who.name);
+  if (url.searchParams.get('conv') === '1') {
+    // ⏱→⏳ the branch manager's side: approve the office's requests, or ask to turn someone's extra hours into off days
+    if (req.method === 'GET') {
+      const emps = (await env.DB.prepare('SELECT id, name, code, job, wo, hrs FROM stf_emp WHERE co=? AND br=? AND act=1 ORDER BY ord, name').bind(L.co, b.id).all()).results;
+      const rb = await runBal(env, L.co, emps, kwDay()), cv = (await convList(env, L.co)).filter((x) => x.br === b.id).slice(-100);
+      return json({ staff: emps.map((e) => ({ id: e.id, name: e.name, code: e.code, job: e.job, hrs: (rb[e.id] || {}).hrs ?? (+e.hrs || 0), wo: (rb[e.id] || {}).wo ?? (+e.wo || 0) })), list: cv });
+    }
+    const body = await req.json().catch(() => ({}));
+    if (body.id) return convDecide(env, L.co, str(body.id, 12), !!body.ok, who.name, 'mgr', b.id);
+    const e = await env.DB.prepare('SELECT br FROM stf_emp WHERE co=? AND id=?').bind(L.co, str(body.e, 20)).first();
+    if (!e || e.br !== b.id) return json({ error: 'Not in your branch' }, 403);
+    return convNew(env, L.co, str(body.e, 20), 'off', body.h, body.n, who.name, 'mgr');
+  }
   const today = kwDay(), d = isDay(url.searchParams.get('d')) ? url.searchParams.get('d') : today;
   if (d < addDays(today, req.method === 'POST' ? -1 : -8) || d > addDays(today, 14)) return json({ error: 'Pick a day from yesterday to two weeks ahead.' }, 400);
   if (req.method === 'POST') {
@@ -255,7 +271,12 @@ export async function runBal(env, co, emps, upto) {
   const lk = await balLocks(env, co), def = (await kvGet(env, `x:sched:balfrom:${co}`)) || '', out = {}, from = {};
   for (const e of emps) { const u = lk[e.id] && lk[e.id].upto; from[e.id] = isDay(u) ? addDays(u, 1) : isDay(def) ? def : ''; out[e.id] = { wo: +e.wo || 0, hrs: +e.hrs || 0, wo0: +e.wo || 0, hrs0: +e.hrs || 0, from: from[e.id], exM: 0, due: 0, taken: 0 }; }
   const lo = Object.values(from).filter(Boolean).sort()[0];
-  if (!lo || lo > upto) return out;
+  const CV = await convList(env, co), applyConv = () => {
+    // ⏱→⏳ approved conversions dated from the counting start: hours leave the extra balance; to off days also adds days
+    for (const c of CV) { const o = out[c.e]; if (!o || c.st !== 'ok' || c.d > upto || (o.from && c.d < o.from)) continue;
+      o.hrs = Math.round((o.hrs - c.h) * 100) / 100; if (c.k === 'off') o.wo = Math.round((o.wo + c.days) * 100) / 100; o.conv = (o.conv || 0) + c.h; }
+    return out; };
+  if (!lo || lo > upto) return applyConv();
   const [rows, lv] = await Promise.all([
     env.DB.prepare('SELECT e, d, s, t, s2, t2, off, n FROM stf_sched WHERE co=? AND d>=? AND d<=?').bind(co, lo, upto).all(),
     env.DB.prepare("SELECT e, d1, d2 FROM hr_leave WHERE co=? AND st='ok' AND d1<=? AND d2>=?").bind(co, upto, lo).all(),
@@ -279,7 +300,37 @@ export async function runBal(env, co, emps, upto) {
     o.wo = Math.round((o.wo0 + dl) * 100) / 100;
     o.hrs = Math.round((o.hrs0 + o.exM / 60) * 100) / 100;
   }
-  return out;
+  return applyConv();
+}
+// ⏱→⏳ extra hours conversions: x:sched:conv:<co> → [{ id, e, br, k: 'off'|'paid', h, days, n, d, st: 'mgr'|'adm'|'ok'|'no', by, at, mgr, adm }]
+// To off days (every 8 hours = 1 pending day, in half days) needs the branch manager AND the admin: whoever starts it approves it,
+// the other side then approves (st 'mgr' waits for the manager, 'adm' for the admin). Paid is the admin alone.
+async function convList(env, co) { try { const a = JSON.parse((await kvGet(env, `x:sched:conv:${co}`)) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+const convSave = (env, co, a) => kvSet(env, `x:sched:conv:${co}`, JSON.stringify(a.slice(-3000))).run();
+function convCheck(k, h) {
+  h = Math.round(+h * 100) / 100;
+  if (!Number.isFinite(h) || h <= 0 || h > 2000) return { error: 'Check the hours' };
+  if (k === 'off' && Math.round(h * 100) % 400) return { error: 'For off days use 4, 8, 12, 16 … hours (every 8 hours = 1 day)' };
+  return { h, days: k === 'off' ? h / 8 : 0 };
+}
+async function convNew(env, co, e, k, hIn, n, by, side) {
+  const emp = await env.DB.prepare('SELECT id, br, wo, hrs FROM stf_emp WHERE co=? AND id=? AND act=1').bind(co, e).first();
+  if (!emp) return json({ error: 'Employee not found' }, 404);
+  const c = convCheck(k, hIn); if (c.error) return json(c, 400);
+  const bal = (await runBal(env, co, [emp], kwDay()))[emp.id] || {}, pend = (await convList(env, co)).filter((x) => x.e === e && (x.st === 'mgr' || x.st === 'adm')).reduce((s, x) => s + x.h, 0);
+  if (c.h > (bal.hrs || 0) - pend + 0.001) return json({ error: `Only ${Math.max(0, Math.round(((bal.hrs || 0) - pend) * 100) / 100)} extra hours are free to convert` }, 400);
+  const now = Date.now(), a = await convList(env, co), sign = { by, at: now };
+  const rec = { id: token(10), e, br: emp.br, k, h: c.h, days: c.days, n: str(n, 120), d: kwDay(), by, at: now,
+    ...(side === 'adm' ? { adm: sign, st: k === 'paid' ? 'ok' : 'mgr' } : { mgr: sign, st: 'adm' }) };
+  a.push(rec); await convSave(env, co, a);
+  return json({ ok: true, conv: rec });
+}
+async function convDecide(env, co, id, ok, by, side, br) {
+  const a = await convList(env, co), c = a.find((x) => x.id === id);
+  if (!c || (br && c.br !== br)) return json({ error: 'Not found' }, 404);
+  if (c.st !== side) return json({ error: 'Already decided' }, 409);
+  c[side] = { by, at: Date.now() }; c.st = ok ? 'ok' : 'no'; if (ok) c.d = kwDay();
+  await convSave(env, co, a); return json({ ok: true, conv: c });
 }
 async function balApi(env, req, co, br, by) {
   const list = async () => (await env.DB.prepare('SELECT id, code, name, job, wo, hrs FROM stf_emp WHERE co=? AND br=? AND act=1 ORDER BY ord, name').bind(co, br).all()).results;
@@ -332,12 +383,20 @@ export async function myApi(env, req, url, tok) {
   ]);
   let p = {}; try { p = JSON.parse((prof && prof.v) || '{}') || {}; } catch (e) {}
   const bn = Object.fromEntries(brs.map((x) => [x.id, x.name])), by = Object.fromEntries(rows.results.map((r) => [r.d, r]));
+  // 🧮 balance now (extra hours, pending offs, annual leave left) and approved leave-plan periods
+  const PLAN = await lpApproved(env, L.co), plans = (PLAN[L.e] || []).filter(([, b]) => b >= today).sort();
+  const emp = await env.DB.prepare('SELECT id, wo, hrs FROM stf_emp WHERE co=? AND id=?').bind(L.co, L.e).first(), rb = (await runBal(env, L.co, [emp], today))[L.e] || {};
+  let cfg = {}; try { cfg = JSON.parse((await kvGet(env, `v2:co:${L.co}:hrcfg`)) || '{}') || {}; } catch (e) {}
+  const annualDef = Number.isFinite(+cfg.annualDays) && cfg.annualDays !== '' && cfg.annualDays != null ? +cfg.annualDays : 30;
+  let hb = {}; try { hb = JSON.parse(((await env.DB.prepare('SELECT v FROM hr_bal WHERE co=? AND e=?').bind(L.co, L.e).first().catch(() => null)) || {}).v || '{}') || {}; } catch (e) {}
+  const used = +(((await env.DB.prepare("SELECT COALESCE(SUM(days),0) n FROM hr_leave WHERE co=? AND e=? AND k='annual' AND st='ok' AND substr(d1,1,4)=?").bind(L.co, L.e, today.slice(0, 4)).first().catch(() => null)) || {}).n || 0);
+  const bal = { hrs: rb.hrs ?? (+emp.hrs || 0), wo: rb.wo ?? (+emp.wo || 0), annual: Math.round(((hb.annual ?? annualDef) + (+hb.carry || 0) - used) * 10) / 10 };
   const days = []; for (let d = lo; d <= hi; d = addDays(d, 1)) {
-    const l = lv.results.find((x) => x.d1 <= d && x.d2 >= d), r = by[d];
+    const r = by[d], l = lv.results.find((x) => x.d1 <= d && x.d2 >= d) || (planOn(PLAN, L.e, d) && !(r && (r.off || r.s)) ? { k: 'annual' } : null);
     days.push({ d, holiday: hol[d] || '', leave: l ? l.k : '', row: r ? { s: r.s || '', t: r.t || '', s2: r.s2 || '', t2: r.t2 || '', off: r.off ? 1 : 0, n: r.n || '' } : null, at: r && r.br && r.br !== who.br ? bn[r.br] || '' : '' });
   }
   let brand = {}; try { brand = JSON.parse((await kvGet(env, `co:${L.co}:brand`)) || '{}') || {}; } catch (e) {}
-  return json({ name: who.name, code: who.code || '', job: who.job || '', branch: bn[who.br] || '', today, days, wod: Number.isInteger(p.wod) ? p.wod : null, co: String(brand.name || '').slice(0, 60) });
+  return json({ name: who.name, code: who.code || '', job: who.job || '', branch: bn[who.br] || '', today, days, wod: Number.isInteger(p.wod) ? p.wod : null, co: String(brand.name || '').slice(0, 60), bal, plans });
 }
 
 // 🟢 each day's state for one branch (lo … hi): ok = everyone set, part = some, none = nobody yet (staff on leave do not count)
@@ -459,6 +518,13 @@ export async function adminApi(env, req, url, me, act) {
     return json({ days, today, branches: brs, people: [...people.values()], cells, keys });
   }
   if (act === 'lp') return req.method === 'POST' ? lpAdminPost(env, req, me, brs) : lpAll(env, me.co, brs, me);
+  if (act === 'conv') {
+    if (req.method === 'GET') { const e = str(url.searchParams.get('e'), 20); return json({ list: (await convList(env, me.co)).filter((x) => !e || x.e === e).slice(-500), admin: !!me.admin }); }
+    if (!me.admin) return json({ error: 'Only the admin can do this' }, 403);
+    const b = await req.json().catch(() => ({}));
+    if (b.id) return convDecide(env, me.co, str(b.id, 12), !!b.ok, me.name, 'adm');
+    return convNew(env, me.co, str(b.e, 20), b.k === 'paid' ? 'paid' : 'off', b.h, b.n, me.name, 'adm');
+  }
   if (req.method === 'GET' && act === 'team') {
     // 👥 Team today: requests still waiting in HR, leaves that start or end in the next 7 days, holidays this week
     const today = kwDay(), wk = addDays(today, 7);
@@ -511,9 +577,30 @@ export async function adminApi(env, req, url, me, act) {
     } catch (x) {}
     return json({ today, pending, events, attn });
   }
+  if (act === 'close') {
+    const C = await closedMonths(env, me.co);
+    if (req.method === 'GET') return json({ months: C, admin: !!me.admin });
+    if (!me.admin) return json({ error: 'Only the admin can close or reopen a month' }, 403);
+    const b = await req.json().catch(() => ({})), m = /^\d{4}-\d{2}$/.test(b.m || '') ? b.m : '';
+    if (!m) return json({ error: 'Bad month' }, 400);
+    if (b.close) {
+      if (m >= kwDay().slice(0, 7)) return json({ error: 'A month can be closed after it ends' }, 400);
+      const u = new URL(url.origin + '/api/x/sched-admin/report?m=' + m), r = await adminApi(env, new Request(u), u, me, 'report');
+      if (r.status !== 200) return r;
+      const snap = await r.text();
+      C[m] = { by: me.name, at: Date.now() };
+      await env.DB.batch([kvSet(env, `x:sched:closesnap:${me.co}:${m}`, snap), kvSet(env, `x:sched:close:${me.co}`, JSON.stringify(C))]);
+    } else { delete C[m]; await env.DB.batch([kvSet(env, `x:sched:close:${me.co}`, JSON.stringify(C)), env.DB.prepare('DELETE FROM kv WHERE k=?').bind(`x:sched:closesnap:${me.co}:${m}`)]); }
+    return json({ ok: true, months: C });
+  }
   if (req.method === 'GET' && act === 'report') {
     // 📑 monthly staff report (?m=YYYY-MM): hours worked, extra over 8h a day, permissions, offs owed, leave and the annual balance
     const today = kwDay(), m = /^\d{4}-\d{2}$/.test(url.searchParams.get('m') || '') ? url.searchParams.get('m') : today.slice(0, 7);
+    // 🔒 a closed month: the numbers as they were when it was closed (the day-by-day window and Excel day by day stay live)
+    if (!url.searchParams.get('e') && url.searchParams.get('grid') !== '1' && url.searchParams.get('live') !== '1') {
+      const cm = (await closedMonths(env, me.co))[m];
+      if (cm) { const s = await kvGet(env, `x:sched:closesnap:${me.co}:${m}`); if (s) { try { const j = JSON.parse(s); j.closed = cm; j.canEdit = !!me.edit; return json(j); } catch (x) {} } }
+    }
     const m0 = m + '-01', m1 = addDays(addDays(m0, 32).slice(0, 7) + '-01', -1), y = m.slice(0, 4), last = m1 < today ? m1 : today;
     const DAY = 8 * 60;
     let cfg = {}; try { cfg = JSON.parse((await kvGet(env, `v2:co:${me.co}:hrcfg`)) || '{}') || {}; } catch (e) {}
@@ -529,7 +616,7 @@ export async function adminApi(env, req, url, me, act) {
       // ✓ extra hours approved from this report (saved in the HR overtime table as kind 'sched')
       env.DB.prepare("SELECT e, COALESCE(SUM(h),0) h, MAX(\"by\") who FROM hr_ot WHERE co=? AND d>=? AND d<=? AND k='sched' GROUP BY e").bind(me.co, m0, m1).all(),
     ]);
-    const balLk = await balLocks(env, me.co), RB = await runBal(env, me.co, emps.results, today), PLAN = await lpApproved(env, me.co);
+    const balLk = await balLocks(env, me.co), RB = await runBal(env, me.co, emps.results, today), PLAN = await lpApproved(env, me.co), CVM = (await convList(env, me.co)).filter((c) => c.st === 'ok' && c.d >= m0 && c.d <= m1);
     // 🔁 transfers this month (Kuwait time), each with what was kept when it happened
     const t0 = Date.parse(m0 + 'T00:00:00+03:00'), t1 = Date.parse(addDays(m1, 1) + 'T00:00:00+03:00');
     const [mvs, mvk] = await Promise.all([
@@ -582,6 +669,7 @@ export async function adminApi(env, req, url, me, act) {
       // a day off marked sick leave or public holiday is not the weekly off
       const upto = days.filter((d) => d <= last && d >= start).length - R.lvUpto;
       if (cells) R.cells = cells;
+      { const cm = CVM.filter((c) => c.e === e.id); if (cm.length) R.convs = cm.map((c) => ({ k: c.k, h: c.h, days: c.days, d: c.d })); }
       { const bl = Object.values(BB).sort((a, b) => (a.d0 < b.d0 ? -1 : 1)); if (bl.length > 1 || (bl.length === 1 && bl[0].br !== e.br)) R.byBr = bl; if (mvBy[e.id]) R.moves = mvBy[e.id]; }
       R.lieuOwed = Math.max(0, R.holWorked - R.lieuTaken);
       R.offDue = Math.floor(Math.max(0, upto) / 7); R.offMissed = Math.max(0, R.offDue - R.weeklyOff);
@@ -701,6 +789,7 @@ export async function adminApi(env, req, url, me, act) {
     // 🔁 work at another branch for one day: { d, e, to, s, t } (to = their own branch → back home)
     const d = str(body.d, 10), e = str(body.e, 20), to = str(body.to, 20);
     if (!isDay(d)) return json({ error: 'Check the date' }, 400);
+    if ((await closedMonths(env, me.co))[d.slice(0, 7)]) return json({ error: 'This month is closed. Ask the admin to reopen it.', closed: 1 }, 423);
     const x = await env.DB.prepare('SELECT id, br, name FROM stf_emp WHERE co=? AND id=? AND act=1').bind(me.co, e).first();
     if (!x) return json({ error: 'Employee not found' }, 404);
     if (!brs.some((b) => b.id === to)) return json({ error: 'Branch not found' }, 404);
@@ -832,7 +921,13 @@ async function lpAll(env, co, brs, me) {
   const plans = {};
   for (const r of recs.results) { try { const o = JSON.parse(r.v); plans[r.k.split(':').pop()] = { by: o.by || '', at: o.at || '', rows: o.rows || {} }; } catch (e) {} }
   for (const r of recs.results) { const b = r.k.split(':').pop(); try { plans[b].ok = JSON.parse(r.v).ok || null; plans[b].edits = (JSON.parse(r.v).edits || []).slice(-3); } catch (e) {} }
-  return json({ year, branches: brs, staff: st.results, plans, holidays: lpHol(hol, year), canEdit: !!me.admin });
+  // 📣 each branch's Branch In charge with phone and personal link (to remind them on WhatsApp)
+  const mgrs = {};
+  if (me.edit) {
+    const bi = (await env.DB.prepare(`SELECT id, br, name, phone FROM stf_emp WHERE co=? AND act=1 AND job IN ('Branch In charge', 'BI') ORDER BY ord, name`).bind(co).all()).results;
+    await Promise.all(bi.map(async (x) => { (mgrs[x.br] = mgrs[x.br] || []).push({ id: x.id, name: x.name || '', phone: x.phone || '', plink: await plinkOf(env, co, x.id, false) }); }));
+  }
+  return json({ year, branches: brs, staff: st.results, plans, holidays: lpHol(hol, year), canEdit: !!me.admin, mgrs });
 }
 // the system admin only: approve a branch's plan (locks it on the manager's link), open it again, or change it
 async function lpAdminPost(env, req, me, brs) {
@@ -904,7 +999,8 @@ export async function empHist(env, co, id) {
     if (cur && cur.br === r.br && addDays(cur.d1, 1) >= r.d && r.d <= addDays(cur.d1, 2)) { cur.d1 = r.d; cur.days++; cur.m += m; }
     else { cur = { br: r.br, d0: r.d, d1: r.d, days: 1, m }; lent.push(cur); }
   }
-  const ev = h.map((x) => ({ k: x.k, d: dayOf(x.at), at: x.at, a: x.a || '', b: x.b || '', by: x.by || '', ...(info[x.id] ? { info: info[x.id] } : {}) }))
+  const cv = (await convList(env, co)).filter((c) => c.e === id).map((c) => ({ k: 'conv', d: c.d, ck: c.k, h: c.h, days: c.days, st: c.st, n: c.n, mgr: c.mgr ? c.mgr.by : '', adm: c.adm ? c.adm.by : '' }));
+  const ev = cv.concat(h.map((x) => ({ k: x.k, d: dayOf(x.at), at: x.at, a: x.a || '', b: x.b || '', by: x.by || '', ...(info[x.id] ? { info: info[x.id] } : {}) })))
     .concat(lent.map((l) => ({ k: 'lent', d: l.d0, d1: l.d1, b: l.br, days: l.days, m: l.m })));
   ev.sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : 0));
   return { id, br: e.br, events: ev };

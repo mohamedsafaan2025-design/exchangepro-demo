@@ -78,6 +78,12 @@
   @media (max-width:700px){ .bar{gap:8px;padding:12px} .bar select{flex:1 1 40%} .bar input{max-width:none;flex:1 1 100%} .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:10px 12px} .st{min-width:0;padding:6px 10px} .lt{font-size:12px} }
   .toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);z-index:50;background:#0c1d55;color:#fff;border-radius:12px;padding:10px 18px;font-weight:800;box-shadow:0 10px 30px rgba(0,0,0,.3)}
   @media print{ .tb,.brs,.bt{display:none!important} }
+  .rmo{position:fixed;inset:0;background:rgba(10,24,70,.45);z-index:60;display:flex;align-items:flex-start;justify-content:center;padding:5vh 12px;overflow:auto}
+  .rmb{background:#fff;border-radius:18px;width:min(620px,100%);box-shadow:0 30px 80px rgba(0,0,0,.35);overflow:hidden} .rmh{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid #eef2f7} .rmh h3{margin:0;font-size:17px} .rmh .sm{flex:1} .rmx{border:0;background:none;font-size:24px;cursor:pointer;color:#64748b}
+  .rml{max-height:60vh;overflow:auto;padding:4px 18px} .rmr{display:grid;grid-template-columns:1.4fr 1.2fr auto;gap:10px;align-items:center;padding:9px 0;border-bottom:1px dashed #e2e8f0;font-size:13.5px} .rmr small{display:block;color:#64748b;font-weight:700;font-size:12px} .rmr.dim{opacity:.55}
+  .rst{border-radius:8px;padding:2px 9px;font-size:12px;font-weight:900;justify-self:start} .rst.ns{background:#fee2e2;color:#b91c1c} .rst.part{background:#fef3c7;color:#92400e} .rst.wt{background:#e0e7ff;color:#1e3a8a} .rst.ok{background:#dcfce7;color:#166534}
+  .rsb{background:#16a34a;color:#fff;border-radius:10px;padding:6px 14px;font-weight:900;font-size:13px;text-decoration:none;white-space:nowrap} .rsb.done{background:#dcfce7;color:#166534} .rsb.big{display:inline-block;padding:10px 18px;font-size:14px} .rmf{padding:12px 18px;text-align:end;border-top:1px solid #eef2f7}
+  @media(max-width:520px){.rmr{grid-template-columns:1fr auto}.rmr .rst{grid-column:1}}
 </style>
 </head>
 <body>
@@ -89,6 +95,7 @@
       <p class="sub" data-t="sub">Each branch in charge writes the plan from their link and saves it. Check it, then approve: it locks on their link and only the admin can change it.</p>
     </div>
     <div class="tb">
+      <button class="kx-tile" id="bRem" type="button"><i>📣</i><span data-t="Remind managers">Remind managers</span></button>
       <button class="kx-tile" id="bXls" type="button"><i>⬇</i><span data-t="Excel">Excel</span></button>
       <button class="kx-tile" id="bPrint" type="button"><i>🖨</i><span data-t="Print">Print</span></button>
     </div>
@@ -116,6 +123,7 @@
     Staff: 'الموظفين', 'Branches sent': 'فروع أرسلت', Approved: 'معتمدة', 'Staff planned': 'خطّطوا', 'Not planned': 'ما خطّطوا', Overlaps: 'تداخلات', 'Not sent': 'ما أرسل', Waiting: 'بانتظار الاعتماد', travelling: 'مسافر', YEAR: 'السنة', leaves: 'إجازة', staff: 'موظف', Employee: 'الموظف', Branch: 'الفرع', 'From – To': 'من – إلى', Split: 'التقسيم', Days: 'الأيام', none: 'ما فيه', Approve: '✓ اعتماد', 'Open for the manager': 'افتح للمدير يعدّل', Edit: '✎ تعديل', Save: 'حفظ', Cancel: 'إلغاء', Periods: 'الفترات', Total: 'المجموع', Note: 'ملاحظة', 'Not planned yet': 'ما خطّط', 'Second period': 'فترة ثانية', Close: 'إغلاق',
     sentBy: 'أرسلها {b} · {t}', okBy: 'اعتمدها {b} · {t}', editBy: 'آخر تعديل من الأدمن: {b} · {t}', qOk: 'تعتمد خطة {b}؟ بتنقفل على المدير وما يعدّلها إلا الأدمن.', qOpen: 'تفتح خطة {b} للمدير عشان يعدّلها؟ (بتحتاج اعتماد من جديد)', okDone: 'اعتمدت ✓', openDone: 'انفتحت للمدير', saved: 'انحفظ ✓', bad: 'فيه تاريخ غلط (بالأحمر). اكتبه DD/MM/YY', onlyAdmin: 'الاعتماد والتعديل للأدمن بس', ovWith: 'تتداخل مع {n} · {f} – {t}', From: 'من', To: 'إلى', dfmt: 'اكتب التاريخ DD/MM/YY (مثال 05/03/27)', dmon: 'الشهر لازم من 01 إلى 12', dday: 'شهر {m} فيه {n} يوم بس', dyr: 'بداية الإجازة لازم تكون في {y}', dyrTo: 'نهاية الإجازة لازم بين 01/01/{a} و 31/01/{b}', dend: 'تاريخ النهاية قبل البداية', dlong: 'الفترة الوحدة لازم ما تزيد عن 120 يوم', 'All branches': 'كل الفروع', 'All months': 'كل الشهور', 'All jobs': 'كل الوظائف', 'Search name or ID': 'ابحث بالاسم أو الـ ID', travIn: 'المسافرين في {m}', daysIn: 'أيام {m}', 'Leave days': 'أيام الإجازات', 'Staff and their leave': 'الموظفين وإجازاتهم', Status: 'الحالة' };
   const EN = { sentBy: 'Sent by {b} · {t}', okBy: 'Approved by {b} · {t}', editBy: 'Last changed by the admin: {b} · {t}', qOk: 'Approve the plan of {b}? It locks on the manager\'s link; only the admin can change it.', qOpen: 'Open the plan of {b} again for the manager? (It needs approving again.)', okDone: 'Approved ✓', openDone: 'Opened for the manager', saved: 'Saved ✓', bad: 'A date is wrong (in red). Write it DD/MM/YY', onlyAdmin: 'Only the admin can approve or change it', ovWith: 'Overlaps with {n} · {f} – {t}', dfmt: 'Write the date DD/MM/YY (e.g. 05/03/27)', dmon: 'The month must be 01 to 12', dday: 'Month {m} has only {n} days', dyr: 'The leave must start in {y}', dyrTo: 'The leave must end between 01/01/{a} and 31/01/{b}', dend: 'The end date is before the start', dlong: 'One period can be at most 120 days', travIn: 'Travelling in {m}', daysIn: 'Days in {m}' };
+  Object.assign(T, { 'Remind managers': 'تذكير المدراء', 'Not sent': 'ما أرسل', Started: 'بدأ', 'Sent · waiting for you': 'أرسل · ينتظرك', Approved: 'معتمد', 'no Branch In charge': 'ما فيه مدير فرع', Sent: 'انرسل', Send: 'إرسال', 'no phone': 'ما فيه رقم', of: 'من', 'not finished': 'ما خلّصوا', 'All branches sent their plan': 'كل الفروع أرسلت خطتها', 'Send next': 'أرسل التالي', 'All sent': 'انرسل للكل' });
   const t = (k) => (AR ? T[k] : null) || EN[k] || k;
   const f$ = (k, o) => t(k).replace(/\{(\w+)\}/g, (m, x) => (o[x] ?? ''));
   const $ = (id) => document.getElementById(id);
@@ -164,6 +172,39 @@
     const ov = overlapsOf(br).some((o) => o.f <= e && o.e >= f);
     return { n, cross, ov };
   }
+  // 📣 remind the branch managers who haven't sent (or finished) their plan: a WhatsApp message with their link, one by one
+  const waNum = (p) => { let d = String(p || '').replace(/\D/g, ''); if (d.startsWith('00')) d = d.slice(2); if (d.length === 8) d = '965' + d; return d.length >= 10 ? d : ''; };
+  const SENT = new Set();
+  function remRows() {
+    return J.branches.map((b) => {
+      const st = J.staff.filter((e) => e.br === b.id), done = st.filter((e) => per(e).length).length, s = stOf(b.id);
+      const k = s === 'ok' ? 'ok' : s === 'ns' ? 'ns' : done < st.length ? 'part' : 'wt';
+      return { b, k, done, n: st.length, m: ((J.mgrs || {})[b.id] || [])[0] || null };
+    });
+  }
+  function remMsg(x) {
+    const first = String(x.m.name || '').split(' ')[0].replace(/^./, (c) => c.toUpperCase()).replace(/\B\w+/g, (w) => w.toLowerCase());
+    return `Dear ${first},\nPlease fill the ${J.year} annual leave plan for *${x.b.name}*${x.k === 'part' ? ` (${x.done} of ${x.n} staff done)` : ''} 👇\n${location.origin}/s/${x.m.plink}#lp\nThank you.`;
+  }
+  function remDlg() {
+    const w = document.createElement('div'); w.className = 'rmo'; if (AR) w.dir = 'rtl';
+    const paint = () => {
+      const L = remRows(), need = L.filter((x) => x.k === 'ns' || x.k === 'part'), rest = L.filter((x) => !(x.k === 'ns' || x.k === 'part'));
+      const lbl = { ns: t('Not sent'), part: t('Started'), wt: t('Sent · waiting for you'), ok: t('Approved') };
+      const row = (x, act) => { const ph = x.m && waNum(x.m.phone); return `<div class="rmr${act ? '' : ' dim'}"><span><b>${esc(x.b.name)}</b><small>${x.m ? esc(x.m.name) : '— ' + t('no Branch In charge')}</small></span><span class="rst ${x.k}">${lbl[x.k]}${x.k === 'part' ? ` · ${x.done}/${x.n}` : ''}</span>
+        ${act ? (ph ? `<a class="rsb${SENT.has(x.b.id) ? ' done' : ''}" target="_blank" rel="noopener" data-rs="${esc(x.b.id)}" href="https://wa.me/${ph}?text=${encodeURIComponent(remMsg(x))}">${SENT.has(x.b.id) ? '✓ ' + t('Sent') : t('Send')}</a>` : `<span class="sm">${t('no phone')}</span>`) : '<span></span>'}</div>`; };
+      const nextOne = need.find((x) => x.m && waNum(x.m.phone) && !SENT.has(x.b.id));
+      w.innerHTML = `<div class="rmb"><div class="rmh"><h3>📣 ${t('Remind managers')}</h3><span class="sm">${need.length} ${t('of')} ${L.length} ${t('not finished')}</span><button type="button" class="rmx" data-x>×</button></div>
+        <div class="rml">${need.map((x) => row(x, 1)).join('') || `<div class="sm" style="padding:10px">✓ ${t('All branches sent their plan')}</div>`}${rest.map((x) => row(x, 0)).join('')}</div>
+        <div class="rmf">${nextOne ? `<a class="rsb big" target="_blank" rel="noopener" data-rs="${esc(nextOne.b.id)}" href="https://wa.me/${waNum(nextOne.m.phone)}?text=${encodeURIComponent(remMsg(nextOne))}">${t('Send next')} · ${esc(nextOne.b.name)} ›</a>` : need.length ? `<span class="sm">✓ ${t('All sent')}</span>` : ''}</div></div>`;
+    };
+    w.addEventListener('click', (ev) => {
+      if (ev.target === w || ev.target.closest('[data-x]')) { w.remove(); return; }
+      const a = ev.target.closest('[data-rs]'); if (a) { SENT.add(a.dataset.rs); setTimeout(paint, 300); }
+    });
+    paint(); document.body.appendChild(w);
+  }
+  $('bRem').onclick = () => { if (J) remDlg(); };
   async function load() {
     const r = await fetch('/api/x/sched-admin/lp', { headers: { Accept: 'application/json' } }); J = await r.json().catch(() => ({}));
     if (!r.ok) { $('brs').innerHTML = `<div class="empty">${esc(J.error || 'Error')}</div>`; return; }

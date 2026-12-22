@@ -41,6 +41,9 @@
   .hr{flex:none;font-weight:900;color:#16a34a;font-size:14px}
   .sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
   .sum div{background:#f8fafd;border-radius:12px;padding:9px 10px;text-align:center} .sum b{display:block;font-size:19px;color:#0c1d55} .sum span{font-size:11.5px;font-weight:800;color:#64748b}
+  .bal{display:grid;grid-template-columns:repeat(3,1fr);gap:8px} .bal div{border-radius:12px;padding:8px 10px;font-weight:900;font-size:17px} .bal small{display:block;font-size:11px;font-weight:800}
+  .bal .x{background:#f4f0ff;color:#6d28d9;box-shadow:inset 0 0 0 1px #c4b5fd} .bal .p{background:#fff4e6;color:#c2410c;box-shadow:inset 0 0 0 1px #fdba74} .bal .a{background:#ecfdf5;color:#047857;box-shadow:inset 0 0 0 1px #6ee7b7}
+  .lvb{background:#ecfeff;color:#0e7490;border-radius:12px;padding:8px 12px;font-weight:900;font-size:13.5px;box-shadow:inset 0 0 0 1px #a5f3fc;margin-top:8px}
   [hidden]{display:none!important}
 </style>
 </head>
@@ -54,6 +57,7 @@
   <section class="card" id="vStop" hidden><div class="gate"><h2>🔒 <span data-t="Link not available">Link not available</span></h2><div class="msg" id="sM"></div></div></section>
   <div id="vMain" hidden>
     <section class="card"><div class="sum" id="sum"></div></section>
+    <section class="card" id="balC" hidden><div class="bal" id="bal"></div><div id="plans"></div></section>
     <div id="list"></div>
     <p class="muted" style="text-align:center;margin-top:16px" data-t="foot">Hours set by your branch. Ask your branch in-charge for any change.</p>
   </div>
@@ -67,6 +71,7 @@
     'Too many wrong numbers. Ask the office for a new link.': 'أرقام غلط كثير. اطلب لينك جديد من المكتب.',
     'Your WhatsApp number is not on file yet. Ask the office to add it, then open the link again.': 'رقمك مو مسجل عندنا. اطلب من المكتب يضيفه وافتح اللينك مرة ثانية.',
     'This link is not valid any more. Ask the office for the new one.': 'هذا اللينك ما عاد يشتغل. اطلب الجديد من المكتب.' };
+  Object.assign(T, { 'Extra hours': 'ساعات زيادة', 'Pending off days': 'أيام Off معلقة', 'Annual leave left': 'السنوية الباقية', 'Approved leave': 'إجازة معتمدة' });
   const t = (k) => (AR ? T[k] : null) || k;
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -116,6 +121,11 @@
       out += `<div class="dy ${cls}${past ? ' past' : ''}${td ? ' today' : ''}"><div class="dd"><b>${fmt(x.d, { day: 'numeric' })}</b><span>${fmt(x.d, { weekday: 'short' })}</span></div><div class="dm">${main}<div>${tags}</div></div>${hr}</div>`;
     }
     $('list').innerHTML = out;
+    // 🧮 my balance and approved leave
+    if (D.bal) { const n2 = (v) => String(Math.round((+v || 0) * 100) / 100), dmy = (d) => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(2, 4)}`;
+      $('balC').hidden = false;
+      $('bal').innerHTML = `<div class="x">⏱ ${n2(D.bal.hrs)}${AR ? ' س' : 'h'}<small>${t('Extra hours')}</small></div><div class="p">⏳ ${n2(D.bal.wo)}<small>${t('Pending off days')}</small></div><div class="a">🌴 ${n2(D.bal.annual)}<small>${t('Annual leave left')}</small></div>`;
+      $('plans').innerHTML = (D.plans || []).map(([a, b]) => `<div class="lvb">🌴 ${t('Approved leave')}: ${dmy(a)} → ${dmy(b)}</div>`).join(''); }
     const el = document.querySelector('.dy.today'); if (el) el.scrollIntoView({ block: 'center' });
   }
   applyLang(); if (!TOK) { show('vStop'); $('sM').textContent = t('This link is not valid any more. Ask the office for the new one.'); } else load();

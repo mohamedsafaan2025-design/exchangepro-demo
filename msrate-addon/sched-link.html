@@ -43,6 +43,9 @@
   .sp2{flex:1}
   .bh{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px} .bh .nm{font-size:19px;font-weight:900;color:#0c1d55} .bh .sp{flex:1}
   .kpis{display:flex;gap:8px}
+  .cvb2{margin-top:10px;background:#f5f3ff;border:1px solid #ddd6fe;border-radius:14px;padding:10px 12px} .cvh{display:flex;justify-content:space-between;align-items:center;gap:8px} .cvh b{color:#5b21b6;font-size:14px} .cvh button,.cvi2 button{border:1px solid #7c3aed;background:#fff;color:#6d28d9;border-radius:9px;font:inherit;font-weight:900;font-size:12.5px;padding:4px 10px;cursor:pointer}
+  .cvi2{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;font-weight:700;padding:6px 0;border-top:1px dashed #ddd6fe;margin-top:4px} .cvi2 small{display:block;font-size:11.5px;color:#64748b} .cvi2 button.ok{background:#16a34a;border-color:#16a34a;color:#fff;margin-inline-end:4px} .cvi2 button.no{border-color:#b91c1c;color:#b91c1c} .cvi2.e{color:#64748b;font-size:12.5px}
+  .cwd .cvs,.cwd .cvh2{display:block;width:100%;height:40px;border:1px solid #d5ddec;border-radius:10px;padding:0 10px;font:inherit;font-weight:800;font-size:14.5px;margin:6px 0;box-sizing:border-box;background:#fff} .cwd .cvm{font-size:13px;font-weight:800;color:#5b21b6;min-height:18px}
   .balb{display:flex;align-items:center;gap:12px;margin-top:12px;background:linear-gradient(135deg,#fff8e1,#fff3c4);border:1px solid #f7d774;border-radius:14px;padding:12px 14px}
   .balb > div{flex:1;min-width:0} .balb .ic{font-size:24px}
   @media (max-width:520px){ .balb{flex-wrap:wrap} .balb button{width:100%;margin:0} } .balb b{display:block;color:#0c1d55;font-size:14.5px} .balb span{color:#7a5200;font-size:12.5px;font-weight:700}
@@ -284,6 +287,7 @@
       <div class="dayrow"><button class="dnav" id="dPrev" type="button">‹</button><div class="days" id="days"></div><button class="dnav" id="dNext" type="button">›</button></div>
       <div class="dleg"><span><i class="ds ok"></i><span data-t="Filled">Filled</span></span><span><i class="ds part"></i><span data-t="Partly">Partly</span></span><span><i class="ds none"></i><span data-t="Not yet">Not yet</span></span></div>
       <div id="balBan" hidden></div>
+      <div id="cvBan" hidden></div>
     </section>
     <section class="card">
       <div class="tbar">
@@ -322,6 +326,8 @@
   Object.assign(T, { 'Annual leave (plan)': 'إجازة سنوية (من الخطة)', back: 'يرجع', 'Work anyway': 'يداوم رغم الإجازة', 'new from': 'جديد من', 'plan leave': 'إجازة بالخطة', working: 'يداوم', 'Approved leave': 'إجازة معتمدة',
     planQ: '{n} عنده إجازة معتمدة من {a} لـ {b}. متأكد تبي تعطيه دوام هذا اليوم؟' });
   EN2.planQ = EN2.planQ || '{n} has approved leave from {a} to {b}. Give hours on this day anyway?';
+  Object.assign(T, { 'Extra hours to off days': 'تحويل الساعات الزيادة لأيام Off', Ask: 'طلب', 'from the office': 'من المكتب', Approve: 'موافقة', 'waiting for the office': 'ينتظر موافقة المكتب', 'Nothing waiting': 'ما فيه طلبات', 'every 8 hours = 1 off day · the office approves too': 'كل 8 ساعات = يوم Off معلق · ويوافق عليه المكتب بعد',
+    'Hours (4, 8, 12 …)': 'الساعات (4، 8، 12 …)', 'Nobody has 4 extra hours or more': 'ما فيه أحد عنده 4 ساعات زيادة أو أكثر', Send: 'إرسال', 'Use 4, 8, 12, 16 … hours': 'اكتب 4 أو 8 أو 12 أو 16 … ساعة', 'More than the extra balance': 'أكثر من رصيد الزيادة', 'Sent to the office ✓': 'انرسل للمكتب ✓', 'Approved ✓': 'تمت الموافقة ✓', Rejected: 'مرفوض', left: 'يبقى' });
   const t = (k) => (AR ? T[k] : null) || EN2[k] || k;
   Object.assign(T, { Edit: 'تعديل', 'Save changes': 'احفظ التعديل', balEdit: 'تقدر تصحح الأرقام لين {y}، وبعدين اضغط احفظ التعديل.', balEditQ: 'تحفظ التعديل على الرصيد السابق؟', pending: 'معلّقة', extra: 'زيادة', 'Key · Balance': 'المفتاح · الرصيد', 'Pending days': 'الأيام المعلقة', 'Extra hours': 'الساعات الزيادة', d: 'ي', 'Key holder': 'مع مين المفتاح', 'Keys today': 'المفاتيح', 'not chosen': 'ما انختار' });
   Object.assign(T, { 'Tap again to save': 'اضغط مرة ثانية للحفظ', 'Previous balance': 'الرصيد السابق', balTx: 'اكتب لكل موظف الساعات الزيادة وأيام الـ Off المعلقة لين أمس ({y}). مرة وحدة بس، ومن اليوم الجدول يحسب لحاله.', balOk: 'انكتب الرصيد السابق لكل الموظفين ✓', 'Enter now': 'اكتبه الحين', View: 'عرض', 'Extra hours': 'ساعات زيادة', 'Pending days': 'أيام معلقة', balNote: 'يتحفظ مرة وحدة. بعد الحفظ ما يتغيّر إلا من الإدارة.', 'Save once': 'احفظ (مرة وحدة)', balQ: 'متأكد من الأرقام؟ بعد الحفظ ما تقدر تغيّرها.', 'Saved by': 'كتبه', left: 'باقي', Close: 'إغلاق', 'Nothing to save.': 'ما في شي جديد تحفظه.', 'Check the numbers': 'راجع الأرقام', Employee: 'الموظف', 'Check the coverage': 'راجع التغطية', covQ: 'فيه ساعات الفرع فيها ناقص. تبي تعدّل ولا تحفظ كذا؟', 'Fix it': 'أعدّل', 'Save anyway': 'احفظ كذا', 'Nobody in': 'ما في أحد', 'Only': 'أقل من الحد الأدنى', 'people': 'موظفين' });
@@ -432,6 +438,9 @@
       // 🗓 fixed weekly off day: filled as Off when nothing is saved yet (press Save to keep it)
       let autoW = 0; for (const e of D.staff) if (!e.row && e.isWo && !e.leave) { rows[e.id] = { s: '', t: '', s2: '', t2: '', off: 1, n: 'Weekly off', auto: 1 }; autoW++; }
       if (PERS && !BAL) loadBal();
+      if (PERS && !CV) loadConv();
+      // 📣 opened from the office's reminder (…#lp): straight to the leave plan
+      if (PERS && location.hash === '#lp' && !window.__lpH) { window.__lpH = 1; setTimeout(() => { const b = document.querySelector('[data-lpt="lp"]'); if (b) b.click(); }, 50); }
       show('sheet'); draw(); if (WK) { ['emps', 'cov', 'hol'].forEach((id) => ($(id).hidden = true)); openWeek(); } if (autoW) toast(t('Weekly offs filled — press Save.'));
     } catch (e) {
       if (PERS && e.phone) return askPhone(PHONE || e.moved ? t(e.message) : '');
@@ -489,6 +498,44 @@
   const slotT = (i) => { const m = CV0 + i * 30; return h12s(`${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`); };
   // 🧾 previous balance (once): extra hours and pending off days from before, per employee of the branch
   let BAL = null, BALOPEN = false;
+  // ⏱→⏳ extra hours to off days: the office's requests wait for the manager's yes; the manager can ask too (the admin then approves)
+  let CV = null;
+  async function loadConv() { try { CV = await api('?conv=1'); } catch (e) { CV = null; } cvBan(); }
+  function cvBan() {
+    const el = $('cvBan'); if (!CV) { el.hidden = true; return; }
+    const nm = (id) => { const s = CV.staff.find((x) => x.id === id); return s ? title(s.name) : '?'; }, n2 = (v) => String(Math.round((+v || 0) * 100) / 100);
+    const wait = CV.list.filter((c) => c.st === 'mgr'), mine = CV.list.filter((c) => c.st === 'adm');
+    el.hidden = false;
+    el.innerHTML = `<div class="cvb2"><div class="cvh"><b>⏱→⏳ ${t('Extra hours to off days')}</b><button type="button" data-cvnew>＋ ${t('Ask')}</button></div>
+      ${wait.map((c) => `<div class="cvi2"><span><b>${esc(nm(c.e))}</b> · ${n2(c.h)}${t('h')} → ${n2(c.days)} ${t('days')}${c.n ? ' · ' + esc(c.n) : ''}<small>${t('from the office')} · ${esc(c.by)}</small></span><span><button type="button" class="ok" data-cvok="${esc(c.id)}">✓ ${t('Approve')}</button><button type="button" class="no" data-cvno="${esc(c.id)}">✗</button></span></div>`).join('')}
+      ${mine.map((c) => `<div class="cvi2 w"><span><b>${esc(nm(c.e))}</b> · ${n2(c.h)}${t('h')} → ${n2(c.days)} ${t('days')}<small>⏳ ${t('waiting for the office')}</small></span></div>`).join('')}
+      ${!wait.length && !mine.length ? `<div class="cvi2 e">${t('Nothing waiting')}</div>` : ''}</div>`;
+  }
+  document.addEventListener('click', async (ev) => {
+    const b = ev.target.closest('[data-cvok],[data-cvno]');
+    if (b) { b.disabled = true; try { await api('?conv=1', { method: 'POST', body: JSON.stringify({ id: b.dataset.cvok || b.dataset.cvno, ok: !!b.dataset.cvok }) }); toast(b.dataset.cvok ? t('Approved ✓') : t('Rejected')); loadConv(); } catch (x) { toast(x.message); b.disabled = false; } return; }
+    if (ev.target.closest('[data-cvnew]')) cvDlg();
+  });
+  function cvDlg() {
+    const n2 = (v) => String(Math.round((+v || 0) * 100) / 100), w = document.createElement('div'); w.className = 'cwd'; if (AR) w.dir = 'rtl';
+    const L = CV.staff.filter((s) => s.hrs >= 4);
+    w.innerHTML = `<div class="bx"><h4>⏱→⏳ ${t('Extra hours to off days')}</h4><p>${t('every 8 hours = 1 off day · the office approves too')}</p>
+      ${L.length ? `<select class="cvs">${L.map((s) => `<option value="${esc(s.id)}">${esc(title(s.name))} · ⏱ ${n2(s.hrs)}${t('h')}</option>`).join('')}</select>
+      <input class="cvh2" inputmode="decimal" placeholder="${t('Hours (4, 8, 12 …)')}"><div class="cvm"></div>` : `<div class="cvm">${t('Nobody has 4 extra hours or more')}</div>`}
+      <div class="ft"><button type="button" data-k="0">${t('Cancel')}</button>${L.length ? `<button class="go" type="button" data-k="1">${t('Send')}</button>` : ''}</div></div>`;
+    const q = (s) => w.querySelector(s), hv = () => +String((q('.cvh2') || {}).value || '').replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[,٫]/g, '.');
+    w.addEventListener('input', () => { const v = hv(), s = L.find((x) => x.id === q('.cvs').value); q('.cvm').textContent = v > 0 ? `→ ${n2(v / 8)} ${t('days')} · ${t('left')} ⏱ ${n2(s.hrs - v)}${t('h')}` : ''; });
+    w.addEventListener('click', async (ev) => {
+      const b = ev.target.closest('[data-k]'); if (ev.target !== w && !b) return;
+      if (!b || b.dataset.k === '0') { w.remove(); return; }
+      const v = hv(), s = L.find((x) => x.id === q('.cvs').value);
+      if (!(v > 0) || Math.round(v * 100) % 400) { q('.cvm').textContent = t('Use 4, 8, 12, 16 … hours'); return; }
+      if (v > s.hrs + 0.001) { q('.cvm').textContent = t('More than the extra balance'); return; }
+      b.disabled = true;
+      try { await api('?conv=1', { method: 'POST', body: JSON.stringify({ e: s.id, h: v }) }); w.remove(); toast(t('Sent to the office ✓')); loadConv(); } catch (x) { q('.cvm').textContent = x.message; b.disabled = false; }
+    });
+    document.body.appendChild(w);
+  }
   async function loadBal() { try { const j = await api('?bal=1'); BAL = j.staff || []; BALOPEN = !!j.open; } catch (e) { BAL = null; } balBan(); }
   function balBan() {
     const el = $('balBan'); if (!BAL || !BAL.length) { el.hidden = true; return; }

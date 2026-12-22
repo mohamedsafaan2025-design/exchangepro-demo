@@ -178,6 +178,14 @@
     .kpi span{line-height:1.3;display:block}
   }
   .stb{border:1px solid #1d3a9a;background:#fff;color:#1d3a9a;border-radius:10px;font:inherit;font-weight:900;font-size:13px;padding:6px 12px;cursor:pointer;margin-inline-end:6px}
+  .stb.go{background:#1d3a9a;color:#fff} .stb.no{border-color:#b91c1c;color:#b91c1c} .stb:disabled{opacity:.5}
+  .cvq{background:#f5f3ff;border:1px solid #ddd6fe;border-radius:14px;padding:10px 14px;margin:10px 0} .cvq h4{margin:0 0 4px;font-size:13.5px;color:#5b21b6} .cvi{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px;font-weight:700;padding:5px 0;border-top:1px dashed #ddd6fe;flex-wrap:wrap} .cvi:first-of-type{border-top:0} .cvi small{color:#64748b}
+  .cvd{width:min(480px,100%)} .cvb{padding:14px 18px} .cvp{display:flex;gap:8px;margin-bottom:10px} .cvp div{flex:1;border-radius:12px;padding:7px 12px;font-weight:900;font-size:17px} .cvp small{display:block;font-size:11px;font-weight:800}
+  .cvp .x1{background:#f4f0ff;color:#6d28d9;box-shadow:inset 0 0 0 1px #c4b5fd} .cvp .p1{background:#fff4e6;color:#c2410c;box-shadow:inset 0 0 0 1px #fdba74}
+  .cvo{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px} .cvo label{border:1.5px solid #dbe3f0;border-radius:12px;padding:8px 10px;cursor:pointer} .cvo label:has(input:checked){border-color:#1d3a9a;background:#eef2ff} .cvo input{display:none} .cvo b{display:block;font-size:14px} .cvo small{font-size:11.5px;color:#64748b;font-weight:700}
+  .cvb .lb{display:block;font-size:11.5px;font-weight:900;color:#64748b;margin-bottom:8px} .cvb .lb input{display:block;width:100%;height:38px;border:1px solid #d5ddec;border-radius:10px;padding:0 10px;font:inherit;font-weight:800;font-size:14.5px;margin-top:2px;box-sizing:border-box}
+  .cvr{background:#f7f9fd;border:1px solid #e6ebf5;border-radius:12px;padding:8px 12px;font-size:13px;font-weight:800;min-height:20px} .cvr:empty{display:none} .cvr b{color:#1d3a9a} .cvb .msg{color:#b91c1c;font-weight:800;font-size:13px;margin-top:6px} .cvf{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
+  .clb{background:#eef2ff;border:1px solid #c7d2fe;border-radius:14px;padding:9px 14px;margin:10px 0;font-size:13px;font-weight:700;color:#1e3a8a;display:flex;align-items:center;gap:8px;flex-wrap:wrap} .clb .stb{margin-inline-start:auto} .clb.lst{background:#f8fafc;border-color:#e2e8f0;color:#475569} .clm{background:#e0e7ff;color:#1e3a8a;border-radius:7px;padding:1px 8px;font-size:12px;font-weight:800}
 </style>
 </head>
 <body>
@@ -194,6 +202,7 @@
       <button class="kx-tile" id="bXls" type="button"><i>⬇</i><span data-t="Excel">Excel</span></button>
       <button class="kx-tile" id="bXlsD" type="button"><i>📅</i><span data-t="Excel day by day">Excel day by day</span></button>
       <button class="kx-tile" id="bStm" type="button"><i>📄</i><span data-t="Statements">Statements</span></button>
+      <button class="kx-tile" id="bClose" type="button" hidden><i>🔒</i><span data-t="Close month">Close month</span></button>
       <button class="kx-tile" id="bPrint" type="button"><i>🖨</i><span data-t="Print">Print</span></button>
     </div>
   </div>
@@ -208,6 +217,8 @@
       <input id="fQ" type="search" placeholder="Search name or ID…" data-ph="Search name or ID…">
     </div>
     <div class="kpis" id="sum"></div>
+    <div class="clb" id="clb" hidden></div>
+    <div class="cvq" id="cvq" hidden></div>
     <div class="note" id="note"></div>
   </div>
   <div class="tw" id="tw"><div class="card empty" style="padding:30px;text-align:center" data-t="Loading…">Loading…</div></div>
@@ -233,6 +244,12 @@
   Object.assign(T, { from: 'من', at: 'في', lent: 'إعارة', extra: 'زيادة', Moved: 'نُقل', 'balance then': 'رصيده وقتها', pending: 'معلقة', 'moved to': 'انتقل إلى', 'days here only': 'أيامه هنا بس' });
   if (!T.days) T.days = 'يوم';
   Object.assign(T, { Statement: 'كشف الشهر', Statements: 'كشوف الشهر', 'Preparing…': 'جاري التجهيز…', 'Choose a branch first': 'اختر فرع أول' });
+  Object.assign(T, { Convert: 'تحويل', 'Extra hours': 'الساعات الزيادة', 'extra balance now': 'رصيد الزيادة الحين', 'pending offs now': 'الأيام المعلقة الحين', 'To off days': 'لأيام Off', 'every 8h = 1 pending day · needs the branch manager too': 'كل 8 ساعات = يوم معلق · يحتاج موافقة مدير الفرع بعد', Paid: 'مدفوعة', 'take hours off the balance': 'تنخصم من الرصيد',
+    Hours: 'الساعات', 'Note (optional)': 'ملاحظة (اختياري)', 'e.g. December payroll': 'مثال: رواتب ديسمبر', After: 'بعدها', 'Applied when the branch manager approves': 'ينطبق لما يوافق مدير الفرع', 'Check the hours': 'تأكد من الساعات', 'For off days use 4, 8, 12, 16 … hours': 'لأيام الـ Off اكتب 4 أو 8 أو 12 أو 16 … ساعة',
+    'More than the extra balance': 'أكثر من رصيد الزيادة', 'Sent to the branch manager for approval': 'انرسل لمدير الفرع للموافقة', Saved: 'انحفظ', 'Waiting for your approval': 'ينتظر موافقتك', 'Sent to branch managers': 'عند مدراء الفروع', 'waiting for the branch manager': 'ينتظر مدير الفرع', Approve: 'موافقة', 'Approved ✓': 'تمت الموافقة ✓', Rejected: 'مرفوض', by: 'من', Cancel: 'إلغاء' });
+  Object.assign(T, { 'Close month': 'إقفال الشهر', Closed: 'مقفل', 'numbers as they were when it was closed; managers can no longer change these days': 'الأرقام زي ما كانت يوم الإقفال، ومدراء الفروع ما يقدرون يعدّلون أيامه', Reopen: 'فتح الشهر', 'Closed months': 'الشهور المقفلة',
+    closeQ: 'إقفال {m}؟ الأرقام بتنحفظ زي ما هي الحين، ومدراء الفروع ما بيقدرون يعدّلون أيام هذا الشهر.', reopenQ: 'فتح الشهر مرة ثانية؟ الأرقام بترجع تنحسب من الجدول.', 'Closed ✓': 'انقفل ✓', Reopened: 'انفتح' });
+  EN.closeQ = EN.closeQ || 'Close {m}? The numbers are kept as they are now and branch managers can no longer change this month.'; EN.reopenQ = EN.reopenQ || 'Reopen this month? The numbers will be counted from the schedule again.';
   const t = (k) => (AR ? T[k] : null) || EN[k] || k;
   Object.assign(T, { Before: 'من قبل', 'Entered by': 'كتبه', 'press to let the manager enter it again': 'اضغط عشان المدير يقدر يكتبه مرة ثانية', balOpenQ: 'تخلي مدير الفرع يكتب الرصيد السابق لهذا الموظف مرة ثانية؟ الأرقام الحالية تبقى لين يغيّرها.', Opened: 'انفتح للمدير' });
   Object.assign(EN, { balOpenQ: 'Let the branch manager enter this employee\'s previous balance again? The current numbers stay until they change them.', Before: 'Before' });
@@ -274,6 +291,7 @@
     const cur = $('fBr').value; $('fBr').innerHTML = `<option value="">${t('All branches')}</option>` + D.branches.map((b) => `<option value="${esc(b.id)}">${esc(b.name)}</option>`).join(''); $('fBr').value = cur;
     $('bOk').hidden = true; // no approval: the balance adds up by itself from the schedule
     draw();
+    loadConv(); closeUi();
     // 👆 opened from Team today with ?e=<employee>: open their month
     if (!OPENED) { OPENED = 1; const e = new URLSearchParams(location.search).get('e'); if (e && D.people.some((p) => p.id === e)) person(e); }
   }
@@ -504,7 +522,7 @@
       `${AR ? 'ساعات الاستئذان' : 'Permission hours'}: ${H(p.permM)}`, `${AR ? 'Off معلّقة' : 'Offs pending'}: ${num(p.offPending)}`, `${AR ? 'أيام الإجازة' : 'Leave days'}: ${p.leaveDays}`, `${AR ? 'باقي السنوية' : 'Annual leave left'}: ${num(p.annual.left)}`].join('\n');
     ov.querySelector('.dl').dataset.e = id;
     ov.querySelector('.dl').innerHTML = `<div class="hd"><div><h3>${esc(title(p.name))}</h3><div class="sm">${esc(brName(p.br))}${p.code ? ' · #' + esc(p.code) : ''}${p.job ? ' · ' + esc(p.job) : ''} · ${esc(mName)}</div></div><span class="sp"></span>
-      ${ph ? `<a class="wa" target="_blank" rel="noopener" href="https://wa.me/${ph}?text=${encodeURIComponent(txt)}">${WAI}<span>${t('Send on WhatsApp')}</span></a>` : `<span class="sm">${t('No phone number')}</span>`}<button class="stb" type="button" data-stm>📄 ${t('Statement')}</button><button class="x" type="button" aria-label="Close">×</button></div>
+      ${ph ? `<a class="wa" target="_blank" rel="noopener" href="https://wa.me/${ph}?text=${encodeURIComponent(txt)}">${WAI}<span>${t('Send on WhatsApp')}</span></a>` : `<span class="sm">${t('No phone number')}</span>`}${CVADM ? `<button class="stb" type="button" data-cv="${esc(id)}">⏱ ${t('Convert')}</button>` : ''}<button class="stb" type="button" data-stm>📄 ${t('Statement')}</button><button class="x" type="button" aria-label="Close">×</button></div>
       <div class="mk">${mk.map(([b, s]) => `<div><b>${b}</b><span>${esc(s)}</span></div>`).join('')}</div>
       <div class="dt"><table><thead><tr><th>${t('Date')}</th><th>${t('From')}</th><th>${t('To')}</th><th>${t('Hours')}</th><th>${t('Extra')}</th><th>${t('Note')}</th></tr></thead><tbody>${rowsH || `<tr><td colspan="6" style="text-align:center">${t('Nothing to show')}</td></tr>`}</tbody></table></div>`;
   }
@@ -530,9 +548,62 @@
     const P = [['⏱ ' + n2(p.hrsNow) + 'h', 'Extra balance', '#f4f0ff', '#6d28d9', '#c4b5fd'], ['⏳ ' + n2(p.offPending) + 'd', 'Pending offs', '#fff4e6', '#c2410c', '#fdba74'], ['🌴 ' + n2(p.annual.left), 'Annual left', '#ecfdf5', '#047857', '#6ee7b7']];
     P.forEach(([v, l, bg, fg, bd], i) => { const a = 70 + i * (cw + 20), b = 660; x.fillStyle = bg; rr(a, b, cw, 140, 20); x.fill(); x.strokeStyle = bd; x.lineWidth = 2.5; x.stroke();
       x.fillStyle = fg; x.font = F(900, 38); x.fillText(v, a + 22, b + 66); x.font = F(800, 22); x.fillText(l, a + 22, b + 108); });
+    if (p.convs && p.convs.length) { x.fillStyle = '#6d28d9'; x.font = F(800, 21); x.fillText(fit('Converted this month: ' + p.convs.map((c) => c.k === 'off' ? `${n2(c.h)}h → ${n2(c.days)} days` : `${n2(c.h)}h paid`).join(' · '), W - 140), 70, 850); }
     x.fillStyle = '#94a3b8'; x.font = F(700, 20); x.textAlign = 'center'; x.fillText(`${CO || 'MS Nextora'} · as of ${D.last.slice(8, 10)}/${D.last.slice(5, 7)}/${D.last.slice(2, 4)}`, W / 2, 900); x.textAlign = 'start';
     return await new Promise((ok) => c.toBlob(ok, 'image/png'));
   }
+  // 🔒 month close: after the month ends the admin closes it — managers can't change its days and the report shows the numbers kept that day
+  let CLA = false;
+  async function closeUi() {
+    let C = {}; try { const r = await fetch('/api/x/sched-admin/close', { credentials: 'same-origin' }); const j = await r.json(); C = j.months || {}; CLA = !!j.admin; } catch (e) {}
+    const c = D.closed || C[D.m], ended = D.m < D.today.slice(0, 7), dm = (at) => new Date(at).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: '2-digit' });
+    const box = $('clb');
+    if (c) { box.hidden = false; box.innerHTML = `🔒 <b>${t('Closed')}</b> · ${dm(c.at)} · ${t('by')} ${esc(c.by)} <span class="sm">— ${t('numbers as they were when it was closed; managers can no longer change these days')}</span>${CLA ? `<button class="stb" type="button" data-reopen>${t('Reopen')}</button>` : ''}`; }
+    else box.hidden = true;
+    $('bClose').hidden = !(CLA && ended && !c);
+    const others = Object.entries(C).filter(([m]) => m !== D.m).sort((a, b) => (a[0] < b[0] ? 1 : -1)).slice(0, 6);
+    if (CLA && others.length && !c) { box.hidden = false; box.className = 'clb lst'; box.innerHTML = `🔒 ${t('Closed months')}: ` + others.map(([m, x]) => `<span class="clm">${esc(new Date(m + '-01T00:00:00Z').toLocaleDateString('en-GB', { timeZone: 'UTC', month: 'short', year: 'numeric' }))} · ${dm(x.at)}</span>`).join(' '); } else box.className = 'clb';
+  }
+  $('bClose').onclick = async () => {
+    const mn = new Date(D.m + '-01T00:00:00Z').toLocaleDateString(AR ? 'ar-KW' : 'en-GB', { timeZone: 'UTC', month: 'long', year: 'numeric' });
+    if (!confirm(t('closeQ').replace('{m}', mn))) return;
+    try { await post('close', { m: D.m, close: true }); toast(t('Closed ✓')); load(); } catch (x) { toast(x.message); }
+  };
+  document.addEventListener('click', async (ev) => { if (!ev.target.closest('[data-reopen]')) return; if (!confirm(t('reopenQ'))) return; try { await post('close', { m: D.m, close: false }); toast(t('Reopened')); load(); } catch (x) { toast(x.message); } });
+  // ⏱→⏳ conversions: the admin turns extra hours into off days (the branch manager approves too) or marks them paid
+  let CVADM = false, CVL = [];
+  async function loadConv() {
+    try { const r = await fetch('/api/x/sched-admin/conv', { credentials: 'same-origin' }); const j = await r.json(); if (!r.ok) throw 0; CVADM = !!j.admin; CVL = j.list || []; } catch (e) { CVL = []; }
+    const P = (id) => (D && D.people.find((p) => p.id === id)) || {}, n2 = (v) => String(Math.round((+v || 0) * 100) / 100);
+    const mine = CVL.filter((c) => c.st === 'adm'), theirs = CVL.filter((c) => c.st === 'mgr'), box = $('cvq');
+    if (!mine.length && !theirs.length) { box.hidden = true; return; }
+    const li = (c, act) => `<div class="cvi"><span><b>${esc(title(P(c.e).name || '?'))}</b> · ${esc(brName(c.br))} · ⏱ ${n2(c.h)}${t('h')} → ⏳ ${n2(c.days)} ${t('days')}${c.n ? ' · 📝 ' + esc(c.n) : ''} <small>· ${esc(t('by'))} ${esc(c.by)}</small></span>${act && CVADM ? `<span><button class="stb" data-cvok="${esc(c.id)}">✓ ${t('Approve')}</button><button class="stb no" data-cvno="${esc(c.id)}">✗</button></span>` : `<span class="sm">⏳ ${t('waiting for the branch manager')}</span>`}</div>`;
+    box.innerHTML = (mine.length ? `<h4>⏱→⏳ ${t('Waiting for your approval')} (${mine.length})</h4>${mine.map((c) => li(c, 1)).join('')}` : '') + (theirs.length ? `<h4 style="margin-top:6px">${t('Sent to branch managers')} (${theirs.length})</h4>${theirs.map((c) => li(c, 0)).join('')}` : '');
+    box.hidden = false;
+  }
+  document.addEventListener('click', async (ev) => {
+    const ok = ev.target.closest('[data-cvok],[data-cvno]'); if (!ok) return;
+    try { await post('conv', { id: ok.dataset.cvok || ok.dataset.cvno, ok: !!ok.dataset.cvok }); toast(ok.dataset.cvok ? t('Approved ✓') : t('Rejected')); load(); } catch (x) { toast(x.message); }
+  });
+  function convDlg(p) {
+    const n2 = (v) => String(Math.round((+v || 0) * 100) / 100), w = document.createElement('div'); w.className = 'ov';
+    w.innerHTML = `<div class="dl cvd"><div class="hd"><div><h3>⏱ ${t('Extra hours')} · ${esc(title(p.name))}</h3><div class="sm">${p.code ? '#' + esc(p.code) + ' · ' : ''}${esc(brName(p.br))}</div></div><span class="sp"></span><button class="x" type="button">×</button></div>
+      <div class="cvb"><div class="cvp"><div class="x1">⏱ ${n2(p.hrsNow)}${t('h')}<small>${t('extra balance now')}</small></div><div class="p1">⏳ ${n2(p.offPending)}<small>${t('pending offs now')}</small></div></div>
+      <div class="cvo"><label><input type="radio" name="k" value="off" checked><b>🔁 ${t('To off days')}</b><small>${t('every 8h = 1 pending day · needs the branch manager too')}</small></label><label><input type="radio" name="k" value="paid"><b>💵 ${t('Paid')}</b><small>${t('take hours off the balance')}</small></label></div>
+      <label class="lb">${t('Hours')}<input name="h" inputmode="decimal" autocomplete="off"></label><label class="lb">${t('Note (optional)')}<input name="n" maxlength="120" placeholder="${esc(t('e.g. December payroll'))}"></label>
+      <div class="cvr"></div><div class="msg"></div><div class="cvf"><button class="stb" type="button" data-x>${t('Cancel')}</button><button class="stb go" type="button" data-go>${t('Convert')}</button></div></div></div>`;
+    const close = () => w.remove(); w.addEventListener('click', (e) => { if (e.target === w || e.target.closest('.x,[data-x]')) close(); });
+    const q = (s) => w.querySelector(s), h = () => +String(q('[name=h]').value).replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[,٫]/g, '.'), k = () => q('[name=k]:checked').value;
+    const upd = () => { const v = h(); q('.msg').textContent = ''; q('.cvr').innerHTML = v > 0 ? `${t('After')}: ⏱ <b>${n2(p.hrsNow - v)}${t('h')}</b> ${t('extra')}${k() === 'off' ? ` · ⏳ <b>${n2(p.offPending + v / 8)}</b> ${t('pending')} (+${n2(v / 8)} ${t('days')})` : ''}${k() === 'off' ? `<div class="sm">${t('Applied when the branch manager approves')}</div>` : ''}` : ''; };
+    w.addEventListener('input', upd); w.addEventListener('change', upd);
+    q('[data-go]').onclick = async () => { const v = h(); if (!(v > 0)) { q('.msg').textContent = t('Check the hours'); return; }
+      if (k() === 'off' && Math.round(v * 100) % 400) { q('.msg').textContent = t('For off days use 4, 8, 12, 16 … hours'); return; }
+      if (v > p.hrsNow + 0.001) { q('.msg').textContent = t('More than the extra balance'); return; }
+      q('[data-go]').disabled = true;
+      try { await post('conv', { e: p.id, k: k(), h: v, n: q('[name=n]').value }); close(); toast(k() === 'off' ? t('Sent to the branch manager for approval') : t('Saved')); load(); } catch (x) { q('.msg').textContent = x.message; q('[data-go]').disabled = false; } };
+    document.body.appendChild(w); q('[name=h]').focus();
+  }
+  document.addEventListener('click', (ev) => { const b = ev.target.closest('[data-cv]'); if (!b || !D) return; const p = D.people.find((x) => x.id === b.dataset.cv); if (p) convDlg(p); });
   let CO = ''; fetch('/api/brand', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : {})).then((b) => { CO = (b && b.name) || ''; }).catch(() => {});
   async function shareStm(list) {
     if (!list.length) return toast(t('Nothing to show'));
