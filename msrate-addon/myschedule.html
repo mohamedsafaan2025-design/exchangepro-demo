@@ -60,6 +60,11 @@
   .sbx .two{display:grid;grid-template-columns:1fr 1fr;gap:8px} .sbx .inf{font-size:13px;font-weight:800;color:#5b6b8c;margin-top:10px;min-height:1.2em} .sbx .inf.r{color:#b91c1c}
   .sbx .fb{display:flex;gap:8px;margin-top:14px} .sbx .fb button{flex:1;height:46px;border-radius:12px;font:inherit;font-weight:900;font-size:15px;cursor:pointer} .sbx .go{background:#1d3a9a;color:#fff;border:0} .sbx .go:disabled{opacity:.45} .sbx .cn{background:#fff;color:#1d3a9a;border:1.5px solid #1d3a9a}
   .swp{display:grid;grid-template-columns:1fr 28px 1fr;gap:6px;align-items:center;margin-top:10px} .swp div{background:#f8fafd;border-radius:10px;padding:8px;font-size:12.5px;font-weight:800;text-align:center;color:#5b6b8c} .swp b{display:block;color:#1d3a9a;font-size:13.5px} .swp i{font-style:normal;font-size:18px;text-align:center}
+  .anb{background:#fff7ed;border:1px solid #fed7aa;border-radius:16px;padding:12px 14px;margin-bottom:10px;box-shadow:0 6px 18px rgba(5,20,60,.08)} .anb b{color:#9a3412;font-size:13px} .anb p{margin:6px 0 10px;font-weight:800;font-size:14.5px;white-space:pre-wrap;color:#1f2937}
+  .anb button{border:0;background:#1d3a9a;color:#fff;border-radius:11px;padding:8px 16px;font:inherit;font-weight:900;font-size:13.5px;cursor:pointer} .anb.rd{background:#f8fafd;border-color:#e2e8f0;opacity:.75} .anb.rd b{color:#64748b}
+  #attC{text-align:center} .atq{font-size:12.5px;font-weight:800;color:#64748b} .atb{font-size:30px;font-weight:900;color:#0c1d55;margin:4px 0 8px;direction:ltr}
+  .atgo{border:0;border-radius:14px;padding:14px 40px;font:inherit;font-weight:900;font-size:17px;color:#fff;background:#16a34a;cursor:pointer} .atgo.out{background:#dc2626} .atgo:disabled{opacity:.6}
+  .atr{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:start;font-weight:800;font-size:14px;margin-top:6px} .atp{border-radius:8px;padding:2px 8px;font-size:12px;font-weight:900} .atp.g{background:#dcfce7;color:#166534} .atp.y{background:#fef3c7;color:#92400e} .atp.r{background:#fee2e2;color:#b91c1c}
   [hidden]{display:none!important}
 </style>
 </head>
@@ -72,6 +77,8 @@
   </section>
   <section class="card" id="vStop" hidden><div class="gate"><h2>🔒 <span data-t="Link not available">Link not available</span></h2><div class="msg" id="sM"></div></div></section>
   <div id="vMain" hidden>
+    <div id="annC"></div>
+    <section class="card" id="attC" hidden></section>
     <section class="card"><div class="sum" id="sum"></div></section>
     <section class="card" id="balC" hidden><div class="bal" id="bal"></div><div id="plans"></div><div class="acts"><button class="ab a1" type="button" data-ask="off">＋ <span data-t="Ask for Off">Ask for Off</span></button><button class="ab a2" type="button" data-ask="annual">＋ <span data-t="Ask for leave">Ask for leave</span></button><button class="ab a2" type="button" data-ask="swap">🔁 <span data-t="Swap a shift">Swap a shift</span></button></div></section>
     <section class="card" id="rqC" hidden><b class="ct" data-t="My requests">My requests</b><div id="rq"></div></section>
@@ -94,6 +101,8 @@
     'Done: the schedule was changed': 'تم: الجدول تعدّل', 'The hours changed, so it was cancelled': 'الدوام تغيّر، فانلغى', 'Pick a day with hours set': 'اختر يوم فيه دوام محدد', 'Not set': 'ما تحدد', 'Write the date like 28/12/26': 'اكتب التاريخ كذا 28/12/26', 'The end is before the start': 'النهاية قبل البداية',
     'Only': 'متاح', 'free': 'بس', 'After the branch in-charge, the office approves too.': 'بعد مسؤول الفرع، المكتب يعتمد بعد.', 'They agree, then the branch in-charge approves.': 'زميلك يوافق، وبعدها مسؤول الفرع يعتمد.', 'Same hours': 'نفس الدوام', swap: 'تبديل' });
   Object.assign(T, { 'Extra hours': 'ساعات زيادة', 'Pending off days': 'أيام Off معلقة', 'Annual leave left': 'السنوية الباقية', 'Approved leave': 'إجازة معتمدة' });
+  Object.assign(T, { Announcement: 'تعميم', Read: 'قرأته', 'I have read it': 'قرأت', 'your shift': 'شفتك', 'I arrived': 'وصلت', 'I am leaving': 'طلعت', Arrived: 'وصلت', Left: 'طلعت', Late: 'متأخر', 'On time': 'بالوقت', 'Check out now?': 'تسجّل خروجك الحين؟',
+    'Your location is asked to confirm you are at the branch': 'يطلب موقعك عشان يتأكد إنك بالفرع', 'You checked in already today.': 'سجّلت وصولك اليوم من قبل.', 'Check in first.': 'سجّل وصولك أول.', 'You checked out already today.': 'سجّلت خروجك اليوم من قبل.' });
   const t = (k) => (AR ? T[k] : null) || k;
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -143,6 +152,7 @@
       out += `<div class="dy ${cls}${past ? ' past' : ''}${td ? ' today' : ''}"><div class="dd"><b>${fmt(x.d, { day: 'numeric' })}</b><span>${fmt(x.d, { weekday: 'short' })}</span></div><div class="dm">${main}<div>${tags}</div></div>${hr}</div>`;
     }
     $('list').innerHTML = out;
+    drawAnn(); drawAtt();
     // 🧮 my balance and approved leave
     if (D.bal) { const n2 = (v) => String(Math.round((+v || 0) * 100) / 100), dmy = (d) => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(2, 4)}`;
       $('balC').hidden = false;
@@ -214,6 +224,31 @@
       else await send('?swap=1', { id: b.dataset.swok || b.dataset.swno, ok: !!b.dataset.swok });
       await load();
     } catch (x) { toastMe(x.message); b.disabled = false; }
+  });
+  // 📢 announcements from the office: read it, press "I have read it"
+  function drawAnn() {
+    const L = (D.anns || []).filter((a) => !a.read).concat((D.anns || []).filter((a) => a.read).slice(0, 1)), dm = (ms) => new Date(ms).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: '2-digit' });
+    $('annC').innerHTML = L.map((a) => `<div class="anb${a.read ? ' rd' : ''}"><b>📢 ${t('Announcement')} · ${dm(a.at)}</b><p>${esc(a.txt)}</p>${a.read ? `<span class="atq">✓ ${t('Read')}</span>` : `<button type="button" data-anr="${esc(a.id)}">✓ ${t('I have read it')}</button>`}</div>`).join('');
+  }
+  // 🕘 check in / out for today's shift (the phone's location is sent when allowed)
+  function drawAtt() {
+    const x = D.days.find((y) => y.d === D.today), r = x && x.row, el = $('attC');
+    if (!(r && !r.off && r.s && !x.leave)) { el.hidden = true; return; }
+    const a = D.att || {}, hm = (ms) => new Date(ms + 3 * 3600e3).toISOString().slice(11, 16), mins = (v) => +v.slice(0, 2) * 60 + +v.slice(3);
+    const late = a.in ? Math.round((mins(hm(a.in)) - mins(r.s))) : 0, pill = !a.in ? '' : late > 10 ? `<span class="atp y">${t('Late')} ${late}${AR ? 'د' : 'm'}</span>` : `<span class="atp g">${t('On time')}</span>`;
+    el.hidden = false;
+    el.innerHTML = `<div class="atq">${t('Today')} · ${t('your shift')} <span dir="ltr">${h12(r.s)} – ${h12(r.t)}${r.s2 ? ' · ' + h12(r.s2) + ' – ' + h12(r.t2) : ''}</span></div>`
+      + (!a.in ? `<div class="atb" id="atNow"></div><button class="atgo" type="button" data-att="in">✓ ${t('I arrived')}</button><div class="atq" style="margin-top:8px">📍 ${t('Your location is asked to confirm you are at the branch')}</div>`
+        : `<div class="atr"><span>${t('Arrived')} <span dir="ltr">${h12(hm(a.in))}</span> ${pill}</span>${a.out ? `<span>${t('Left')} <span dir="ltr">${h12(hm(a.out))}</span></span>` : `<button class="atgo out" type="button" data-att="out" style="padding:9px 18px;font-size:14px">${t('I am leaving')}</button>`}</div>`);
+    const tick = () => { const n = $('atNow'); if (n) n.textContent = h12(hm(Date.now())); }; tick(); clearInterval(drawAtt.iv); drawAtt.iv = setInterval(tick, 20000);
+  }
+  async function post(q, body) { const r = await fetch('/api/x/sched-me/' + TOK + q, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Dev': DEV, 'X-Phone': PHONE }, body: JSON.stringify(body) }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(t(j.error || 'Error')); return j; }
+  const where = () => new Promise((res) => { if (!navigator.geolocation) return res({}); navigator.geolocation.getCurrentPosition((p) => res({ lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy }), () => res({}), { enableHighAccuracy: true, timeout: 9000, maximumAge: 60000 }); });
+  document.addEventListener('click', async (ev) => {
+    const r = ev.target.closest('[data-anr]'); if (r) { r.disabled = true; try { await post('?ann=1', { id: r.dataset.anr }); const a = D.anns.find((x) => x.id === r.dataset.anr); if (a) a.read = true; drawAnn(); } catch (x) { alert(x.message); r.disabled = false; } return; }
+    const b = ev.target.closest('[data-att]'); if (!b) return; b.disabled = true; const k = b.dataset.att;
+    if (k === 'out' && !confirm(t('Check out now?'))) { b.disabled = false; return; }
+    try { const j = await post('?att=1', { k, ...(await where()) }); D.att = j.att; drawAtt(); } catch (x) { alert(x.message); b.disabled = false; }
   });
   applyLang(); if (!TOK) { show('vStop'); $('sM').textContent = t('This link is not valid any more. Ask the office for the new one.'); } else load();
 })();

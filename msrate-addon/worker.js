@@ -111,7 +111,7 @@ async function staffData(env, co) {
   let RB = {}; try { RB = await runBal(env, co, emps.results.filter((e) => e.act), today); } catch (x) {}
   const all = emps.results.map((e) => {
     let p = {}; try { p = JSON.parse(e.prof || '{}') || {}; } catch (x) {}
-    return { id: e.id, code: e.code || '', name: e.name || '', br: e.br || '', job: e.job || '', phone: e.phone || '', act: e.act ? 1 : 0, nat: String(p.nat || '').toUpperCase(), gender: p.gender || '',
+    return { id: e.id, code: e.code || '', name: e.name || '', br: e.br || '', job: e.job || '', phone: e.phone || '', act: e.act ? 1 : 0, nat: String(p.nat || '').toUpperCase(), gender: p.gender || '', docs: { civilExp: isDay(p.civilExp) ? p.civilExp : '', resExp: isDay(p.resExp) ? p.resExp : '', passportExp: isDay(p.passportExp) ? p.passportExp : '', contractExp: isDay(p.contractExp) ? p.contractExp : '' },
       leave: cur[e.id] || (isDay(p.away) ? { id: 'away', away: 1, k: 'annual', d1: p.away, d2: '' } : null), nextLeave: next[e.id] || null, wo: RB[e.id] ? RB[e.id].wo : +e.wo || 0, hrs: RB[e.id] ? RB[e.id].hrs : +e.hrs || 0 };
   });
   return { today, branches, items: all.filter((e) => e.act), inactive: all.filter((e) => !e.act) };
@@ -144,9 +144,13 @@ async function saveEmp(env, me, b, onlyBranch) {
       if (dup) return json({ error: `ID ${next.code} is already used by ${dup.name}` }, 409);
     }
     const nat = str(b.nat, 40).toUpperCase(), gender = b.gender === 'Male' || b.gender === 'Female' ? b.gender : '';
+    // 🪪 document end dates (YYYY-MM-DD, or empty to clear); only those sent are changed
+    const DK = ['civilExp', 'resExp', 'passportExp', 'contractExp'].filter((k) => k in b), dv = DK.map((k) => (isDay(String(b[k] || '')) ? String(b[k]) : ''));
+    if (DK.some((k) => b[k] && !isDay(String(b[k])))) return json({ error: 'Check the document dates (DD/MM/YY)' }, 400);
     st.push(env.DB.prepare(`INSERT INTO stf_prof (co, e, v, "by", at) VALUES (?, ?, json_object('nat', ?, 'gender', ?), ?, ?)
       ON CONFLICT (co, e) DO UPDATE SET v = json_set(CASE WHEN json_valid(stf_prof.v) THEN stf_prof.v ELSE '{}' END, '$.nat', json_extract(excluded.v, '$.nat'), '$.gender', json_extract(excluded.v, '$.gender')), "by" = excluded."by", at = excluded.at`)
       .bind(me.co, id, nat, gender, me.name, now));
+    if (DK.length) st.push(env.DB.prepare(`UPDATE stf_prof SET v = json_set(CASE WHEN json_valid(v) THEN v ELSE '{}' END, ${DK.map((k) => `'$.${k}', ?`).join(', ')}) WHERE co=? AND e=?`).bind(...dv, me.co, id));
   }
   const moved = br !== emp.br, histId = rid(), info = moved ? await moveInfo(env, me.co, id).catch(() => null) : null;
   st.push(env.DB.prepare(`UPDATE stf_emp SET name=?, code=?, job=?, phone=?, br=?, ord=CASE WHEN ? THEN coalesce((SELECT MAX(ord) + 1 FROM stf_emp WHERE co=? AND br=?), 0) ELSE ord END, at=? WHERE co=? AND id=?`)
@@ -320,7 +324,7 @@ export default {
         if (!me.ok) return Response.redirect(url.origin + '/', 302);
         return new Response(withTabs(SCHED_PAGE, 'schedule', me), { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Frame-Options': 'SAMEORIGIN', 'Referrer-Policy': 'same-origin' } });
       }
-      const sa = path.match(/^\/api\/x\/sched-admin(?:\/(save|link|pin|plink|unbind|week|card|range|report|wod|brcfg|log|holidays|lend|elinks|otok|bal|balopen|team|lp|conv|close|req|trend))?$/);
+      const sa = path.match(/^\/api\/x\/sched-admin(?:\/(save|link|pin|plink|unbind|week|card|range|report|wod|brcfg|log|holidays|lend|elinks|otok|bal|balopen|team|lp|conv|close|req|trend|ann|att|docs))?$/);
       if (sa) {
         if (req.method === 'POST') { const o = req.headers.get('Origin'); if (o && o !== url.origin) return json({ error: 'Bad origin' }, 403); }
         const me = await whoAmI(req);

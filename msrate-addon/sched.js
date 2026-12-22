@@ -18,6 +18,7 @@ function cleanCfg(x) {
   const o = {}; if (!x || typeof x !== 'object') return o;
   if (isHM(x.open)) o.open = x.open; if (isHM(x.close) || x.close === '00:00') o.close = x.close;
   const m = parseInt(x.min, 10); if (m >= 1 && m <= 20) o.min = m;
+  { const la = parseFloat(x.lat), ln = parseFloat(x.lng); if (Number.isFinite(la) && Number.isFinite(ln) && Math.abs(la) <= 90 && Math.abs(ln) <= 180 && (la || ln)) { o.lat = Math.round(la * 1e5) / 1e5; o.lng = Math.round(ln * 1e5) / 1e5; } }
   if (Array.isArray(x.shifts)) { const L = x.shifts.slice(0, 6).filter((s) => s && isHM(s.s) && (isHM(s.t) || s.t === '00:00')).map((s, i) => ({ id: 'b' + i, en: String(s.en || s.ar || 'Shift ' + (i + 1)).slice(0, 20), ar: String(s.ar || s.en || 'شفت ' + (i + 1)).slice(0, 20), s: s.s, t: s.t })); if (L.length) o.shifts = L; }
   return o;
 }
@@ -221,6 +222,10 @@ export async function personalApi(env, req, url, tok) {
   if (!b) return json({ error: 'Branch not found.' }, 404);
   if (url.searchParams.get('bal') === '1') return balApi(env, req, L.co, b.id, who.name);
   if (url.searchParams.get('lp') === '1') return lpLink(env, req, L.co, b.id, who.name);
+  if (url.searchParams.get('ann') === '1') {
+    if (req.method === 'GET') return json({ anns: await annFor(env, L.co, L.e, b.id) });
+    const body = await req.json().catch(() => ({})); return annRead(env, L.co, L.e, b.id, str(body.id, 12));
+  }
   if (url.searchParams.get('req') === '1') {
     // 🙋🔁 the branch manager: staff requests (off / leave) and shift swaps for this branch
     if (req.method === 'GET') return json(await reqBoard(env, L.co, b.id));
@@ -256,7 +261,7 @@ export async function personalApi(env, req, url, tok) {
     const days = [...Array(7)].map((_, i) => addDays(d, i)).filter((x) => x <= addDays(today, 14));
     const sheets = await Promise.all(days.map((x) => day(env, L.co, x, b.id)));
     const cfg = (await brCfgAll(env, L.co))[b.id] || {};
-    return json({ days, sheets: sheets.map((s) => ({ d: s.d, holiday: s.holiday, staff: s.staff.map((e) => ({ id: e.id, name: e.name, code: e.code, job: e.job, leave: !!e.leave, row: e.row, isWo: e.isWo, at: e.at, guest: e.guest })) })), shifts: shiftsOf(cfg), min: addDays(today, -1), max: addDays(today, 14) });
+    return json({ days, sheets: sheets.map((s) => ({ d: s.d, holiday: s.holiday, staff: s.staff.map((e) => ({ id: e.id, name: e.name, code: e.code, job: e.job, leave: !!e.leave, row: e.row, isWo: e.isWo, at: e.at, guest: e.guest })) })), shifts: shiftsOf(cfg), need: cfg.min || 2, min: addDays(today, -1), max: addDays(today, 14) });
   }
   const sheet = await day(env, L.co, d, b.id);
   { const rbal = await runBal(env, L.co, sheet.staff, today); sheet.staff.forEach((e) => { const o = rbal[e.id]; if (o) { e.wo = o.wo; e.hrs = o.hrs; } }); }
@@ -340,6 +345,37 @@ async function convDecide(env, co, id, ok, by, side, br) {
   c[side] = { by, at: Date.now() }; c.st = ok ? 'ok' : 'no'; if (ok) c.d = kwDay();
   await convSave(env, co, a); return json({ ok: true, conv: c });
 }
+// 🕘 attendance from the employee's own link: x:att:<co>:<day>:<emp> → { in, out, inLoc, outLoc } (ms, Kuwait day)
+// a location is kept when the phone gives one; m = metres from the branch when the branch's location is set in Branch hours
+const metres = (a, b, c, d) => { const R0 = 6371e3, r = Math.PI / 180, x = Math.sin((c - a) * r / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin((d - b) * r / 2) ** 2; return Math.round(2 * R0 * Math.asin(Math.sqrt(x))); };
+async function attGet(env, co, d, e) { try { return JSON.parse((await kvGet(env, `x:att:${co}:${d}:${e}`)) || 'null'); } catch (x) { return null; } }
+async function attSet(env, co, emp, body) {
+  const d = kwDay(), k = body.k === 'out' ? 'out' : 'in', o = (await attGet(env, co, d, emp.id)) || {};
+  if (k === 'in' && o.in) return json({ error: 'You checked in already today.', att: o }, 409);
+  if (k === 'out' && !o.in) return json({ error: 'Check in first.' }, 400);
+  if (k === 'out' && o.out) return json({ error: 'You checked out already today.', att: o }, 409);
+  const c = (await brCfgAll(env, co))[emp.br] || {}, la = parseFloat(body.lat), ln = parseFloat(body.lng);
+  let L = { no: 1 };
+  if (Number.isFinite(la) && Number.isFinite(ln) && Math.abs(la) <= 90 && Math.abs(ln) <= 180) { L = { lat: Math.round(la * 1e5) / 1e5, lng: Math.round(ln * 1e5) / 1e5, acc: Math.min(99999, Math.round(+body.acc || 0)) }; if (Number.isFinite(c.lat)) L.m = metres(c.lat, c.lng, L.lat, L.lng); }
+  o[k] = Date.now(); o[k + 'Loc'] = L; o.br = emp.br;
+  await env.DB.batch([kvSet(env, `x:att:${co}:${d}:${emp.id}`, JSON.stringify(o)), kvSet(env, `x:attu:${co}:${emp.id}`, String(o.in))]);  // x:attu = has used check-in at least once
+  return json({ ok: true, att: o });
+}
+// 📢 announcements: x:ann:<co> → [{ id, txt, brs: [] (all) | [branch ids], at, by, del }] · read marks x:annr:<co>:<id>:<emp> → time
+async function annList(env, co) { try { const a = JSON.parse((await kvGet(env, `x:ann:${co}`)) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+const annLive = (a, br) => !a.del && (!a.brs || !a.brs.length || a.brs.includes(br)) && a.at > Date.now() - 60 * 864e5;
+async function annFor(env, co, e, br) {
+  const A = (await annList(env, co)).filter((a) => annLive(a, br)).slice(-20); if (!A.length) return [];
+  const pre = `x:annr:${co}:`, ks = A.map((a) => pre + a.id + ':' + e);
+  const got = new Set((await env.DB.prepare(`SELECT k FROM kv WHERE k IN (${ks.map(() => '?').join(',')})`).bind(...ks).all()).results.map((x) => x.k));
+  return A.map((a) => ({ id: a.id, txt: a.txt, at: a.at, by: a.by, read: got.has(pre + a.id + ':' + e) })).reverse();
+}
+async function annRead(env, co, e, br, id) {
+  if (!(await annList(env, co)).some((a) => a.id === id && annLive(a, br))) return json({ error: 'Not found' }, 404);
+  await kvSet(env, `x:annr:${co}:${id}:${e}`, String(Date.now())).run(); return json({ ok: true });
+}
+// 🪪 documents: civil ID, residency, passport and contract end dates (kept in the staff profile); due = within 60 days or past
+const DOCS = [['civilExp', 'Civil ID'], ['resExp', 'Residency'], ['passportExp', 'Passport'], ['contractExp', 'Contract']];
 // 🙋 requests from the employee's own link: x:sched:req:<co> → [{ id, e, br, k: 'off'|'annual', d1, d2, days, n, st, at, mgr, adm }]
 // st: 'mgr' waits for the branch manager, then 'adm' waits for the admin, then 'ok' (applied) · 'no' refused · 'x' cancelled by the employee.
 // Off days (from the pending balance) are written into the schedule as Off when the admin approves; annual leave shows as leave like the leave plan.
@@ -508,6 +544,8 @@ export async function myApi(env, req, url, tok) {
   if (req.method === 'POST') {
     // 🙋 ask for off days / annual leave · 🔁 ask a colleague to swap a day · answer a colleague · cancel
     const body = await req.json().catch(() => ({})), emp = await env.DB.prepare('SELECT id, br, wo, hrs FROM stf_emp WHERE co=? AND id=?').bind(L.co, L.e).first();
+    if (url.searchParams.get('att') === '1') return attSet(env, L.co, emp, body);
+    if (url.searchParams.get('ann') === '1') return annRead(env, L.co, who.id, who.br, str(body.id, 12));
     if (url.searchParams.get('swap') === '1') {
       if (body.id && body.cancel) return swapDecide(env, L.co, str(body.id, 12), false, who.name, 'x', who.id);
       if (body.id) return swapDecide(env, L.co, str(body.id, 12), !!body.ok, who.name, 'peer', who.id);
@@ -545,7 +583,7 @@ export async function myApi(env, req, url, tok) {
     days.push({ d, holiday: hol[d] || '', leave: l ? l.k : '', row: r ? { s: r.s || '', t: r.t || '', s2: r.s2 || '', t2: r.t2 || '', off: r.off ? 1 : 0, n: r.n || '' } : null, at: r && r.br && r.br !== who.br ? bn[r.br] || '' : '' });
   }
   let brand = {}; try { brand = JSON.parse((await kvGet(env, `co:${L.co}:brand`)) || '{}') || {}; } catch (e) {}
-  return json({ name: who.name, code: who.code || '', job: who.job || '', branch: bn[who.br] || '', today, days, wod: Number.isInteger(p.wod) ? p.wod : null, co: String(brand.name || '').slice(0, 60), bal, plans, mates, mrows, reqs, swaps, me_id: L.e });
+  return json({ name: who.name, code: who.code || '', job: who.job || '', branch: bn[who.br] || '', today, days, wod: Number.isInteger(p.wod) ? p.wod : null, co: String(brand.name || '').slice(0, 60), bal, plans, mates, mrows, reqs, swaps, me_id: L.e, att: await attGet(env, L.co, today, L.e), anns: await annFor(env, L.co, L.e, who.br) });
 }
 
 // 🟢 each day's state for one branch (lo … hi): ok = everyone set, part = some, none = nobody yet (staff on leave do not count)
@@ -667,6 +705,49 @@ export async function adminApi(env, req, url, me, act) {
     return json({ days, today, branches: brs, people: [...people.values()], cells, keys });
   }
   if (act === 'lp') return req.method === 'POST' ? lpAdminPost(env, req, me, brs) : lpAll(env, me.co, brs, me);
+  if (act === 'ann') {
+    // 📢 announcements: write one (all or some branches), take it down, and see who read it
+    if (req.method === 'POST') {
+      if (!me.edit) return json({ error: 'Not allowed' }, 403);
+      const b = await req.json().catch(() => ({})), A = await annList(env, me.co);
+      if (b.del) { const a = A.find((x) => x.id === str(b.del, 12)); if (a) { a.del = Date.now(); a.delBy = me.name; } }
+      else { const txt = String(b.txt || '').replace(/\r/g, '').trim().slice(0, 1000); if (!txt) return json({ error: 'Write the announcement' }, 400);
+        const brIds = (Array.isArray(b.brs) ? b.brs : []).map((x) => str(x, 20)).filter((x) => brs.some((y) => y.id === x));
+        A.push({ id: token(10), txt, brs: brIds, at: Date.now(), by: me.name }); }
+      await kvSet(env, `x:ann:${me.co}`, JSON.stringify(A.slice(-300))).run(); return json({ ok: true });
+    }
+    const A = (await annList(env, me.co)).filter((a) => !a.del && a.at > Date.now() - 60 * 864e5).slice(-20).reverse();
+    const emps = (await env.DB.prepare('SELECT id, code, name, br, phone FROM stf_emp WHERE co=? AND act=1').bind(me.co).all()).results;
+    const out = [];
+    for (const a of A) {
+      const pre = `x:annr:${me.co}:${a.id}:`, rd = new Set((await env.DB.prepare('SELECT k FROM kv WHERE k >= ? AND k < ?').bind(pre, pre + '\uffff').all()).results.map((x) => x.k.slice(pre.length)));
+      const who = emps.filter((e) => !a.brs.length || a.brs.includes(e.br));
+      out.push({ ...a, total: who.length, read: who.filter((e) => rd.has(e.id)).length, unread: who.filter((e) => !rd.has(e.id)).map((e) => ({ id: e.id, code: e.code, name: e.name, br: e.br, phone: e.phone || '' })) });
+    }
+    return json({ list: out, branches: brs, edit: !!me.edit });
+  }
+  if (req.method === 'GET' && act === 'att') {
+    // 🕘 attendance for a day: everyone with hours that day, their check-in/out and how far they were from the branch
+    const d = isDay(url.searchParams.get('d') || '') ? url.searchParams.get('d') : kwDay();
+    let cfg = {}; try { cfg = JSON.parse((await kvGet(env, `v2:co:${me.co}:hrcfg`)) || '{}') || {}; } catch (e) {}
+    const [rows, emps, recs, users] = await Promise.all([
+      env.DB.prepare("SELECT e, br, s, t, s2, t2 FROM stf_sched WHERE co=? AND d=? AND off=0 AND s<>''").bind(me.co, d).all(),
+      env.DB.prepare('SELECT id, code, name, br FROM stf_emp WHERE co=?').bind(me.co).all(),
+      env.DB.prepare('SELECT k, v FROM kv WHERE k >= ? AND k < ?').bind(`x:att:${me.co}:${d}:`, `x:att:${me.co}:${d}:\uffff`).all(),
+      env.DB.prepare('SELECT k, v FROM kv WHERE k >= ? AND k < ?').bind(`x:attu:${me.co}:`, `x:attu:${me.co}:\uffff`).all(),
+    ]);
+    const U = Object.fromEntries(users.results.map((x) => [x.k.split(':').pop(), +x.v || 0])), dayEnd = Date.parse(d + 'T00:00:00Z') - 3 * 3600e3 + 864e5;
+    const nm = Object.fromEntries(emps.results.map((e) => [e.id, e])), A = {}; for (const r of recs.results) { try { A[r.k.split(':').pop()] = JSON.parse(r.v); } catch (e) {} }
+    const C = await brCfgAll(env, me.co);
+    const list = rows.results.map((r) => ({ e: r.e, name: (nm[r.e] || {}).name || r.e, code: (nm[r.e] || {}).code || '', br: r.br, s: r.s, t: r.t, s2: r.s2, t2: r.t2, att: A[r.e] || null, user: !!U[r.e] && U[r.e] < dayEnd, brLoc: Number.isFinite((C[r.br] || {}).lat) }));
+    return json({ d, today: kwDay(), now: Date.now(), grace: Number.isFinite(+cfg.lateGraceMin) && cfg.lateGraceMin !== '' && cfg.lateGraceMin != null ? +cfg.lateGraceMin : 10, branches: brs, list });
+  }
+  if (req.method === 'GET' && act === 'docs') {
+    // 🪪 documents that end within 60 days (or ended), for Team today
+    const today = kwDay(), lim = addDays(today, 60), r = await env.DB.prepare('SELECT e.id, e.code, e.name, e.br, p.v FROM stf_emp e JOIN stf_prof p ON p.co=e.co AND p.e=e.id WHERE e.co=? AND e.act=1').bind(me.co).all();
+    const items = []; for (const x of r.results) { let p = {}; try { p = JSON.parse(x.v || '{}') || {}; } catch (e) {} for (const [k, l] of DOCS) if (isDay(p[k]) && p[k] <= lim) items.push({ e: x.id, code: x.code, name: x.name, br: x.br, k, what: l, d: p[k], left: Math.round((Date.parse(p[k]) - Date.parse(today)) / 864e5) }); }
+    items.sort((a, b) => (a.d < b.d ? -1 : 1)); return json({ today, items, branches: brs });
+  }
   if (act === 'req') {
     // 🙋🔁 employees' requests and shift swaps (all branches); the admin gives the final yes to requests
     if (req.method === 'GET') return json({ ...(await reqBoard(env, me.co, '')), admin: !!me.admin });

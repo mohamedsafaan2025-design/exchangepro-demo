@@ -102,6 +102,12 @@
   .ppl span.off{background:#f1f5f9;color:#94a3b8;text-decoration:line-through}
   .nx{font-size:11.5px;color:#7a879f;font-weight:700;margin-top:6px}
   /* side lists */
+  .tp{display:inline-block;border-radius:8px;padding:2px 8px;font-size:12px;font-weight:900;white-space:nowrap} .tp.g{background:#dcfce7;color:#166534} .tp.y{background:#fef3c7;color:#92400e} .tp.r{background:#fee2e2;color:#b91c1c}
+  .anx{padding:10px 18px;border-bottom:1px solid #f1f4fa} .anx>b{display:block;font-size:13.5px;white-space:pre-wrap} .anx .sm{font-size:11.5px;color:#7a879f;font-weight:700} .anbar{height:8px;background:#eef2f7;border-radius:6px;margin:7px 0;overflow:hidden} .anbar i{display:block;height:100%;background:#16a34a}
+  .anr{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12.5px;font-weight:800;flex-wrap:wrap}
+  .ovl{position:fixed;inset:0;background:rgba(10,24,70,.45);z-index:60;display:flex;align-items:flex-start;justify-content:center;padding:6vh 12px;overflow:auto} .ovb{background:#fff;border-radius:18px;width:min(560px,100%);padding:16px 18px;box-shadow:0 30px 80px rgba(0,0,0,.35)}
+  .ovb h3{margin:0 0 10px} .ovb textarea{width:100%;min-height:110px;border:1.5px solid #d5ddec;border-radius:12px;padding:10px;font:inherit;font-size:14px;box-sizing:border-box} .ovb .brs{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0} .ovb .brs label{border:1.5px solid #d5ddec;border-radius:10px;padding:5px 9px;font-size:12.5px;font-weight:800;cursor:pointer} .ovb .brs input{margin:0 4px 0 0}
+  .ovb .ft{display:flex;justify-content:flex-end;gap:8px;margin-top:12px} .ovb .qr{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-bottom:1px dashed #e2e8f0;font-size:13px;font-weight:800} .ovb .qr small{display:block;color:#64748b;font-weight:700}
   .li{display:flex;align-items:center;gap:11px;padding:10px 18px;border-bottom:1px solid #f1f4fa}
   .li:last-child{border-bottom:0}
   .av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:12.5px;color:#fff;flex:none}
@@ -190,6 +196,10 @@
     'Pending off days more than 4': 'أيام معلقة أكثر من 4', 'Extra hours more than 40': 'ساعات زيادة أكثر من 40', '8 or more days in a row without an Off': '8 أيام أو أكثر ورا بعض بدون Off' });
   if (!T.days) T.days = 'يوم'; if (!T.since) T.since = 'من'; if (!T.h) T.h = 'س';
   const t = (k) => (AR && T[k]) || k;
+  Object.assign(T, { '{n} working today have not used check-in yet (send them their link from Staff list)': '{n} من دوام اليوم ما استخدموا تسجيل الحضور للحين (أرسل لهم لينكهم من قائمة الموظفين)', Attendance: 'الحضور', 'On time': 'بالوقت', Late: 'متأخر', m: 'د', 'm ': 'م', 'Not arrived': 'ما وصل', shift: 'الشفت', in: 'وصل', out: 'طلع', 'far from the branch': 'بعيد عن الفرع', 'no location': 'بدون موقع',
+    Announcements: 'التعميمات', New: 'جديد', 'All branches': 'كل الفروع', Read: 'قرأ', of: 'من', 'not read': 'ما قرأ', Remind: 'ذكّر', 'Take down': 'إلغاء التعميم', 'No announcements yet': 'ما فيه تعميمات للحين', 'New announcement': 'تعميم جديد', 'Write it here…': 'اكتبه هنا…',
+    To: 'إلى', 'all branches, or pick some': 'كل الفروع، أو اختر فروع', Cancel: 'إلغاء', Publish: 'نشر', 'Write the announcement': 'اكتب التعميم', 'Take this announcement down?': 'تلغي هذا التعميم؟', 'Remind who has not read it': 'ذكّر اللي ما قرأوا', sent: 'انرسل',
+    'without a phone': 'بدون رقم', Opened: 'انفتح', Send: 'إرسال', Close: 'إغلاق', 'Send next': 'أرسل التالي', 'Documents expiring': 'وثائق قربت تنتهي', 'Staff list': 'قائمة الموظفين', 'Civil ID': 'البطاقة المدنية', Residency: 'الإقامة', Passport: 'الجواز', Contract: 'العقد', Ended: 'منتهية', 'in {n} days': 'بعد {n} يوم' });
   Object.assign(T, { Today: 'اليوم', 'Past day': 'يوم سابق', 'Coming day': 'يوم جاي', 'Back to today': 'ارجع لليوم', Coverage: 'التغطية', 'branches have empty hours': 'فروع فيها ساعات فاضية', Working: 'يداوم', working: 'يداوم', Hours: 'الساعات', 'hours scheduled': 'ساعة بالجدول', 'Next day not set': 'اليوم اللي بعده ناقص', 'empty hours': 'ساعات فاضية', 'First in': 'أول واحد', 'last out': 'آخر واحد يطلع', Branches: 'الفروع', 'Not filled': 'ناقص', 'Branch hours': 'ساعات الفروع', Share: 'مشاركة', 'working now': 'يداوم الحين', 'In the branch': 'في الفرع', 'every half hour': 'كل نص ساعة', Off: 'راحة', 'Not set': 'ما انحدد', min: 'الحد الأدنى' });
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -213,14 +223,43 @@
   $('sub').textContent = fmt(kwToday(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + ' · ' + t('Everything about your staff on one screen');
 
   let DAY = /^\d{4}-\d{2}-\d{2}$/.test(new URLSearchParams(location.search).get('d') || '') ? new URLSearchParams(location.search).get('d') : kwToday();
+  let AT = null, AN = null, DC = null;
   let A = null, M = null, X = null, CO_NAME = '', CO_LOGO = '', loadedAt = 0, LAST = null;
   fetch('/api/brand', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : {})).then((b) => { CO_NAME = (b && b.name) || ''; CO_LOGO = (b && b.logo) || ''; }).catch(() => {});
   const get = async (p) => { const r = await fetch('/api/x/sched-admin' + p, { credentials: 'same-origin' }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || r.status); return j; };
 
+  // 📢 write an announcement · remind who hasn't read it (each one's own link, one WhatsApp at a time) · take it down
+  const post = async (p, b) => { const r = await fetch('/api/x/sched-admin' + p, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || r.status); return j; };
+  const ovl = (html) => { const w = document.createElement('div'); w.className = 'ovl'; if (AR) w.dir = 'rtl'; w.innerHTML = `<div class="ovb">${html}</div>`; w.addEventListener('click', (e) => { if (e.target === w || e.target.closest('[data-x]')) w.remove(); }); document.body.appendChild(w); return w; };
+  let annBound = false;
+  function bindAnn() { if (annBound) return; annBound = true;
+    document.addEventListener('click', async (ev) => {
+      if (ev.target.closest('[data-annnew]')) {
+        const w = ovl(`<h3>📢 ${t('New announcement')}</h3><textarea maxlength="1000" placeholder="${esc(t('Write it here…'))}"></textarea><div class="sm" style="font-weight:800;margin-top:8px">${t('To')}: ${t('all branches, or pick some')}</div>
+          <div class="brs">${(AN.branches || []).map((b) => `<label><input type="checkbox" value="${esc(b.id)}">${esc(b.name)}</label>`).join('')}</div><div class="sm" data-m style="color:#b91c1c;font-weight:800"></div>
+          <div class="ft"><button class="btn b-gh" type="button" data-x>${t('Cancel')}</button><button class="btn b-wa" type="button" data-go>${t('Publish')}</button></div>`);
+        w.querySelector('[data-go]').onclick = async (e) => { const txt = w.querySelector('textarea').value.trim(); if (!txt) { w.querySelector('[data-m]').textContent = t('Write the announcement'); return; } e.target.disabled = true;
+          try { await post('/ann', { txt, brs: [...w.querySelectorAll('.brs input:checked')].map((i) => i.value) }); w.remove(); AN = await get('/ann'); draw(); } catch (x) { w.querySelector('[data-m]').textContent = x.message; e.target.disabled = false; } };
+        setTimeout(() => w.querySelector('textarea').focus(), 50); return;
+      }
+      const dl = ev.target.closest('[data-anndel]'); if (dl) { if (!confirm(t('Take this announcement down?'))) return; try { await post('/ann', { del: dl.dataset.anndel }); AN = await get('/ann'); draw(); } catch (x) { alert(x.message); } return; }
+      const wa = ev.target.closest('[data-annwa]'); if (!wa) return;
+      const a = AN.list.find((x) => x.id === wa.dataset.annwa); if (!a) return;
+      const Q = a.unread.filter((p) => waNum(p.phone)); let links = {};
+      try { links = (await post('/elinks', { ids: Q.map((p) => p.id) })).links || {}; } catch (x) {}
+      const sent = new Set(), href = (p) => `https://wa.me/${waNum(p.phone)}?text=${encodeURIComponent(`Dear ${first(p.name)},\nPlease read the new announcement and press "I have read it" 👇\n${links[p.id] ? location.origin + '/me/' + links[p.id] : ''}\n— ${CO_NAME || 'Management'}`)}`;
+      const w = ovl('');
+      const paint = () => { const nx = Q.find((p) => !sent.has(p.id)); w.querySelector('.ovb').innerHTML = `<h3>📢 ${t('Remind who has not read it')}</h3><div class="sm" style="font-weight:800;margin-bottom:6px">${sent.size}/${Q.length} ${t('sent')}${a.unread.length - Q.length ? ` · ${a.unread.length - Q.length} ${t('without a phone')}` : ''}</div>
+        ${Q.map((p) => `<div class="qr"><span>${esc(title(p.name))}<small>${esc(brName(p.br))}</small></span>${sent.has(p.id) ? `<span class="tp g">✓ ${t('Opened')}</span>` : `<a class="btn b-wa" target="_blank" rel="noopener" data-snd="${esc(p.id)}" href="${href(p)}">${WAI} ${t('Send')}</a>`}</div>`).join('')}
+        <div class="ft"><button class="btn b-gh" type="button" data-x>${t('Close')}</button>${nx ? `<a class="btn b-wa" target="_blank" rel="noopener" data-snd="${esc(nx.id)}" href="${href(nx)}">${t('Send next')} · ${esc(first(nx.name))} ›</a>` : ''}</div>`; };
+      w.addEventListener('click', (e) => { const s = e.target.closest('[data-snd]'); if (s) { sent.add(s.dataset.snd); setTimeout(paint, 300); } }); paint();
+    });
+  }
   async function load() {
     const d = DAY;
     try {
       [A, M, X] = await Promise.all([get('?d=' + d), get('?d=' + addD(d, 1)), X && loadedAt && Date.now() - loadedAt < 50000 ? X : get('/team')]);
+      [AT, AN, DC] = await Promise.all([get('/att?d=' + d).catch(() => null), get('/ann').catch(() => null), get('/docs').catch(() => null)]);
       loadedAt = Date.now(); $('err').innerHTML = ''; draw();
     } catch (e) { $('err').innerHTML = `<div class="err">${t('Could not load')}: ${esc(e.message)}</div>`; }
   }
@@ -347,6 +386,38 @@
         + grp('x', `⏱ ${t('Extra hours more than 40')}`, at.extra, (x) => `${x.v}${t('h')}`)
         + grp('r', `😓 ${t('8 or more days in a row without an Off')}`, at.run, (x) => `${x.v} ${t('days')} (${t('since')} ${dm(x.since)})`);
       if (body) h += `<div class="card" id="attn"><div class="ch"><h2>⚠ ${t('Needs attention')}</h2><span style="font-size:12px;color:#7a879f;font-weight:700">${t('tap a name to open')}</span></div>${body}</div>`; }
+    // 🕘 attendance: who checked in from their link, who is late, who hasn't arrived
+    if (AT && AT.list.length) {
+      const hmK = (ms) => new Date(ms + 3 * 3600e3).toISOString().slice(11, 16), mm = (v) => +v.slice(0, 2) * 60 + +v.slice(3), past = AT.d < AT.today, nowK = mm(hmK(AT.now));
+      const L0 = AT.list.map((x) => { const a = x.att, st = mm(x.s), far = a && a.inLoc && a.inLoc.m != null && a.inLoc.m > 300 + (a.inLoc.acc || 0);
+        const k = a && a.in ? (mm(hmK(a.in)) - st > AT.grace ? 'late' : 'ok') : !x.user ? 'new' : (past || (AT.d === AT.today && nowK > st + AT.grace)) ? 'miss' : 'wait';
+        return { ...x, k, late: a && a.in ? mm(hmK(a.in)) - st : 0, far, noLoc: a && a.inLoc && a.inLoc.no }; }), nNew = L0.filter((x) => x.k === 'new').length, L = L0.filter((x) => x.k !== 'wait' && x.k !== 'new');
+      const used = AT.list.some((x) => x.att);
+      if (L.length && used) {
+        const ord = { miss: 0, late: 1, ok: 2 }; L.sort((a, b) => ord[a.k] - ord[b.k] || a.s.localeCompare(b.s));
+        const pl = (x) => x.k === 'ok' ? `<span class="tp g">${t('On time')}</span>` : x.k === 'late' ? `<span class="tp y">${t('Late')} ${x.late}${t('m')}</span>` : `<span class="tp r">${t('Not arrived')}</span>`;
+        const n = (k) => L.filter((x) => x.k === k).length;
+        h += `<div class="card" id="att"><div class="ch"><h2>🕘 ${t('Attendance')}</h2><span style="font-size:12px;font-weight:800"><span class="tp g">${n('ok')}</span> <span class="tp y">${n('late')}</span> <span class="tp r">${n('miss')}</span></span></div>
+          ${L.slice(0, 12).map((x) => `<div class="li"><div class="t"><b>${esc(title(x.name))}</b><span>${esc(brName(x.br))} · ${t('shift')} <span dir="ltr">${h12(x.s)}</span>${x.att && x.att.in ? ` · ${t('in')} <span dir="ltr">${h12(hmK(x.att.in))}</span>` : ''}${x.att && x.att.out ? ` · ${t('out')} <span dir="ltr">${h12(hmK(x.att.out))}</span>` : ''}${x.far ? ` · <b style="color:#b91c1c">⚠ ${t('far from the branch')} (${Math.round(x.att.inLoc.m)}${t('m ')})</b>` : x.noLoc ? ` · <span style="color:#92400e">📍 ${t('no location')}</span>` : ''}</span></div>${pl(x)}</div>`).join('')}
+          ${L.length > 12 ? `<div class="li" style="color:#64748b;font-weight:700">+${L.length - 12}</div>` : ''}
+          ${nNew ? `<div class="li" style="color:#64748b;font-weight:700;font-size:12.5px">ℹ ${t('{n} working today have not used check-in yet (send them their link from Staff list)').replace('{n}', nNew)}</div>` : ''}</div>`;
+      }
+    }
+    // 📢 announcements and who read them
+    if (AN) {
+      const dm = (ms) => new Date(ms).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: '2-digit' });
+      h += `<div class="card" id="ann"><div class="ch"><h2>📢 ${t('Announcements')}</h2>${AN.edit ? `<button class="btn b-gh" type="button" data-annnew>＋ ${t('New')}</button>` : ''}</div>
+        ${AN.list.length ? AN.list.slice(0, 5).map((a) => `<div class="anx"><b>${esc(a.txt.length > 140 ? a.txt.slice(0, 140) + '…' : a.txt)}</b><span class="sm">${a.brs.length ? esc(a.brs.map(brName).join(', ')) : t('All branches')} · ${dm(a.at)} · ${esc(a.by)}</span>
+          <div class="anbar"><i style="width:${a.total ? Math.round(a.read / a.total * 100) : 0}%"></i></div>
+          <div class="anr"><span>✓ ${t('Read')} ${a.read} ${t('of')} ${a.total}${a.total - a.read ? ` · <b style="color:#b91c1c">${t('not read')} ${a.total - a.read}</b>` : ''}</span><span>${a.total - a.read ? `<button class="btn b-wa" type="button" data-annwa="${esc(a.id)}">${WAI} ${t('Remind')}</button>` : ''}${AN.edit ? ` <button class="btn b-gh" type="button" data-anndel="${esc(a.id)}" title="${t('Take down')}">✕</button>` : ''}</span></div></div>`).join('')
+          : `<div class="li" style="color:#64748b;font-weight:700">${t('No announcements yet')}</div>`}</div>`;
+    }
+    // 🪪 documents ending within 60 days
+    if (DC && DC.items.length) {
+      h += `<div class="card" id="docs"><div class="ch"><h2>🪪 ${t('Documents expiring')} <span class="c">${DC.items.length}</span></h2><a href="staffinfo.html">${t('Staff list')} ›</a></div>
+        ${DC.items.slice(0, 10).map((x) => `<div class="li"><div class="t"><b>${esc(title(x.name))}</b><span>${esc(brName(x.br))} · ${t(x.what)} · <span dir="ltr">${x.d.slice(8, 10)}/${x.d.slice(5, 7)}/${x.d.slice(2, 4)}</span></span></div><span class="tp ${x.left < 0 ? 'r' : 'y'}">${x.left < 0 ? t('Ended') : x.left === 0 ? t('today') : t('in {n} days').replace('{n}', x.left)}</span></div>`).join('')}
+        ${DC.items.length > 10 ? `<div class="li" style="color:#64748b;font-weight:700">+${DC.items.length - 10}</div>` : ''}</div>`;
+    }
     // waiting in HR
     const kName = { leave: 'Leave request', ereq: 'Employee request', swap: 'Shift swap', req: 'Request' };
     h += `<div class="card" id="pend"><div class="ch"><h2>✅ ${t('Waiting in HR')} <span class="c">${pend.length}</span></h2><a href="hr.html">${t('Open HR')} ›</a></div>
@@ -367,6 +438,7 @@
         const st2 = x.t === 'start'; return hd + `<div class="li"><div class="av" style="background:${st2 ? '#7c3aed' : '#16a34a'}">${st2 ? '✈' : '↩'}</div><div class="t"><b>${esc(title(x.name))}</b><span>${st2 ? t('starts leave') : t('back from leave')} · ${esc(brName(x.br))}${st2 && x.d2 ? ' · ' + t('until') + ' ' + fmt(x.d2, { day: '2-digit', month: '2-digit' }) : ''}</span></div><span class="tag" style="background:${st2 ? '#ede9fe;color:#5b21b6' : '#dcfce7;color:#166534'}">${esc(t(x.k || 'annual'))}</span></div>`; }).join('') : `<div class="empty">${t('Nothing coming up')}</div>`}</div>`;
     h += `</div></div>`;
     $('app').innerHTML = h;
+    bindAnn();
     LAST = { cards, nowM, cfg, isOpen, hrs, maxN, rows, isT };
     // on a narrow screen the hours scroll sideways: start near the current hour
     const hm = document.querySelector('.hm'), nc = hm && hm.querySelector('th.now');

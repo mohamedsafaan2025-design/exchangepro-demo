@@ -44,6 +44,7 @@
   .bh{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px} .bh .nm{font-size:19px;font-weight:900;color:#0c1d55} .bh .sp{flex:1}
   .kpis{display:flex;gap:8px}
   .cvb2{margin-top:10px;background:#f5f3ff;border:1px solid #ddd6fe;border-radius:14px;padding:10px 12px} .cvh{display:flex;justify-content:space-between;align-items:center;gap:8px} .cvh b{color:#5b21b6;font-size:14px} .cvh button,.cvi2 button{border:1px solid #7c3aed;background:#fff;color:#6d28d9;border-radius:9px;font:inherit;font-weight:900;font-size:12.5px;padding:4px 10px;cursor:pointer}
+ .anb{margin-top:10px;background:#fff7ed;border:1px solid #fed7aa;border-radius:14px;padding:10px 12px} .anb b{color:#9a3412;font-size:13px} .anb p{margin:6px 0 8px;font-weight:800;font-size:14px;white-space:pre-wrap} .anb button{border:0;background:#1d3a9a;color:#fff;border-radius:10px;padding:7px 14px;font:inherit;font-weight:900;font-size:13px;cursor:pointer}
  .rqb{margin-top:10px;background:#fff7ed;border:1px solid #fed7aa;border-radius:14px;padding:10px 12px} .rqb>b{color:#9a3412;font-size:14px}
   .rqi2{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;font-weight:700;padding:7px 0;border-top:1px dashed #fed7aa;margin-top:4px} .rqi2 small{display:block;font-size:11.5px;color:#64748b;font-weight:700} .rqi2 small.r{color:#b91c1c} .rqi2 small.g{color:#15803d}
   .rqi2 button{border:1px solid #dc2626;background:#fff;color:#dc2626;border-radius:9px;padding:5px 10px;font:inherit;font-weight:900;font-size:12.5px;cursor:pointer;white-space:nowrap} .rqi2 button.ok{background:#16a34a;border-color:#16a34a;color:#fff;margin-inline-end:4px} .rqi2.w{opacity:.75}
@@ -125,6 +126,8 @@
   .sdlg .sl{display:grid;gap:6px;margin-bottom:10px} .sdlg .sl button{display:flex;justify-content:space-between;gap:10px;align-items:center;border:1px solid #e1e7f2;background:#f8fafd;border-radius:10px;padding:10px 12px;font:inherit;cursor:pointer;text-align:start}
   .sdlg .sl button:hover{border-color:#1d3a9a;background:#eef4ff} .sdlg .sl span{color:#64748b;font-size:12.5px;white-space:nowrap}
   .wkb{background:#1d3a9a!important;color:#fff!important;border-color:#1d3a9a!important} .wkb.on{background:#f7c21e!important;color:#0c1d55!important;border-color:#f7c21e!important}
+  .wdr{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 10px;background:#fffbeb;border-bottom:1px solid #fde68a} .wdr .sm{font-size:12px;font-weight:700;color:#92400e}
+  #week select.au{outline:2px dashed #f59e0b;outline-offset:1px} #week tr.wcn td{background:#f8fafd;font-weight:900;color:#166534} #week tr.wcn td.lo{color:#b91c1c;background:#fef2f2}
   #week{overflow:auto;margin-top:12px;border:1px solid #e6ecf5;border-radius:14px}
   #week table{border-collapse:separate;border-spacing:0;width:100%;min-width:760px;font-size:12.5px}
   #week th,#week td{padding:6px;border-bottom:1px solid #eef2f8;text-align:center;white-space:nowrap}
@@ -290,6 +293,7 @@
       <div class="dayrow"><button class="dnav" id="dPrev" type="button">‹</button><div class="days" id="days"></div><button class="dnav" id="dNext" type="button">›</button></div>
       <div class="dleg"><span><i class="ds ok"></i><span data-t="Filled">Filled</span></span><span><i class="ds part"></i><span data-t="Partly">Partly</span></span><span><i class="ds none"></i><span data-t="Not yet">Not yet</span></span></div>
       <div id="balBan" hidden></div>
+      <div id="anBan"></div>
       <div id="rqBan" hidden></div>
       <div id="cvBan" hidden></div>
     </section>
@@ -326,10 +330,11 @@
     set: 'محدد', leave: 'إجازة', missing: 'باقي', 'Saved ✓': 'انحفظ ✓', 'Write your name first.': 'اكتب اسمك أول.', 'Last saved by': 'آخر حفظ:', at: 'الساعة',
     'Nothing saved for yesterday.': 'ما في جدول محفوظ لأمس.', 'Copied from yesterday — press Save.': 'نسخت جدول أمس — اضغط حفظ.', 'Not set': 'ما تحدد', h: 'س',
     'Wrong PIN for this branch.': 'الرمز غلط لهذا الفرع.', 'No staff in this branch.': 'ما في موظفين في هذا الفرع.', 'Unsaved changes': 'في تغييرات ما انحفظت', Employee: 'الموظف', Shift: 'الشفت', 'Hours from – to': 'الدوام من – إلى', Total: 'المجموع', Set: 'محدد' };
-  const EN2 = { holNote: 'staff who work today earn a day in lieu (note it as “Day in lieu” on the day they take it).', swapText: 'pick who takes this day\'s hours in exchange:' };
+  const EN2 = { draftHint: 'Fills empty days with the same weekday shifts from last week, and spreads the weekly off.', draftNote: 'Orange frame = an off I placed so every day keeps at least {n}. Check, then Save.', holNote: 'staff who work today earn a day in lieu (note it as “Day in lieu” on the day they take it).', swapText: 'pick who takes this day\'s hours in exchange:' };
   Object.assign(T, { 'Annual leave (plan)': 'إجازة سنوية (من الخطة)', back: 'يرجع', 'Work anyway': 'يداوم رغم الإجازة', 'new from': 'جديد من', 'plan leave': 'إجازة بالخطة', working: 'يداوم', 'Approved leave': 'إجازة معتمدة',
     planQ: '{n} عنده إجازة معتمدة من {a} لـ {b}. متأكد تبي تعطيه دوام هذا اليوم؟' });
   EN2.planQ = EN2.planQ || '{n} has approved leave from {a} to {b}. Give hours on this day anyway?';
+  Object.assign(T, { Announcement: 'تعميم', 'I have read it': 'قرأت', Working: 'بالفرع', 'Fill from last week': 'عبّي من الأسبوع اللي فات', draftHint: 'يعبّي الأيام الفاضية بشفتات نفس اليوم من الأسبوع اللي فات، ويوزّع الـ Off الأسبوعي.', draftNote: 'الإطار البرتقالي = Off وزّعته بحيث كل يوم فيه {n} على الأقل. راجع واضغط حفظ.', 'cells filled — check and Save': 'خانة تعبّت — راجع واضغط حفظ', 'Nothing to fill: the days are set already': 'ما فيه شي يتعبّى: الأيام متعبّية' });
   Object.assign(T, { day: 'يوم', 'Staff requests': 'طلبات الموظفين', 'Annual leave': 'إجازة سنوية', 'Working that day': 'الموجودين ذاك اليوم', min: 'الحد', 'Also away then': 'بعد مسافر بنفس الفترة', agreed: 'وافق', 'waiting for': 'ينتظر', 'Refuse this request?': 'ترفض الطلب؟' });
   Object.assign(T, { 'Extra hours to off days': 'تحويل الساعات الزيادة لأيام Off', Ask: 'طلب', 'from the office': 'من المكتب', Approve: 'موافقة', 'waiting for the office': 'ينتظر موافقة المكتب', 'Nothing waiting': 'ما فيه طلبات', 'every 8 hours = 1 off day · the office approves too': 'كل 8 ساعات = يوم Off معلق · ويوافق عليه المكتب بعد',
     'Hours (4, 8, 12 …)': 'الساعات (4، 8، 12 …)', 'Nobody has 4 extra hours or more': 'ما فيه أحد عنده 4 ساعات زيادة أو أكثر', Send: 'إرسال', 'Use 4, 8, 12, 16 … hours': 'اكتب 4 أو 8 أو 12 أو 16 … ساعة', 'More than the extra balance': 'أكثر من رصيد الزيادة', 'Sent to the office ✓': 'انرسل للمكتب ✓', 'Approved ✓': 'تمت الموافقة ✓', Rejected: 'مرفوض', left: 'يبقى' });
@@ -445,6 +450,7 @@
       if (PERS && !BAL) loadBal();
       if (PERS && !CV) loadConv();
       if (PERS && !RQB) loadReq();
+      if (PERS && !ANL) loadAnn();
       // 📣 opened from the office's reminder (…#lp): straight to the leave plan
       if (PERS && location.hash === '#lp' && !window.__lpH) { window.__lpH = 1; setTimeout(() => { const b = document.querySelector('[data-lpt="lp"]'); if (b) b.click(); }, 50); }
       show('sheet'); draw(); if (WK) { ['emps', 'cov', 'hol'].forEach((id) => ($(id).hidden = true)); openWeek(); } if (autoW) toast(t('Weekly offs filled — press Save.'));
@@ -507,6 +513,13 @@
   // ⏱→⏳ extra hours to off days: the office's requests wait for the manager's yes; the manager can ask too (the admin then approves)
   let CV = null;
   // 🙋🔁 staff requests (off / annual leave) and shift swaps from their own links: the branch manager says yes or no
+  // 📢 announcements from the office for the branch manager
+  let ANL = null;
+  async function loadAnn() { try { ANL = (await api('?ann=1')).anns || []; } catch (e) { ANL = []; } drawAnnM(); }
+  function drawAnnM() { const L = (ANL || []).filter((a) => !a.read), dm = (ms) => new Date(ms).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: '2-digit' });
+    $('anBan').innerHTML = L.map((a) => `<div class="anb"><b>📢 ${t('Announcement')} · ${dm(a.at)}</b><p>${esc(a.txt)}</p><button type="button" data-anr="${esc(a.id)}">✓ ${t('I have read it')}</button></div>`).join(''); }
+  document.addEventListener('click', async (ev) => { const r = ev.target.closest('[data-anr]'); if (!r) return; r.disabled = true;
+    try { await api('?ann=1', { method: 'POST', body: JSON.stringify({ id: r.dataset.anr }) }); const a = ANL.find((x) => x.id === r.dataset.anr); if (a) a.read = true; drawAnnM(); } catch (x) { toast(x.message); r.disabled = false; } });
   let RQB = null;
   async function loadReq() { try { RQB = await api('?req=1'); } catch (e) { RQB = null; } rqBan(); }
   function rqBan() {
@@ -736,14 +749,18 @@
       if (x.leave) return `<td class="lvx" title="${t('On leave')}">🌴</td>`; if (x.at) return `<td class="atx" title="🔁 ${esc(x.at)}">🔁 <small>${esc(x.at)}</small></td>`;
       const r = x.row, v = (WC[s.d] && e.id in WC[s.d]) ? WC[s.d][e.id] : wkVal(r);
       if (locked) return `<td class="lk">${r ? (r.off ? t('Off') : r.s ? h12s(r.s) + '–' + h12s(r.t) : '—') : '—'} 🔒</td>`;
+      const xo = typeof v === 'string' && v.startsWith('x:') ? `<option value="${esc(v)}" selected>${v.slice(2).split('-').map(h12s).join('–')}</option>` : '';
       const cur = r && r.s && v === 'cur' ? `<option value="cur" selected>${h12s(r.s)}–${h12s(r.t)}${r.s2 ? '+' : ''}</option>` : '';
-      const cls = (WC[s.d] && e.id in WC[s.d] ? 'ch ' : '') + (v === 'off' ? 'v-off' : v === 'lieu' ? 'v-lieu' : v && v !== 'cur' ? 'v-sh' : '');
-      return `<td><select data-d="${s.d}" data-e="${esc(e.id)}" class="${cls}"><option value="">—</option>${cur}${SH.map((h) => `<option value="${h.id}"${v === h.id ? ' selected' : ''}>${esc(AR ? h.ar : h.en)} ${h12s(h.s)}</option>`).join('')}<option value="off"${v === 'off' ? ' selected' : ''}>${t('Off')}${x.isWo ? ' 🗓' : ''}</option><option value="lieu"${v === 'lieu' ? ' selected' : ''}>${t('Day in lieu')}</option></select></td>`;
+      const cls = (AUTO[s.d + '|' + e.id] ? 'au ' : '') + (WC[s.d] && e.id in WC[s.d] ? 'ch ' : '') + (v === 'off' ? 'v-off' : v === 'lieu' ? 'v-lieu' : v && v !== 'cur' ? 'v-sh' : '');
+      return `<td><select data-d="${s.d}" data-e="${esc(e.id)}" class="${cls}"><option value="">—</option>${cur}${xo}${SH.map((h) => `<option value="${h.id}"${v === h.id ? ' selected' : ''}>${esc(AR ? h.ar : h.en)} ${h12s(h.s)}</option>`).join('')}<option value="off"${v === 'off' ? ' selected' : ''}>${t('Off')}${x.isWo ? ' 🗓' : ''}</option><option value="lieu"${v === 'lieu' ? ' selected' : ''}>${t('Day in lieu')}</option></select></td>`;
     }).join('')}</tr>`).join('');
-    $('week').innerHTML = `<table><thead>${head}</thead><tbody>${body}</tbody></table>`;
+    // 👥 how many work each day (as it stands on screen), red under the branch minimum
+    const cnt = WK.sheets.map((s) => staff.filter((e) => { const x = s.staff.find((y) => y.id === e.id) || {}; if (x.leave || x.at) return false; const v = (WC[s.d] && e.id in WC[s.d]) ? WC[s.d][e.id] : wkVal(x.row); return !!v && v !== 'off' && v !== 'lieu'; }).length);
+    const foot = `<tr class="wcn"><td>👥 ${t('Working')}</td>${cnt.map((n) => `<td class="${n < (WK.need || 2) ? 'lo' : ''}">${n}${n < (WK.need || 2) ? ' ⚠' : ' ✓'}</td>`).join('')}</tr>`;
+    $('week').innerHTML = `<div class="wdr"><button class="tb cp" type="button" data-draft>✨ ${t('Fill from last week')}</button><span class="sm">${Object.keys(AUTO).length ? t('draftNote').replace('{n}', WK.need || 2) : t('draftHint')}</span></div><table><thead>${head}</thead><tbody>${body}${foot}</tbody></table>`;
   }
   async function openWeek() {
-    try { WK = await api(`?br=${encodeURIComponent(BR.id)}&d=${CUR}&week=1`); SH = WK.shifts || SH; WC = {}; drawWeek(); }
+    try { WK = await api(`?br=${encodeURIComponent(BR.id)}&d=${CUR}&week=1`); SH = WK.shifts || SH; WC = {}; AUTO = {}; drawWeek(); }
     catch (e) { toast(t(e.message)); setWeek(false); }
   }
   function setWeek(on) {
@@ -754,10 +771,47 @@
   }
   $('bWeek').onclick = () => setWeek(!WK);
   $('week').addEventListener('change', (ev) => { const s = ev.target.closest('select[data-d]'); if (!s) return; (WC[s.dataset.d] = WC[s.dataset.d] || {})[s.dataset.e] = s.value; dirty = true; drawWeek(); });
+  // ✨ week draft: empty days take last week's shift for the same weekday; each person gets one weekly off,
+  // placed so every day keeps the branch minimum; days already set, leave, lent and past days stay as they are
+  let AUTO = {};
+  async function draftWeek() {
+    let L; try { L = await api(`?br=${encodeURIComponent(BR.id)}&d=${addD(WK.sheets[0].d, -7)}&week=1`); } catch (e) { return toast(t(e.message)); }
+    const need = WK.need || 2, staff = WK.sheets[0].staff, S = WK.sheets, A = {}, val = {};
+    const cell = (s, e) => s.staff.find((y) => y.id === e) || {};
+    const free = (i, e) => { const s = S[i], x = cell(s, e); return !(s.d < WK.min || x.leave || x.at || x.row || (WC[s.d] && e in WC[s.d])); };
+    const cur = (i, e) => { const s = S[i], x = cell(s, e); if (x.leave || x.at) return null; if (WC[s.d] && e in WC[s.d]) return WC[s.d][e]; if (val[i + '|' + e] !== undefined) return val[i + '|' + e]; return wkVal(x.row); };
+    const works = (v) => !!v && v !== 'off' && v !== 'lieu';
+    const toV = (r) => !r ? '' : r.off ? 'off' : r.s && r.t ? ((SH.find((h) => h.s === r.s && h.t === r.t && !r.s2) || {}).id || 'x:' + r.s + '-' + r.t) : '';
+    const usual = {};
+    for (const e of staff) { const n = {}; for (const ls of L.sheets) { const v = toV(cell(ls, e.id).row); if (works(v)) n[v] = (n[v] || 0) + 1; } usual[e.id] = Object.entries(n).sort((a, b) => b[1] - a[1])[0]?.[0] || (SH[0] && SH[0].id) || ''; }
+    // 1) last week's same weekday
+    for (const e of staff) S.forEach((s, i) => { if (!free(i, e.id)) return; const ls = L.sheets.find((x) => x.d === addD(s.d, -7)); const v = ls ? toV(cell(ls, e.id).row) : ''; val[i + '|' + e.id] = v || usual[e.id]; });
+    const count = (i) => staff.filter((e) => works(cur(i, e.id))).length;
+    // 2) one weekly off each: none yet → the free day with the most people; more drafted offs than one → keep one
+    for (const e of staff) {
+      const offs = S.map((_, i) => i).filter((i) => cur(i, e.id) === 'off' || cur(i, e.id) === 'lieu'), fr = S.map((_, i) => i).filter((i) => free(i, e.id));
+      if (!fr.length) continue;
+      if (!offs.length) { const best = fr.filter((i) => works(cur(i, e.id))).sort((a, b) => count(b) - count(a))[0]; if (best != null) { val[best + '|' + e.id] = 'off'; A[S[best].d + '|' + e.id] = 1; } }
+      else { const dr = offs.filter((i) => free(i, e.id)); const keep = offs.length - dr.length ? 0 : 1; dr.slice(keep).forEach((i) => { val[i + '|' + e.id] = usual[e.id]; }); dr.slice(0, keep).forEach((i) => { A[S[i].d + '|' + e.id] = 1; }); }
+    }
+    // 3) a day under the minimum: move someone's drafted off to the fullest day they work
+    for (let g = 0; g < 20; g++) {
+      const low = S.map((_, i) => i).find((i) => count(i) < need && staff.some((e) => free(i, e.id) && cur(i, e.id) === 'off')); if (low == null) break;
+      let moved = false;
+      for (const e of staff) { if (!(free(low, e.id) && cur(low, e.id) === 'off')) continue;
+        const to = S.map((_, i) => i).filter((i) => i !== low && free(i, e.id) && works(cur(i, e.id)) && count(i) - 1 >= need).sort((a, b) => count(b) - count(a))[0];
+        if (to == null) continue; val[low + '|' + e.id] = usual[e.id]; delete A[S[low].d + '|' + e.id]; val[to + '|' + e.id] = 'off'; A[S[to].d + '|' + e.id] = 1; moved = true; break; }
+      if (!moved) break;
+    }
+    let n = 0; for (const [k, v] of Object.entries(val)) { const [i, e] = k.split('|'); if (!v) continue; (WC[S[i].d] = WC[S[i].d] || {})[e] = v; n++; }
+    AUTO = A; if (n) dirty = true; drawWeek(); toast(n ? `✨ ${n} ${t('cells filled — check and Save')}` : t('Nothing to fill: the days are set already'));
+  }
+  $('week').addEventListener('click', (ev) => { if (ev.target.closest('[data-draft]')) draftWeek(); });
   async function saveWeek(by) {
     const week = {};
     for (const [d, m] of Object.entries(WC)) { const sh = WK.sheets.find((x) => x.d === d); week[d] = Object.entries(m).filter(([, v]) => v !== 'cur').map(([e, v]) => { const x = sh.staff.find((y) => y.id === e) || {};
-      if (v === 'off') return { e, off: 1, n: x.isWo ? 'Weekly off' : '' }; if (v === 'lieu') return { e, off: 1, n: 'Day in lieu' }; if (!v) return { e, s: '', t: '' };
+      if (v === 'off') return { e, off: 1, n: x.isWo || AUTO[d + '|' + e] ? 'Weekly off' : '' }; if (v === 'lieu') return { e, off: 1, n: 'Day in lieu' }; if (!v) return { e, s: '', t: '' };
+      if (v.startsWith('x:')) { const [s1, t1] = v.slice(2).split('-'); return { e, s: s1, t: t1, n: '' }; }
       const h = SH.find((y) => y.id === v); return { e, s: h.s, t: h.t, n: (x.row && x.row.n && !x.row.off) ? x.row.n : '' }; }); }
     await api(`?br=${encodeURIComponent(BR.id)}&d=${CUR}`, { method: 'POST', body: JSON.stringify({ by, week }) });
     dirty = false; toast(t('Saved ✓')); await openWeek(); try { const j = await api(`?br=${encodeURIComponent(BR.id)}&d=${CUR}`); D.status = j.status; } catch (e) {}
