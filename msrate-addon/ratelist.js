@@ -45,10 +45,17 @@ const P = [
   ["const rid = gi + ',' + ti, cls = `rl-r ${gi % 2 ? 'g1' : ''}", "const rid = gi + ',' + ti, cls = `rl-r ${!post && KXON(c.cur, t) ? '' : !post ? 'kx-off' : ''} ${gi % 2 ? 'g1' : ''}"],
   // 🛡 the check before saving also looks at the competitors (asked 23 Dec)
   ['  return out;\n}\nasync function rlSave(list){', '  try { KXCOMP(list, old, k, out); } catch (e) {}\n  return out;\n}\nasync function rlSave(list){'],
+  // 💰 PROFIT in KD for 10,000 … 50,000 KD (asked 23 Dec): one more column next to PROFIT (page only, not the WhatsApp picture)
+  ['function profitCell(c, t, rows){', 'function profitCell(c, t, rows){ return KXPF0(c, t, rows) + KXPKD(c, t, rows); }\nfunction KXPF0(c, t, rows){'],
+  [".concat(pf ? ['.9fr', '.8fr'] : [],", ".concat(pf ? ['.9fr', '.8fr'].concat(post ? [] : ['.95fr']) : [],"],
+  ["${pf ? '<div class=\"hp\">COST</div><div class=\"hp\">PROFIT</div>' : ''}", "${pf ? '<div class=\"hp\">COST</div><div class=\"hp\">PROFIT</div>' + (post ? '' : KXPKH()) : ''}"],
+  ["const w = document.createElement('div'); w.innerHTML = profitCell(c, tmp, costRows()); old.replaceWith(w.firstElementChild);",
+   "const w = document.createElement('div'); w.innerHTML = profitCell(c, tmp, costRows()); const nx = old.nextElementSibling; old.replaceWith(w.firstElementChild); if (nx && nx.classList.contains('rl-pk') && w.firstElementChild) nx.replaceWith(w.firstElementChild);"],
 ];
 export async function patchRatelist(html, env, co) {
   let out = html;
-  for (const [a, b] of P) { if (out.split(a).length !== 2) return html; out = out.replace(a, b); }
+  // the page is saved with Windows line ends (\r\n): an anchor that spans lines is tried both ways
+  for (let [a, b] of P) { if (a.includes('\n') && out.split(a).length !== 2) { a = a.split('\n').join('\r\n'); b = b.split('\n').join('\r\n'); } if (out.split(a).length !== 2) return html; out = out.replace(a, () => b); }
   const m = /<script nonce="([^"]+)"/.exec(out), nonce = m ? m[1] : '';
   if (!out.includes('</head>')) return html;
   const [off, rows] = await Promise.all([offList(env, co), offRows(env, co)]);
@@ -63,6 +70,21 @@ export async function patchRatelist(html, env, co) {
 .rl-c .kxsw{display:inline-block;vertical-align:middle;width:34px;height:20px;margin-inline-start:6px;opacity:1!important;filter:none!important}
 .rl-r.kx-off .rl-c .kxsw{opacity:1}
 .rl-ac:has(.kxsw){flex-wrap:nowrap!important;gap:3px!important} .rl-ac:has(.kxsw) button{min-width:27px!important;padding:0 2px!important}
+/* 💰 PROFIT KD column */
+main .rl.pf:not(.bcx) .rl-h,main .rl.pf:not(.bcx) .rl-r{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) minmax(0,.65fr) minmax(0,.95fr) minmax(0,.85fr) minmax(0,.95fr)}
+main .rl.pf.act:not(.bcx) .rl-h,main .rl.pf.act:not(.bcx) .rl-r{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) minmax(0,.65fr) minmax(0,.95fr) minmax(0,.85fr) minmax(0,.95fr) minmax(0,.85fr)}
+.rl-h .kxpkh{display:flex;flex-direction:column;align-items:center;gap:2px;line-height:1.1}
+.rl-h .kxpkh select{font:800 10.5px Cairo,Tahoma,sans-serif;color:#0c1d55;background:#e7f6ec;border:0;border-radius:6px;padding:1px 2px;cursor:pointer;max-width:100%}
+.rl-pk small{white-space:nowrap}
+.post .rl-pk,.p .rl-pk,.pc-pf .rl-pk{display:none!important}
+@media (max-width:700px){
+  main .rl.pf.pf .rl-h,main .rl.pf.pf .rl-r{grid-template-columns:minmax(0,1.2fr) minmax(0,.85fr) minmax(0,.85fr) minmax(0,.85fr) minmax(0,.5fr) minmax(0,.85fr) minmax(0,.8fr) minmax(0,.85fr)}
+}
+@media (max-width:520px){
+  main .rl.pf.pf .rl-h,main .rl.pf.pf .rl-r{grid-template-columns:repeat(4,minmax(0,1fr))}
+  main .rl.pf .rl-r > .rl-pk{grid-column:span 4}
+  main .rl.pf .rl-r > .rl-pk::before{content:"PROFIT / " attr(data-amt) " KD"}
+}
 </style>
 <script${nonce ? ` nonce="${nonce}"` : ''}>
 window.KXOFF = new Set(${JSON.stringify(off)}); window.KXOFFT = new Set(${JSON.stringify(rows)});
@@ -87,6 +109,27 @@ function KXCOMP(list, old, k, out){
     else if (d < -0.01) out.push('• ' + c.cur + ': ' + fN(ours) + ' is ' + (-d * 100).toFixed(1) + '% below the best competitor (' + who + ') — customers may go elsewhere');
   });
 }
+// 💰 PROFIT in KD when the customer sends 10,000 … 50,000 KD — same idea as PROFIT per 1M, for Unlimited rates
+//    profit = amount × (1 − our rate ÷ our cost rate); commission not counted; slab lines → — (see PROFIT)
+var KXAMTS = [10000, 20000, 30000, 40000, 50000];
+function KXAMT(){ var v = +localStorage.getItem('kx-pkd'); return KXAMTS.indexOf(v) >= 0 ? v : 10000; }
+function KXPKH(){ var a = KXAMT(); return '<div class="hp kxpkh">PROFIT KD<select id="kxPkd" title="Profit when customers send this much KD">' + KXAMTS.map(function (v) { return '<option value="' + v + '"' + (v === a ? ' selected' : '') + '>' + v.toLocaleString('en-US') + ' KD</option>'; }).join('') + '</select></div>'; }
+function KXPKV(r, a){ var p = r * a, cls = p < -0.005 ? 'neg' : p > 0.005 ? 'pos' : ''; return '<b class="' + cls + '">' + (p > 0 ? '+' : '') + p.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</b><small>per ' + a.toLocaleString('en-US') + ' KD</small>'; }
+function KXPKD(c, t, rows){
+  var a = KXAMT(), dash = function (why) { return '<div class="rl-p rl-pk" data-amt="' + a.toLocaleString('en-US') + '"><em class="dash" title="' + why + '">—</em></div>'; };
+  if (NO_PROFIT_AG.test(String(t.agent || ''))) return dash('No profit / loss for ' + String(t.agent).replace(/"/g, ''));
+  if (isFinite(num(t.upTo))) return dash('Slab line: see PROFIT (at the slab amount)');
+  var o = costOf(c, t, rows), sell = perKwd(t);
+  if (!o || !(o.kd > 0) || !isFinite(sell)) return dash('No cost for this currency and agent on this device');
+  var r = 1 - sell / o.kd;
+  return '<div class="rl-p rl-pk" data-r="' + r + '" data-amt="' + a.toLocaleString('en-US') + '" title="' + ('Customer sends ' + a.toLocaleString('en-US') + ' KD = ' + fN(a * sell) + ' ' + c.cur + ' · our cost for it ' + f3(a * sell / o.kd) + ' KD (cost rate ' + fN(o.kd) + ') · commission not counted').replace(/"/g, '') + '">' + KXPKV(r, a) + '</div>';
+}
+document.addEventListener('change', function (e) {
+  if (!e.target || e.target.id !== 'kxPkd') return;
+  var a = +e.target.value; localStorage.setItem('kx-pkd', String(a));
+  document.querySelectorAll('.rl-pk').forEach(function (el) { el.dataset.amt = a.toLocaleString('en-US'); if (el.dataset.r != null) el.innerHTML = KXPKV(+el.dataset.r, a); });
+});
+document.addEventListener('click', function (e) { if (e.target && e.target.id === 'kxPkd') e.stopPropagation(); }, true);
 document.addEventListener('click', function (e) {
   var b = e.target.closest && e.target.closest('[data-kxsw],[data-kxrow]'); if (!b) return; e.preventDefault(); e.stopPropagation();
   var body = b.dataset.kxrow != null ? { row: b.dataset.kxrow, off: !KXOFFT.has(b.dataset.kxrow) } : { cur: b.dataset.kxsw, off: !KXOFF.has(b.dataset.kxsw) }; b.disabled = true;
