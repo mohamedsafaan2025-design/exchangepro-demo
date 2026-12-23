@@ -1,9 +1,9 @@
 // 🏢 Corporate rates (asked 23 Dec): one table like the dealing-room sheet — USD inter-bank rate typed by hand, each currency's
 // rate against the dollar (IBR) from the live market (or the CBK cross when there is none), the KWD inter-bank and CBK rates
 // worked out from them, our margins → the corporate BUY / SELL prices. Three pages use it:
-//   Corporate rate cost (Pricing; who may open Rate Cost)   → everything, edits the costs and margins
-//   Corporate rate list (Pricing; who may open Rate list)   → BUY / SELL only; Active and notes (rate list edit right)
-//   Corporate posts     (Market; who may open Rate list)    → the pictures for customers + quotes
+//   Corporate Cost Rate (Pricing; who may open Rate Cost)   → everything, edits the costs and margins
+//   Corporate Internal List (Pricing; who may open Rate list)   → BUY / SELL only; Active and notes (rate list edit right)
+//   Corporate Rate Post     (Market; who may open Rate list)    → the pictures for customers + quotes
 // kv x:corp:<co> = { usdIb, usdCbk, base:'ib'|'cbk', dec, cur:[{ c, ibr, ms, mb, on, note, sell, buy }], at, by }
 //    ibr = the IBR used when saved (kept fixed until the next save); ms / mb = margins in fils per 1 unit;
 //    sell / buy = a price typed by hand in the rate list (wins over cost + margin), null = worked out

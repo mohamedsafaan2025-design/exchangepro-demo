@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Corporate posts — MS Rate</title>
+<title>Corporate Rate Post — MS Rate</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -53,7 +53,7 @@
 <body>
 <main>
   <div class="eyebrow" id="eb">CORPORATE</div>
-  <h1 id="h1">Corporate posts</h1>
+  <h1 id="h1">Corporate Rate Post</h1>
   <p class="sub" id="sub"></p>
   <div class="tabs" id="tabs">
     <button type="button" data-v="main" class="on">🖼 <span>Main post</span></button>
@@ -67,11 +67,11 @@
 (() => {
   const AR = (localStorage.getItem('msr-lang') || '') === 'ar';
   if (AR) document.documentElement.dir = 'rtl';
-  const T = { 'CORPORATE': 'الشركات', 'Corporate posts': 'صور أسعار الشركات', subTxt: 'صور أسعار الشركات للعملاء: صورة فيها كل العملات، أو صورة لكل عملة، أو عرض سعر لشركة.',
+  const T = { 'CORPORATE': 'الشركات', 'Corporate Rate Post': 'صور أسعار الشركات', subTxt: 'صور أسعار الشركات للعملاء: صورة فيها كل العملات، أو صورة لكل عملة، أو عرض سعر لشركة.',
     'Main post': 'الصورة الرئيسية', 'Each currency': 'كل عملة', Quotation: 'عرض سعر', 'Company (optional)': 'اسم الشركة (اختياري)', 'Valid until': 'صالح لين', Show: 'يطلع', 'Buy and sell': 'شراء وبيع',
     'Sell only': 'بيع بس', 'Buy only': 'شراء بس', Share: 'مشاركة', Download: 'تنزيل', 'Download all': 'تنزيل الكل', 'Copy text': 'نسخ النص', Copied: 'انتسخ', Currency: 'العملة', 'Customer buys (we sell)': 'العميل يشتري (نبيع)',
     'Customer sells (we buy)': 'العميل يبيع (نشتري)', Amount: 'المبلغ', Rate: 'السعر', Total: 'المجموع', 'Save and make picture': 'احفظ وسوّ الصورة', 'Past quotations': 'عروض الأسعار السابقة', Date: 'التاريخ', Company: 'الشركة',
-    By: 'عند', 'No quotations yet': 'ما فيه عروض لين الحين', 'Could not load': 'ما قدرنا نحمّل', 'No corporate rates yet. Open Corporate rate cost and save the USD rate first.': 'ما فيه أسعار شركات لين الحين. افتح تكلفة أسعار الشركات واحفظ سعر الدولار أول.',
+    By: 'عند', 'No quotations yet': 'ما فيه عروض لين الحين', 'Could not load': 'ما قدرنا نحمّل', 'No corporate rates yet. Open Corporate Cost Rate and save the USD rate first.': 'ما فيه أسعار شركات لين الحين. افتح تكلفة أسعار الشركات واحفظ سعر الدولار أول.',
     'Rates of': 'أسعار يوم', 'Post language': 'لغة الصورة', 'Saved': 'انحفظ', Side: 'العملية', 'Only active currencies are in the pictures.': 'الصور فيها العملات النشطة بس.' };
   const t = (k) => (AR ? T[k] || k : k);
   const $ = (id) => document.getElementById(id);
@@ -85,7 +85,7 @@
   const dDate = (iso) => { const d = kwD(iso); return `${DAYS[d.getUTCDay()]} · ${p2(d.getUTCDate())}/${p2(d.getUTCMonth() + 1)}/${d.getUTCFullYear()}`; };
   const dTime = (iso) => { const d = kwD(iso), h = d.getUTCHours(); return `${p2(h % 12 || 12)}:${p2(d.getUTCMinutes())} ${h < 12 ? 'AM' : 'PM'}`; };
   const short = (iso) => { const d = kwD(iso); return `${p2(d.getUTCDate())}/${p2(d.getUTCMonth() + 1)}/${String(d.getUTCFullYear()).slice(2)} ${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}`; };
-  document.title = t('Corporate posts') + ' — MS Rate'; $('eb').textContent = t('CORPORATE'); $('h1').textContent = t('Corporate posts'); $('sub').textContent = AR ? T.subTxt : 'Corporate rate pictures for customers: one with all currencies, one for each currency, or a quotation for a company.';
+  document.title = t('Corporate Rate Post') + ' — MS Rate'; $('eb').textContent = t('CORPORATE'); $('h1').textContent = t('Corporate Rate Post'); $('sub').textContent = AR ? T.subTxt : 'Corporate rate pictures for customers: one with all currencies, one for each currency, or a quotation for a company.';
   document.querySelectorAll('#tabs span').forEach((s) => (s.textContent = t(s.textContent)));
   const msg = (s, ok) => { $('msg').innerHTML = s ? `<div class="${ok ? 'ok' : 'err'}">${esc(s)}</div>` : ''; if (ok) setTimeout(() => ($('msg').innerHTML = ''), 2500); };
   const api = (o) => fetch('/api/x/corp' + (o && o.q ? o.q : ''), o && o.body ? { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(o.body) } : { credentials: 'same-origin' })
@@ -295,7 +295,7 @@
       } catch (e) { msg(e.message); }
     };
   }
-  const show = () => { if (!D.at || !act().length) { $('app').innerHTML = `<div class="card"><div class="none">${t('No corporate rates yet. Open Corporate rate cost and save the USD rate first.')}</div></div>`; return; }
+  const show = () => { if (!D.at || !act().length) { $('app').innerHTML = `<div class="card"><div class="none">${t('No corporate rates yet. Open Corporate Cost Rate and save the USD rate first.')}</div></div>`; return; }
     (view === 'each' ? showEach : view === 'quote' ? showQuote : showMain)().catch((e) => msg(e.message)); };
   $('tabs').onclick = (e) => { const b = e.target.closest('[data-v]'); if (!b) return; view = b.dataset.v; document.querySelectorAll('#tabs button').forEach((x) => x.classList.toggle('on', x === b)); show(); };
   Promise.all([api(), api({ q: '?v=logo' }).catch(() => ({})), document.fonts && document.fonts.load ? Promise.all([document.fonts.load('900 40px Cairo'), document.fonts.load('700 40px Oswald')]).catch(() => 0) : 0])

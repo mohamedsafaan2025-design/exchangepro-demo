@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Corporate rate list — MS Rate</title>
+<title>Corporate Internal List — MS Rate</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Oswald:wght@500;600&display=swap" rel="stylesheet">
 <style>
@@ -81,7 +81,7 @@
 <body>
 <main>
   <div class="eyebrow" id="eb">CORPORATE</div>
-  <h1 id="h1">Corporate rate list</h1>
+  <h1 id="h1">Corporate Internal List</h1>
   <div class="stamp"><span id="stamp">—</span></div>
   <p class="sub" id="sub"></p>
   <div id="msg"></div>
@@ -91,10 +91,10 @@
 (() => {
   const AR = (localStorage.getItem('msr-lang') || '') === 'ar';
   if (AR) document.documentElement.dir = 'rtl';
-  const T = { 'CORPORATE': 'الشركات', 'Corporate rate list': 'قائمة أسعار الشركات', 'Don\u2019t share. Don\u2019t post as a status': 'لا تشارك. لا تنزلها حالة', CURRENCY: 'العملة', COST: 'التكلفة', PROFIT: 'الربح', 'PROFIT KD': 'الربح د.ك', ACTION: 'إجراء', 'Profit in WhatsApp': 'الربح في الواتس', 'Update all': 'تحديث الكل', Order: 'الترتيب', 'Add Currency': 'إضافة عملة', Add: 'إضافة', Remove: 'شيل', 'per 1M': 'لكل مليون', per: 'لكل', 'Its IBR and margin are set in Corporate rate cost': 'سعر IBR والهامش تحددهم من تكلفة أسعار الشركات', 'Rates in KWD for 1 unit': 'الأسعار بالدينار لكل 1 وحدة', 'Our sell price: units for 1 KWD and KWD for 1,000 units': 'سعر البيع: كم وحدة لكل دينار، وكم دينار لكل 1,000 وحدة',
+  const T = { 'CORPORATE': 'الشركات', 'Corporate Internal List': 'قائمة أسعار الشركات', 'Don\u2019t share. Don\u2019t post as a status': 'لا تشارك. لا تنزلها حالة', CURRENCY: 'العملة', COST: 'التكلفة', PROFIT: 'الربح', 'PROFIT KD': 'الربح د.ك', ACTION: 'إجراء', 'Profit in WhatsApp': 'الربح في الواتس', 'Update all': 'تحديث الكل', Order: 'الترتيب', 'Add Currency': 'إضافة عملة', Add: 'إضافة', Remove: 'شيل', 'per 1M': 'لكل مليون', per: 'لكل', 'Its IBR and margin are set in Corporate Cost Rate': 'سعر IBR والهامش تحددهم من تكلفة أسعار الشركات', 'Rates in KWD for 1 unit': 'الأسعار بالدينار لكل 1 وحدة', 'Our sell price: units for 1 KWD and KWD for 1,000 units': 'سعر البيع: كم وحدة لكل دينار، وكم دينار لكل 1,000 وحدة',
     Currency: 'العملة', 'WE BUY': 'نشتري', 'WE SELL': 'نبيع', Note: 'ملاحظة', Active: 'نشط', Edit: 'تعديل', Save: 'حفظ', Cancel: 'إلغاء', History: 'السجل', 'Copy text': 'نسخ النص', Copied: 'انتسخ',
     Posts: 'الصور', 'by hand': 'يدوي', 'Updated by': 'آخر تحديث', 'Empty = from cost + margin': 'فاضي = من التكلفة + الهامش', 'Save all': 'حفظ الكل', Close: 'إغلاق', 'No saves yet': 'ما فيه حفظ', cost: 'التكلفة', list: 'القائمة',
-    Saved: 'انحفظ', 'Could not load': 'ما قدرنا نحمّل', 'No corporate rates yet. Open Corporate rate cost and save the USD rate first.': 'ما فيه أسعار شركات لين الحين. افتح تكلفة أسعار الشركات واحفظ سعر الدولار أول.' };
+    Saved: 'انحفظ', 'Could not load': 'ما قدرنا نحمّل', 'No corporate rates yet. Open Corporate Cost Rate and save the USD rate first.': 'ما فيه أسعار شركات لين الحين. افتح تكلفة أسعار الشركات واحفظ سعر الدولار أول.' };
   const t = (k) => (AR ? T[k] || k : k);
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -103,7 +103,7 @@
   const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], DAYS_AR = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
   const kw = (iso, long) => { if (!iso) return '—'; const d = new Date(new Date(iso).getTime() + 3 * 3600e3), p = (n) => String(n).padStart(2, '0'); const h = d.getUTCHours(), dt = `${p(d.getUTCDate())}/${p(d.getUTCMonth() + 1)}/${long ? d.getUTCFullYear() : String(d.getUTCFullYear()).slice(2)}`;
     return long ? `${(AR ? DAYS_AR : DAYS)[d.getUTCDay()]} · ${dt} · ${p(h % 12 || 12)}:${p(d.getUTCMinutes())} ${h < 12 ? 'AM' : 'PM'}` : `${dt} ${p(h)}:${p(d.getUTCMinutes())}`; };
-  document.title = t('Corporate rate list') + ' — MS Rate'; $('eb').textContent = t('CORPORATE'); $('h1').textContent = t('Corporate rate list');
+  document.title = t('Corporate Internal List') + ' — MS Rate'; $('eb').textContent = t('CORPORATE'); $('h1').textContent = t('Corporate Internal List');
   let D = null, edit = null, PK = +(localStorage.getItem('kx-corp-pk') || 50000), PW = localStorage.getItem('kx-corp-pw') === '1';
   const msg = (s, ok) => { $('msg').innerHTML = s ? `<div class="${ok ? 'ok' : 'err'}">${esc(s)}</div>` : ''; if (ok) setTimeout(() => ($('msg').innerHTML = ''), 2500); };
   const api = (o) => fetch('/api/x/corp' + (o && o.q ? o.q : ''), o && o.body ? { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(o.body) } : { credentials: 'same-origin' })
@@ -121,10 +121,10 @@
   function draw() {
     $('stamp').textContent = kw(D.at, true);
     $('sub').textContent = (D.by ? t('Updated by') + ' ' + D.by + ' · ' : '') + t('Our sell price: units for 1 KWD and KWD for 1,000 units');
-    if (!D.rows.some((r) => r.sell != null)) { $('app').innerHTML = `<div class="card"><div class="foot">${t('No corporate rates yet. Open Corporate rate cost and save the USD rate first.')}</div></div>`; return; }
+    if (!D.rows.some((r) => r.sell != null)) { $('app').innerHTML = `<div class="card"><div class="foot">${t('No corporate rates yet. Open Corporate Cost Rate and save the USD rate first.')}</div></div>`; return; }
     const C = D.canCost, E = D.canEdit;
     $('app').innerHTML = `<div class="card"><div class="warn">${t('Don\u2019t share. Don\u2019t post as a status')}</div>
-      <div class="bar"><span class="pill">🏢 ${t('Corporate rate list')}</span>${C ? `<label class="chk"><input type="checkbox" id="pw" ${PW ? 'checked' : ''}> ${t('Profit in WhatsApp')}</label>` : ''}
+      <div class="bar"><span class="pill">🏢 ${t('Corporate Internal List')}</span>${C ? `<label class="chk"><input type="checkbox" id="pw" ${PW ? 'checked' : ''}> ${t('Profit in WhatsApp')}</label>` : ''}
         <div class="acts">${edit === 'all' ? `<span class="foot" style="padding:0">${t('Empty = from cost + margin')}</span><button class="kbtn b-ok" data-sv="*">✓ ${t('Save all')}</button><button class="kbtn b-gh" data-cx>✕ ${t('Cancel')}</button>` : `<button class="kbtn b-wa" id="wa">🟢 WhatsApp</button>${E ? `<button class="kbtn" id="all">✏️ ${t('Update all')}</button><button class="kbtn" id="ord">⇅ ${t('Order')}</button>` : ''}<button class="kbtn" id="hist">🕘 ${t('History')}</button>${C ? `<button class="kbtn" id="add">＋ ${t('Add Currency')}</button>` : ''}<a class="kbtn" href="corpposts.html">📣 ${t('Posts')}</a>`}</div></div>
       <div class="tw"><table class="rl"><thead><tr><th>${t('CURRENCY')}</th><th>1 KWD =<u style="background:#a78bfa"></u></th><th>1000 = KWD<u style="background:#38bdf8"></u></th>
         ${C ? `<th>${t('COST')}<u style="background:#22c55e"></u></th><th>${t('PROFIT')}<u style="background:#22c55e"></u></th><th>${t('PROFIT KD')}<select id="pk">${[10000, 20000, 30000, 40000, 50000].map((v) => `<option value="${v}"${v === PK ? ' selected' : ''}>${gr(v, 0)} KD</option>`).join('')}</select></th>` : ''}<th>${t('ACTION')}</th></tr></thead>
@@ -165,8 +165,8 @@
     const list = D.rows.filter((r) => r.on && r.sell != null), P = PW && D.canCost;
     const cols = [{ h: '1 KWD =', big: 1, color: '#a78bfa' }, { h: '1000 = KWD', big: 1, color: '#38bdf8' }];
     if (P) cols.push({ h: t('PROFIT KD'), s: t('per') + ' ' + gr(PK, 0) + ' KD', ink: '#15803d', color: '#22c55e' });
-    window.KXPIC.open({ title: t('Corporate rate list'), date: kw(D.at, true), red: t('Don\u2019t share. Don\u2019t post as a status'), cols,
-      rows: list.map((r) => ({ c: r.c, name: r.name, vals: [per(r.sell), k1(r.sell), ...(P ? [sg(pfKd(r), 0)] : [])] })), foot: 'MS Nextora · ' + t('Corporate rate list'), file: 'corporate-list.png' });
+    window.KXPIC.open({ title: t('Corporate Internal List'), date: kw(D.at, true), red: t('Don\u2019t share. Don\u2019t post as a status'), cols,
+      rows: list.map((r) => ({ c: r.c, name: r.name, vals: [per(r.sell), k1(r.sell), ...(P ? [sg(pfKd(r), 0)] : [])] })), foot: 'MS Nextora · ' + t('Corporate Internal List'), file: 'corporate-list.png' });
   }
   function dlg(title, body, okTxt) {
     const w = document.createElement('div'); w.className = 'dlg';
@@ -186,7 +186,7 @@
   }
   function add() {
     const left = (D.all || []).filter(([c]) => !D.rows.some((r) => r.c === c));
-    const w = dlg('＋ ' + t('Add Currency'), `<div style="padding:12px 16px"><select id="addC">${left.map(([c, n]) => `<option value="${c}">${c} · ${esc(n)}</option>`).join('')}</select><div class="foot" style="padding:8px 0 0">${t('Its IBR and margin are set in Corporate rate cost')}</div></div>`, '＋ ' + t('Add'));
+    const w = dlg('＋ ' + t('Add Currency'), `<div style="padding:12px 16px"><select id="addC">${left.map(([c, n]) => `<option value="${c}">${c} · ${esc(n)}</option>`).join('')}</select><div class="foot" style="padding:8px 0 0">${t('Its IBR and margin are set in Corporate Cost Rate')}</div></div>`, '＋ ' + t('Add'));
     w.onclick = async (e) => { if (e.target === w || e.target.closest('[data-x]')) return w.remove(); if (e.target.closest('[data-ok]')) { try { D = { ...(await api({ body: { act: 'add', c: w.querySelector('#addC').value } })), prev: D.prev }; w.remove(); draw(); msg(t('Saved') + ' ✓', true); } catch (x) { msg(x.message); } } };
   }
   async function hist() {

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Corporate rate cost — MS Rate</title>
+<title>Corporate Cost Rate — MS Rate</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Oswald:wght@500;600&display=swap" rel="stylesheet">
 <style>
@@ -188,7 +188,7 @@
 <body>
 <main>
   <div class="eyebrow" id="eb">CORPORATE</div>
-  <h1 id="h1">Corporate rate cost</h1>
+  <h1 id="h1">Corporate Cost Rate</h1>
   <p class="sub" id="sub"></p>
   <div id="msg"></div>
   <div id="app"><div class="sk"></div></div>
@@ -197,11 +197,11 @@
 (() => {
   const AR = (localStorage.getItem('msr-lang') || '') === 'ar';
   if (AR) document.documentElement.dir = 'rtl';
-  const T = { 'CORPORATE': 'الشركات', 'Corporate rate cost': 'تكلفة أسعار الشركات', subTxt: 'اكتب سعر الدولار من البنك، والباقي ينحسب لحاله. الأسعار تثبت لين تحفظ مرة ثانية.',
+  const T = { 'CORPORATE': 'الشركات', 'Corporate Cost Rate': 'تكلفة أسعار الشركات', subTxt: 'اكتب سعر الدولار من البنك، والباقي ينحسب لحاله. الأسعار تثبت لين تحفظ مرة ثانية.',
     'USD inter-bank': 'الدولار بين البنوك', 'KWD for 1 USD': 'دينار لكل 1 دولار', 'USD CBK': 'دولار البنك المركزي', 'Prices from': 'الأسعار من', 'Inter bank': 'بين البنوك', 'CBK rate': 'سعر المركزي',
     Decimals: 'الكسور', 'Use live IBR': 'استخدم IBR الحالي', Save: 'حفظ', History: 'السجل', Currency: 'العملة', 'Margin buy': 'هامش الشراء', 'Margin sell': 'هامش البيع', 'We buy': 'نشتري', 'We sell': 'نبيع',
     'Profit / 100,000': 'الربح / 100,000', fils: 'فلس', live: 'السوق الآن', cbk: 'من المركزي', saved: 'محفوظ', none: 'ما فيه', 'Add currency': 'أضف عملة', Add: 'أضف', Saved: 'انحفظ',
-    'Last saved': 'آخر حفظ', by: 'عند', Close: 'إغلاق', 'No saves yet': 'ما فيه حفظ لين الحين', cost: 'التكلفة', list: 'القائمة', 'Could not load': 'ما قدرنا نحمّل', 'Corporate rate list': 'قائمة أسعار الشركات', 'Corporate posts': 'صور أسعار الشركات', 'Add Currency': 'إضافة عملة', Order: 'الترتيب', 'Update all': 'تحديث الكل', 'Save all': 'حفظ الكل', Cancel: 'إلغاء', live: 'السوق', 'Empty = live rate': 'فاضي = سعر السوق', 'margin, fils': 'الهامش بالفلس', 'We buy': 'نشتري', 'We sell': 'نبيع', 'Delete list': 'حذف القائمة', 'Corporate rates': 'أسعار الشركات', 'Hide / show the table': 'إخفاء / إظهار الجدول', 'Type the USD inter-bank rate first': 'اكتب سعر الدولار بين البنوك أول', Posts: 'الصور', 'type it': 'اكتبه هنا', 'INTER BANK RATES': 'أسعار بين البنوك', 'CBK RATE': 'سعر المركزي', COST: 'التكلفة', 'COST PER 1,000': 'التكلفة لكل 1,000', 'KWD for 1,000 units': 'دينار لكل 1,000 وحدة', 'WE BUY / WE SELL': 'نشتري / نبيع', ACTION: 'إجراء', 'List prices from': 'أسعار القائمة من', margin: 'الهامش', from: 'من', Edit: 'تعديل', Remove: 'حذف', 'Corporate post': 'صورة للشركات', 'Active in the list': 'نشط في القائمة', 'shown in the list': 'يطلع في القائمة', 'hidden from the list': 'مخفي من القائمة', 'Empty = the market now': 'فاضي = سعر السوق الحين', 'USD rate type': 'نوع سعر الدولار', 'Inter bank rate': 'سعر بين البنوك', 'USD rate': 'سعر الدولار', RATE: 'السعر', 'used when the box is empty': 'ينحسب فيه لو الخانة فاضية', 'Type the bank rate': 'اكتب سعر البنك', Corporate: 'الشركات', Updated: 'آخر تحديث', 'Rate list': 'القائمة', Base: 'الأساس', 'vs 1 USD': 'مقابل 1 دولار', 'KWD for 1 unit': 'دينار لكل 1 وحدة',
+    'Last saved': 'آخر حفظ', by: 'عند', Close: 'إغلاق', 'No saves yet': 'ما فيه حفظ لين الحين', cost: 'التكلفة', list: 'القائمة', 'Could not load': 'ما قدرنا نحمّل', 'Corporate Internal List': 'قائمة أسعار الشركات', 'Corporate Rate Post': 'صور أسعار الشركات', 'Add Currency': 'إضافة عملة', Order: 'الترتيب', 'Update all': 'تحديث الكل', 'Save all': 'حفظ الكل', Cancel: 'إلغاء', live: 'السوق', 'Empty = live rate': 'فاضي = سعر السوق', 'margin, fils': 'الهامش بالفلس', 'We buy': 'نشتري', 'We sell': 'نبيع', 'Delete list': 'حذف القائمة', 'Corporate rates': 'أسعار الشركات', 'Hide / show the table': 'إخفاء / إظهار الجدول', 'Type the USD inter-bank rate first': 'اكتب سعر الدولار بين البنوك أول', Posts: 'الصور', 'type it': 'اكتبه هنا', 'INTER BANK RATES': 'أسعار بين البنوك', 'CBK RATE': 'سعر المركزي', COST: 'التكلفة', 'COST PER 1,000': 'التكلفة لكل 1,000', 'KWD for 1,000 units': 'دينار لكل 1,000 وحدة', 'WE BUY / WE SELL': 'نشتري / نبيع', ACTION: 'إجراء', 'List prices from': 'أسعار القائمة من', margin: 'الهامش', from: 'من', Edit: 'تعديل', Remove: 'حذف', 'Corporate post': 'صورة للشركات', 'Active in the list': 'نشط في القائمة', 'shown in the list': 'يطلع في القائمة', 'hidden from the list': 'مخفي من القائمة', 'Empty = the market now': 'فاضي = سعر السوق الحين', 'USD rate type': 'نوع سعر الدولار', 'Inter bank rate': 'سعر بين البنوك', 'USD rate': 'سعر الدولار', RATE: 'السعر', 'used when the box is empty': 'ينحسب فيه لو الخانة فاضية', 'Type the bank rate': 'اكتب سعر البنك', Corporate: 'الشركات', Updated: 'آخر تحديث', 'Rate list': 'القائمة', Base: 'الأساس', 'vs 1 USD': 'مقابل 1 دولار', 'KWD for 1 unit': 'دينار لكل 1 وحدة',
     helpTxt: 'الصفحة قسمين: أسعار بين البنوك وسعر المركزي، لكل واحد سعر دولار. IBR = سعر العملة مقابل الدولار (اليورو والجنيه: دولار لكل 1، الباقي: كم وحدة لكل 1 دولار). التكلفة = الدولار × IBR، والتكلفة لكل 1,000 = التكلفة × 1,000. ✎ لتعديل IBR والهامش (بالفلس لكل 1 وحدة). أسعار القائمة (نشتري / نبيع) من القسم اللي تختاره.' };
   const t = (k) => (AR ? T[k] || k : k);
   const $ = (id) => document.getElementById(id);
@@ -210,7 +210,7 @@
   const DIRECT = new Set(['EUR', 'GBP', 'AUD', 'NZD']);
   const FLAG = { USD: 'us', EUR: 'eu', GBP: 'gb', CAD: 'ca', AED: 'ae', SAR: 'sa', QAR: 'qa', OMR: 'om', BHD: 'bh', JOD: 'jo', EGP: 'eg', CHF: 'ch', JPY: 'jp', AUD: 'au', NZD: 'nz', CNY: 'cn', INR: 'in', TRY: 'tr', SGD: 'sg', HKD: 'hk', SEK: 'se', NOK: 'no', DKK: 'dk' };
   const kw = (iso) => { if (!iso) return '—'; const d = new Date(new Date(iso).getTime() + 3 * 3600e3), p = (n) => String(n).padStart(2, '0'); return `${p(d.getUTCDate())}/${p(d.getUTCMonth() + 1)}/${String(d.getUTCFullYear()).slice(2)} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`; };
-  document.title = t('Corporate rate cost') + ' — MS Rate'; $('eb').textContent = t('CORPORATE'); $('h1').textContent = t('Corporate rate cost');
+  document.title = t('Corporate Cost Rate') + ' — MS Rate'; $('eb').textContent = t('CORPORATE'); $('h1').textContent = t('Corporate Cost Rate');
   $('sub').textContent = AR ? T.subTxt : 'Type the USD inter-bank rate; the rest is worked out. Prices stay fixed until you save again.';
   let D = null, rows = [], ALL = false, SNAP = null, SNAPD = null;
   const msg = (s, ok) => { $('msg').innerHTML = s ? `<div class="${ok ? 'ok' : 'err'}">${esc(s)}</div>` : ''; if (ok) setTimeout(() => ($('msg').innerHTML = ''), 2500); };
@@ -278,9 +278,9 @@
       const list = rows.filter((r) => r.on !== false).map((r) => { const ibr = r.c === 'USD' ? 1 : r.ibr || r.ibrNow, a = toK(r.c, u, ibr), b = toK(r.c, uc, ibr);
         return { c: r.c, name: r.name, vals: [kd(a), f(a), g(a != null ? a * 1000 : null, 4), kd(b), f(b), g(b != null ? b * 1000 : null, 4)] }; });
       const sv = 'KWD for 1,000 units', CL = [{ h: 'KD / FC', s: 'units for 1 KWD' }, { h: 'COST', s: 'KWD for 1 unit', ink: '#7c3aed', big: 1 }, { h: 'COST / 1,000', s: sv }];
-      window.KXPIC.open({ title: t('Corporate rate cost'), date: dayLong(), red: AR ? 'للاستخدام الداخلي · لا تشارك' : 'Internal · Don\u2019t share', split: 3,
+      window.KXPIC.open({ title: t('Corporate Cost Rate'), date: dayLong(), red: AR ? 'للاستخدام الداخلي · لا تشارك' : 'Internal · Don\u2019t share', split: 3,
         groups: [{ label: t('INTER BANK RATES') + ' · USD', value: (+u).toFixed(6), bg: '#2f4fb0' }, { label: t('CBK RATE') + ' · USD', value: uc ? (+uc).toFixed(6) : '—', bg: '#0e2a5c', fg: '#f7d21e' }],
-        cols: [...CL, ...CL.map((c) => ({ ...c, ink: c.ink ? '#13234a' : c.ink }))], rows: list, foot: 'MS Nextora · ' + t('Corporate rate cost'), file: 'corporate-cost.png' });
+        cols: [...CL, ...CL.map((c) => ({ ...c, ink: c.ink ? '#13234a' : c.ink }))], rows: list, foot: 'MS Nextora · ' + t('Corporate Cost Rate'), file: 'corporate-cost.png' });
     };
     if (!ALL) $('ord').onclick = () => {
       keep(); const o = rows.slice(), w = document.createElement('div'); w.className = 'dlg';

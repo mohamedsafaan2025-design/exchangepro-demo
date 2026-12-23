@@ -6,7 +6,7 @@
   const T = { Corporate: 'الشركات', sub: 'وش يقدر كل دور يسوي في صفحات الشركات. الأدمن يقدر كل شي. الدور اللي ما تحفظ له شي يمشي على القاعدة القديمة (Rate Cost → التكلفة، Rate list → القائمة والصور).',
     Role: 'الدور', see: 'يفتح القائمة والصور', cost: 'تكلفة أسعار الشركات', edit: 'يعدّل القائمة', quote: 'عرض سعر', Save: 'حفظ', Saved: 'انحفظ ✓', 'Not set': 'ما انحفظ (القاعدة القديمة)' };
   const t = (k) => (AR ? T[k] || k : k);
-  const L = { see: 'Rate list & posts', cost: 'Corporate rate cost', edit: 'Edit the list', quote: 'Quotations' };
+  const L = { see: 'Rate list & posts', cost: 'Corporate Cost Rate', edit: 'Edit the list', quote: 'Quotations' };
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const css = `.kxcr{background:#fff;color:#13234a;border-radius:16px;box-shadow:0 10px 30px rgba(5,20,60,.25);margin:18px auto;max-width:1100px;overflow:hidden;font-family:Cairo,Tahoma,sans-serif}
     .kxcr .h{display:flex;align-items:center;gap:10px;padding:14px 18px;background:linear-gradient(90deg,#132a7c,#1b3592);color:#fff}
