@@ -52,7 +52,7 @@
 </head>
 <body>
 <main>
-  <div class="eyebrow" id="eb">MARKET · CORPORATE</div>
+  <div class="eyebrow" id="eb">CORPORATE</div>
   <h1 id="h1">Corporate posts</h1>
   <p class="sub" id="sub"></p>
   <div class="tabs" id="tabs">
@@ -67,7 +67,7 @@
 (() => {
   const AR = (localStorage.getItem('msr-lang') || '') === 'ar';
   if (AR) document.documentElement.dir = 'rtl';
-  const T = { 'MARKET · CORPORATE': 'السوق · الشركات', 'Corporate posts': 'صور أسعار الشركات', subTxt: 'صور أسعار الشركات للعملاء: صورة فيها كل العملات، أو صورة لكل عملة، أو عرض سعر لشركة.',
+  const T = { 'CORPORATE': 'الشركات', 'Corporate posts': 'صور أسعار الشركات', subTxt: 'صور أسعار الشركات للعملاء: صورة فيها كل العملات، أو صورة لكل عملة، أو عرض سعر لشركة.',
     'Main post': 'الصورة الرئيسية', 'Each currency': 'كل عملة', Quotation: 'عرض سعر', 'Company (optional)': 'اسم الشركة (اختياري)', 'Valid until': 'صالح لين', Show: 'يطلع', 'Buy and sell': 'شراء وبيع',
     'Sell only': 'بيع بس', 'Buy only': 'شراء بس', Share: 'مشاركة', Download: 'تنزيل', 'Download all': 'تنزيل الكل', 'Copy text': 'نسخ النص', Copied: 'انتسخ', Currency: 'العملة', 'Customer buys (we sell)': 'العميل يشتري (نبيع)',
     'Customer sells (we buy)': 'العميل يبيع (نشتري)', Amount: 'المبلغ', Rate: 'السعر', Total: 'المجموع', 'Save and make picture': 'احفظ وسوّ الصورة', 'Past quotations': 'عروض الأسعار السابقة', Date: 'التاريخ', Company: 'الشركة',
@@ -85,7 +85,7 @@
   const dDate = (iso) => { const d = kwD(iso); return `${DAYS[d.getUTCDay()]} · ${p2(d.getUTCDate())}/${p2(d.getUTCMonth() + 1)}/${d.getUTCFullYear()}`; };
   const dTime = (iso) => { const d = kwD(iso), h = d.getUTCHours(); return `${p2(h % 12 || 12)}:${p2(d.getUTCMinutes())} ${h < 12 ? 'AM' : 'PM'}`; };
   const short = (iso) => { const d = kwD(iso); return `${p2(d.getUTCDate())}/${p2(d.getUTCMonth() + 1)}/${String(d.getUTCFullYear()).slice(2)} ${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}`; };
-  document.title = t('Corporate posts') + ' — MS Rate'; $('eb').textContent = t('MARKET · CORPORATE'); $('h1').textContent = t('Corporate posts'); $('sub').textContent = AR ? T.subTxt : 'Corporate rate pictures for customers: one with all currencies, one for each currency, or a quotation for a company.';
+  document.title = t('Corporate posts') + ' — MS Rate'; $('eb').textContent = t('CORPORATE'); $('h1').textContent = t('Corporate posts'); $('sub').textContent = AR ? T.subTxt : 'Corporate rate pictures for customers: one with all currencies, one for each currency, or a quotation for a company.';
   document.querySelectorAll('#tabs span').forEach((s) => (s.textContent = t(s.textContent)));
   const msg = (s, ok) => { $('msg').innerHTML = s ? `<div class="${ok ? 'ok' : 'err'}">${esc(s)}</div>` : ''; if (ok) setTimeout(() => ($('msg').innerHTML = ''), 2500); };
   const api = (o) => fetch('/api/x/corp' + (o && o.q ? o.q : ''), o && o.body ? { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(o.body) } : { credentials: 'same-origin' })

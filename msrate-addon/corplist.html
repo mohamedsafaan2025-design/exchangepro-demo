@@ -58,7 +58,7 @@
 </head>
 <body>
 <main>
-  <div class="eyebrow" id="eb">PRICING · CORPORATE</div>
+  <div class="eyebrow" id="eb">CORPORATE</div>
   <h1 id="h1">Corporate rate list</h1>
   <div class="stamp"><span id="stamp">—</span></div>
   <p class="sub" id="sub"></p>
@@ -69,7 +69,7 @@
 (() => {
   const AR = (localStorage.getItem('msr-lang') || '') === 'ar';
   if (AR) document.documentElement.dir = 'rtl';
-  const T = { 'PRICING · CORPORATE': 'التسعير · الشركات', 'Corporate rate list': 'قائمة أسعار الشركات', 'Don\u2019t share. Staff only': 'لا تشارك. للموظفين فقط', 'Rates in KWD for 1 unit': 'الأسعار بالدينار لكل 1 وحدة',
+  const T = { 'CORPORATE': 'الشركات', 'Corporate rate list': 'قائمة أسعار الشركات', 'Don\u2019t share. Staff only': 'لا تشارك. للموظفين فقط', 'Rates in KWD for 1 unit': 'الأسعار بالدينار لكل 1 وحدة',
     Currency: 'العملة', 'WE BUY': 'نشتري', 'WE SELL': 'نبيع', Note: 'ملاحظة', Active: 'نشط', Edit: 'تعديل', Save: 'حفظ', Cancel: 'إلغاء', History: 'السجل', 'Copy text': 'نسخ النص', Copied: 'انتسخ',
     Posts: 'الصور', 'by hand': 'يدوي', 'Updated by': 'آخر تحديث', 'Empty = from cost + margin': 'فاضي = من التكلفة + الهامش', Close: 'إغلاق', 'No saves yet': 'ما فيه حفظ', cost: 'التكلفة', list: 'القائمة',
     Saved: 'انحفظ', 'Could not load': 'ما قدرنا نحمّل', 'No corporate rates yet. Open Corporate rate cost and save the USD rate first.': 'ما فيه أسعار شركات لين الحين. افتح تكلفة أسعار الشركات واحفظ سعر الدولار أول.' };
@@ -81,7 +81,7 @@
   const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], DAYS_AR = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
   const kw = (iso, long) => { if (!iso) return '—'; const d = new Date(new Date(iso).getTime() + 3 * 3600e3), p = (n) => String(n).padStart(2, '0'); const h = d.getUTCHours(), dt = `${p(d.getUTCDate())}/${p(d.getUTCMonth() + 1)}/${long ? d.getUTCFullYear() : String(d.getUTCFullYear()).slice(2)}`;
     return long ? `${(AR ? DAYS_AR : DAYS)[d.getUTCDay()]} · ${dt} · ${p(h % 12 || 12)}:${p(d.getUTCMinutes())} ${h < 12 ? 'AM' : 'PM'}` : `${dt} ${p(h)}:${p(d.getUTCMinutes())}`; };
-  document.title = t('Corporate rate list') + ' — MS Rate'; $('eb').textContent = t('PRICING · CORPORATE'); $('h1').textContent = t('Corporate rate list');
+  document.title = t('Corporate rate list') + ' — MS Rate'; $('eb').textContent = t('CORPORATE'); $('h1').textContent = t('Corporate rate list');
   let D = null, edit = false;
   const msg = (s, ok) => { $('msg').innerHTML = s ? `<div class="${ok ? 'ok' : 'err'}">${esc(s)}</div>` : ''; if (ok) setTimeout(() => ($('msg').innerHTML = ''), 2500); };
   const api = (o) => fetch('/api/x/corp' + (o && o.q ? o.q : ''), o && o.body ? { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(o.body) } : { credentials: 'same-origin' })
