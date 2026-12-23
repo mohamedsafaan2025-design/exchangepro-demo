@@ -91,7 +91,7 @@
   const api = (o) => fetch('/api/x/corp' + (o && o.q ? o.q : ''), o && o.body ? { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(o.body) } : { credentials: 'same-origin' })
     .then((r) => r.json().then((j) => { if (!r.ok) throw new Error(j.error || r.status); return j; }));
   const S = JSON.parse(localStorage.getItem('kx-corp-post') || '{}');
-  const opt = { company: S.company || '', valid: S.valid || '', show: S.show || 'both', lang: S.lang || (AR ? 'ar' : 'en'), theme: S.theme || 'navy' };
+  const opt = { company: S.company || '', valid: S.valid || '', show: S.show || 'both', lang: S.lang || (AR ? 'ar' : 'en'), theme: S.theme || 'royal' };
   const L2 = (en, ar) => (opt.lang === 'ar' ? ar : en); // picture language follows the Post language choice
   const QC = (new URLSearchParams(location.search).get('c') || '').toUpperCase();
   let D = null, view = QC ? 'each' : 'main', LOGO = null, FL = {}, quotes = null;
@@ -117,11 +117,11 @@
   const INK = '#0e1f5b', MUTE = '#7b88a8', LINE = '#edf1f7';
   // three designs to choose from; each only changes colours and background, the layout stays the same
   const THEMES = {
-    navy: { name: 'Navy & Gold', fg: '#fff', sub: '#fff', soft: '#c8d4f5', acc: GOLD, bar: '#060e2c', barMute: '#9fb3e8', head: INK, head2: INK, dots: 'rgba(255,255,255,.045)' },
     royal: { name: 'Royal Blue', fg: '#fff', sub: '#fff', soft: '#dbe5ff', acc: GOLD, bar: '#1b3592', barMute: '#c9d5f5', head: '#4a66c0', head2: '#13205f', dots: null },
+    navy: { name: 'Navy & Gold', fg: '#fff', sub: '#fff', soft: '#c8d4f5', acc: GOLD, bar: '#060e2c', barMute: '#9fb3e8', head: INK, head2: INK, dots: 'rgba(255,255,255,.045)' },
     light: { name: 'White & Blue', fg: INK, sub: '#1d3faa', soft: '#33415f', acc: '#9a7000', bar: INK, barMute: '#9fb3e8', head: INK, head2: '#1d3faa', dots: 'rgba(14,31,91,.06)' },
   };
-  const TH = () => THEMES[opt.theme] || THEMES.navy;
+  const TH = () => THEMES[opt.theme] || THEMES.royal;
   let SOFT = '#c8d4f5';
   const sp = (x, px) => { if ('letterSpacing' in x) x.letterSpacing = px + 'px'; };
   function bg(x, W, H) {
@@ -186,12 +186,25 @@
   }
   // contact bar at the bottom of every corporate picture
   const BAR = 110, CONTACT = [['☎', 'CALL US', 'اتصل بنا', '+965 65638415'], ['🌐', 'WEBSITE', 'الموقع', 'www.kiecokw.com'], ['✉', 'EMAIL', 'البريد', 'cs@kiecokw.com']];
+  // white line icons drawn by hand (emoji show in colour on phones)
+  function icon(x, i, cx, cy) {
+    x.save(); x.strokeStyle = '#fff'; x.fillStyle = '#fff'; x.lineWidth = 2.2; x.lineCap = 'round'; x.lineJoin = 'round';
+    if (i === 0) { // mobile phone
+      rr(x, cx - 7, cy - 11, 14, 22, 3); x.stroke(); x.beginPath(); x.moveTo(cx - 2.5, cy - 7.5); x.lineTo(cx + 2.5, cy - 7.5); x.stroke(); x.beginPath(); x.arc(cx, cy + 7, 1.5, 0, 7); x.fill();
+    } else if (i === 1) { // globe
+      x.beginPath(); x.arc(cx, cy, 10, 0, 7); x.stroke(); x.beginPath(); x.ellipse(cx, cy, 4.5, 10, 0, 0, 7); x.stroke();
+      x.beginPath(); x.moveTo(cx - 10, cy); x.lineTo(cx + 10, cy); x.stroke(); x.beginPath(); x.moveTo(cx - 8.5, cy - 5); x.lineTo(cx + 8.5, cy - 5); x.moveTo(cx - 8.5, cy + 5); x.lineTo(cx + 8.5, cy + 5); x.stroke();
+    } else { // envelope
+      rr(x, cx - 11, cy - 8, 22, 16, 2.5); x.stroke(); x.beginPath(); x.moveTo(cx - 10, cy - 6.5); x.lineTo(cx, cy + 1); x.lineTo(cx + 10, cy - 6.5); x.stroke();
+    }
+    x.restore();
+  }
   function contactBar(x, W, H) {
     const th = TH(), y = H - BAR; x.fillStyle = th.bar; x.fillRect(0, y, W, BAR); x.fillStyle = GOLD; x.fillRect(0, y, W, 4);
     const cw = W / CONTACT.length; x.textBaseline = 'middle';
     CONTACT.forEach(([ic, lbE, lbA, v], i) => { const lb = L2(lbE, lbA), X = cw * i + 46, m = y + 4 + (BAR - 4) / 2;
       if (i) { x.fillStyle = 'rgba(255,255,255,.12)'; x.fillRect(cw * i, y + 28, 1.5, BAR - 52); }
-      x.strokeStyle = GOLD; x.lineWidth = 2; x.beginPath(); x.arc(X + 24, m, 24, 0, 7); x.stroke(); x.fillStyle = '#fff'; x.textAlign = 'center'; x.font = F(700, 20); x.fillText(ic, X + 24, m + 1);
+      x.strokeStyle = GOLD; x.lineWidth = 2; x.beginPath(); x.arc(X + 24, m, 24, 0, 7); x.stroke(); icon(x, i, X + 24, m);
       x.textAlign = 'left'; sp(x, 2); x.fillStyle = th.barMute; x.font = F(800, 15); x.fillText(lb, X + 62, m - 15); sp(x, 0); x.fillStyle = '#fff'; fitText(x, v, cw - 116, 800, 23); x.fillText(v, X + 62, m + 12); });
     x.textBaseline = 'alphabetic';
   }
