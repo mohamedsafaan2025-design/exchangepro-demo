@@ -72,13 +72,19 @@
   .ct td [data-o=ib]{color:#13234a} .ct td.us .v{color:#7c3aed}
   .ct .cur img{width:34px;height:34px;border-radius:50%;box-shadow:0 0 0 2px #fff,0 0 0 3px #e2e8f0}
   .kfoot{background:#f3f6fb}
+  .kday{color:#fff;font-weight:800;font-size:13.5px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);border-radius:9px;padding:7px 12px;white-space:nowrap}
+  .kday i{font-style:normal;color:#c9d5f5;font-weight:700;font-size:12px}
+  .ghr{display:flex;align-items:center;justify-content:center;gap:12px}
+  .ghr span{font-size:12.5px;letter-spacing:.5px;text-align:start;line-height:1.15}.ghr em{display:block;font-style:normal;font-size:10.5px;color:#c9d5f5}
+  .ghr .hin{margin:0!important;max-width:170px;height:36px!important;font-size:20px!important}
   .kdec{display:flex;align-items:center;gap:8px;color:#dbe4ff;font-size:12px;font-weight:800;letter-spacing:.4px;text-transform:uppercase}
   .kdec select{height:36px;border-radius:9px;border:1px solid rgba(255,255,255,.25);background:#1f3c9e;color:#fff;font-weight:800;padding:0 8px}
-  .tblw{padding:4px 16px 6px}
+  .tblw{padding:0 16px 6px}
   table.ct{table-layout:fixed;min-width:1000px}
   .ct td,.ct th{overflow:hidden;text-overflow:ellipsis}
   .ct thead tr:first-child th{transform:translateY(8px)}
-  .ct th.gh{min-width:0!important;padding:12px 10px 14px}
+  table.ct{margin-top:-4px}
+  .ct th.gh{min-width:0!important;padding:8px 10px}
   .ct td{height:62px}
   .ct td .v,.ct td .vk{font-size:17px}
   /* two halves: Inter bank | CBK */
@@ -154,7 +160,7 @@
     .top .fld{flex:1 1 140px} .top .fld .big,.top .fld input,.top .fld select{width:100%}
     .acts{width:100%} .acts .kbtn{flex:1}
   }
-  @media (max-width:700px){table.ct{min-width:0;table-layout:auto} .ct colgroup{display:none} .ct thead tr:first-child th{transform:none} .ct td{height:auto;overflow:visible} .kdec{flex:1;justify-content:flex-end}}
+  @media (max-width:700px){table.ct{min-width:0;table-layout:auto} .ct colgroup{display:none} .ct thead tr:first-child th{transform:none} .ct td{height:auto;overflow:visible} .kdec{flex:1;justify-content:flex-end} .ghr{flex-direction:column;gap:4px;align-items:stretch} .ghr span{text-align:center} .ghr .hin{max-width:none;width:100%;font-size:18px!important} .kday{width:100%;text-align:center}}
   @media (max-width:700px){main{padding:18px 10px 100px}h1{font-size:23px}.top{padding:12px}.big{width:140px}.acts{margin:0}}
 </style>
 </head>
@@ -192,6 +198,7 @@
   const fx = (v, d) => (v == null || !isFinite(v) ? '—' : (+v).toFixed(d));
   const toK = (c, u, i) => (c === 'USD' ? u : u > 0 && i > 0 ? (DIRECT.has(c) ? u * i : u / i) : null);
 
+  function dayLong() { const d = new Date(Date.now() + 3 * 3600e3), p = (n) => String(n).padStart(2, '0'); return `${(AR ? ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'] : ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'])[d.getUTCDay()]} · ${p(d.getUTCDate())}/${p(d.getUTCMonth() + 1)}/${d.getUTCFullYear()}`; }
   function calc() {
     const u = num($('uIb').value), uc = num($('uCbk').value) || D.cbkUsd, base = $('base').value, dec = +$('dec').value;
    
@@ -207,10 +214,10 @@
   function draw() {
     const dec = D.dec;
     $('app').innerHTML = `
-    <div class="kc"><div class="kbar"><div class="kname">🏢 ${t('Corporate')}</div><label class="kdec">${t('Decimals')}<select id="dec">${[3, 4, 5, 6].map((d) => `<option${d === dec ? ' selected' : ''}>${d}</option>`).join('')}</select></label><select id="base" hidden><option value="ib"${D.base !== 'cbk' ? ' selected' : ''}>ib</option><option value="cbk"${D.base === 'cbk' ? ' selected' : ''}>cbk</option></select>
+    <div class="kc"><div class="kbar"><div class="kname">🏢 ${t('Corporate')}</div><div class="kday">📅 ${dayLong()}${D.at ? ` <i>· ${t('Saved')} ${kw(D.at)}</i>` : ''}</div><label class="kdec">${t('Decimals')}<select id="dec">${[3, 4, 5, 6].map((d) => `<option${d === dec ? ' selected' : ''}>${d}</option>`).join('')}</select></label><select id="base" hidden><option value="ib"${D.base !== 'cbk' ? ' selected' : ''}>ib</option><option value="cbk"${D.base === 'cbk' ? ' selected' : ''}>cbk</option></select>
       <div class="acts"><button class="kbtn" id="live">↻ ${t('Use live IBR')}</button><button class="kbtn" id="addB">＋ ${t('Add Currency')}</button><button class="kbtn" id="hist">🕘 ${t('History')}</button><a class="kbtn" href="corplist.html">📋 ${t('Rate list')}</a><a class="kbtn" href="corpposts.html">📣 ${t('Posts')}</a><button class="kbtn b-ok" id="save">💾 ${t('Save')}</button></div></div>
       <div class="tblw"><div class="tw"><table class="ct"><colgroup><col style="width:17%"><col style="width:11%"><col style="width:14%"><col style="width:14%"><col style="width:14%"><col style="width:14%"><col style="width:16%"></colgroup>
-      <thead><tr><th class="sp" colspan="2"></th><th class="gh gib" colspan="2">${t('INTER BANK RATES')} · USD<input class="hin" id="uIb" inputmode="decimal" placeholder="${t('type it')}" value="${D.usdIb != null ? D.usdIb.toFixed(6) : ''}"><small>${t('KWD for 1 USD')}</small></th><th class="gh gcb" colspan="2">${t('CBK RATE')} · USD<input class="hin" id="uCbk" inputmode="decimal" placeholder="${D.cbkUsd ? D.cbkUsd.toFixed(6) : ''}" value="${D.usdCbk != null ? (+D.usdCbk).toFixed(6) : ''}"><small>${D.cbkDate ? 'CBK ' + esc(D.cbkDate.split('-').reverse().join('/')) + (AR ? ' · فاضي = سعر المركزي' : ' · empty = CBK rate') : ''}</small></th><th class="sp"></th></tr>
+      <thead><tr><th class="sp" colspan="2"></th><th class="gh gib" colspan="2"><div class="ghr"><span>${t('INTER BANK RATES')}<em>USD</em></span><input class="hin" id="uIb" inputmode="decimal" placeholder="${t('type it')}" value="${D.usdIb != null ? D.usdIb.toFixed(6) : ''}"></div></th><th class="gh gcb" colspan="2"><div class="ghr"><span>${t('CBK RATE')}<em>USD</em></span><input class="hin" id="uCbk" inputmode="decimal" title="${AR ? 'فاضي = سعر المركزي اليوم' : 'Empty = today\'s CBK rate'}" placeholder="${D.cbkUsd ? D.cbkUsd.toFixed(6) : ''}" value="${D.usdCbk != null ? (+D.usdCbk).toFixed(6) : ''}"></div></th><th class="sp"></th></tr>
       <tr><th class="l">${t('Currency').toUpperCase()}</th><th><i style="background:#22c55e"></i>IBR<small>${t('vs 1 USD')}</small></th>
         <th><i style="background:#a78bfa"></i>${t('COST')}<small>${t('KWD for 1 unit')}</small></th><th>${t('COST PER 1,000')}<small>${t('KWD for 1,000 units')}</small></th>
         <th><i style="background:#f7c21e"></i>${t('COST')}<small>${t('KWD for 1 unit')}</small></th><th>${t('COST PER 1,000')}<small>${t('KWD for 1,000 units')}</small></th>
