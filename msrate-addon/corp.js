@@ -53,8 +53,8 @@ function rowsOf(cfg, m) {
     return { c: x.c, name: m.N[x.c] || x.c, direct: DIRECT.has(x.c), ibr: r6(ibr), ibrNow: r6(now.v), ibrSrc: x.c === 'USD' ? 'fixed' : num(x.ibr) ? 'saved' : now.src, nowSrc: now.src,
       ib: r6(ib), cbk: r6(cbk), cbkOwn: m.F[x.c] || null, ms, mb, sellCost: r6(sellC), buyCost: r6(buyC), sell: r6(sell), buy: r6(buy),
       sellHand: !!num(x.sell), buyHand: !!num(x.buy), on: x.on !== false, note: String(x.note || '').slice(0, 120),
-      // profit for 100,000 units of the currency, against the inter-bank rate
-      pSell: sell != null && ib != null ? r6((sell - ib) * 1e5) : null, pBuy: buy != null && ib != null ? r6((ib - buy) * 1e5) : null };
+      // profit for 100,000 units of the currency, against the rate the prices come from (inter bank or CBK)
+      pSell: sell != null && b != null ? r6((sell - b) * 1e5) : null, pBuy: buy != null && b != null ? r6((b - buy) * 1e5) : null };
   });
 }
 async function load(env, co) {
@@ -89,7 +89,10 @@ export async function corpApi(req, env, me, url) {
   const b = await req.json().catch(() => ({})), cfg = await load(env, co), at = new Date().toISOString();
   if (b.act === 'cost') {
     if (!canCost(me)) return J({ error: 'Only who may open Rate Cost calculation can change the corporate costs' }, 403);
-    const usdIb = num(b.usdIb); if (!(usdIb > 0.1 && usdIb < 1)) return J({ error: 'Type the USD inter-bank rate (KWD for 1 USD), e.g. 0.313800' }, 400);
+    // one USD rate: inter bank (typed) or CBK (typed, or today's CBK rate when left empty)
+    const base = b.base === 'cbk' ? 'cbk' : 'ib', usd = num(b.usd ?? b.usdIb) || (base === 'cbk' ? m.F.USD || null : null);
+    if (!(usd > 0.1 && usd < 1)) return J({ error: 'Type the USD rate (KWD for 1 USD), e.g. 0.313800' }, 400);
+    const usdIb = usd;
     const old = new Map(cfg.cur.map((x) => [x.c, x])), seen = new Set(), cur = [];
     for (const x of Array.isArray(b.cur) ? b.cur.slice(0, 40) : []) {
       const c = String(x.c || '').toUpperCase(); if (!/^[A-Z]{3}$/.test(c) || seen.has(c)) continue; seen.add(c);
@@ -99,7 +102,7 @@ export async function corpApi(req, env, me, url) {
       cur.push({ c, ibr, ms, mb, on: o.on !== false, note: o.note || '', sell: o.sell ?? null, buy: o.buy ?? null });
     }
     if (!cur.length) return J({ error: 'Add at least one currency' }, 400);
-    Object.assign(cfg, { usdIb, usdCbk: num(b.usdCbk) || null, base: b.base === 'cbk' ? 'cbk' : 'ib', dec: [3, 4, 5, 6].includes(+b.dec) ? +b.dec : 6, cur, at, by: me.name || me.u });
+    Object.assign(cfg, { usdIb, usdCbk: usd, base, dec: [3, 4, 5, 6].includes(+b.dec) ? +b.dec : 6, cur, at, by: me.name || me.u });
     await env.DB.batch([kvPut(env, `x:corp:${co}`, cfg), await snap(env, co, cfg, m, me, 'cost')]);
     return J(view(cfg, m, me));
   }
