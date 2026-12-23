@@ -136,12 +136,19 @@
       if (k < SV.length - 1) { x.fillStyle = GOLD; x.fillText(DOT, sx, y + 28); const d = x.measureText(DOT).width; sx += rtl ? -d : d; } });
     x.direction = 'ltr'; x.textBaseline = 'alphabetic';
   }
+  // gold notice pill: rates can change any time
+  const DISC = 56;
+  function disclaimer(x, W, y) {
+    const s = L2('RATES ARE SUBJECT TO CHANGE AT ANY TIME', 'الأسعار قابلة للتغيير في أي وقت'); x.font = F(900, 19); const w = x.measureText(s).width + 56;
+    x.fillStyle = GOLD; rr(x, W / 2 - w / 2, y, w, 40, 20); x.fill();
+    x.fillStyle = '#1b2f8f'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.direction = opt.lang === 'ar' ? 'rtl' : 'ltr'; x.fillText(s, W / 2, y + 21); x.direction = 'ltr'; x.textBaseline = 'alphabetic';
+  }
   const validTxt = (v) => L2('Valid until ' + v, 'صالح لين ' + v), forTxt = (c) => L2('Prepared for ' + c, 'مقدّم إلى ' + c);
   function footer(x, W, H, extra) {
     const parts = []; if (opt.valid) parts.push(validTxt(opt.valid)); if (extra) parts.push(extra);
-    const py = H - BAR - 30 - 54 - parts.length * 32; servicesPill(x, W, py, W - 120);
+    const py = H - BAR - 30 - 54 - DISC - parts.length * 32; servicesPill(x, W, py, W - 120); disclaimer(x, W, py + 54 + 14);
     x.fillStyle = 'rgba(255,255,255,.85)'; x.textAlign = 'center'; x.direction = opt.lang === 'ar' ? 'rtl' : 'ltr';
-    parts.forEach((s, i) => { fitText(x, s, W - 100, 700, 22); x.fillText(s, W / 2, py + 54 + 34 + i * 32); }); x.direction = 'ltr'; contactBar(x, W, H);
+    parts.forEach((s, i) => { fitText(x, s, W - 100, 700, 22); x.fillText(s, W / 2, py + 54 + DISC + 34 + i * 32); }); x.direction = 'ltr'; contactBar(x, W, H);
   }
   // contact bar at the bottom of every corporate picture
   const BAR = 104, CONTACT = [['☎', 'CALL US', 'اتصل بنا', '+965 65638415'], ['🌐', 'WEBSITE', 'الموقع', 'www.kiecokw.com'], ['✉', 'EMAIL', 'البريد', 'cs@kiecokw.com']];
@@ -165,7 +172,7 @@
     const L = act(); await flags(L.map((r) => r.c));
     const W = 1080, C = mainCols(), top = 250, foot = 150, cx = 44, cw = W - 88, hh = 78;
     const rh = Math.min(96, Math.floor((1350 - top - foot - hh - 24) / Math.max(1, L.length))), ch = hh + rh * L.length + 22;
-    const H = Math.max(900, top + ch + 26 + 54 + 40 + (opt.valid || opt.company ? 34 : 0)) + BAR, x = cv.getContext('2d'); cv.width = W; cv.height = H; bg(x, W, H); header(x, W, 'Corporate Rates', 'أسعار الشركات', D.at);
+    const H = Math.max(900, top + ch + 26 + 54 + DISC + 40 + (opt.valid || opt.company ? 34 : 0)) + BAR, x = cv.getContext('2d'); cv.width = W; cv.height = H; bg(x, W, H); header(x, W, 'Corporate Rates', 'أسعار الشركات', D.at);
     // white card with a soft shadow
     x.save(); x.shadowColor = 'rgba(5,20,60,.35)'; x.shadowBlur = 30; x.shadowOffsetY = 10; x.fillStyle = '#fff'; rr(x, cx, top, cw, ch, 26); x.fill(); x.restore();
     const hg = x.createLinearGradient(cx, 0, cx + cw, 0); hg.addColorStop(0, '#4a66c0'); hg.addColorStop(1, '#13205f');
@@ -187,9 +194,9 @@
       C.forEach((c, j) => { const s = c.v(r); x.textAlign = 'center'; x.fillStyle = c.c; fitText(x, s, colW - 30, 700, Math.min(46, rh * .52), NUMF); x.fillText(s, colX(j), m + 2); });
     });
     // footer pill: our services
-    const fy = top + ch + 26; servicesPill(x, W, fy, cw);
+    const fy = top + ch + 26; servicesPill(x, W, fy, cw); disclaimer(x, W, fy + 54 + 14);
     const ex = [opt.valid ? validTxt(opt.valid) : '', opt.company ? forTxt(opt.company) : ''].filter(Boolean).join('   •   ');
-    if (ex) { x.textAlign = 'center'; x.fillStyle = 'rgba(255,255,255,.85)'; x.font = F(700, 20); x.direction = RT ? 'rtl' : 'ltr'; x.fillText(ex, W / 2, fy + 80); x.direction = 'ltr'; }
+    if (ex) { x.textAlign = 'center'; x.fillStyle = 'rgba(255,255,255,.85)'; x.font = F(700, 20); x.direction = RT ? 'rtl' : 'ltr'; x.fillText(ex, W / 2, fy + 80 + DISC); x.direction = 'ltr'; }
     x.textBaseline = 'alphabetic'; contactBar(x, W, H);
   }
   async function drawOne(cv, r) {
