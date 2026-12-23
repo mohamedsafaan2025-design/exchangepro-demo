@@ -1,0 +1,45 @@
+// 🏢 Settings → a "Corporate" card for the admin: what each role may do in the Corporate pages.
+// Added at the end of the system's Settings page; it does not touch the system's own role editor.
+(() => {
+  if (window.__kxCorpRoles) return; window.__kxCorpRoles = 1;
+  const AR = (localStorage.getItem('msr-lang') || '') === 'ar';
+  const T = { Corporate: 'الشركات', sub: 'وش يقدر كل دور يسوي في صفحات الشركات. الأدمن يقدر كل شي. الدور اللي ما تحفظ له شي يمشي على القاعدة القديمة (Rate Cost → التكلفة، Rate list → القائمة والصور).',
+    Role: 'الدور', see: 'يفتح القائمة والصور', cost: 'تكلفة أسعار الشركات', edit: 'يعدّل القائمة', quote: 'عرض سعر', Save: 'حفظ', Saved: 'انحفظ ✓', 'Not set': 'ما انحفظ (القاعدة القديمة)' };
+  const t = (k) => (AR ? T[k] || k : k);
+  const L = { see: 'Rate list & posts', cost: 'Corporate rate cost', edit: 'Edit the list', quote: 'Quotations' };
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const css = `.kxcr{background:#fff;color:#13234a;border-radius:16px;box-shadow:0 10px 30px rgba(5,20,60,.25);margin:18px auto;max-width:1100px;overflow:hidden;font-family:Cairo,Tahoma,sans-serif}
+    .kxcr .h{display:flex;align-items:center;gap:10px;padding:14px 18px;background:linear-gradient(90deg,#132a7c,#1b3592);color:#fff}
+    .kxcr .h b{font-size:17px}.kxcr .h .ic{width:34px;height:34px;border-radius:10px;background:#f7c21e;color:#0c1d55;display:flex;align-items:center;justify-content:center;font-size:18px}
+    .kxcr .h button{margin-inline-start:auto;height:36px;border:0;border-radius:9px;background:#16a34a;color:#fff;font:800 13.5px Cairo,sans-serif;padding:0 16px;cursor:pointer}
+    .kxcr p{margin:0;padding:10px 18px;font-size:12.5px;color:#64748b;font-weight:700;background:#f3f6fb}
+    .kxcr .w{overflow-x:auto}.kxcr table{border-collapse:collapse;width:100%;font-size:13.5px}
+    .kxcr th{background:#eef2fb;color:#1d3a9a;font-weight:800;padding:10px;text-align:center;white-space:nowrap;font-size:12px}
+    .kxcr th:first-child,.kxcr td:first-child{text-align:start}
+    .kxcr td{padding:10px;border-bottom:1px solid #eef2f7;text-align:center;font-weight:700}
+    .kxcr td small{display:block;color:#94a3b8;font-size:11px}
+    .kxcr input{width:20px;height:20px;accent-color:#16a34a;cursor:pointer}
+    .kxcr .msg{padding:8px 18px;font-weight:800;font-size:13px}.kxcr .msg.ok{color:#166534}.kxcr .msg.er{color:#b91c1c}`;
+  async function go() {
+    const r = await fetch('/api/x/corp?v=roles', { credentials: 'same-origin' }); if (!r.ok) return;
+    const D = await r.json(); if (!D.roles) return;
+    const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+    const box = document.createElement('section'); box.className = 'kxcr'; box.id = 'kx-corp-roles'; if (AR) box.dir = 'rtl';
+    box.innerHTML = `<div class="h"><span class="ic">🏢</span><b>${t('Corporate')}</b><button type="button" data-s>💾 ${t('Save')}</button></div>
+      <p>${AR ? T.sub : 'What each role may do in the Corporate pages. The admin may do everything. A role you never save keeps the old rule (Rate Cost → cost, Rate list → list and posts).'}</p>
+      <div class="w"><table><thead><tr><th>${t('Role')}</th>${D.rights.map((k) => `<th>${AR ? t(k) : L[k]}</th>`).join('')}</tr></thead>
+      <tbody>${D.roles.map((ro) => `<tr data-r="${esc(ro.id)}"><td>${esc(ro.name)}${D.set[ro.id] ? '' : `<small>${t('Not set')}</small>`}</td>${D.rights.map((k) => `<td><input type="checkbox" data-k="${k}"${D.set[ro.id] && D.set[ro.id][k] ? ' checked' : ''}></td>`).join('')}</tr>`).join('')}</tbody></table></div><div class="msg"></div>`;
+    (document.querySelector('main') || document.body).appendChild(box);
+    // ticking cost, edit or quote ticks "see" too (they all need the pages)
+    box.addEventListener('change', (e) => { const i = e.target; if (i.dataset.k && i.dataset.k !== 'see' && i.checked) i.closest('tr').querySelector('[data-k=see]').checked = true;
+      if (i.dataset.k === 'see' && !i.checked) i.closest('tr').querySelectorAll('input').forEach((x) => (x.checked = false)); });
+    box.querySelector('[data-s]').onclick = async () => {
+      const set = {}; box.querySelectorAll('tr[data-r]').forEach((tr) => { set[tr.dataset.r] = Object.fromEntries([...tr.querySelectorAll('input')].map((i) => [i.dataset.k, i.checked])); });
+      const m = box.querySelector('.msg');
+      try { const r2 = await fetch('/api/x/corp?roles=1', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ set }) });
+        const j = await r2.json(); if (!r2.ok) throw new Error(j.error || r2.status); m.className = 'msg ok'; m.textContent = t('Saved');
+        box.querySelectorAll('td small').forEach((s) => s.remove()); } catch (e) { m.className = 'msg er'; m.textContent = e.message; }
+    };
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(go, 400)); else setTimeout(go, 400);
+})();

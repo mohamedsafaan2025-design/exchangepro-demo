@@ -244,7 +244,7 @@
     (view === 'each' ? showEach : view === 'quote' ? showQuote : showMain)().catch((e) => msg(e.message)); };
   $('tabs').onclick = (e) => { const b = e.target.closest('[data-v]'); if (!b) return; view = b.dataset.v; document.querySelectorAll('#tabs button').forEach((x) => x.classList.toggle('on', x === b)); show(); };
   Promise.all([api(), api({ q: '?v=logo' }).catch(() => ({})), document.fonts && document.fonts.load ? Promise.all([document.fonts.load('900 40px Cairo'), document.fonts.load('700 40px Oswald')]).catch(() => 0) : 0])
-    .then(async ([j, lg]) => { D = j; LOGO = await img(lg.logo); if (QC) document.querySelectorAll('#tabs button').forEach((x) => x.classList.toggle('on', x.dataset.v === 'each')); show(); }).catch((e) => { $('app').innerHTML = ''; msg(t('Could not load') + ': ' + e.message); });
+    .then(async ([j, lg]) => { D = j; LOGO = await img(lg.logo); if (j.canQuote === false) { const q = document.querySelector('#tabs [data-v=quote]'); if (q) q.remove(); if (view === 'quote') view = 'main'; } if (QC) document.querySelectorAll('#tabs button').forEach((x) => x.classList.toggle('on', x.dataset.v === 'each')); show(); }).catch((e) => { $('app').innerHTML = ''; msg(t('Could not load') + ': ' + e.message); });
 })();
 </script>
 <script src="/ms.js"></script>

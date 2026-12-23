@@ -24,7 +24,8 @@ import HEALTH_PAGE from './health.html';
 import CORP_COST from './corpcost.html';
 import CORP_LIST from './corplist.html';
 import CORP_POSTS from './corpposts.html';
-import { corpApi, canCost as corpCost, canSee as corpSee } from './corp.js';
+import { corpApi, canCost as corpCost, canSee as corpSee, corpRights, corpPages } from './corp.js';
+import CORP_ROLES_JS from './corp-roles.userscript';
 import { feedIn, feedSetup, feedStatus, compRates, tryRead, feedNeed, feedLog } from './feed.js';
 import { publicApi, adminApi, personalApi, myApi, linkBrand, linkPage, linkLogo, linkCard, runBal, moveInfo, moveDone, empHist, audit } from './sched.js';
 
@@ -52,7 +53,7 @@ const PATCHES = [
   ["['Overview', ['dash', 'rcalc']]", "['Overview', ['dash', 'rcalc', 'health']]"],
   ["['Market', ['competitors', 'cbk', 'world', 'egypt', 'posts']]", "['Market', ['competitors', 'ratehist', 'cbk', 'world', 'egypt', 'posts']], ['Corporate', ['corpcost', 'corplist', 'corpposts']]"],
   // 🏢 23 Dec: Corporate — rate cost and rate list (Pricing), posts (Market)
-  ["{ id: 'smart', href: 'smart.html'", "{ id: 'corpcost', href: 'corpcost.html', en: 'Corporate rate cost', short: 'Corp. cost', need: 'cost', ic: '<rect x=\"4\" y=\"3\" width=\"16\" height=\"18\" rx=\"2\"/><path d=\"M9 7h2M13 7h2M9 11h2M13 11h2M9 15h2M13 15h2\"/>' },\n    { id: 'corplist', href: 'corplist.html', en: 'Corporate rate list', short: 'Corp. list', need: 'ratelist', ic: '<path d=\"M3 21h18M5 21V7l7-4 7 4v14\"/><path d=\"M9 21v-6h6v6\"/>' },\n    { id: 'corpposts', href: 'corpposts.html', en: 'Corporate posts', short: 'Corp. posts', need: 'ratelist', ic: '<rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"3\"/><path d=\"M7 9h10M7 13h6\"/>' },\n    { id: 'smart', href: 'smart.html'"],
+  ["{ id: 'smart', href: 'smart.html'", "{ id: 'corpcost', href: 'corpcost.html', en: 'Corporate rate cost', short: 'Corp. cost', ic: '<rect x=\"4\" y=\"3\" width=\"16\" height=\"18\" rx=\"2\"/><path d=\"M9 7h2M13 7h2M9 11h2M13 11h2M9 15h2M13 15h2\"/>' },\n    { id: 'corplist', href: 'corplist.html', en: 'Corporate rate list', short: 'Corp. list', ic: '<path d=\"M3 21h18M5 21V7l7-4 7 4v14\"/><path d=\"M9 21v-6h6v6\"/>' },\n    { id: 'corpposts', href: 'corpposts.html', en: 'Corporate posts', short: 'Corp. posts', ic: '<rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"3\"/><path d=\"M7 9h10M7 13h6\"/>' },\n    { id: 'smart', href: 'smart.html'"],
   ["    Reports: '<path d=\"M4 20V10M10 20V4M16 20v-7M21 20H3\"/>',", "    Corporate: '<rect x=\"4\" y=\"3\" width=\"16\" height=\"18\" rx=\"2\"/><path d=\"M9 7h2M13 7h2M9 11h2M13 11h2M10 21v-4h4v4\"/>',\n    Reports: '<path d=\"M4 20V10M10 20V4M16 20v-7M21 20H3\"/>',"],
   ["['Customers', ['customers', 'ccdash', 'ccsetup']]", "['Customers', ['customers', 'ccdash', 'ccperf', 'ccsetup']]"],
   ["'Competitors rate': 'أسعار المنافسين',", "'Competitors rate': 'أسعار المنافسين', 'Corporate': 'الشركات', 'Corporate rate cost': 'تكلفة أسعار الشركات', 'Corp. cost': 'تكلفة الشركات', 'Corporate rate list': 'قائمة أسعار الشركات', 'Corp. list': 'قائمة الشركات', 'Corporate posts': 'صور أسعار الشركات', 'Corp. posts': 'صور الشركات', 'Rate history': 'سجل الأسعار', 'Customer care performance': 'أداء خدمة العملاء', 'CC performance': 'أداء خدمة العملاء', 'System health': 'صحة السيستم', 'Health': 'صحة السيستم',"],
@@ -115,7 +116,7 @@ async function whoAmI(req) {
   const j = await r.json().catch(() => null);
   if (!j || !j.me) return null;
   const perms = j.me.perms || [], admin = j.me.role === 'admin';
-  return { ok: admin || perms.includes('hr'), edit: admin || perms.includes('hr.edit'), admin, perms, pages: Array.isArray(j.me.pages) ? j.me.pages : [], co: String(j.co || '1001'), u: j.me.u, name: j.me.name || j.me.u };
+  return { ok: admin || perms.includes('hr'), edit: admin || perms.includes('hr.edit'), admin, perms, pages: Array.isArray(j.me.pages) ? j.me.pages : [], co: String(j.co || '1001'), u: j.me.u, name: j.me.name || j.me.u, role: String(j.me.role || '') };
 }
 
 // ⚡ same bytes as last time → "304 Not Modified" (the browser reuses its copy; still checked on every open, so changes show at once)
@@ -350,6 +351,7 @@ export default {
       if (corpPg) {
         const me = await whoAmI(req);
         if (!me) return Response.redirect(url.origin + '/?next=' + corpPg[1] + '.html', 302);
+        if (env.DB) me.kxc = await corpRights(env, me);
         if (!(corpPg[1] === 'corpcost' ? corpCost(me) : corpSee(me))) return Response.redirect(url.origin + '/', 302);
         return await htmlPage(req, corpPg[1] === 'corpcost' ? CORP_COST : corpPg[1] === 'corplist' ? CORP_LIST : CORP_POSTS);
       }
@@ -464,6 +466,27 @@ export default {
       return json({ error: 'Staff list error' }, 500);
     }
     const { r, rh } = await pass(req, url);
+    // 🏢 the Corporate pages each role may open (Settings → Corporate) join the user's page list, so the menu shows them
+    if (path === '/api/me' && req.method === 'GET' && r.status === 200 && env.DB && /json/.test(r.headers.get('Content-Type') || '')) {
+      const j = await r.clone().json().catch(() => null);
+      if (j && j.me) {
+        const add = await corpPages(env, String(j.co || '1001'), String(j.me.role || ''), j.me.pages || [], j.me.perms || []).catch(() => []);
+        j.me.pages = [...new Set([...(Array.isArray(j.me.pages) ? j.me.pages : []).filter((p) => !/^corp(cost|list|posts)$/.test(p)), ...add])];
+        rh.delete('Content-Length'); rh.delete('ETag'); rh.delete('Content-Encoding'); rh.set('Cache-Control', 'no-store');
+        return new Response(JSON.stringify(j), { status: 200, headers: rh });
+      }
+    }
+    // 🏢 Settings: the admin gets a "Corporate" card (rights of each role)
+    if (/^\/settings(\.html)?$/.test(path) && req.method === 'GET' && r.status === 200 && /text\/html/.test(r.headers.get('Content-Type') || '')) {
+      const me = await whoAmI(req).catch(() => null);
+      if (me && me.admin) {
+        let html = await r.text(); const m = /<script nonce="([^"]+)"/.exec(html), nonce = m ? ` nonce="${m[1]}"` : '';
+        const tag = `<script${nonce}>${CORP_ROLES_JS.replace(/<\/script/gi, '<\\/script')}</script>`;
+        html = html.includes('</body>') ? html.replace('</body>', () => tag + '</body>') : html + tag;
+        rh.delete('Content-Length'); rh.delete('ETag'); rh.delete('Content-Encoding'); rh.set('Cache-Control', 'no-store');
+        return new Response(html, { status: 200, headers: rh });
+      }
+    }
     // 🏢 Al Muzaini: read it from here on the minute timer and whenever the rates are opened (at most once a minute)
     if (ctx && path === '/api/tick' && req.method === 'POST') { ctx.waitUntil(deskMorning(env).catch(() => {})); ctx.waitUntil(healthTick(env, (co) => pushAdmins(env, co, 'high')).catch(() => {})); }
     if (ctx && ((path === '/api/tick' && req.method === 'POST') || (path === '/api/comp-rates' && req.method === 'GET'))) ctx.waitUntil(tryRead(env, req.cf && req.cf.colo, path === '/api/tick' ? 'timer' : 'page').catch(() => {}));

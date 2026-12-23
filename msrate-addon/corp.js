@@ -21,9 +21,25 @@ const DEF = ['USD', 'EUR', 'GBP', 'CAD', 'AED', 'SAR', 'QAR', 'OMR', 'BHD'];
 // live quotes the system reads (world cache, Yahoo names)
 const LIVE = { EUR: 'EURUSD=X', GBP: 'GBPUSD=X', AUD: 'AUDUSD=X', NZD: 'NZDUSD=X' };
 
-export const canCost = (me) => me.admin || me.pages.includes('cost');
-export const canSee = (me) => me.admin || me.pages.includes('ratelist') || me.pages.includes('cost');
-const canEdit = (me) => me.admin || me.perms.includes('ratelist.edit');
+// 🔐 rights per role (Settings → Corporate): kv x:corp:roles:<co> = { <role id>: { see, cost, edit, quote } }.
+//    A role not set there keeps the old rule (Rate Cost page → cost; Rate list → list and posts; Rate list edit → edit).
+export const RIGHTS = ['see', 'cost', 'edit', 'quote'];
+export async function corpRights(env, me) {
+  if (me.admin) return { see: true, cost: true, edit: true, quote: true };
+  const set = P(await kvGet(env, `x:corp:roles:${me.co}`), {}), r = set[me.role];
+  if (r) { const o = Object.fromEntries(RIGHTS.map((k) => [k, !!r[k]])); if (o.cost || o.edit || o.quote) o.see = true; return o; }
+  const cost = me.pages.includes('cost'), see = cost || me.pages.includes('ratelist');
+  return { see, cost, edit: me.perms.includes('ratelist.edit'), quote: see };
+}
+// the menu pages a role may open (added to /api/me so the menu shows them)
+export async function corpPages(env, co, role, pages, perms) {
+  const r = await corpRights(env, { admin: role === 'admin', co, role, pages: pages || [], perms: perms || [] });
+  return [r.cost && 'corpcost', r.see && 'corplist', r.see && 'corpposts'].filter(Boolean);
+}
+export const canCost = (me) => (me.kxc ? me.kxc.cost : me.admin || me.pages.includes('cost'));
+export const canSee = (me) => (me.kxc ? me.kxc.see : me.admin || me.pages.includes('ratelist') || me.pages.includes('cost'));
+const canEdit = (me) => (me.kxc ? me.kxc.edit : me.admin || me.perms.includes('ratelist.edit'));
+const canQuote = (me) => (me.kxc ? me.kxc.quote : canSee(me));
 
 async function market(env, co) {
   const [cbk, world, posts] = await Promise.all([kvGet(env, 'cbk'), kvGet(env, 'world:cache:KWD'), kvGet(env, `co:${co}:posts:state`)]);
@@ -67,7 +83,7 @@ function view(cfg, m, me) {
   const strip = (r) => ({ c: r.c, name: r.name, sell: r.sell, buy: r.buy, on: r.on, note: r.note, sellHand: r.sellHand, buyHand: r.buyHand });
   return { usdIb: cost ? num(cfg.usdIb) : undefined, usdCbk: cost ? num(cfg.usdCbk) : undefined, cbkUsd: m.F.USD || null, cbkDate: m.cbkDate, liveAt: m.liveAt,
     base: cfg.base === 'cbk' ? 'cbk' : 'ib', dec: [3, 4, 5, 6].includes(+cfg.dec) ? +cfg.dec : 6, at: cfg.at, by: cfg.by,
-    rows: cost ? rows : rows.map(strip), canCost: cost, canEdit: canEdit(me) || cost, all: cost ? Object.keys(m.F).sort().map((k) => [k, m.N[k]]) : undefined };
+    rows: cost ? rows : rows.map(strip), canCost: cost, canEdit: canEdit(me) || cost, canQuote: canQuote(me), all: cost ? Object.keys(m.F).sort().map((k) => [k, m.N[k]]) : undefined };
 }
 async function snap(env, co, cfg, m, me, what) {
   const k = `x:corp:h:${co}`, h = P(await kvGet(env, k), []);
@@ -77,8 +93,22 @@ async function snap(env, co, cfg, m, me, what) {
 }
 
 export async function corpApi(req, env, me, url) {
+  me.kxc = await corpRights(env, me);
+  const co = me.co;
+  // Settings → Corporate: the admin sets the rights of each role
+  if (url.searchParams.get('v') === 'roles' || req.method === 'POST' && url.searchParams.get('roles') === '1') {
+    if (!me.admin) return J({ error: 'Only the admin sets the roles' }, 403);
+    const roles = P(await kvGet(env, `co:${co}:roles`), []).map((r) => ({ id: String(r.id), name: String(r.name || r.id) }));
+    if (req.method === 'POST') {
+      const b = await req.json().catch(() => ({})), ids = new Set(roles.map((r) => r.id)), set = {};
+      for (const [id, v] of Object.entries(b.set || {})) if (ids.has(id) && v && typeof v === 'object') set[id] = Object.fromEntries(RIGHTS.map((k) => [k, !!v[k]]));
+      await kvPut(env, `x:corp:roles:${co}`, set).run();
+    }
+    const set = P(await kvGet(env, `x:corp:roles:${co}`), {});
+    return J({ roles, set, rights: RIGHTS });
+  }
   if (!canSee(me)) return J({ error: 'No permission' }, 403);
-  const co = me.co, m = await market(env, co);
+  const m = await market(env, co);
   if (req.method === 'GET') {
     const v = url.searchParams.get('v');
     if (v === 'hist') { const h = P(await kvGet(env, `x:corp:h:${co}`), []); return J({ hist: canCost(me) ? h : h.map((s) => ({ at: s.at, by: s.by, what: s.what, rows: s.rows.map((r) => ({ c: r.c, buy: r.buy, sell: r.sell, on: r.on })) })) }); }
@@ -122,6 +152,7 @@ export async function corpApi(req, env, me, url) {
     return J(view(cfg, m, me));
   }
   if (b.act === 'quote') {
+    if (!canQuote(me)) return J({ error: 'No permission to make quotations' }, 403);
     const c = String(b.c || '').toUpperCase(), amt = num(b.amt), side = b.side === 'buy' ? 'buy' : 'sell';
     const r = rowsOf(cfg, m).find((x) => x.c === c); if (!r) return J({ error: 'Pick a currency' }, 400);
     if (!(amt > 0 && amt < 1e10)) return J({ error: 'Type the amount' }, 400);
