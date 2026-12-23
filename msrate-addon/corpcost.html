@@ -72,6 +72,15 @@
   .ct td [data-o=ib]{color:#13234a} .ct td.us .v{color:#7c3aed}
   .ct .cur img{width:34px;height:34px;border-radius:50%;box-shadow:0 0 0 2px #fff,0 0 0 3px #e2e8f0}
   .kfoot{background:#f3f6fb}
+  .kdec{display:flex;align-items:center;gap:8px;color:#dbe4ff;font-size:12px;font-weight:800;letter-spacing:.4px;text-transform:uppercase}
+  .kdec select{height:36px;border-radius:9px;border:1px solid rgba(255,255,255,.25);background:#1f3c9e;color:#fff;font-weight:800;padding:0 8px}
+  .tblw{padding:4px 16px 6px}
+  table.ct{table-layout:fixed;min-width:1000px}
+  .ct td,.ct th{overflow:hidden;text-overflow:ellipsis}
+  .ct thead tr:first-child th{transform:translateY(8px)}
+  .ct th.gh{min-width:0!important;padding:12px 10px 14px}
+  .ct td{height:62px}
+  .ct td .v,.ct td .vk{font-size:17px}
   /* two halves: Inter bank | CBK */
   .ct th.gh{font-size:13px;letter-spacing:.5px;padding:10px 8px 6px;border-radius:0!important}
   .ct th.gh b{display:block;font:600 20px Oswald,Cairo,sans-serif;letter-spacing:.5px;margin-top:2px}
@@ -145,6 +154,7 @@
     .top .fld{flex:1 1 140px} .top .fld .big,.top .fld input,.top .fld select{width:100%}
     .acts{width:100%} .acts .kbtn{flex:1}
   }
+  @media (max-width:700px){table.ct{min-width:0;table-layout:auto} .ct colgroup{display:none} .ct thead tr:first-child th{transform:none} .ct td{height:auto;overflow:visible} .kdec{flex:1;justify-content:flex-end}}
   @media (max-width:700px){main{padding:18px 10px 100px}h1{font-size:23px}.top{padding:12px}.big{width:140px}.acts{margin:0}}
 </style>
 </head>
@@ -197,11 +207,9 @@
   function draw() {
     const dec = D.dec;
     $('app').innerHTML = `
-    <div class="kc"><div class="kbar"><div class="kname">🏢 ${t('Corporate')}</div>
+    <div class="kc"><div class="kbar"><div class="kname">🏢 ${t('Corporate')}</div><label class="kdec">${t('Decimals')}<select id="dec">${[3, 4, 5, 6].map((d) => `<option${d === dec ? ' selected' : ''}>${d}</option>`).join('')}</select></label><select id="base" hidden><option value="ib"${D.base !== 'cbk' ? ' selected' : ''}>ib</option><option value="cbk"${D.base === 'cbk' ? ' selected' : ''}>cbk</option></select>
       <div class="acts"><button class="kbtn" id="live">↻ ${t('Use live IBR')}</button><button class="kbtn" id="addB">＋ ${t('Add Currency')}</button><button class="kbtn" id="hist">🕘 ${t('History')}</button><a class="kbtn" href="corplist.html">📋 ${t('Rate list')}</a><a class="kbtn" href="corpposts.html">📣 ${t('Posts')}</a><button class="kbtn b-ok" id="save">💾 ${t('Save')}</button></div></div>
-      <div class="tiles one"><div class="tile dz"><label>${t('Decimals')}</label><select id="dec">${[3, 4, 5, 6].map((d) => `<option${d === dec ? ' selected' : ''}>${d}</option>`).join('')}</select></div>
-        <select id="base" hidden><option value="ib"${D.base !== 'cbk' ? ' selected' : ''}>ib</option><option value="cbk"${D.base === 'cbk' ? ' selected' : ''}>cbk</option></select></div>
-      <div class="tblw"><div class="tw"><table class="ct">
+      <div class="tblw"><div class="tw"><table class="ct"><colgroup><col style="width:17%"><col style="width:11%"><col style="width:14%"><col style="width:14%"><col style="width:14%"><col style="width:14%"><col style="width:16%"></colgroup>
       <thead><tr><th class="sp" colspan="2"></th><th class="gh gib" colspan="2">${t('INTER BANK RATES')} · USD<input class="hin" id="uIb" inputmode="decimal" placeholder="${t('type it')}" value="${D.usdIb != null ? D.usdIb.toFixed(6) : ''}"><small>${t('KWD for 1 USD')}</small></th><th class="gh gcb" colspan="2">${t('CBK RATE')} · USD<input class="hin" id="uCbk" inputmode="decimal" placeholder="${D.cbkUsd ? D.cbkUsd.toFixed(6) : ''}" value="${D.usdCbk != null ? (+D.usdCbk).toFixed(6) : ''}"><small>${D.cbkDate ? 'CBK ' + esc(D.cbkDate.split('-').reverse().join('/')) + (AR ? ' · فاضي = سعر المركزي' : ' · empty = CBK rate') : ''}</small></th><th class="sp"></th></tr>
       <tr><th class="l">${t('Currency').toUpperCase()}</th><th><i style="background:#22c55e"></i>IBR<small>${t('vs 1 USD')}</small></th>
         <th><i style="background:#a78bfa"></i>${t('COST')}<small>${t('KWD for 1 unit')}</small></th><th>${t('COST PER 1,000')}<small>${t('KWD for 1,000 units')}</small></th>
