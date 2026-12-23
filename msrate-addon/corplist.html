@@ -9,7 +9,7 @@
 <style>
   *{box-sizing:border-box}
   body{margin:0;font-family:Cairo,Tahoma,sans-serif;color:#13234a}
-  main{max-width:1100px;margin:0 auto;padding:26px 22px 60px}
+  main{max-width:1280px;margin:0 auto;padding:26px 22px 60px}
   .card,.dlg .box{color:#13234a}
   .eyebrow{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:800;letter-spacing:2px;color:#a9bcdc}
   .eyebrow::before{content:"";width:22px;height:3px;border-radius:2px;background:#f7c21e}
@@ -17,34 +17,45 @@
   .stamp{display:flex;justify-content:center;margin:4px 0 4px}
   .stamp span{background:#f7d21e;color:#0c1d55;border-radius:999px;padding:3px 14px;font-weight:900;font-size:14px}
   .sub{font-size:13px;margin:0 0 16px;color:#cfdaf0;text-align:center}
-  .card{background:#fff;border-radius:16px;box-shadow:0 10px 30px rgba(5,20,60,.25);overflow:hidden;margin-bottom:14px}
-  .warn{background:#e53935;color:#fff;text-align:center;font-weight:800;padding:8px}
-  .bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid #edf1f8}
-  .bar b{font-size:16px}
-  .acts{display:flex;gap:8px;flex-wrap:wrap;margin-inline-start:auto}
-  .kbtn{height:38px;border-radius:10px;border:0;font:inherit;font-weight:800;font-size:13.5px;padding:0 14px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;text-decoration:none}
-  .kbtn:disabled{opacity:.45;cursor:default}
-  .b-gh{background:#eef2fb;color:#1d3a9a}.b-ok{background:#16a34a;color:#fff}.b-pr{background:#0c1d55;color:#fff}.b-y{background:#f7d21e;color:#0c1d55}
-  table{border-collapse:collapse;width:100%}
-  th{background:#0e2a5c;color:#fff;padding:10px 8px;font-weight:800;font-size:12.5px;letter-spacing:.6px;text-align:center}
-  th.l,td.l{text-align:start}
-  th.b{color:#9ff0bd}th.s{color:#ffe08a}
-  td{padding:9px 8px;border-bottom:1px solid #eef2f7;text-align:center}
-  tr:nth-child(even) td{background:#f6f8fc}
-  tr.off td:not(.sw){opacity:.38;filter:grayscale(1)}
-  .cur{display:flex;align-items:center;gap:10px}
-  .cur img{width:34px;height:24px;border-radius:4px;object-fit:cover;box-shadow:0 0 0 1px #e2e8f0}
-  .cur b{font-size:17px}.cur small{display:block;font-size:11.5px;color:#7a879f;font-weight:700;line-height:1.1}
-  .v{font:600 22px Oswald,Cairo,sans-serif;font-variant-numeric:tabular-nums}
-  td.buy .v{color:#0f6b3a} td.sell .v{color:#0c1d55}
+  .card{background:#fff;border-radius:18px;box-shadow:0 10px 30px rgba(5,20,60,.25);overflow:hidden;margin-bottom:14px}
+  .warn{background:#e53935;color:#fff;text-align:center;font-weight:800;padding:9px;font-size:14px}
+  .bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:14px 16px}
+  .pill{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 16px;border-radius:10px;background:#1d3a9a;color:#fff;font-weight:900;font-size:15px;box-shadow:inset 4px 0 0 #f7c21e}
+  .chk{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px;border:1px solid #dbe2ee;border-radius:9px;font-weight:700;font-size:13px;color:#334;background:#f7f9fd;cursor:pointer}
+  .chk input{width:16px;height:16px}
+  .acts{display:flex;gap:6px;flex-wrap:wrap;margin-inline-start:auto}
+  .kbtn{height:38px;border-radius:9px;border:0;font:inherit;font-weight:800;font-size:13px;padding:0 14px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;text-decoration:none;background:#1d3a9a;color:#fff}
+  .kbtn:hover{background:#2a4bb8}.kbtn:disabled{opacity:.45;cursor:default}
+  .b-wa{background:#16a34a}.b-wa:hover{background:#15803d}.b-gh{background:#eef2fb;color:#1d3a9a}.b-gh:hover{background:#e1e8f7}.b-ok{background:#16a34a}.b-y{background:#f7d21e;color:#0c1d55}
+  .tw{padding:0 14px 14px;overflow-x:auto}
+  table.rl{border-collapse:separate;border-spacing:0;width:100%;min-width:980px}
+  .rl thead th{background:#1b2f6e;color:#fff;padding:14px 8px 12px;font-weight:800;font-size:12px;letter-spacing:.6px;text-align:center;position:relative;white-space:nowrap}
+  .rl thead th:first-child{border-radius:14px 0 0 14px;text-align:start;padding-inline-start:16px}.rl thead th:last-child{border-radius:0 14px 14px 0}
+  .rl thead th u{position:absolute;left:22%;right:22%;bottom:6px;height:3px;border-radius:2px}
+  .rl thead th select{display:block;margin:4px auto 0;height:24px;border-radius:6px;border:0;font:800 11px Cairo,sans-serif;padding:0 4px}
+  .rl td{padding:10px 8px;text-align:center;border-bottom:1px solid #e9eef6}
+  .rl tbody tr:nth-child(even) td{background:#f4f7fc}
+  .rl tr.off td:not(.ac){opacity:.38;filter:grayscale(1)}
+  .cur{display:flex;align-items:center;gap:10px;text-align:start}
+  .cur img{width:34px;height:34px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 1px #e2e8f0}
+  .cur b{font-size:15px}.cur small{display:block;font-size:11px;color:#7a879f;font-weight:700;line-height:1.1}
+  .age{display:inline-flex;align-items:center;gap:3px;margin-inline-start:6px;background:#eef2fb;border-radius:99px;padding:0 7px;font-size:10.5px;font-weight:800;color:#3b4a6b;vertical-align:middle}
+  .v{font:600 21px Oswald,Cairo,sans-serif;font-variant-numeric:tabular-nums;color:#1b2f6e}
+  .v.s{color:#0c1d55}.v.b{color:#0f6b3a}
+  .ar{font-size:12px;margin-inline-start:3px}.up{color:#16a34a}.dn{color:#dc2626}
   .hand{display:block;font-size:10.5px;font-weight:800;color:#b45309}
-  td input{height:34px;width:120px;text-align:center;font:600 16px Oswald,Cairo,sans-serif;border:1.5px solid #f1d24a;background:#fffbea;border-radius:9px}
-  td input.n{width:100%;min-width:120px;font:700 13px Cairo,Tahoma,sans-serif;border-color:#d5ddec;background:#fff}
-  .note{font-size:12.5px;color:#5b6b8c;font-weight:700}
-  .sw button{position:relative;width:40px;height:22px;border-radius:99px;border:0;background:#16a34a;cursor:pointer}
-  .sw button::after{content:"";position:absolute;top:3px;left:21px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .15s}
-  .sw button.offb{background:#cbd5e1}.sw button.offb::after{left:3px}
-  .sw button:disabled{cursor:default;opacity:.7}
+  .k{font:600 19px Oswald,Cairo,sans-serif;color:#5a6a8c}
+  .cs{font-weight:700;font-size:14px}.cs small,.pf small{display:block;font-size:10.5px;color:#7a879f;font-weight:700}
+  .pf b{display:inline-block;background:#e6f6ec;color:#15803d;border-radius:7px;padding:1px 8px;font-weight:800;font-size:13px}.pf b.neg{background:#fde8e8;color:#b91c1c}
+  .note{display:block;font-size:11px;color:#b45309;font-weight:700}
+  td.ac{white-space:nowrap}
+  .acb{display:inline-flex;gap:4px;align-items:center}
+  .acb button,.acb a{width:26px;height:24px;border-radius:6px;border:1px solid #e3e8f2;background:#f3f6fb;cursor:pointer;font-size:11px;padding:0;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+  .acb .po{background:#fff4e5;border-color:#fde1b8}.acb .dl{background:#fff1f1;border-color:#fbd5d5}.acb .ok2{background:#16a34a;color:#fff;border-color:#16a34a}
+  .sw{position:relative;width:32px!important;height:18px!important;border-radius:9px!important;border:0!important;background:#cbd5e1!important}
+  .sw.on{background:#16a34a!important}.sw::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;transition:left .15s}.sw.on::after{left:16px}
+  td input{height:34px;width:110px;text-align:center;font:600 16px Oswald,Cairo,sans-serif;border:1.5px solid #f1d24a;background:#fffbea;border-radius:9px}
+  td input.n{width:100%;min-width:110px;font:700 12px Cairo,Tahoma,sans-serif;border-color:#d5ddec;background:#fff;height:28px;margin-top:4px}
   .foot{padding:10px 16px;font-size:12.5px;color:#64748b;font-weight:700}
   .err{background:#fee2e2;color:#991b1b;border-radius:12px;padding:10px 14px;font-weight:800;margin-bottom:12px}
   .ok{background:#dcfce7;color:#166534;border-radius:12px;padding:10px 14px;font-weight:800;margin-bottom:12px}
@@ -52,8 +63,19 @@
   @keyframes sh{to{background-position:-200% 0}}
   .dlg{position:fixed;inset:0;background:rgba(5,15,40,.55);display:flex;align-items:center;justify-content:center;z-index:200;padding:16px}
   .dlg .box{background:#fff;border-radius:16px;width:min(760px,100%);max-height:88vh;overflow:auto}
+  .dlg table{border-collapse:collapse;width:100%}.dlg th{background:#1b2f6e;color:#fff;padding:8px}.dlg td{padding:8px;text-align:center;border-bottom:1px solid #eef2f7}
   .hl{list-style:none;margin:0;padding:0}.hl li{display:flex;justify-content:space-between;gap:10px;padding:10px 16px;border-bottom:1px solid #eef2f7;cursor:pointer;font-weight:700}.hl li:hover{background:#f1f5fb}
-  @media (max-width:700px){main{padding:16px 8px 100px}h1{font-size:23px}.v{font-size:18px}.cur img{width:26px;height:18px}.cur b{font-size:15px}td,th{padding:8px 5px}.cur small{display:none}td.nt,th.nt{display:none}td input{width:92px}}
+  .ordl{display:grid;gap:6px;max-height:60vh;overflow:auto;padding:12px 16px}
+  .ordl div{display:flex;align-items:center;gap:10px;border:1px solid #e3e8f2;border-radius:10px;padding:6px 10px}.ordl b{flex:1}
+  .ordl button{width:30px;height:28px;border-radius:7px;border:1px solid #d6deec;background:#f3f6fb;cursor:pointer}
+  .dlg select{width:100%;height:40px;border-radius:9px;border:1px solid #d5ddec;font:700 14px Cairo,sans-serif;padding:0 8px}
+  @media (max-width:700px){main{padding:16px 8px 100px}h1{font-size:23px}.bar{padding:10px}.acts{margin:0;width:100%}.acts .kbtn{flex:1 1 calc(50% - 6px);justify-content:center}
+    .tw{padding:0 8px 10px}table.rl{min-width:0}.rl thead{display:none}.rl,.rl tbody{display:block}
+    .rl tbody tr{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px 8px;border:1px solid #e3e8f2;border-radius:12px;padding:10px;margin-bottom:8px;background:#fff}
+    .rl tbody tr td{background:none!important;border:0;padding:0;text-align:start}
+    .rl td.cu{grid-column:1/3}.rl td.ac{grid-column:3;text-align:end}
+    .rl td[data-l]::before{content:attr(data-l);display:block;font-size:10px;font-weight:800;color:#7a879f;letter-spacing:.4px}
+    .v{font-size:18px}.k{font-size:16px}}
 </style>
 </head>
 <body>
@@ -69,7 +91,7 @@
 (() => {
   const AR = (localStorage.getItem('msr-lang') || '') === 'ar';
   if (AR) document.documentElement.dir = 'rtl';
-  const T = { 'CORPORATE': 'الشركات', 'Corporate rate list': 'قائمة أسعار الشركات', 'Don\u2019t share. Staff only': 'لا تشارك. للموظفين فقط', 'Rates in KWD for 1 unit': 'الأسعار بالدينار لكل 1 وحدة',
+  const T = { 'CORPORATE': 'الشركات', 'Corporate rate list': 'قائمة أسعار الشركات', 'Don\u2019t share. Don\u2019t post as a status': 'لا تشارك. لا تنزلها حالة', CURRENCY: 'العملة', COST: 'التكلفة', PROFIT: 'الربح', 'PROFIT KD': 'الربح د.ك', ACTION: 'إجراء', 'Profit in WhatsApp': 'الربح في الواتس', 'Update all': 'تحديث الكل', Order: 'الترتيب', 'Add Currency': 'إضافة عملة', Add: 'إضافة', Remove: 'شيل', 'per 1M': 'لكل مليون', per: 'لكل', 'Its IBR and margin are set in Corporate rate cost': 'سعر IBR والهامش تحددهم من تكلفة أسعار الشركات', 'Rates in KWD for 1 unit': 'الأسعار بالدينار لكل 1 وحدة',
     Currency: 'العملة', 'WE BUY': 'نشتري', 'WE SELL': 'نبيع', Note: 'ملاحظة', Active: 'نشط', Edit: 'تعديل', Save: 'حفظ', Cancel: 'إلغاء', History: 'السجل', 'Copy text': 'نسخ النص', Copied: 'انتسخ',
     Posts: 'الصور', 'by hand': 'يدوي', 'Updated by': 'آخر تحديث', 'Empty = from cost + margin': 'فاضي = من التكلفة + الهامش', Close: 'إغلاق', 'No saves yet': 'ما فيه حفظ', cost: 'التكلفة', list: 'القائمة',
     Saved: 'انحفظ', 'Could not load': 'ما قدرنا نحمّل', 'No corporate rates yet. Open Corporate rate cost and save the USD rate first.': 'ما فيه أسعار شركات لين الحين. افتح تكلفة أسعار الشركات واحفظ سعر الدولار أول.' };
@@ -82,41 +104,86 @@
   const kw = (iso, long) => { if (!iso) return '—'; const d = new Date(new Date(iso).getTime() + 3 * 3600e3), p = (n) => String(n).padStart(2, '0'); const h = d.getUTCHours(), dt = `${p(d.getUTCDate())}/${p(d.getUTCMonth() + 1)}/${long ? d.getUTCFullYear() : String(d.getUTCFullYear()).slice(2)}`;
     return long ? `${(AR ? DAYS_AR : DAYS)[d.getUTCDay()]} · ${dt} · ${p(h % 12 || 12)}:${p(d.getUTCMinutes())} ${h < 12 ? 'AM' : 'PM'}` : `${dt} ${p(h)}:${p(d.getUTCMinutes())}`; };
   document.title = t('Corporate rate list') + ' — MS Rate'; $('eb').textContent = t('CORPORATE'); $('h1').textContent = t('Corporate rate list');
-  let D = null, edit = false;
+  let D = null, edit = null, PK = +(localStorage.getItem('kx-corp-pk') || 50000), PW = localStorage.getItem('kx-corp-pw') === '1';
   const msg = (s, ok) => { $('msg').innerHTML = s ? `<div class="${ok ? 'ok' : 'err'}">${esc(s)}</div>` : ''; if (ok) setTimeout(() => ($('msg').innerHTML = ''), 2500); };
   const api = (o) => fetch('/api/x/corp' + (o && o.q ? o.q : ''), o && o.body ? { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(o.body) } : { credentials: 'same-origin' })
     .then((r) => r.json().then((j) => { if (r.status === 409 && j.ask) return j; if (!r.ok) throw new Error(j.error || r.status); return j; }));
-  const fx = (v) => (v == null ? '—' : (+v).toFixed(D.dec));
+  const fx = (v, d) => (v == null ? '—' : (+v).toFixed(d == null ? (v < 0.1 ? Math.max(D.dec, 7) : D.dec) : d));
+  const gr = (v, d) => (v == null ? '—' : (+v).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }));
+  const ago = (iso) => { if (!iso) return ''; const m = Math.max(0, (Date.now() - new Date(iso)) / 6e4); return m < 60 ? Math.round(m) + 'm' : m < 1440 ? Math.round(m / 60) + 'h' : Math.round(m / 1440) + 'd'; };
+  const arrow = (c, k, v) => { const p = D.prev && D.prev[c] && D.prev[c][k]; if (!p || v == null || Math.abs(v - p) < 1e-9) return ''; return v > p ? '<span class="ar up">▲</span>' : '<span class="ar dn">▼</span>'; };
+  // profit of the corporate SELL price over cost: KD for 1,000,000 units, and KD made on an amount in KD
+  const pf1m = (r) => (r.sell != null && r.cost != null ? (r.sell - r.cost) * 1e6 : null);
+  const pfKd = (r) => (r.sell && r.cost != null ? PK * (1 - r.cost / r.sell) : null);
+  const sg = (v, d) => (v == null ? '—' : (v >= 0 ? '+' : '') + gr(v, d));
   function draw() {
     $('stamp').textContent = kw(D.at, true);
     $('sub').textContent = (D.by ? t('Updated by') + ' ' + D.by + ' · ' : '') + t('Rates in KWD for 1 unit');
-    if (!D.at) { $('app').innerHTML = `<div class="card"><div class="foot">${t('No corporate rates yet. Open Corporate rate cost and save the USD rate first.')}</div></div>`; return; }
-    $('app').innerHTML = `<div class="card"><div class="warn">${t('Don\u2019t share. Staff only')}</div>
-      <div class="bar"><b>🏢 ${t('Corporate rate list')}</b><div class="acts">
-        ${edit ? `<button class="kbtn b-gh" id="cancel">${t('Cancel')}</button><button class="kbtn b-ok" id="save">💾 ${t('Save')}</button>` : `
-        <a class="kbtn b-ok" href="corpposts.html">📣 ${t('Posts')}</a><button class="kbtn b-gh" id="copy">📋 ${t('Copy text')}</button><button class="kbtn b-gh" id="hist">🕘 ${t('History')}</button>${D.canEdit ? `<button class="kbtn b-y" id="edit">✎ ${t('Edit')}</button>` : ''}`}</div></div>
-      <table><thead><tr><th class="l">${t('Currency')}</th><th class="b">${t('WE BUY')}</th><th class="s">${t('WE SELL')}</th><th class="nt">${t('Note')}</th><th>${t('Active')}</th></tr></thead>
-      <tbody>${D.rows.map((r) => `<tr class="${r.on ? '' : 'off'}" data-c="${r.c}">
-        <td class="l"><div class="cur">${FLAG[r.c] ? `<img src="https://flagcdn.com/w40/${FLAG[r.c]}.png" alt="">` : ''}<div><b>${esc(r.c)}</b><small>${esc(r.name)}</small></div></div></td>
-        <td class="buy">${edit ? `<input data-f="buy" inputmode="decimal" value="${r.buyHand ? r.buy : ''}" placeholder="${fx(r.buy)}">` : `<span class="v">${fx(r.buy)}</span>${r.buyHand ? `<span class="hand">✋ ${t('by hand')}</span>` : ''}`}</td>
-        <td class="sell">${edit ? `<input data-f="sell" inputmode="decimal" value="${r.sellHand ? r.sell : ''}" placeholder="${fx(r.sell)}">` : `<span class="v">${fx(r.sell)}</span>${r.sellHand ? `<span class="hand">✋ ${t('by hand')}</span>` : ''}`}</td>
-        <td class="nt">${edit ? `<input class="n" data-f="note" maxlength="120" value="${esc(r.note)}">` : `<span class="note">${esc(r.note)}</span>`}</td>
-        <td class="sw"><button type="button" data-sw="${r.c}" class="${r.on ? '' : 'offb'}" ${D.canEdit ? '' : 'disabled'} aria-label="${t('Active')}"></button></td></tr>`).join('')}</tbody></table>
-      ${edit ? `<div class="foot">${t('Empty = from cost + margin')}</div>` : ''}</div>`;
+    if (!D.rows.some((r) => r.sell != null)) { $('app').innerHTML = `<div class="card"><div class="foot">${t('No corporate rates yet. Open Corporate rate cost and save the USD rate first.')}</div></div>`; return; }
+    const C = D.canCost, E = D.canEdit;
+    $('app').innerHTML = `<div class="card"><div class="warn">${t('Don\u2019t share. Don\u2019t post as a status')}</div>
+      <div class="bar"><span class="pill">🏢 ${t('Corporate rate list')}</span>${C ? `<label class="chk"><input type="checkbox" id="pw" ${PW ? 'checked' : ''}> ${t('Profit in WhatsApp')}</label>` : ''}
+        <div class="acts"><button class="kbtn b-wa" id="wa">🟢 WhatsApp</button>${E ? `<button class="kbtn" id="all">✏️ ${t('Update all')}</button><button class="kbtn" id="ord">⇅ ${t('Order')}</button>` : ''}<button class="kbtn" id="hist">🕘 ${t('History')}</button>${C ? `<button class="kbtn" id="add">＋ ${t('Add Currency')}</button>` : ''}<a class="kbtn" href="corpposts.html">📣 ${t('Posts')}</a></div></div>
+      <div class="tw"><table class="rl"><thead><tr><th>${t('CURRENCY')}</th><th>${t('WE SELL')}<u style="background:#a78bfa"></u></th><th>${t('WE BUY')}<u style="background:#22c55e"></u></th><th>1000 = KWD<u style="background:#38bdf8"></u></th>
+        ${C ? `<th>${t('COST')}<u style="background:#22c55e"></u></th><th>${t('PROFIT')}<u style="background:#22c55e"></u></th><th>${t('PROFIT KD')}<select id="pk">${[10000, 20000, 30000, 40000, 50000].map((v) => `<option value="${v}"${v === PK ? ' selected' : ''}>${gr(v, 0)} KD</option>`).join('')}</select></th>` : ''}<th>${t('ACTION')}</th></tr></thead>
+      <tbody>${D.rows.map((r) => { const ed = edit === 'all' || edit === r.c, p1 = pf1m(r), pk = pfKd(r); return `<tr class="${r.on ? '' : 'off'}" data-c="${r.c}">
+        <td class="cu"><div class="cur">${FLAG[r.c] ? `<img src="https://flagcdn.com/w80/${FLAG[r.c]}.png" alt="">` : ''}<div><b>${esc(r.c)}</b>${D.at ? `<span class="age">🕓 ${ago(D.at)}</span>` : ''}<small>${esc(r.name)}</small>${r.note && !ed ? `<span class="note">${esc(r.note)}</span>` : ''}</div></div>${ed ? `<input class="n" data-f="note" maxlength="120" placeholder="${t('Note')}" value="${esc(r.note)}">` : ''}</td>
+        <td data-l="${t('WE SELL')}">${ed ? `<input data-f="sell" inputmode="decimal" value="${r.sellHand ? r.sell : ''}" placeholder="${fx(r.sell)}">` : `<span class="v s">${fx(r.sell)}</span>${arrow(r.c, 'sell', r.sell)}${r.sellHand ? `<span class="hand">✋ ${t('by hand')}</span>` : ''}`}</td>
+        <td data-l="${t('WE BUY')}">${ed ? `<input data-f="buy" inputmode="decimal" value="${r.buyHand ? r.buy : ''}" placeholder="${fx(r.buy)}">` : `<span class="v b">${fx(r.buy)}</span>${arrow(r.c, 'buy', r.buy)}${r.buyHand ? `<span class="hand">✋ ${t('by hand')}</span>` : ''}`}</td>
+        <td data-l="1000 = KWD"><span class="k">${r.sell != null ? gr(r.sell * 1000, 3) : '—'}</span></td>
+        ${C ? `<td data-l="${t('COST')}"><div class="cs">${fx(r.cost)}<small>1,000 = ${r.cost != null ? gr(r.cost * 1000, 4) : '—'} KWD</small></div></td>
+        <td data-l="${t('PROFIT')}"><div class="pf"><b class="${p1 < 0 ? 'neg' : ''}">${sg(p1, p1 != null && Math.abs(p1) < 100 ? 2 : 0)}</b><small>KD · ${t('per 1M')}</small></div></td>
+        <td data-l="${t('PROFIT KD')}"><div class="pf"><b class="${pk < 0 ? 'neg' : ''}">${sg(pk, pk != null && Math.abs(pk) < 100 ? 3 : 0)}</b><small>${t('per')} ${gr(PK, 0)} KD</small></div></td>` : ''}
+        <td class="ac"><span class="acb">${edit === r.c ? `<button class="ok2" data-sv="${r.c}" title="${t('Save')}">✓</button><button data-cx title="${t('Cancel')}">✕</button>` : `<button class="sw ${r.on ? 'on' : ''}" data-sw="${r.c}" ${E ? '' : 'disabled'} title="${t('Active')}"></button>${E && edit !== 'all' ? `<button data-ed="${r.c}" title="${t('Edit')}">✎</button>` : ''}<a class="po" href="corpposts.html?c=${r.c}" title="${t('Posts')}">📣</a>${C && r.c !== 'USD' ? `<button class="dl" data-dl="${r.c}" title="${t('Remove')}">🗑</button>` : ''}`}</span></td></tr>`; }).join('')}</tbody></table></div>
+      ${edit === 'all' ? `<div class="bar" style="justify-content:flex-end"><span class="foot" style="padding:0;margin-inline-end:auto">${t('Empty = from cost + margin')}</span><button class="kbtn b-gh" data-cx>${t('Cancel')}</button><button class="kbtn b-ok" data-sv="*">💾 ${t('Save')}</button></div>` : edit ? `<div class="foot">${t('Empty = from cost + margin')}</div>` : ''}</div>`;
     const on = (id, f) => { const e = $(id); if (e) e.onclick = f; };
-    on('edit', () => { edit = true; draw(); }); on('cancel', () => { edit = false; draw(); }); on('save', () => save()); on('hist', hist);
-    on('copy', () => { const txt = `${t('Corporate rate list')} · ${kw(D.at, true)}\n${t('Rates in KWD for 1 unit')}\n` + D.rows.filter((r) => r.on).map((r) => `${r.c}  ${t('WE BUY')} ${fx(r.buy)}  ·  ${t('WE SELL')} ${fx(r.sell)}${r.note ? '  (' + r.note + ')' : ''}`).join('\n');
-      navigator.clipboard.writeText(txt).then(() => msg(t('Copied') + ' ✓', true)); });
-    $('app').querySelectorAll('[data-sw]').forEach((b) => (b.onclick = async () => { b.disabled = true; try { D = await api({ body: { act: 'list', cur: [{ c: b.dataset.sw, on: b.classList.contains('offb') }] } }); draw(); } catch (e) { msg(e.message); b.disabled = false; } }));
+    on('hist', hist); on('all', () => { edit = 'all'; draw(); }); on('ord', order); on('add', add); on('wa', wa);
+    const pk = $('pk'); if (pk) pk.onchange = () => { PK = +pk.value; localStorage.setItem('kx-corp-pk', PK); draw(); };
+    const pw = $('pw'); if (pw) pw.onchange = () => { PW = pw.checked; localStorage.setItem('kx-corp-pw', PW ? '1' : '0'); };
+    $('app').onclick = async (e) => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.ed) { edit = b.dataset.ed; draw(); const i = document.querySelector(`tr[data-c="${edit}"] [data-f=sell]`); if (i) i.focus(); return; }
+      if ('cx' in b.dataset) { edit = null; draw(); return; }
+      if (b.dataset.sv) return save(b.dataset.sv);
+      if (b.dataset.sw) { b.disabled = true; try { D = { ...(await api({ body: { act: 'list', cur: [{ c: b.dataset.sw, on: !b.classList.contains('on') }] } })), prev: D.prev }; draw(); } catch (x) { msg(x.message); b.disabled = false; } return; }
+      if (b.dataset.dl) { if (!confirm((AR ? 'شيل ' : 'Remove ') + b.dataset.dl + (AR ? ' من قائمة الشركات؟' : ' from the corporate list?'))) return; try { D = { ...(await api({ body: { act: 'del', c: b.dataset.dl } })), prev: D.prev }; draw(); msg(t('Saved') + ' ✓', true); } catch (x) { msg(x.message); } }
+    };
   }
-  async function save(sure) {
-    const cur = [...document.querySelectorAll('tr[data-c]')].map((tr) => ({ c: tr.dataset.c, buy: num(tr.querySelector('[data-f=buy]').value), sell: num(tr.querySelector('[data-f=sell]').value), note: tr.querySelector('[data-f=note]').value }));
-    try { const j = await api({ body: { act: 'list', cur, sure } }); if (j.ask) { if (confirm(j.ask)) return save(true); return; } D = j; edit = false; draw(); msg(t('Saved') + ' ✓', true); } catch (e) { msg(e.message); }
+  async function save(which, sure) {
+    const trs = [...document.querySelectorAll('tr[data-c]')].filter((tr) => which === '*' || tr.dataset.c === which);
+    const cur = trs.map((tr) => ({ c: tr.dataset.c, buy: num(tr.querySelector('[data-f=buy]').value), sell: num(tr.querySelector('[data-f=sell]').value), note: tr.querySelector('[data-f=note]').value }));
+    try { const j = await api({ body: { act: 'list', cur, sure } }); if (j.ask) { if (confirm(j.ask)) return save(which, true); return; } D = { ...j, prev: D.prev }; edit = null; draw(); msg(t('Saved') + ' ✓', true); } catch (e) { msg(e.message); }
+  }
+  function wa() {
+    const p = (n) => String(n).padStart(2, '0'), d = new Date(Date.now() + 3 * 3600e3);
+    const lines = D.rows.filter((r) => r.on && r.sell != null).map((r) => `${r.c}  ${t('WE BUY')} ${fx(r.buy)} · ${t('WE SELL')} ${fx(r.sell)}${PW && D.canCost && pfKd(r) != null ? `  (${t('PROFIT')} ${sg(pfKd(r), 0)} KD / ${gr(PK, 0)})` : ''}`);
+    window.open('https://wa.me/?text=' + encodeURIComponent(`🏢 ${t('Corporate rate list')} · ${p(d.getUTCDate())}/${p(d.getUTCMonth() + 1)}/${String(d.getUTCFullYear()).slice(2)}\n${t('Rates in KWD for 1 unit')}\n\n${lines.join('\n')}`), '_blank');
+  }
+  function dlg(title, body, okTxt) {
+    const w = document.createElement('div'); w.className = 'dlg';
+    w.innerHTML = `<div class="box" style="width:min(460px,100%)"><div class="bar"><b>${title}</b><div class="acts"><button class="kbtn b-gh" data-x>✕</button></div></div>${body}<div class="bar" style="justify-content:flex-end"><button class="kbtn b-gh" data-x>${t('Close')}</button><button class="kbtn b-ok" data-ok>${okTxt}</button></div></div>`;
+    document.body.appendChild(w); return w;
+  }
+  function order() {
+    const o = D.rows.map((r) => r.c), w = dlg('⇅ ' + t('Order'), '<div class="ordl"></div>', '💾 ' + t('Save'));
+    const paint = () => { w.querySelector('.ordl').innerHTML = o.map((c, i) => `<div><b>${c}</b><button data-u="${i}" ${i ? '' : 'disabled'}>▲</button><button data-d="${i}" ${i < o.length - 1 ? '' : 'disabled'}>▼</button></div>`).join(''); }; paint();
+    w.onclick = async (e) => {
+      if (e.target === w || e.target.closest('[data-x]')) return w.remove();
+      const up = e.target.closest('[data-u]'), dn = e.target.closest('[data-d]');
+      if (up) { const i = +up.dataset.u; [o[i - 1], o[i]] = [o[i], o[i - 1]]; paint(); }
+      if (dn) { const i = +dn.dataset.d; [o[i + 1], o[i]] = [o[i], o[i + 1]]; paint(); }
+      if (e.target.closest('[data-ok]')) { try { D = { ...(await api({ body: { act: 'order', order: o } })), prev: D.prev }; w.remove(); draw(); msg(t('Saved') + ' ✓', true); } catch (x) { msg(x.message); } }
+    };
+  }
+  function add() {
+    const left = (D.all || []).filter(([c]) => !D.rows.some((r) => r.c === c));
+    const w = dlg('＋ ' + t('Add Currency'), `<div style="padding:12px 16px"><select id="addC">${left.map(([c, n]) => `<option value="${c}">${c} · ${esc(n)}</option>`).join('')}</select><div class="foot" style="padding:8px 0 0">${t('Its IBR and margin are set in Corporate rate cost')}</div></div>`, '＋ ' + t('Add'));
+    w.onclick = async (e) => { if (e.target === w || e.target.closest('[data-x]')) return w.remove(); if (e.target.closest('[data-ok]')) { try { D = { ...(await api({ body: { act: 'add', c: w.querySelector('#addC').value } })), prev: D.prev }; w.remove(); draw(); msg(t('Saved') + ' ✓', true); } catch (x) { msg(x.message); } } };
   }
   async function hist() {
     const j = await api({ q: '?v=hist' }).catch(() => ({ hist: [] }));
     const w = document.createElement('div'); w.className = 'dlg';
-    const one = (s) => `<table><thead><tr><th class="l">${t('Currency')}</th><th class="b">${t('WE BUY')}</th><th class="s">${t('WE SELL')}</th></tr></thead><tbody>${s.rows.map((r) => `<tr class="${r.on === false ? 'off' : ''}"><td class="l"><b>${r.c}</b></td><td>${fx(r.buy)}</td><td>${fx(r.sell)}</td></tr>`).join('')}</tbody></table>`;
+    const one = (s) => `<table><thead><tr><th style="text-align:start">${t('Currency')}</th><th>${t('WE BUY')}</th><th>${t('WE SELL')}</th></tr></thead><tbody>${s.rows.map((r) => `<tr style="${r.on === false ? 'opacity:.4' : ''}"><td style="text-align:start"><b>${r.c}</b></td><td>${fx(r.buy)}</td><td>${fx(r.sell)}</td></tr>`).join('')}</tbody></table>`;
     w.innerHTML = `<div class="box"><div class="bar"><b>🕘 ${t('History')}</b><div class="acts"><button class="kbtn b-gh" data-x>${t('Close')}</button></div></div><div id="hB">${(j.hist || []).length ? `<ul class="hl">${j.hist.map((s, i) => `<li data-h="${i}"><span>${kw(s.at)}</span><span>${esc(s.by || '')} · ${t(s.what)}</span></li>`).join('')}</ul>` : `<div class="foot">${t('No saves yet')}</div>`}</div></div>`;
     document.body.appendChild(w);
     w.onclick = (e) => { if (e.target === w || e.target.closest('[data-x]')) return w.remove(); const li = e.target.closest('[data-h]'); if (li) w.querySelector('#hB').innerHTML = `<div class="foot"><b>${kw(j.hist[+li.dataset.h].at, true)}</b></div>` + one(j.hist[+li.dataset.h]); };

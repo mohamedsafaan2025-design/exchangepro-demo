@@ -67,7 +67,7 @@ function rowsOf(cfg, m) {
     const sellC = b != null ? b + ms / 1000 : null, buyC = b != null ? b - mb / 1000 : null;
     const sell = num(x.sell) || sellC, buy = num(x.buy) || buyC;
     return { c: x.c, name: m.N[x.c] || x.c, direct: DIRECT.has(x.c), ibr: r6(ibr), ibrNow: r6(now.v), ibrSrc: x.c === 'USD' ? 'fixed' : num(x.ibr) ? 'saved' : now.src, nowSrc: now.src,
-      ib: r6(ib), cbk: r6(cbk), cbkOwn: m.F[x.c] || null, ms, mb, sellCost: r6(sellC), buyCost: r6(buyC), sell: r6(sell), buy: r6(buy),
+      ib: r6(ib), cbk: r6(cbk), cost: r6(b), cbkOwn: m.F[x.c] || null, ms, mb, sellCost: r6(sellC), buyCost: r6(buyC), sell: r6(sell), buy: r6(buy),
       sellHand: !!num(x.sell), buyHand: !!num(x.buy), on: x.on !== false, note: String(x.note || '').slice(0, 120),
       // profit for 100,000 units of the currency, against the rate the prices come from (inter bank or CBK)
       pSell: sell != null && b != null ? r6((sell - b) * 1e5) : null, pBuy: buy != null && b != null ? r6((b - buy) * 1e5) : null };
@@ -114,7 +114,11 @@ export async function corpApi(req, env, me, url) {
     if (v === 'hist') { const h = P(await kvGet(env, `x:corp:h:${co}`), []); return J({ hist: canCost(me) ? h : h.map((s) => ({ at: s.at, by: s.by, what: s.what, rows: s.rows.map((r) => ({ c: r.c, buy: r.buy, sell: r.sell, on: r.on })) })) }); }
     if (v === 'quotes') return J({ quotes: P(await kvGet(env, `x:corp:q:${co}`), []) });
     if (v === 'logo') return J({ logo: m.logo });
-    return J(view(await load(env, co), m, me));
+    const cfg0 = await load(env, co), out = view(cfg0, m, me), h = P(await kvGet(env, `x:corp:h:${co}`), []);
+    // the prices before the last save, for the ▲ ▼ marks
+    const before = h.find((s) => s.at && cfg0.at && s.at < cfg0.at);
+    out.prev = before ? Object.fromEntries(before.rows.map((r) => [r.c, { sell: r.sell, buy: r.buy }])) : {}; out.prevAt = before ? before.at : null;
+    return J(out);
   }
   const b = await req.json().catch(() => ({})), cfg = await load(env, co), at = new Date().toISOString();
   if (b.act === 'cost') {
@@ -149,6 +153,16 @@ export async function corpApi(req, env, me, url) {
     for (const r of rowsOf(cfg, m)) for (const k of ['sell', 'buy']) { const hand = r[k + 'Hand'], c = r[k + 'Cost']; if (hand && c && Math.abs(r[k] / c - 1) > 0.03 && !b.sure) return J({ ask: `${r.c} ${k.toUpperCase()} ${r[k]} is ${((r[k] / c - 1) * 100).toFixed(1)}% from cost + margin (${c}). Save anyway?` }, 409); }
     cfg.at = at; cfg.by = me.name || me.u;
     await env.DB.batch([kvPut(env, `x:corp:${co}`, cfg), await snap(env, co, cfg, m, me, 'list')]);
+    return J(view(cfg, m, me));
+  }
+  if (b.act === 'order' || b.act === 'add' || b.act === 'del') {
+    if (b.act === 'order' ? !canEdit(me) && !canCost(me) : !canCost(me)) return J({ error: 'No permission' }, 403);
+    const c = String(b.c || '').toUpperCase();
+    if (b.act === 'order') { const pos = new Map((Array.isArray(b.order) ? b.order : []).map((x, i) => [String(x).toUpperCase(), i])); cfg.cur.sort((a, z) => (pos.get(a.c) ?? 99) - (pos.get(z.c) ?? 99)); }
+    if (b.act === 'add') { if (!/^[A-Z]{3}$/.test(c) || !m.F[c] && c !== 'USD') return J({ error: 'Pick a currency' }, 400); if (cfg.cur.some((x) => x.c === c)) return J({ error: c + ' is already in the list' }, 400); if (cfg.cur.length >= 40) return J({ error: 'The list is full' }, 400); cfg.cur.push({ c, ibr: null, ms: 0, mb: 0, on: true, note: '' }); }
+    if (b.act === 'del') { if (c === 'USD') return J({ error: 'USD stays in the list' }, 400); cfg.cur = cfg.cur.filter((x) => x.c !== c); }
+    cfg.at = at; cfg.by = me.name || me.u;
+    await env.DB.batch([kvPut(env, `x:corp:${co}`, cfg), await snap(env, co, cfg, m, me, b.act === 'order' ? 'list' : 'cost')]);
     return J(view(cfg, m, me));
   }
   if (b.act === 'quote') {
