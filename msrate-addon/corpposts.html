@@ -117,8 +117,8 @@
   const INK = '#0e1f5b', MUTE = '#7b88a8', LINE = '#edf1f7';
   // three designs to choose from; each only changes colours and background, the layout stays the same
   const THEMES = {
-    navy: { name: 'Navy & Gold', fg: '#fff', sub: GOLD, soft: '#c8d4f5', acc: GOLD, bar: '#060e2c', barMute: '#9fb3e8', head: INK, head2: INK, dots: 'rgba(255,255,255,.045)' },
-    royal: { name: 'Royal Blue', fg: '#fff', sub: GOLD, soft: '#dbe5ff', acc: GOLD, bar: '#1b3592', barMute: '#c9d5f5', head: '#4a66c0', head2: '#13205f', dots: null },
+    navy: { name: 'Navy & Gold', fg: '#fff', sub: '#fff', soft: '#c8d4f5', acc: GOLD, bar: '#060e2c', barMute: '#9fb3e8', head: INK, head2: INK, dots: 'rgba(255,255,255,.045)' },
+    royal: { name: 'Royal Blue', fg: '#fff', sub: '#fff', soft: '#dbe5ff', acc: GOLD, bar: '#1b3592', barMute: '#c9d5f5', head: '#4a66c0', head2: '#13205f', dots: null },
     light: { name: 'White & Blue', fg: INK, sub: '#1d3faa', soft: '#33415f', acc: '#9a7000', bar: INK, barMute: '#9fb3e8', head: INK, head2: '#1d3faa', dots: 'rgba(14,31,91,.06)' },
   };
   const TH = () => THEMES[opt.theme] || THEMES.navy;
@@ -159,10 +159,10 @@
   // the notice: gold outline, small caps (top right under the line, or centred when there is no company)
   const DISC = 0;
   function disclaimer(x, W, y) {
-    const s = 'GLOBAL PAYMENTS. COMPETITIVE RATES. LIMITLESS OPPORTUNITIES.'; x.font = F(800, 16); sp(x, 1.4); const w = x.measureText(s).width + 44;
+    const s = 'GLOBAL PAYMENTS. COMPETITIVE RATES. LIMITLESS OPPORTUNITIES.'; x.font = F(800, 19); sp(x, 1.5); const w = x.measureText(s).width + 52;
     const X = W / 2 - w / 2, Y = y - 30;
-    const th = TH(); x.fillStyle = opt.theme === 'light' ? INK : 'rgba(247,194,30,.12)'; rr(x, X, Y + 2, w, 34, 17); x.fill(); x.strokeStyle = th.acc; x.lineWidth = 1.5; rr(x, X, Y + 2, w, 34, 17); x.stroke();
-    x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.direction = opt.lang === 'ar' ? 'rtl' : 'ltr'; x.fillText(s, X + w / 2, Y + 20); x.direction = 'ltr'; x.textBaseline = 'alphabetic'; sp(x, 0);
+    const th = TH(); x.fillStyle = opt.theme === 'light' ? INK : 'rgba(247,194,30,.12)'; rr(x, X, Y, w, 40, 20); x.fill(); x.strokeStyle = th.acc; x.lineWidth = 1.8; rr(x, X, Y, w, 40, 20); x.stroke();
+    x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.direction = opt.lang === 'ar' ? 'rtl' : 'ltr'; x.fillText(s, X + w / 2, Y + 21); x.direction = 'ltr'; x.textBaseline = 'alphabetic'; sp(x, 0);
   }
   // our services as one quiet line, gold diamonds between them
   function servicesPill(x, W, y, maxW) {
@@ -191,7 +191,7 @@
     const cw = W / CONTACT.length; x.textBaseline = 'middle';
     CONTACT.forEach(([ic, lbE, lbA, v], i) => { const lb = L2(lbE, lbA), X = cw * i + 46, m = y + 4 + (BAR - 4) / 2;
       if (i) { x.fillStyle = 'rgba(255,255,255,.12)'; x.fillRect(cw * i, y + 28, 1.5, BAR - 52); }
-      x.strokeStyle = GOLD; x.lineWidth = 2; x.beginPath(); x.arc(X + 24, m, 24, 0, 7); x.stroke(); x.fillStyle = GOLD; x.textAlign = 'center'; x.font = F(700, 20); x.fillText(ic, X + 24, m + 1);
+      x.strokeStyle = GOLD; x.lineWidth = 2; x.beginPath(); x.arc(X + 24, m, 24, 0, 7); x.stroke(); x.fillStyle = '#fff'; x.textAlign = 'center'; x.font = F(700, 20); x.fillText(ic, X + 24, m + 1);
       x.textAlign = 'left'; sp(x, 2); x.fillStyle = th.barMute; x.font = F(800, 15); x.fillText(lb, X + 62, m - 15); sp(x, 0); x.fillStyle = '#fff'; fitText(x, v, cw - 116, 800, 23); x.fillText(v, X + 62, m + 12); });
     x.textBaseline = 'alphabetic';
   }
@@ -238,12 +238,15 @@
     await flags([r.c]);
     const W = 1080, H = 1080 + BAR, x = cv.getContext('2d'), RT = opt.lang === 'ar'; cv.width = W; cv.height = H; bg(x, W, H);
     header(x, W, 'Corporate Rate', 'سعر الشركات', D.at); disclaimer(x, W, 224);
-    const top = opt.company ? 296 : 250, fw = 168, fh = 112; let y0 = top + 6;
-    x.save(); x.shadowColor = 'rgba(0,0,0,.4)'; x.shadowBlur = 24; x.shadowOffsetY = 8; x.fillStyle = '#fff'; rr(x, W / 2 - fw / 2 - 5, y0 - 5, fw + 10, fh + 10, 16); x.fill(); x.restore();
-    flagBox(x, FL[r.c], W / 2 - fw / 2, y0, fw, fh, 12); y0 += fh;
-    x.textAlign = 'center'; x.fillStyle = TH().fg; x.font = F(900, 80); x.fillText(r.c, W / 2, y0 + 88);
-    sp(x, RT ? 0 : 3); x.fillStyle = TH().sub; x.font = F(700, 26); x.fillText(L2(r.name.toUpperCase(), NAME_AR[r.c] || r.name), W / 2, y0 + 130); sp(x, 0);
-    const by = y0 + 162, bh = 250, bx = 64, bw = W - 128; card(x, bx, by, bw, bh, 24);
+    const top = opt.company ? 296 : 250, fw = 150, fh = 100, y0 = top + 48, nm = L2(r.name.toUpperCase(), NAME_AR[r.c] || r.name);
+    x.font = F(900, 80); const cwid = x.measureText(r.c).width; sp(x, RT ? 0 : 3); x.font = F(700, 24); const nwid = x.measureText(nm).width; sp(x, 0);
+    const gw = fw + 30 + Math.max(cwid, nwid), gx = W / 2 - gw / 2, fx0 = RT ? gx + gw - fw : gx, tx = RT ? fx0 - 30 : fx0 + fw + 30;
+    x.save(); x.shadowColor = 'rgba(0,0,0,.4)'; x.shadowBlur = 24; x.shadowOffsetY = 8; x.fillStyle = '#fff'; rr(x, fx0 - 5, y0 - 5, fw + 10, fh + 10, 14); x.fill(); x.restore();
+    flagBox(x, FL[r.c], fx0, y0, fw, fh, 10);
+    x.textAlign = RT ? 'right' : 'left'; x.fillStyle = TH().fg; x.font = F(900, 80); x.fillText(r.c, tx, y0 + 66);
+    sp(x, RT ? 0 : 3); x.fillStyle = TH().sub; x.font = F(700, 24); x.fillText(nm, tx, y0 + 100); sp(x, 0);
+    const yb = y0 + fh;
+    const by = yb + 64, bh = 250, bx = 64, bw = W - 128; card(x, bx, by, bw, bh, 24);
     x.save(); rr(x, bx, by, bw, bh, 24); x.clip(); x.fillStyle = GOLD; x.fillRect(bx, by, bw, 6); x.restore();
     x.fillStyle = LINE; x.fillRect(W / 2 - 1, by + 40, 2, bh - 70);
     const B = [[L2('1 KWD =', '1 دينار كويتي ='), L2('UNITS PER DINAR', 'وحدة لكل دينار'), per(r.sell)], [L2('1000 ' + r.c + ' =', '1000 ' + (NAME_AR[r.c] || r.c) + ' ='), L2('KUWAITI DINAR', 'دينار كويتي'), k1(r.sell)]];
