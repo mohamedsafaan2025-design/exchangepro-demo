@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rate history — MS Rate</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box}
+  .card,.k,.sum,.it,.dlg .box{color:#13234a}
+  body{margin:0;font-family:Cairo,Tahoma,sans-serif;color:#13234a}
+  main{max-width:1440px;margin:0 auto;padding:26px 22px 60px}
+  .top{margin-bottom:16px}
+  .eyebrow{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:800;letter-spacing:2px;color:#a9bcdc}
+  .eyebrow::before{content:"";width:22px;height:3px;border-radius:2px;background:#f7c21e}
+  h1{font-size:28px;font-weight:800;margin:6px 0 4px}
+  .sub{font-size:14px;margin:0}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+  .tabs button{height:40px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:#fff;font:inherit;font-weight:800;font-size:14px;padding:0 16px;cursor:pointer}
+  .tabs button.on{background:linear-gradient(135deg,#ffe066,#f7c21e);color:#0c1d55;border-color:transparent}
+  .card{background:#fff;border-radius:16px;box-shadow:0 10px 30px rgba(5,20,60,.25);overflow:hidden;margin-bottom:14px}
+  .ch{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 18px;border-bottom:1px solid #edf1f8;flex-wrap:wrap}
+  .ch h2{margin:0;font-size:16px;font-weight:800}
+  .ch .note{font-size:12.5px;color:#64748b;font-weight:700}
+  .fl{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:12px 18px}
+  .chips{display:flex;gap:6px;flex-wrap:wrap}
+  .chip{height:34px;border-radius:10px;border:1.5px solid #d5ddec;background:#fff;font:inherit;font-weight:800;font-size:13px;padding:0 12px;cursor:pointer;color:#13234a}
+  .chip.on{background:#0c1d55;border-color:#0c1d55;color:#fff}
+  select{height:36px;border:1.5px solid #d5ddec;border-radius:10px;font:inherit;font-weight:700;font-size:13px;padding:0 10px;background:#fff;color:#13234a}
+  .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
+  .k{background:#fff;border-radius:14px;padding:12px 14px 10px;position:relative;overflow:hidden;box-shadow:0 10px 30px rgba(5,20,60,.2)}
+  .k::before{content:"";position:absolute;inset-inline-start:0;top:0;bottom:0;width:4px;background:var(--c)}
+  .k small{display:block;font-size:11.5px;font-weight:800;letter-spacing:.4px;color:#5b6b8c;text-transform:uppercase}
+  .k b{font-size:28px;font-weight:900;line-height:1.25;display:block}
+  .k em{font-style:normal;font-size:12px;font-weight:700;color:#7a879f}
+  .lgd{display:flex;gap:6px;flex-wrap:wrap;padding:10px 18px 0}
+  .lgd button{display:inline-flex;align-items:center;gap:7px;height:30px;border-radius:999px;border:1.5px solid #e2e8f0;background:#fff;font:inherit;font-weight:800;font-size:12.5px;padding:0 11px;cursor:pointer;color:#13234a}
+  .lgd button i{width:14px;height:4px;border-radius:2px;background:var(--c)}
+  .lgd button.us i{height:5px}
+  .lgd button.off{opacity:.4}
+  .plot{position:relative;padding:6px 10px 10px}
+  .plot svg{display:block;width:100%;height:auto;overflow:visible}
+  .plot .gl{stroke:#eef2f7;stroke-width:1}
+  .plot .ax{fill:#7a879f;font-size:11px;font-weight:700;font-family:Cairo,Tahoma,sans-serif}
+  .plot .ln{fill:none;stroke-width:2;stroke-linejoin:round}
+  .plot .ln.us{stroke-width:3}
+  .plot .el{font-size:11.5px;font-weight:800;font-family:Cairo,Tahoma,sans-serif;fill:#13234a}
+  .tip{position:absolute;pointer-events:none;background:#0c1d55;color:#fff;border-radius:10px;padding:8px 10px;font-size:12px;font-weight:700;min-width:170px;box-shadow:0 10px 24px rgba(0,0,0,.3);z-index:5}
+  .tip .r{display:flex;align-items:center;gap:6px;justify-content:space-between}
+  .tip .r i{width:9px;height:9px;border-radius:50%;background:var(--c);display:inline-block}
+  .tip .r.us{color:#ffe066}
+  .tip .h{color:#a9bcdc;margin-bottom:3px}
+  table{border-collapse:collapse;width:100%;font-size:13px}
+  th{background:#0e3a6e;color:#fff;padding:8px 10px;font-weight:800;text-align:start;white-space:nowrap}
+  td{padding:8px 10px;border-bottom:1px solid #eef2f7;vertical-align:middle}
+  td.n{text-align:center;white-space:nowrap}
+  .co{display:inline-flex;align-items:center;gap:7px;font-weight:800}
+  .co i{width:10px;height:10px;border-radius:50%;background:var(--c)}
+  .bar{height:8px;background:#eef2f7;border-radius:6px;overflow:hidden;min-width:60px;flex:1}.bar i{display:block;height:100%;background:#257de0}
+  .pc{display:flex;align-items:center;gap:8px}
+  .pc b{min-width:42px;text-align:end}
+  .hrs{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:3px;align-items:end;height:120px;padding:12px 18px 4px}
+  .hrs div{background:#84b9f3;border-radius:4px 4px 0 0;min-height:2px;position:relative}
+  .hrs div:hover{background:#2370cd}
+  .hrl{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:3px;padding:0 18px 12px;font-size:10px;color:#7a879f;font-weight:700;text-align:center}
+  .wk{display:flex;align-items:center;gap:8px}
+  .wk b{font-size:15px;min-width:150px;text-align:center}
+  .btn{height:34px;border-radius:9px;border:0;font:inherit;font-weight:800;font-size:13px;padding:0 13px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+  .btn:disabled{opacity:.45;cursor:default}
+  .b-gh{background:#eef2fb;color:#1d3a9a}.b-ok{background:#16a34a;color:#fff}.b-pr{background:#0c1d55;color:#fff}
+  .pic{padding:14px 18px;display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}
+  .pic canvas{width:min(420px,100%);height:auto;border-radius:12px;box-shadow:0 6px 20px rgba(5,20,60,.18)}
+  .pic .acts{display:flex;flex-direction:column;gap:8px;min-width:200px}
+  .tp{display:inline-block;border-radius:8px;padding:2px 8px;font-size:12px;font-weight:900;white-space:nowrap}
+  .tp.g{background:#dcfce7;color:#166534}.tp.y{background:#fef3c7;color:#92400e}.tp.r{background:#fee2e2;color:#b91c1c}.tp.x{background:#f1f5f9;color:#475569}
+  .none{padding:16px 18px;color:#64748b;font-weight:700}
+  .err{background:#fee2e2;color:#991b1b;border-radius:12px;padding:10px 14px;font-weight:800;margin-bottom:12px}
+  .sk{height:220px;border-radius:16px;background:linear-gradient(90deg,rgba(255,255,255,.06),rgba(255,255,255,.14),rgba(255,255,255,.06));background-size:200% 100%;animation:sh 1.2s infinite}
+  @keyframes sh{to{background-position:-200% 0}}
+  .tw{overflow-x:auto}
+  .toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#0c1d55;color:#fff;border-radius:12px;padding:10px 18px;font-weight:800;z-index:99}
+  @media (max-width:900px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media (max-width:700px){main{padding:18px 12px 100px}h1{font-size:23px}.k b{font-size:23px}.hrs{height:90px;gap:2px;padding:10px 10px 4px}.hrl{gap:2px;padding:0 10px 10px}.hrl span:nth-child(odd){visibility:hidden}.fl,.ch{padding-left:12px;padding-right:12px}td,th{padding:7px 7px}}
+</style>
+</head>
+<body>
+<main>
+  <div class="top"><div class="eyebrow" id="eb">MARKET</div><h1 id="h1">Rate history</h1><p class="sub" id="sub"></p></div>
+  <div class="tabs" id="tabs">
+    <button type="button" data-v="cur" class="on">📈 <span>Currency</span></button>
+    <button type="button" data-v="week">📰 <span>Weekly report</span></button>
+  </div>
+  <div id="err"></div>
+  <div id="app"><div class="sk"></div></div>
+</main>
+<script>
+(() => {
+  const AR = (localStorage.getItem('msr-lang') || '') === 'ar';
+  if (AR) document.documentElement.dir = 'rtl';
+  const T = { MARKET: 'السوق', 'Rate history': 'سجل الأسعار', subTxt: 'سعرنا وأسعار المنافسين، كل تغيير بوقته', Currency: 'العملة', 'Weekly report': 'التقرير الأسبوعي',
+    'Last 7 days': 'آخر 7 أيام', 'Last 14 days': 'آخر 14 يوم', 'Last 30 days': 'آخر 30 يوم', 'We were the best': 'كنا الأفضل', 'of the time': 'من الوقت', 'Our changes': 'تغييراتنا',
+    'We moved first': 'تحركنا أول', 'no competitor moved in the 3 hours before': 'ما تحرك أي منافس قبلها بـ3 ساعات', 'Above us most': 'أكثر واحد فوقنا', 'Nobody above us': 'ما أحد فوقنا',
+    Us: 'إحنا', Company: 'الشركة', Changes: 'التغييرات', 'Above us': 'فوقنا', 'Average difference': 'متوسط الفرق', 'We changed after them': 'غيّرنا بعدهم', 'times': 'مرة',
+    'When competitors change rates': 'متى يغيّر المنافسين أسعارهم', 'Kuwait time · number of changes in each hour': 'بتوقيت الكويت · عدد التغييرات في كل ساعة',
+    'Rates for 1 KWD · higher gives the customer more': 'السعر لكل 1 دينار · الأعلى يعطي العميل أكثر', 'time above us': 'من الوقت فوقنا', 'Week': 'الأسبوع', 'Download': 'تنزيل', 'Share': 'مشاركة',
+    'Copy text': 'نسخ النص', Copied: 'انتسخ', 'Beat us most': 'أكثر واحد سبقنا', 'Biggest gap': 'أكبر فرق', 'still running': 'لسه ما خلص', 'Most active competitor': 'أكثر منافس نشاط',
+    'changes this week': 'تغيير هالأسبوع', 'Competitors weekly report': 'تقرير المنافسين الأسبوعي', 'best': 'الأفضل', 'No data yet': 'ما فيه بيانات', 'Could not load': 'ما قدرنا نحمّل',
+    'No rate history for this currency.': 'ما فيه سجل لهذي العملة.', 'avg': 'متوسط', 'less': 'أقل', 'more': 'أكثر', 'Same': 'نفس', 'Picture for WhatsApp': 'صورة للواتس',
+    'Every Sunday the last full week (Sunday–Saturday) is ready here.': 'كل أحد يكون تقرير الأسبوع اللي فات (من الأحد للسبت) جاهز هنا.', 'by': 'عند', 'Moved first': 'تحرك أول' };
+  const t = (k, o) => { let s = AR ? (T[k] || k) : k; if (o) for (const [a, b] of Object.entries(o)) s = s.split('{' + a + '}').join(b); return s; };
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  // the companies keep the same colour everywhere (validated colour-blind-safe order); names are always written next to the colour
+  const CO = { KIECO: ['Us', '#257de0'], MULLA: ['Al Mulla', '#f47230'], MUZAINI: ['Al Muzaini', '#00b894'], KBE: ['KBE', '#f2a600'], NADA: ['Al Nada', '#ee7fac'], AMAN: ['Aman', '#008a17'] };
+  const nm = (id) => (id === 'KIECO' ? t('Us') : (CO[id] || [id])[0]), col = (id) => (CO[id] || [0, '#64748b'])[1];
+  const ORDER = ['KIECO', 'MULLA', 'MUZAINI', 'KBE', 'NADA', 'AMAN'];
+  const pct = (x) => (x == null ? '—' : Math.round(x * 100) + '%');
+  const dec = (v) => (v >= 100 ? 2 : v >= 10 ? 3 : 4);
+  const fr = (v) => (v == null ? '—' : (+v).toFixed(dec(v)));
+  const dmy = (d) => { const [y, m, dd] = String(d).split('-'); return `${dd}/${m}/${String(y).slice(2)}`; };
+  const kwT = (ms) => new Date(ms + 3 * 3600e3);
+  const fT = (ms) => { const d = kwT(ms); return `${String(d.getUTCDate()).padStart(2, '0')}/${String(d.getUTCMonth() + 1).padStart(2, '0')} ${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`; };
+  document.querySelectorAll('[id=eb],[id=h1]').forEach((e) => (e.textContent = t(e.textContent)));
+  $('sub').textContent = AR ? T.subTxt : 'Our rate and the competitors\u2019 rates, every change at its time';
+  document.querySelectorAll('#tabs span').forEach((s) => (s.textContent = t(s.textContent)));
+  document.title = t('Rate history') + ' — MS Rate';
+
+  const q = new URLSearchParams(location.search);
+  let view = q.get('v') === 'week' ? 'week' : 'cur', cur = (q.get('cur') || '').toUpperCase(), days = +q.get('days') || 30, wkStart = q.get('start') || '', hidden = new Set(), D = null;
+  const api = async (p) => { const r = await fetch('/api/x/rates?' + p, { credentials: 'same-origin' }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || r.status); return j; };
+  const toast = (s) => { const d = document.createElement('div'); d.className = 'toast'; d.textContent = s; document.body.appendChild(d); setTimeout(() => d.remove(), 1800); };
+  const setTab = () => document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.v === view));
+  $('tabs').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; view = b.dataset.v; setTab(); load(); };
+  setTab();
+
+  async function load() {
+    $('err').innerHTML = ''; $('app').innerHTML = '<div class="sk"></div>';
+    const u = new URL(location.href); u.searchParams.set('v', view); if (view === 'cur') { u.searchParams.set('cur', cur || ''); u.searchParams.set('days', days); u.searchParams.delete('start'); } else { u.searchParams.delete('cur'); u.searchParams.delete('days'); if (wkStart) u.searchParams.set('start', wkStart); }
+    history.replaceState(null, '', u);
+    try {
+      if (view === 'cur') { D = await api(`v=hist&cur=${encodeURIComponent(cur)}&days=${days}`); cur = D.cur; curView(); }
+      else { D = await api('v=week' + (wkStart ? '&start=' + wkStart : '')); wkStart = D.start; weekView(); }
+    } catch (e) { $('app').innerHTML = ''; $('err').innerHTML = `<div class="err">${esc(t('Could not load'))}: ${esc(e.message)}</div>`; }
+  }
+
+  // ---------- one currency ----------
+  function curView() {
+    const st = D.stats || { comps: {}, hours: [] }, ids = ORDER.filter((id) => D.series[id] && D.series[id].length).concat(Object.keys(D.series).filter((id) => !ORDER.includes(id) && D.series[id].length));
+    const comps = Object.entries(st.comps || {});
+    const topAbove = comps.filter(([, c]) => c.above > 0.001).sort((a, b) => b[1].above - a[1].above)[0];
+    const chips = D.curs.map((c) => `<button type="button" class="chip ${c === cur ? 'on' : ''}" data-cur="${esc(c)}">${esc(c)}</button>`).join('');
+    const rng = [7, 14, 30].map((d) => `<option value="${d}" ${d === days ? 'selected' : ''}>${t('Last ' + d + ' days')}</option>`).join('');
+    const rows = comps.sort((a, b) => ORDER.indexOf(a[0]) - ORDER.indexOf(b[0])).map(([id, c]) => {
+      const avg = c.avg == null ? '—' : Math.abs(c.avg) < 1e-9 ? t('Same') : `${c.avg > 0 ? '▲' : '▼'} ${fr(Math.abs(c.avg))} ${c.avg > 0 ? t('more') : t('less')}`;
+      return `<tr><td><span class="co" style="--c:${col(id)}"><i></i>${esc(nm(id))}</span></td><td class="n">${c.ch}</td>
+        <td><div class="pc"><b>${pct(c.above)}</b><div class="bar"><i style="width:${Math.round((c.above || 0) * 100)}%;background:${(c.above || 0) > 0.5 ? '#ec4647' : '#84b9f3'}"></i></div></div></td>
+        <td class="n">${avg}</td><td class="n">${c.led ? c.led + ' ' + t('times') : '—'}</td></tr>`;
+    }).join('');
+    const hmax = Math.max(1, ...(st.hours || []));
+    $('app').innerHTML = `
+      <div class="card"><div class="fl"><div class="chips" id="curs">${chips}</div><select id="days">${rng}</select></div></div>
+      <div class="kpis">
+        <div class="k" style="--c:#16a34a"><small>${t('We were the best')}</small><b>${pct(st.best)}</b><em>${t('of the time')}</em></div>
+        <div class="k" style="--c:#257de0"><small>${t('Our changes')}</small><b>${st.ourCh || 0}</b><em>${esc(t('Last ' + days + ' days'))}</em></div>
+        <div class="k" style="--c:#6a4ce2"><small>${t('We moved first')}</small><b>${st.first || 0}<span style="font-size:15px;color:#7a879f"> / ${st.ourCh || 0}</span></b><em>${t('no competitor moved in the 3 hours before')}</em></div>
+        <div class="k" style="--c:#ec4647"><small>${t('Above us most')}</small><b style="font-size:22px">${topAbove ? esc(nm(topAbove[0])) : '—'}</b><em>${topAbove ? pct(topAbove[1].above) + ' ' + t('time above us') : t('Nobody above us')}</em></div>
+      </div>
+      <div class="card"><div class="ch"><h2>${esc(cur)} · ${t('Rate history')}</h2><span class="note">${t('Rates for 1 KWD · higher gives the customer more')}</span></div>
+        <div class="lgd" id="lgd">${ids.map((id) => `<button type="button" class="${id === 'KIECO' ? 'us' : ''} ${hidden.has(id) ? 'off' : ''}" data-id="${id}" style="--c:${col(id)}"><i></i>${esc(nm(id))}</button>`).join('')}</div>
+        <div class="plot" id="plot"></div></div>
+      <div class="card"><div class="tw"><table><thead><tr><th>${t('Company')}</th><th>${t('Changes')}</th><th>${t('Above us')}</th><th>${t('Average difference')}</th><th>${t('We changed after them')}</th></tr></thead>
+        <tbody>${rows || `<tr><td colspan="5" class="none">${t('No data yet')}</td></tr>`}</tbody></table></div></div>
+      <div class="card"><div class="ch"><h2>${t('When competitors change rates')}</h2><span class="note">${t('Kuwait time · number of changes in each hour')}</span></div>
+        <div class="hrs">${(st.hours || []).map((n, h) => `<div style="height:${Math.round((n / hmax) * 100)}%" title="${String(h).padStart(2, '0')}:00 · ${n}"></div>`).join('')}</div>
+        <div class="hrl">${Array.from({ length: 24 }, (_, h) => `<span>${h}</span>`).join('')}</div></div>`;
+    $('curs').onclick = (e) => { const b = e.target.closest('[data-cur]'); if (b) { cur = b.dataset.cur; load(); } };
+    $('days').onchange = (e) => { days = +e.target.value; load(); };
+    $('lgd').onclick = (e) => { const b = e.target.closest('[data-id]'); if (!b) return; const id = b.dataset.id; hidden.has(id) ? hidden.delete(id) : hidden.add(id); b.classList.toggle('off'); draw(ids); };
+    draw(ids);
+  }
+
+  // step lines: a rate holds until the next change
+  function draw(ids) {
+    const box = $('plot'); if (!box) return;
+    const W = Math.max(320, box.clientWidth - 20), mob = W < 560, H = mob ? 260 : 340, L = 8, R = mob ? 62 : 86, Tp = 10, B = 26;
+    const x0 = D.from, x1 = D.to, show = ids.filter((id) => !hidden.has(id));
+    const S = {}; for (const id of ids) S[id] = (D.series[id] || []).map((p) => [p[0] * 60e3, p[1]]);
+    let lo = Infinity, hi = -Infinity;
+    for (const id of show) for (const p of S[id]) { if (p[0] < x0 && S[id].some((q) => q[0] >= x0 && q !== p)) { /* only the value it held at the start */ } lo = Math.min(lo, p[1]); hi = Math.max(hi, p[1]); }
+    if (!isFinite(lo)) { box.innerHTML = `<div class="none">${t('No rate history for this currency.')}</div>`; return; }
+    const pad = (hi - lo) * 0.08 || hi * 0.002; lo -= pad; hi += pad;
+    const X = (ms) => L + ((Math.max(x0, ms) - x0) / (x1 - x0)) * (W - L - R), Y = (v) => Tp + (1 - (v - lo) / (hi - lo)) * (H - Tp - B);
+    const yt = []; const step = (hi - lo) / 4; for (let i = 0; i <= 4; i++) yt.push(lo + step * i);
+    const dayMs = 86400e3, kw0 = Math.ceil((x0 + 3 * 3600e3) / dayMs) * dayMs - 3 * 3600e3, every = (x1 - x0) / dayMs > 16 ? (mob ? 7 : 4) : (x1 - x0) / dayMs > 8 ? (mob ? 3 : 2) : 1;
+    let xt = ''; let k = 0;
+    for (let d = kw0; d < x1; d += dayMs, k++) { if (k % every) continue; const x = X(d); xt += `<line class="gl" x1="${x}" x2="${x}" y1="${Tp}" y2="${H - B}"/><text class="ax" x="${x}" y="${H - 8}" text-anchor="middle">${fT(d).slice(0, 5)}</text>`; }
+    const lines = []; const ends = [];
+    for (const id of show.slice().sort((a, b) => (a === 'KIECO') - (b === 'KIECO'))) {
+      const s = S[id]; if (!s.length) continue;
+      let d = '', prev = null;
+      for (const p of s) { const x = X(p[0]), y = Y(p[1]); if (prev == null) d += `M${x},${y}`; else d += `H${x}V${y}`; prev = p; }
+      d += `H${X(x1)}`;
+      lines.push(`<path class="ln ${id === 'KIECO' ? 'us' : ''}" d="${d}" stroke="${col(id)}"/>`);
+      ends.push({ id, y: Y(s[s.length - 1][1]) });
+    }
+    // labels at the right end, pushed apart so they never sit on each other
+    ends.sort((a, b) => a.y - b.y); for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 14) ends[i].y = ends[i - 1].y + 14;
+    const over = ends.length ? ends[ends.length - 1].y - (H - B - 2) : 0; if (over > 0) ends.forEach((e) => (e.y = Math.max(Tp + 8, e.y - over)));
+    const lab = ends.map((e) => `<circle cx="${X(x1)}" cy="${e.y}" r="0"/><text class="el" x="${X(x1) + 6}" y="${e.y + 4}" ${e.id === 'KIECO' ? 'style="font-weight:900"' : ''}>${esc(nm(e.id))}</text>`).join('');
+    const yg = yt.map((v) => `<line class="gl" x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}"/><text class="ax" x="${L + 4}" y="${Y(v) - 4}" style="font-size:10px;fill:#a3afc4">${fr(v)}</text>`).join('');
+    box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(cur)} rates"><g>${yg}${xt}</g><g>${lines.join('')}</g><g>${lab}</g>
+      <line id="cx" x1="0" x2="0" y1="${Tp}" y2="${H - B}" stroke="#0c1d55" stroke-width="1" stroke-dasharray="3 3" visibility="hidden"/><g id="dots"></g>
+      <rect x="${L}" y="${Tp}" width="${W - L - R}" height="${H - Tp - B}" fill="transparent" id="hit"/></svg><div class="tip" id="tip" hidden></div>`;
+    const svg = box.querySelector('svg'), tip = $('tip'), cx = box.querySelector('#cx'), dots = box.querySelector('#dots');
+    const val = (s, ms) => { let v = null; for (const p of s) { if (p[0] > ms) break; v = p[1]; } return v; };
+    const move = (ev) => {
+      const r = svg.getBoundingClientRect(), px = ((ev.touches ? ev.touches[0].clientX : ev.clientX) - r.left) * (W / r.width);
+      const ms = x0 + ((Math.min(Math.max(px, L), W - R) - L) / (W - L - R)) * (x1 - x0);
+      const us = val(S.KIECO || [], ms);
+      const vs = show.map((id) => ({ id, v: val(S[id], ms) })).filter((o) => o.v != null).sort((a, b) => b.v - a.v);
+      cx.setAttribute('x1', X(ms)); cx.setAttribute('x2', X(ms)); cx.setAttribute('visibility', 'visible');
+      dots.innerHTML = vs.map((o) => `<circle cx="${X(ms)}" cy="${Y(o.v)}" r="4.5" fill="${col(o.id)}" stroke="#fff" stroke-width="2"/>`).join('');
+      tip.innerHTML = `<div class="h">${fT(ms)}</div>` + vs.map((o) => `<div class="r ${o.id === 'KIECO' ? 'us' : ''}" style="--c:${col(o.id)}"><span><i></i> ${esc(nm(o.id))}</span><b>${fr(o.v)}${us != null && o.id !== 'KIECO' ? ` <small style="color:${o.v > us ? '#fca5a5' : '#86efac'}">${o.v > us ? '+' : ''}${(o.v - us).toFixed(dec(o.v))}</small>` : ''}</b></div>`).join('');
+      tip.hidden = false;
+      const bx = box.getBoundingClientRect(), tx = (X(ms) / W) * r.width + (r.left - bx.left);
+      tip.style.left = Math.min(Math.max(8, tx + 12 + tip.offsetWidth > bx.width ? tx - tip.offsetWidth - 12 : tx + 12), bx.width - tip.offsetWidth - 8) + 'px';
+      tip.style.top = '14px';
+    };
+    const out = () => { tip.hidden = true; cx.setAttribute('visibility', 'hidden'); dots.innerHTML = ''; };
+    const hit = box.querySelector('#hit');
+    hit.addEventListener('mousemove', move); hit.addEventListener('mouseleave', out);
+    hit.addEventListener('touchstart', move, { passive: true }); hit.addEventListener('touchmove', move, { passive: true }); hit.addEventListener('touchend', () => setTimeout(out, 1600));
+  }
+  let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (view === 'cur' && D && D.series) draw(ORDER.filter((id) => D.series[id] && D.series[id].length)); }, 150); });
+
+  // ---------- the weekly report ----------
+  function weekView() {
+    const rows = D.rows || [];
+    const rw = rows.map((r) => `<tr><td><b>${esc(r.cur)}</b></td><td><div class="pc"><b>${pct(r.best)}</b><div class="bar"><i style="width:${Math.round((r.best || 0) * 100)}%;background:${(r.best || 0) >= 0.6 ? '#16a34a' : (r.best || 0) >= 0.3 ? '#f2a600' : '#ec4647'}"></i></div></div></td>
+      <td>${r.top ? `<span class="co" style="--c:${col(r.top.id)}"><i></i>${esc(nm(r.top.id))}</span> <small style="color:#7a879f;font-weight:700">${pct(r.top.pct)} ${t('time above us')}</small>` : `<span class="tp g">${t('Nobody above us')}</span>`}</td>
+      <td class="n">${r.gap != null && r.gap > 0 ? '▲ ' + fr(r.gap) : '—'}</td><td class="n">${r.ourCh}</td><td class="n">${r.first}</td></tr>`).join('');
+    $('app').innerHTML = `
+      <div class="card"><div class="ch"><div class="wk"><button class="btn b-gh" id="wp">‹</button><b>${dmy(D.start)} – ${dmy(D.end)}</b><button class="btn b-gh" id="wn" ${D.next ? '' : 'disabled'}>›</button>
+        ${D.partial ? `<span class="tp y">${t('still running')}</span>` : ''}</div><span class="note">${t('Every Sunday the last full week (Sunday–Saturday) is ready here.')}</span></div>
+        <div class="pic"><canvas id="cv" width="1080" height="600"></canvas><div class="acts">
+          <b style="font-size:14px">${t('Picture for WhatsApp')}</b>
+          <button class="btn b-ok" id="sh">📤 ${t('Share')}</button><button class="btn b-pr" id="dl">⬇ ${t('Download')}</button><button class="btn b-gh" id="cp">📋 ${t('Copy text')}</button>
+          ${D.active ? `<div style="margin-top:6px;font-size:13px;font-weight:700;color:#475569">${t('Most active competitor')}: <span class="co" style="--c:${col(D.active.id)}"><i></i>${esc(nm(D.active.id))}</span> · ${D.active.n} ${t('changes this week')}</div>` : ''}
+        </div></div></div>
+      <div class="card"><div class="tw"><table><thead><tr><th>${t('Currency')}</th><th>${t('We were the best')}</th><th>${t('Beat us most')}</th><th>${t('Biggest gap')}</th><th>${t('Our changes')}</th><th>${t('Moved first')}</th></tr></thead>
+        <tbody>${rw || `<tr><td colspan="6" class="none">${t('No data yet')}</td></tr>`}</tbody></table></div></div>`;
+    $('wp').onclick = () => { wkStart = D.prev; load(); };
+    $('wn').onclick = () => { if (D.next) { wkStart = D.next; load(); } };
+    paint();
+    $('dl').onclick = () => $('cv').toBlob((b) => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `competitors-${D.start}.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }, 'image/png');
+    $('sh').onclick = () => $('cv').toBlob(async (b) => {
+      const f = new File([b], `competitors-${D.start}.png`, { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f], text: txt() }); } catch (e) {} }
+      else { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = f.name; a.click(); }
+    }, 'image/png');
+    $('cp').onclick = async () => { try { await navigator.clipboard.writeText(txt()); toast(t('Copied')); } catch (e) {} };
+  }
+  const txt = () => [`📰 ${t('Competitors weekly report')} · ${dmy(D.start)} – ${dmy(D.end)}`, ...(D.rows || []).map((r) => `${r.cur}: ${t('We were the best')} ${pct(r.best)}${r.top ? ` · ${t('Beat us most')}: ${nm(r.top.id)} ${pct(r.top.pct)}` : ''}`),
+    D.active ? `${t('Most active competitor')}: ${nm(D.active.id)} (${D.active.n})` : ''].filter(Boolean).join('\n');
+
+  async function paint() {
+    const cv = $('cv'), rows = D.rows || [], rh = 74, W = 1080, H = 250 + rows.length * rh + 90;
+    cv.width = W; cv.height = H;
+    try { await Promise.all([document.fonts.load('900 40px Cairo'), document.fonts.load('700 24px Cairo')]); } catch (e) {}
+    const x = cv.getContext('2d'), F = (w, s) => `${w} ${s}px Cairo, Tahoma, sans-serif`;
+    if (AR) x.direction = 'rtl';
+    const S = AR ? (v) => W - v : (v) => v, al = AR ? 'right' : 'left', alE = AR ? 'left' : 'right';
+    x.fillStyle = '#f4f7fc'; x.fillRect(0, 0, W, H);
+    const g = x.createLinearGradient(0, 0, W, 0); g.addColorStop(0, '#0c1d55'); g.addColorStop(1, '#1d3a9a'); x.fillStyle = g; x.fillRect(0, 0, W, 190);
+    x.fillStyle = '#f7c21e'; x.fillRect(S(56) - (AR ? 60 : 0), 52, 60, 6);
+    x.textAlign = al; x.fillStyle = '#fff'; x.font = F(900, 44); x.fillText(t('Competitors weekly report'), S(56), 112);
+    x.font = F(700, 26); x.fillStyle = '#c7d4ee'; x.fillText(`${dmy(D.start)} – ${dmy(D.end)}${D.partial ? ' · ' + t('still running') : ''}`, S(56), 156);
+    let y = 230;
+    x.font = F(800, 20); x.fillStyle = '#5b6b8c';
+    x.fillText(t('Currency'), S(56), y); x.fillText(t('We were the best'), S(200), y); x.fillText(t('Beat us most'), S(640), y);
+    y += 22;
+    rows.forEach((r, i) => {
+      const top = y + i * rh;
+      x.fillStyle = '#fff'; rr(x, 40, top, W - 80, rh - 10, 14); x.fill();
+      x.textAlign = al; x.fillStyle = '#13234a'; x.font = F(900, 28); x.fillText(r.cur, S(60), top + 43);
+      const bw = 300, bx0 = AR ? W - 200 - bw : 200, v = Math.max(0, Math.min(1, r.best || 0));
+      x.fillStyle = '#eef2f7'; rr(x, bx0, top + 24, bw, 16, 8); x.fill();
+      x.fillStyle = v >= 0.6 ? '#16a34a' : v >= 0.3 ? '#f2a600' : '#ec4647'; rr(x, AR ? bx0 + bw - bw * v : bx0, top + 24, Math.max(8, bw * v), 16, 8); x.fill();
+      x.fillStyle = '#13234a'; x.font = F(900, 24); x.textAlign = al; x.fillText(pct(r.best), S(520), top + 42);
+      x.textAlign = al;
+      if (r.top) { x.fillStyle = col(r.top.id); x.beginPath(); x.arc(S(652), top + 34, 8, 0, 7); x.fill(); x.fillStyle = '#13234a'; x.font = F(800, 23); x.fillText(nm(r.top.id), S(672), top + 42); x.fillStyle = '#7a879f'; x.font = F(700, 19); x.textAlign = alE; x.fillText(pct(r.top.pct), S(W - 60), top + 42); }
+      else { x.fillStyle = '#166534'; x.font = F(800, 22); x.fillText('✓ ' + t('Nobody above us'), S(640), top + 42); }
+    });
+    const fy = y + rows.length * rh + 30;
+    x.textAlign = al; x.fillStyle = '#475569'; x.font = F(700, 21);
+    if (D.active) x.fillText(`${t('Most active competitor')}: ${nm(D.active.id)} · ${D.active.n} ${t('changes this week')} · ${t('Our changes')}: ${D.ourCh}`, S(56), fy);
+    x.fillStyle = '#94a3b8'; x.font = F(700, 17); x.fillText('MS Nextora', S(56), fy + 34);
+  }
+  function rr(x, a, b, w, h, r) { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); }
+
+  load();
+})();
+</script>
+<script src="/ms.js"></script>
+</body>
+</html>

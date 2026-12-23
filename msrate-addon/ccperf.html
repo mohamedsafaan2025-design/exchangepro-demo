@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Customer care performance — MS Rate</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box}
+  .card,.k,.sum,.it,.dlg .box{color:#13234a}
+  body{margin:0;font-family:Cairo,Tahoma,sans-serif;color:#13234a}
+  main{max-width:1440px;margin:0 auto;padding:26px 22px 60px}
+  .top{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+  .eyebrow{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:800;letter-spacing:2px;color:#a9bcdc}
+  .eyebrow::before{content:"";width:22px;height:3px;border-radius:2px;background:#f7c21e}
+  h1{font-size:28px;font-weight:800;margin:6px 0 4px}
+  .sub{font-size:14px;margin:0}
+  .fl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .fl select,.fl input{height:38px;border:1.5px solid #d5ddec;border-radius:10px;font:inherit;font-weight:700;font-size:13px;padding:0 10px;background:#fff;color:#13234a}
+  .card{background:#fff;border-radius:16px;box-shadow:0 10px 30px rgba(5,20,60,.25);overflow:hidden;margin-bottom:14px}
+  .ch{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 18px;border-bottom:1px solid #edf1f8;flex-wrap:wrap}
+  .ch h2{margin:0;font-size:16px;font-weight:800;display:flex;align-items:center;gap:8px}
+  .ch h2 .c{background:#fee2e2;color:#b91c1c;border-radius:999px;font-size:12px;padding:0 9px;line-height:22px}
+  .ch .note{font-size:12.5px;color:#64748b;font-weight:700}
+  .kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:14px}
+  .k{background:#fff;border-radius:14px;padding:12px 14px 10px;position:relative;overflow:hidden;box-shadow:0 10px 30px rgba(5,20,60,.2)}
+  .k::before{content:"";position:absolute;inset-inline-start:0;top:0;bottom:0;width:4px;background:var(--c)}
+  .k small{display:block;font-size:11.5px;font-weight:800;letter-spacing:.4px;color:#5b6b8c;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .k b{font-size:28px;font-weight:900;line-height:1.25;display:block}
+  .k em{font-style:normal;font-size:12px;font-weight:700;color:#7a879f}
+  .grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:14px;align-items:start}
+  .grid .card{margin:0}
+  table{border-collapse:collapse;width:100%;font-size:13px}
+  th{background:#0e3a6e;color:#fff;padding:8px 10px;font-weight:800;text-align:start;white-space:nowrap}
+  td{padding:8px 10px;border-bottom:1px solid #eef2f7;vertical-align:middle}
+  td.n{text-align:center;white-space:nowrap}
+  .tw{overflow-x:auto}
+  .tp{display:inline-block;border-radius:8px;padding:2px 8px;font-size:12px;font-weight:900;white-space:nowrap}
+  .tp.g{background:#dcfce7;color:#166534}.tp.y{background:#fef3c7;color:#92400e}.tp.r{background:#fee2e2;color:#b91c1c}.tp.x{background:#f1f5f9;color:#475569}.tp.b{background:#e0e7ff;color:#1e3a8a}
+  .days{display:grid;gap:4px;align-items:end;height:170px;padding:14px 18px 4px}
+  .days .d{display:flex;flex-direction:column;justify-content:flex-end;height:100%;position:relative;cursor:default}
+  .days .d i{display:block;background:#257de0;border-radius:4px 4px 0 0;min-height:2px}
+  .days .d b{position:absolute;left:0;right:0;text-align:center;font-size:11px;font-weight:800;color:#13234a}
+  .dl{display:grid;gap:4px;padding:0 18px 12px;font-size:10.5px;color:#7a879f;font-weight:700;text-align:center}
+  .heat{display:grid;grid-template-columns:38px repeat(24,minmax(0,1fr));gap:2px;padding:12px 18px 6px;font-size:10px;font-weight:700;color:#7a879f}
+  .heat .c{aspect-ratio:1/1;border-radius:3px;background:#f1f5f9}
+  .heat .l{display:flex;align-items:center}
+  .heat .h{text-align:center}
+  .lgh{display:flex;align-items:center;gap:6px;padding:2px 18px 12px;font-size:11.5px;color:#7a879f;font-weight:700}
+  .lgh i{width:16px;height:10px;border-radius:2px;display:inline-block}
+  .li{display:flex;align-items:center;gap:10px;padding:9px 18px;border-bottom:1px solid #f1f4fa;font-size:13.5px}
+  .li:last-child{border-bottom:0}
+  .li .t{flex:1;min-width:0}.li .t b{display:block;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.li .t span{font-size:12px;color:#7a879f;font-weight:700}
+  .ic{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font-size:15px;background:#eef2fb;flex:none}
+  .none{padding:16px 18px;color:#64748b;font-weight:700;font-size:13.5px}
+  .btn{height:34px;border-radius:9px;border:0;font:inherit;font-weight:800;font-size:13px;padding:0 13px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none;white-space:nowrap;background:#eef2fb;color:#1d3a9a}
+  .err{background:#fee2e2;color:#991b1b;border-radius:12px;padding:10px 14px;font-weight:800;margin-bottom:12px}
+  .sk{height:220px;border-radius:16px;background:linear-gradient(90deg,rgba(255,255,255,.06),rgba(255,255,255,.14),rgba(255,255,255,.06));background-size:200% 100%;animation:sh 1.2s infinite}
+  @keyframes sh{to{background-position:-200% 0}}
+  .who{font-weight:800}
+  .bar{height:8px;background:#eef2f7;border-radius:6px;overflow:hidden;min-width:50px;flex:1}.bar i{display:block;height:100%}
+  .pc{display:flex;align-items:center;gap:8px}.pc b{min-width:38px;text-align:end}
+  @media (max-width:1100px){.grid{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  @media (max-width:700px){main{padding:18px 12px 100px}h1{font-size:23px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.k b{font-size:23px}.heat{grid-template-columns:30px repeat(24,minmax(0,1fr));gap:1px;padding:10px 10px 6px}.heat .h:nth-child(odd){visibility:hidden}.days{padding:12px 10px 4px}.dl{padding:0 10px 10px}td,th{padding:7px 7px}}
+</style>
+</head>
+<body>
+<main>
+  <div class="top"><div><div class="eyebrow" id="eb">CUSTOMERS</div><h1 id="h1">Customer care performance</h1><p class="sub" id="sub"></p></div>
+    <div class="fl"><select id="rng"></select><input type="date" id="f" hidden><input type="date" id="to" hidden></div></div>
+  <div id="err"></div>
+  <div id="app"><div class="sk"></div></div>
+</main>
+<script>
+(() => {
+  const AR = (localStorage.getItem('msr-lang') || '') === 'ar';
+  if (AR) document.documentElement.dir = 'rtl';
+  const T = { CUSTOMERS: 'العملاء', 'Customer care performance': 'أداء خدمة العملاء', subTxt: 'كم محادثة، ومين يرد، وبكم دقيقة', Today: 'اليوم', 'Last 7 days': 'آخر 7 أيام', 'Last 30 days': 'آخر 30 يوم', 'This month': 'هالشهر', 'Pick dates': 'اختار التواريخ',
+    Chats: 'محادثات', 'Messages in': 'رسائل واردة', 'Answers': 'ردود', 'Typical answer time': 'وقت الرد المعتاد', 'Answered within 5 min': 'انرد خلال 5 دقايق', 'within 1 hour': 'خلال ساعة',
+    'Not answered': 'ما انرد عليها', 'customers waiting over 15 min': 'عملاء ينتظرون أكثر من 15 دقيقة', min: 'د', h: 'س', 'Chats per day': 'المحادثات كل يوم', 'Each staff member': 'كل موظف',
+    Staff: 'الموظف', 'Messages sent': 'رسائل مرسلة', 'Typical time': 'الوقت المعتاد', 'Within 5 min': 'خلال 5 د', 'Waiting for an answer now': 'ينتظرون رد الحين', 'Busiest hours': 'أكثر الساعات زحمة',
+    'Messages from customers · Kuwait time': 'رسائل العملاء · بتوقيت الكويت', 'Nobody is waiting': 'ما أحد ينتظر', 'Open chats': 'افتح المحادثات', waiting: 'ينتظر', unread: 'غير مقروءة', 'with': 'عند',
+    timeNote: 'الوقت = من أول رسالة للعميل لين أول رد. يتحسب بس اللي بدأ من 8 الصبح لـ11 الليل. الرقم المعتاد = النص (نص الردود أسرع منه).', 'Sent from the phone': 'من الجوال مباشرة', 'Meta app': 'تطبيق Meta',
+    Sun: 'أحد', Mon: 'اثنين', Tue: 'ثلاثاء', Wed: 'أربعاء', Thu: 'خميس', Fri: 'جمعة', Sat: 'سبت', less: 'أقل', more: 'أكثر', 'Could not load': 'ما قدرنا نحمّل', 'No messages in these days': 'ما فيه رسائل بهالأيام', groupsNote: 'قروبات الواتس الداخلية ما تنحسب.' };
+  const EN = { groupsNote: 'Internal WhatsApp groups are not counted.' };
+  const t = (k) => (AR ? T[k] || k : EN[k] || k);
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const dmy = (d) => { const [y, m, dd] = String(d).split('-'); return `${dd}/${m}/${String(y).slice(2)}`; };
+  const mins = (m) => (m == null ? '—' : m < 1 ? '<1 ' + t('min') : m < 60 ? Math.round(m) + ' ' + t('min') : m < 1440 ? (m / 60).toFixed(m < 600 ? 1 : 0) + ' ' + t('h') : Math.round(m / 1440) + 'd');
+  const pct = (x) => (x == null ? '—' : Math.round(x * 100) + '%');
+  const who = (b) => (b === '📱 Phone' ? '📱 ' + t('Sent from the phone') : b === 'Meta' ? t('Meta app') : b);
+  document.querySelectorAll('#eb,#h1').forEach((e) => (e.textContent = t(e.textContent)));
+  $('sub').textContent = AR ? T.subTxt : 'How many chats, who answers, and how fast';
+  document.title = t('Customer care performance') + ' — MS Rate';
+  const kw = (ms = Date.now()) => new Date(ms + 3 * 3600e3).toISOString().slice(0, 10);
+  const today = kw();
+  const R = [['today', 'Today'], ['7', 'Last 7 days'], ['30', 'Last 30 days'], ['month', 'This month'], ['pick', 'Pick dates']];
+  const q = new URLSearchParams(location.search);
+  let rng = q.get('r') || '7';
+  $('rng').innerHTML = R.map(([v, l]) => `<option value="${v}" ${v === rng ? 'selected' : ''}>${t(l)}</option>`).join('');
+  $('f').value = q.get('from') || kw(Date.now() - 6 * 864e5); $('to').value = q.get('to') || today;
+  const span = () => {
+    if (rng === 'today') return [today, today];
+    if (rng === '30') return [kw(Date.now() - 29 * 864e5), today];
+    if (rng === 'month') return [today.slice(0, 8) + '01', today];
+    if (rng === 'pick') return [$('f').value || today, $('to').value || today];
+    return [kw(Date.now() - 6 * 864e5), today];
+  };
+  const showPick = () => { $('f').hidden = $('to').hidden = rng !== 'pick'; };
+  $('rng').onchange = (e) => { rng = e.target.value; showPick(); load(); };
+  $('f').onchange = $('to').onchange = () => load();
+  showPick();
+
+  async function load() {
+    const [from, to] = span();
+    const u = new URL(location.href); u.searchParams.set('r', rng); if (rng === 'pick') { u.searchParams.set('from', from); u.searchParams.set('to', to); } else { u.searchParams.delete('from'); u.searchParams.delete('to'); } history.replaceState(null, '', u);
+    $('err').innerHTML = '';
+    try {
+      const r = await fetch(`/api/x/cc?from=${from}&to=${to}`, { credentials: 'same-origin' }); const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || r.status);
+      draw(j);
+    } catch (e) { $('app').innerHTML = ''; $('err').innerHTML = `<div class="err">${esc(t('Could not load'))}: ${esc(e.message)}</div>`; }
+  }
+
+  function draw(j) {
+    const S = j.sum, n = j.days.length, dmax = Math.max(1, ...j.days.map((d) => d.chats));
+    const cols = `grid-template-columns:repeat(${n},minmax(0,1fr))`;
+    const every = n > 20 ? 5 : n > 10 ? 2 : 1;
+    const days = j.days.map((d) => `<div class="d" title="${dmy(d.d)} · ${d.chats} ${t('Chats')} · ${d.inN} ${t('Messages in')}"><b style="bottom:calc(${Math.round((d.chats / dmax) * 100)}% + 2px)">${n <= 14 && d.chats ? d.chats : ''}</b><i style="height:${Math.round((d.chats / dmax) * 100)}%"></i></div>`).join('');
+    const dl = j.days.map((d, i) => `<span>${i % every === 0 ? dmy(d.d).slice(0, 5) : ''}</span>`).join('');
+    // busiest hours: one blue, light = few messages, dark = many
+    const RAMP = ['#f1f5f9', '#cce3fd', '#9dc8f7', '#6aabf1', '#338ced', '#2370cd', '#1757ac', '#0e3d7e'];
+    const hmax = Math.max(1, ...j.heat.flat());
+    const shade = (v) => (v ? RAMP[Math.min(7, 1 + Math.floor((v / hmax) * 6.999))] : RAMP[0]);
+    const DN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    let heat = `<span></span>` + Array.from({ length: 24 }, (_, h) => `<span class="h">${h}</span>`).join('');
+    j.heat.forEach((row, d) => { heat += `<span class="l">${t(DN[d])}</span>` + row.map((v, h) => `<span class="c" style="background:${shade(v)}" title="${t(DN[d])} ${String(h).padStart(2, '0')}:00 · ${v}"></span>`).join(''); });
+    const stf = j.staff.filter((s) => s.sent > 0).map((s) => {
+      const fast = s.fast, c = fast == null ? '#cbd5e1' : fast >= 0.7 ? '#16a34a' : fast >= 0.4 ? '#f2a600' : '#ec4647';
+      return `<tr><td class="who">${esc(who(s.by))}</td><td class="n">${s.replies}</td><td class="n">${s.sent}</td><td class="n">${mins(s.med)}</td>
+        <td><div class="pc"><b>${pct(fast)}</b><div class="bar"><i style="width:${Math.round((fast || 0) * 100)}%;background:${c}"></i></div></div></td><td class="n">${pct(s.hour)}</td></tr>`;
+    }).join('');
+    const ch = { wa: '🟢', fb: '🔵', ig: '🟣', igc: '🟣' };
+    const wait = j.waiting.map((w) => `<div class="li"><span class="ic">${ch[w.ch] || '💬'}</span><div class="t"><b>${esc(w.nm)}</b><span>${w.unread ? w.unread + ' ' + t('unread') + ' · ' : ''}${w.who ? t('with') + ' ' + esc(w.who) : ''}</span></div>
+      <span class="tp ${w.min >= 60 ? 'r' : w.min >= 15 ? 'y' : 'x'}">${mins(w.min)}</span></div>`).join('');
+    const medC = S.med == null ? '#94a3b8' : S.med <= 5 ? '#16a34a' : S.med <= 30 ? '#f2a600' : '#ec4647';
+    $('app').innerHTML = `
+      <div class="kpis">
+        <div class="k" style="--c:#257de0"><small>${t('Chats')}</small><b>${S.chats}</b><em>${dmy(j.from)}${j.from !== j.to ? ' – ' + dmy(j.to) : ''}</em></div>
+        <div class="k" style="--c:#6a4ce2"><small>${t('Messages in')}</small><b>${S.inN}</b><em>${S.replies} ${t('Answers')}</em></div>
+        <div class="k" style="--c:${medC}"><small>${t('Typical answer time')}</small><b>${mins(S.med)}</b><em>${pct(S.hour)} ${t('within 1 hour')}</em></div>
+        <div class="k" style="--c:#16a34a"><small>${t('Answered within 5 min')}</small><b>${pct(S.fast)}</b><em>&nbsp;</em></div>
+        <div class="k" style="--c:#ec4647"><small>${t('Not answered')}</small><b>${j.waiting.filter((w) => w.min >= 15).length}</b><em>${t('customers waiting over 15 min')}</em></div>
+      </div>
+      <div class="grid">
+        <div>
+          <div class="card"><div class="ch"><h2>${t('Chats per day')}</h2><span class="note">${t('groupsNote')}</span></div>
+            ${S.chats ? `<div class="days" style="${cols}">${days}</div><div class="dl" style="${cols}">${dl}</div>` : `<div class="none">${t('No messages in these days')}</div>`}</div>
+          <div class="card"><div class="ch"><h2>${t('Each staff member')}</h2></div>
+            <div class="tw"><table><thead><tr><th>${t('Staff')}</th><th>${t('Answers')}</th><th>${t('Messages sent')}</th><th>${t('Typical time')}</th><th>${t('Within 5 min')}</th><th>${t('within 1 hour')}</th></tr></thead>
+            <tbody>${stf || `<tr><td colspan="6" class="none">—</td></tr>`}</tbody></table></div>
+            <div class="none" style="font-size:12px;padding-top:10px">${AR ? T.timeNote : 'Time = from the customer\u2019s first message to the first answer. Only waits that began between 8:00 and 23:00 are timed. "Typical" is the middle value (half the answers were faster).'}</div></div>
+        </div>
+        <div>
+          <div class="card"><div class="ch"><h2>${t('Waiting for an answer now')} ${j.waiting.length ? `<span class="c">${j.waiting.length}</span>` : ''}</h2><a class="btn" href="customers.html">${t('Open chats')} ›</a></div>
+            ${wait || `<div class="none">✓ ${t('Nobody is waiting')}</div>`}</div>
+          <div class="card"><div class="ch"><h2>${t('Busiest hours')}</h2><span class="note">${t('Messages from customers · Kuwait time')}</span></div>
+            <div class="heat">${heat}</div>
+            <div class="lgh">${t('less')} ${RAMP.slice(1).map((c) => `<i style="background:${c}"></i>`).join('')} ${t('more')}</div></div>
+        </div>
+      </div>`;
+  }
+  load();
+  setInterval(() => { if (!document.hidden && rng === 'today') load(); }, 120000);
+})();
+</script>
+<script src="/ms.js"></script>
+</body>
+</html>

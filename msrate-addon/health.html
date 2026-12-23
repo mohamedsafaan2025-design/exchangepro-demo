@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>System health — MS Rate</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box}
+  .card,.k,.sum,.it,.dlg .box{color:#13234a}
+  body{margin:0;font-family:Cairo,Tahoma,sans-serif;color:#13234a}
+  main{max-width:1100px;margin:0 auto;padding:26px 22px 60px}
+  .top{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+  .eyebrow{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:800;letter-spacing:2px;color:#a9bcdc}
+  .eyebrow::before{content:"";width:22px;height:3px;border-radius:2px;background:#f7c21e}
+  h1{font-size:28px;font-weight:800;margin:6px 0 4px}
+  .sub{font-size:14px;margin:0}
+  .sum{display:flex;align-items:center;gap:14px;background:#fff;border-radius:16px;padding:16px 18px;box-shadow:0 10px 30px rgba(5,20,60,.25);margin-bottom:14px}
+  .sum .big{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;font-size:26px;flex:none}
+  .sum b{font-size:19px;font-weight:900;display:block}.sum span{font-size:13px;color:#64748b;font-weight:700}
+  .sum .r{margin-inline-start:auto;display:flex;gap:8px;align-items:center}
+  .list{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .it{background:#fff;border-radius:16px;box-shadow:0 10px 30px rgba(5,20,60,.2);padding:14px 16px;display:grid;grid-template-columns:40px 1fr auto;gap:12px;align-items:start;border-inline-start:5px solid var(--c)}
+  .it .ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:20px;background:var(--bg)}
+  .it h3{margin:0;font-size:15px;font-weight:800}
+  .it p{margin:2px 0 0;font-size:13px;color:#475569;font-weight:700;line-height:1.55}
+  .it .sm{font-size:12px;color:#7a879f;font-weight:700;margin-top:4px}
+  .st{border-radius:999px;padding:3px 10px;font-size:12px;font-weight:900;white-space:nowrap}
+  .ok{--c:#16a34a;--bg:#dcfce7}.warn{--c:#f59e0b;--bg:#fef3c7}.bad{--c:#dc2626;--bg:#fee2e2}
+  .st.ok{background:#dcfce7;color:#166534}.st.warn{background:#fef3c7;color:#92400e}.st.bad{background:#fee2e2;color:#b91c1c}
+  .cps{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+  .cp{border-radius:8px;padding:2px 8px;font-size:12px;font-weight:800;background:#dcfce7;color:#166534}
+  .cp.no{background:#fee2e2;color:#b91c1c}
+  .el{margin-top:6px;font-size:12px;color:#475569;font-weight:700;border-top:1px dashed #e2e8f0;padding-top:6px}
+  .el div{display:flex;gap:8px}.el small{color:#94a3b8;white-space:nowrap}
+  .btn{height:34px;border-radius:9px;border:0;font:inherit;font-weight:800;font-size:13px;padding:0 13px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;background:#eef2fb;color:#1d3a9a;text-decoration:none}
+  .note{color:#e6edff;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:12px 16px;font-size:13px;font-weight:700;margin-top:14px;line-height:1.7}
+  .err{background:#fee2e2;color:#991b1b;border-radius:12px;padding:10px 14px;font-weight:800;margin-bottom:12px}
+  .sk{height:160px;border-radius:16px;background:linear-gradient(90deg,rgba(255,255,255,.06),rgba(255,255,255,.14),rgba(255,255,255,.06));background-size:200% 100%;animation:sh 1.2s infinite}
+  @keyframes sh{to{background-position:-200% 0}}
+  @media (max-width:800px){.list{grid-template-columns:1fr}}
+  @media (max-width:700px){main{padding:18px 12px 100px}h1{font-size:23px}.sum{flex-wrap:wrap}.sum .r{margin-inline-start:0;width:100%}}
+</style>
+</head>
+<body>
+<main>
+  <div class="top"><div><div class="eyebrow" id="eb">OVERVIEW · ADMIN</div><h1 id="h1">System health</h1><p class="sub" id="sub"></p></div></div>
+  <div id="err"></div>
+  <div id="app"><div class="sk"></div></div>
+</main>
+<script>
+(() => {
+  const AR = (localStorage.getItem('msr-lang') || '') === 'ar';
+  if (AR) document.documentElement.dir = 'rtl';
+  const T = { 'OVERVIEW · ADMIN': 'نظرة عامة · الأدمن', 'System health': 'صحة السيستم', subTxt: 'كل جزء من السيستم: شغال ولا واقف', 'Everything is working': 'كل شي شغال', 'needs a look': 'يحتاج نظرة', 'stopped': 'واقف',
+    'Checked': 'آخر فحص', Refresh: 'تحديث', OK: 'شغال', Check: 'شيك', Stopped: 'واقف', ago: 'قبل', now: 'الحين', min: 'د', h: 'س', d: 'يوم', never: 'أبد',
+    timer: 'المؤقت (كل دقيقة)', timerOk: 'يشتغل كل دقيقة: يقرأ الأسعار ويرسل التنبيهات.', timerBad: 'المؤقت واقف: الأسعار والتنبيهات ما تتحدث.',
+    comps: 'أسعار المنافسين', compsTxt: 'آخر قراءة', ratelist: 'Rate list', rlTxt: 'آخر تعديل', by: 'من', wa: 'واتساب (إرسال الأسعار للقروبات)', waReady: 'متصل', queue: 'رسالة تنتظر الإرسال',
+    chats: 'محادثات العملاء', lastIn: 'آخر رسالة وصلت', lastOut: 'آخر رد', meta: 'فيسبوك وإنستقرام', metaErr: 'فيه خطأ في الربط', push: 'إشعارات الجوال', phones: 'جوال مفعّل',
+    morning: 'تنبيه الصبح انرسل', backup: 'النسخة الاحتياطية', bkTxt: 'آخر نسخة', errors: 'الأخطاء', e24: 'خطأ في آخر 24 ساعة', noErr: 'ما فيه أخطاء في آخر 24 ساعة',
+    alertNote: 'لو جزء وقف أكثر من 15 دقيقة (أسعار المنافسين، فيسبوك وإنستقرام، أو أخطاء كثيرة)، يوصل جوال الأدمن تنبيه واحد، ومرة كل 6 ساعات بالكثير. الواتس والنسخ الاحتياطية السيستم الأساسي ينبّه عليها من قبل.',
+    'Last alert sent': 'آخر تنبيه انرسل', 'Could not load': 'ما قدرنا نحمّل', since: 'من', 'not read': 'ما انقرت', today: 'اليوم', yesterday: 'أمس' };
+  const t = (k) => (AR ? T[k] || k : EN[k] || k);
+  const EN = { timer: 'Minute timer', timerOk: 'Runs every minute: reads rates and sends alerts.', timerBad: 'The timer stopped: rates and alerts are not updating.', comps: 'Competitor rates', compsTxt: 'Last read',
+    ratelist: 'Rate list', rlTxt: 'Last change', wa: 'WhatsApp (rate posts to groups)', waReady: 'Connected', queue: 'messages waiting to send', chats: 'Customer chats', lastIn: 'Last message in', lastOut: 'Last answer',
+    meta: 'Facebook & Instagram', metaErr: 'The link has an error', push: 'Phone notifications', phones: 'phones turned on', morning: 'Morning alert sent', backup: 'Backup', bkTxt: 'Last backup', errors: 'Errors',
+    e24: 'errors in the last 24 hours', noErr: 'No errors in the last 24 hours', alertNote: 'If a part stops for more than 15 minutes (competitor rates, Facebook & Instagram, or many errors), the admin\u2019s phone gets one alert, at most once every 6 hours. WhatsApp and backups are already alerted by the base system.' };
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  document.querySelectorAll('#eb,#h1').forEach((e) => (e.textContent = t(e.textContent)));
+  $('sub').textContent = AR ? T.subTxt : 'Every part of the system: running or stopped';
+  document.title = t('System health') + ' — MS Rate';
+  const ago = (ms) => { if (!ms) return t('never'); const m = (Date.now() - ms) / 60e3; if (m < 1) return t('now'); const s = m < 60 ? Math.round(m) + ' ' + t('min') : m < 2880 ? Math.round(m / 60) + ' ' + t('h') : Math.round(m / 1440) + ' ' + t('d'); return AR ? `${t('ago')} ${s}` : `${s} ago`; };
+  const fT = (ms) => { const d = new Date(ms + 3 * 3600e3); return `${String(d.getUTCDate()).padStart(2, '0')}/${String(d.getUTCMonth() + 1).padStart(2, '0')}/${String(d.getUTCFullYear()).slice(2)} ${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`; };
+  const dmy = (d) => { const [y, m, dd] = String(d).split('-'); return `${dd}/${m}/${String(y).slice(2)}`; };
+  const CN = { MULLA: 'Al Mulla', MUZAINI: 'Al Muzaini', KBE: 'KBE', NADA: 'Al Nada', AMAN: 'Aman' };
+  const IC = { timer: '⏱', comps: '📊', ratelist: '📋', wa: '🟢', chats: '💬', meta: '📘', push: '🔔', backup: '💾', errors: '⚠️' };
+  const LB = { ok: 'OK', warn: 'Check', bad: 'Stopped' };
+
+  async function load() {
+    $('err').innerHTML = '';
+    try {
+      const r = await fetch('/api/x/health', { credentials: 'same-origin' }); const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || r.status);
+      draw(j);
+    } catch (e) { $('app').innerHTML = ''; $('err').innerHTML = `<div class="err">${esc(t('Could not load'))}: ${esc(e.message)}</div>`; }
+  }
+  function body(c) {
+    switch (c.id) {
+      case 'timer': return `<p>${t(c.st === 'ok' ? 'timerOk' : 'timerBad')}</p><div class="sm">${ago(c.at)}</div>`;
+      case 'comps': return `<p>${t('compsTxt')}: ${ago(c.at)}</p><div class="cps">${c.comps.map((x) => `<span class="cp ${x.ok ? '' : 'no'}" title="${esc(x.why)}">${x.ok ? '✓' : '✕'} ${esc(CN[x.id] || x.id)}</span>`).join('')}</div>${c.comps.filter((x) => !x.ok).map((x) => `<div class="sm">${esc(CN[x.id] || x.id)}: ${esc(x.why)}</div>`).join('')}`;
+      case 'ratelist': return `<p>${t('rlTxt')}: ${ago(c.at)}${c.by ? ` · ${t('by')} ${esc(c.by)}` : ''}</p>${c.at ? `<div class="sm">${fT(c.at)}</div>` : ''}`;
+      case 'wa': return `<p>${c.state === 'ready' ? t('waReady') : esc(c.state)}${c.at ? ` · ${t('since')} ${fT(c.at)}` : ''}</p>${c.queue ? `<div class="sm">${c.queue} ${t('queue')}</div>` : ''}`;
+      case 'chats': return `<p>${t('lastIn')}: ${ago(c.at)}</p><div class="sm">${t('lastOut')}: ${ago(c.out)}</div>`;
+      case 'meta': return `<p>${c.err ? t('metaErr') : `${esc(c.page)}${c.ig ? ' · @' + esc(c.ig) : ''}`}</p><div class="sm">${ago(c.at)}</div>`;
+      case 'push': return `<p>${c.n} ${t('phones')}</p>${c.morning ? `<div class="sm">☀️ ${t('morning')} ${fT(Date.parse(c.morning))}</div>` : ''}`;
+      case 'backup': return `<p>${t('bkTxt')}: ${c.day ? dmy(c.day) : t('never')}</p>`;
+      case 'errors': return `<p>${c.n24 ? `${c.n24} ${t('e24')}` : t('noErr')}</p>${c.last && c.last.length ? `<div class="el">${c.last.slice(0, 3).map((e) => `<div><small>${fT(Date.parse(e.at))}</small><span>${esc(e.w)}</span></div>`).join('')}</div>` : ''}`;
+    }
+    return '';
+  }
+  function draw(j) {
+    const bad = j.checks.filter((c) => c.st === 'bad').length, warn = j.checks.filter((c) => c.st === 'warn').length;
+    const s = bad ? 'bad' : warn ? 'warn' : 'ok';
+    const head = bad ? `${bad} ${t('stopped')}` : warn ? `${warn} ${t('needs a look')}` : t('Everything is working');
+    $('app').innerHTML = `
+      <div class="sum ${s}"><div class="big" style="background:var(--bg)">${bad ? '🔴' : warn ? '🟡' : '🟢'}</div><div><b>${head}</b><span>${t('Checked')}: ${fT(j.at)}</span></div>
+        <div class="r">${j.sent ? `<span style="font-size:12px;color:#64748b;font-weight:700">${t('Last alert sent')}: ${fT(Date.parse(j.sent.at))}</span>` : ''}<button class="btn" id="rf">↻ ${t('Refresh')}</button></div></div>
+      <div class="list">${j.checks.sort((a, b) => ({ bad: 0, warn: 1, ok: 2 }[a.st] - { bad: 0, warn: 1, ok: 2 }[b.st])).map((c) => `<div class="it ${c.st}"><div class="ic">${IC[c.id] || '•'}</div><div><h3>${t(c.id)}</h3>${body(c)}</div><span class="st ${c.st}">${t(LB[c.st])}</span></div>`).join('')}</div>
+      <div class="note">🔔 ${t('alertNote')}</div>`;
+    $('rf').onclick = load;
+  }
+  load();
+  setInterval(() => { if (!document.hidden) load(); }, 60000);
+})();
+</script>
+<script src="/ms.js"></script>
+</body>
+</html>

@@ -16,11 +16,16 @@ import WA_AUTO from './wa-auto.userscript';
 import LINK_PAGE from './sched-link.html';
 import MY_PAGE from './myschedule.html';
 import { rlOffApi, patchRatelist } from './ratelist.js';
-import { deskMorning, addDesk, patchSw } from './push.js';
+import { deskMorning, addDesk, patchSw, pushAdmins } from './push.js';
+import { ratesApi, ccApi, healthApi, healthTick, healthAlert } from './site.js';
+import RATES_PAGE from './ratehist.html';
+import CC_PAGE from './ccperf.html';
+import HEALTH_PAGE from './health.html';
 import { feedIn, feedSetup, feedStatus, compRates, tryRead, feedNeed, feedLog } from './feed.js';
 import { publicApi, adminApi, personalApi, myApi, linkBrand, linkPage, linkLogo, linkCard, runBal, moveInfo, moveDone, empHist, audit } from './sched.js';
 
 let UPSTREAM = 'edf44739.ms-rate.pages.dev';
+const CC_SEEN = new Map();
 let UP_ORIGIN = 'https://' + UPSTREAM;  // the ms-rate deployment live on 2026-12-20 (env UPSTREAM overrides it for local tests)
 
 const PATCHES = [
@@ -34,6 +39,16 @@ const PATCHES = [
   // the old "Staff schedule" (staff.html) is hidden from the menus and search; the page itself still works
   ["const links = PAGES.filter(p => mayOpen(m, p))", "const links = PAGES.filter(p => !['staff', 'schedule', 'schedview', 'staffreport'].includes(p.id) && mayOpen(m, p))"],
   ["PAGES.filter(p => mayOpen(m, p)).forEach(p => out.push(", "PAGES.filter(p => p.id !== 'staff' && mayOpen(m, p)).forEach(p => out.push("],
+  // 🌐 23 Dec: Rate history (Market), Customer care performance (Customers), System health (Overview, admins only)
+  ["{ id: 'world', href: 'world.html'", "{ id: 'ratehist', href: 'ratehist.html', en: 'Rate history', short: 'Rate history', need: 'competitors', ic: '<path d=\"M3 3v18h18\"/><path d=\"M7 15l4-4 3 3 5-6\"/>' },\n    { id: 'world', href: 'world.html'"],
+  ["{ id: 'ccsetup', href: 'ccsetup.html'", "{ id: 'ccperf', href: 'ccperf.html', en: 'Customer care performance', short: 'CC performance', ic: '<path d=\"M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z\"/><path d=\"M8 12.5l2.5 2.5L16 9.5\"/>' },\n    { id: 'ccsetup', href: 'ccsetup.html'"],
+  ["{ id: 'rcalc', href: 'rcalc.html'", "{ id: 'health', href: 'health.html', en: 'System health', short: 'Health', ic: '<path d=\"M3 12h4l3-8 4 16 3-8h4\"/>' },\n    { id: 'rcalc', href: 'rcalc.html'"],
+  ["competitors: 'comps', cbk: 'cbk',", "competitors: 'comps', ratehist: 'comps', ccperf: 'inbox', cbk: 'cbk',"],
+  ["p.id === 'ccdash' ? (m.perms || []).includes('customers.dash')", "(p.id === 'ccdash' || p.id === 'ccperf') ? (m.perms || []).includes('customers.dash') : p.id === 'health' ? false"],
+  ["['Overview', ['dash', 'rcalc']]", "['Overview', ['dash', 'rcalc', 'health']]"],
+  ["['Market', ['competitors', 'cbk', 'world', 'egypt', 'posts']]", "['Market', ['competitors', 'ratehist', 'cbk', 'world', 'egypt', 'posts']]"],
+  ["['Customers', ['customers', 'ccdash', 'ccsetup']]", "['Customers', ['customers', 'ccdash', 'ccperf', 'ccsetup']]"],
+  ["'Competitors rate': 'أسعار المنافسين',", "'Competitors rate': 'أسعار المنافسين', 'Rate history': 'سجل الأسعار', 'Customer care performance': 'أداء خدمة العملاء', 'CC performance': 'أداء خدمة العملاء', 'System health': 'صحة السيستم', 'Health': 'صحة السيستم',"],
   ["'Staff incentive': 'حوافز الموظفين',", "'Staff incentive': 'حوافز الموظفين', 'Staff list': 'قائمة الموظفين', 'Team today': 'الفريق اليوم', 'Daily schedule': 'جدول الدوام', 'View schedule': 'عرض الجدول', 'Staff report': 'تقرير الموظفين', 'Leave plan 2027': 'خطة الإجازات 2027',"],
 ];
 function patchMs(src) {
@@ -93,9 +108,19 @@ async function whoAmI(req) {
   const j = await r.json().catch(() => null);
   if (!j || !j.me) return null;
   const perms = j.me.perms || [], admin = j.me.role === 'admin';
-  return { ok: admin || perms.includes('hr'), edit: admin || perms.includes('hr.edit'), admin, perms, co: String(j.co || '1001'), u: j.me.u, name: j.me.name || j.me.u };
+  return { ok: admin || perms.includes('hr'), edit: admin || perms.includes('hr.edit'), admin, perms, pages: Array.isArray(j.me.pages) ? j.me.pages : [], co: String(j.co || '1001'), u: j.me.u, name: j.me.name || j.me.u };
 }
 
+// ⚡ same bytes as last time → "304 Not Modified" (the browser reuses its copy; still checked on every open, so changes show at once)
+async function withEtag(req, body, headers) {
+  const buf = new TextEncoder().encode(body);
+  const h = new Uint8Array(await crypto.subtle.digest('SHA-1', buf)), tag = 'W/"kx' + [...h.slice(0, 10)].map((b) => b.toString(16).padStart(2, '0')).join('') + '"';
+  const H = new Headers(headers); H.delete('Content-Length'); H.delete('Content-Encoding'); H.set('ETag', tag); H.set('Cache-Control', 'no-cache');
+  if ((req.headers.get('If-None-Match') || '').split(',').map((s) => s.trim().replace(/^W\//, '')).includes(tag.replace(/^W\//, ''))) return new Response(null, { status: 304, headers: H });
+  return new Response(buf, { status: 200, headers: H });
+}
+const PAGE_H = { 'Content-Type': 'text/html; charset=utf-8', 'X-Frame-Options': 'SAMEORIGIN', 'Referrer-Policy': 'same-origin' };
+const htmlPage = (req, html) => withEtag(req, html, PAGE_H);
 const json = (d, s = 200) => new Response(JSON.stringify(d), { status: s, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
 
 async function staffData(env, co) {
@@ -268,7 +293,7 @@ export default {
         const me = await whoAmI(req);
         if (!me) return Response.redirect(url.origin + '/?next=staffinfo.html', 302);
         if (!me.ok) return Response.redirect(url.origin + '/', 302);
-        return new Response(PAGE, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Frame-Options': 'SAMEORIGIN', 'Referrer-Policy': 'same-origin' } });
+        return await htmlPage(req, PAGE);
       }
       // 📋 Rate list: Active / Inactive per currency
       if (path === '/api/x/rl-off') { const me = await whoAmI(req); if (!me) return json({ error: 'Sign in again' }, 401); return await rlOffApi(req, env, me); }
@@ -302,37 +327,51 @@ export default {
         const me = await whoAmI(req);
         if (!me) return Response.redirect(url.origin + '/?next=leaveplan.html', 302);
         if (!me.ok) return Response.redirect(url.origin + '/', 302);
-        return new Response(LP_PAGE, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Frame-Options': 'SAMEORIGIN', 'Referrer-Policy': 'same-origin' } });
+        return await htmlPage(req, LP_PAGE);
+      }
+      // 🌐 site-wide pages (23 Dec): Rate history (Market), Customer care performance (Customers), System health (admin)
+      const sitePg = /^\/(ratehist|ccperf|health)(\.html)?$/.exec(path);
+      if (sitePg) {
+        const me = await whoAmI(req);
+        if (!me) return Response.redirect(url.origin + '/?next=' + sitePg[1] + '.html', 302);
+        const may = sitePg[1] === 'health' ? me.admin : sitePg[1] === 'ccperf' ? me.admin || me.perms.includes('customers.dash') : me.admin || me.pages.includes('competitors');
+        if (!may) return Response.redirect(url.origin + '/', 302);
+        return await htmlPage(req, sitePg[1] === 'ratehist' ? RATES_PAGE : sitePg[1] === 'ccperf' ? CC_PAGE : HEALTH_PAGE);
+      }
+      if (path === '/api/x/rates' || path === '/api/x/cc' || path === '/api/x/health') {
+        const me = await whoAmI(req); if (!me) return json({ error: 'Sign in again' }, 401);
+        if (!env.DB) return json({ error: 'Database not linked' }, 500);
+        return path === '/api/x/rates' ? await ratesApi(req, env, me, url) : path === '/api/x/cc' ? await ccApi(req, env, me, url) : await healthApi(req, env, me);
       }
       if (path === '/admindesk' || path === '/admindesk.html') {
         const me = await whoAmI(req);
         if (!me) return Response.redirect(url.origin + '/?next=admindesk.html', 302);
         if (!me.ok) return Response.redirect(url.origin + '/', 302);
-        return new Response(DESK_PAGE, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Frame-Options': 'SAMEORIGIN', 'Referrer-Policy': 'same-origin' } });
+        return await htmlPage(req, DESK_PAGE);
       }
       if (path === '/staffreport' || path === '/staffreport.html') {
         const me = await whoAmI(req);
         if (!me) return Response.redirect(url.origin + '/?next=staffreport.html', 302);
         if (!me.ok) return Response.redirect(url.origin + '/', 302);
-        return new Response(withTabs(REPORT_PAGE, 'staffreport', me), { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Frame-Options': 'SAMEORIGIN', 'Referrer-Policy': 'same-origin' } });
+        return await htmlPage(req, withTabs(REPORT_PAGE, 'staffreport', me));
       }
       if (path === '/team' || path === '/team.html') {
         const me = await whoAmI(req);
         if (!me) return Response.redirect(url.origin + '/?next=team.html', 302);
         if (!me.ok) return Response.redirect(url.origin + '/', 302);
-        return new Response(withTabs(TEAM_PAGE, 'team', me), { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Frame-Options': 'SAMEORIGIN', 'Referrer-Policy': 'same-origin' } });
+        return await htmlPage(req, withTabs(TEAM_PAGE, 'team', me));
       }
       if (path === '/schedview' || path === '/schedview.html') {
         const me = await whoAmI(req);
         if (!me) return Response.redirect(url.origin + '/?next=schedview.html', 302);
         if (!me.ok) return Response.redirect(url.origin + '/', 302);
-        return new Response(withTabs(VIEW_PAGE, 'schedview', me), { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Frame-Options': 'SAMEORIGIN', 'Referrer-Policy': 'same-origin' } });
+        return await htmlPage(req, withTabs(VIEW_PAGE, 'schedview', me));
       }
       if (path === '/schedule' || path === '/schedule.html') {
         const me = await whoAmI(req);
         if (!me) return Response.redirect(url.origin + '/?next=schedule.html', 302);
         if (!me.ok) return Response.redirect(url.origin + '/', 302);
-        return new Response(withTabs(SCHED_PAGE, 'schedule', me), { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Frame-Options': 'SAMEORIGIN', 'Referrer-Policy': 'same-origin' } });
+        return await htmlPage(req, withTabs(SCHED_PAGE, 'schedule', me));
       }
       const sa = path.match(/^\/api\/x\/sched-admin(?:\/(save|link|pin|plink|unbind|week|card|range|report|wod|brcfg|log|holidays|lend|elinks|otok|bal|balopen|team|lp|conv|close|req|trend|ann|att|docs|estat|phones|desk|draftwk))?$/);
       if (sa) {
@@ -405,7 +444,7 @@ export default {
     }
     const { r, rh } = await pass(req, url);
     // 🏢 Al Muzaini: read it from here on the minute timer and whenever the rates are opened (at most once a minute)
-    if (ctx && path === '/api/tick' && req.method === 'POST') ctx.waitUntil(deskMorning(env).catch(() => {}));
+    if (ctx && path === '/api/tick' && req.method === 'POST') { ctx.waitUntil(deskMorning(env).catch(() => {})); ctx.waitUntil(healthTick(env, (co) => pushAdmins(env, co, 'high')).catch(() => {})); }
     if (ctx && ((path === '/api/tick' && req.method === 'POST') || (path === '/api/comp-rates' && req.method === 'GET'))) ctx.waitUntil(tryRead(env, req.cf && req.cf.colo, path === '/api/tick' ? 'timer' : 'page').catch(() => {}));
     // 🔎 until 24 Dec: keep a copy of the Competitor Rates page code and of the answers it reads (rates only, no sign-in data),
     //    to see where each company's rates come from (Al Muzaini fails since its servers stopped answering from abroad)
@@ -414,6 +453,23 @@ export default {
       const copy = r.clone(), key = path.startsWith('/api/') ? `x:dbg:${pg}:api:${req.method} ${path}` : `x:dbg:${pg}:html`;
       ctx.waitUntil(copy.text().then((s) => env.DB.prepare('INSERT INTO kv (k, v) VALUES (?, ?) ON CONFLICT (k) DO UPDATE SET v=excluded.v')
         .bind(key, JSON.stringify({ at: new Date().toISOString(), q: [...url.searchParams.keys()], ct: r.headers.get('Content-Type') || '', body: s.slice(0, key.endsWith('html') ? 600000 : 6000) })).run()).catch(() => {}));
+    }
+    // 🔎 until 27 Dec: the Customer Care pages' code (signed-in copy only) and the SHAPE of the answers they read
+    //    (key names and types only — no chat text, names or numbers), to add quick replies without breaking the page
+    if (r.status === 200 && ctx && Date.now() < Date.parse('2026-12-27T00:00:00Z')) {
+      const ccPg = /^\/(customers|ccdash|ccsetup)(\.html)?$/.exec(path), ref0 = /\/(customers|ccdash|ccsetup)(\.html)?/.exec(req.headers.get('Referer') || '');
+      const ck = (ccPg ? 'h' : 'a') + req.method + path, seen = CC_SEEN.get(ck) || 0, ref = ref0 && Date.now() - seen > 30 * 60e3 ? ref0 : null;   // the page polls: one copy per answer per half hour is plenty
+      if (ccPg || ref) CC_SEEN.set(ck, Date.now());
+      if (ccPg && /text\/html/.test(r.headers.get('Content-Type') || '')) {
+        const copy = r.clone();
+        ctx.waitUntil(copy.text().then((s) => s.includes('· Sign in</title>') ? null : env.DB.prepare('INSERT INTO kv (k, v) VALUES (?, ?) ON CONFLICT (k) DO UPDATE SET v=excluded.v')
+          .bind('x:dbg:cc:html:' + ccPg[1], JSON.stringify({ at: new Date().toISOString(), body: s.slice(0, 900000) })).run()).catch(() => {}));
+      } else if (ref && path.startsWith('/api/') && /json/.test(r.headers.get('Content-Type') || '')) {
+        const shape = (v, d) => d > 4 ? typeof v : Array.isArray(v) ? (v.length ? [shape(v[0], d + 1), v.length] : []) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).slice(0, 40).map((k) => [/^[a-z_][a-z0-9_]{0,20}$/i.test(k) ? k : '#', shape(v[k], d + 1)])) : typeof v;
+        const copy = r.clone();
+        ctx.waitUntil(copy.json().then((j) => env.DB.prepare('INSERT INTO kv (k, v) VALUES (?, ?) ON CONFLICT (k) DO UPDATE SET v=excluded.v')
+          .bind(`x:dbg:cc:api:${ref[1]}:${req.method} ${path}`, JSON.stringify({ at: new Date().toISOString(), q: [...url.searchParams.keys()], shape: shape(j, 0) }).slice(0, 8000)).run()).catch(() => {}));
+      }
     }
     if ((path === '/ratelist' || path === '/ratelist.html') && req.method === 'GET' && r.status === 200 && /text\/html/.test(r.headers.get('Content-Type') || '')) {
       const me = await whoAmI(req).catch(() => null);
@@ -424,18 +480,16 @@ export default {
       if (j) { rh.delete('Content-Length'); rh.delete('ETag'); rh.delete('Content-Encoding'); rh.set('Cache-Control', 'no-store'); return new Response(JSON.stringify(j), { status: 200, headers: rh }); }
     }
     if (path === '/sw.js' && r.status === 200) {
-      const src = await r.text(); rh.delete('Content-Length'); rh.delete('ETag'); rh.delete('Content-Encoding'); rh.set('Cache-Control', 'no-cache');
-      return new Response(patchSw(src), { status: 200, headers: rh });
+      const src = await r.text();
+      return await withEtag(req, patchSw(src), rh);
     }
     if (path === '/api/changes' && r.status === 200 && req.method === 'GET') {
       const me = await whoAmI(req).catch(() => null);
-      if (me && me.admin) { const x = await addDesk(env, me, r, rh).catch(() => null); if (x) return x; }
+      if (me && me.admin) { const h = await healthAlert(env, me.co).catch(() => null); const x = await addDesk(env, me, r, rh, h).catch(() => null); if (x) return x; }
     }
     if (path === '/ms.js' && r.status === 200) {
       const src = await r.text();
-      rh.delete('Content-Length'); rh.delete('ETag'); rh.delete('Content-Encoding');
-      rh.set('Cache-Control', 'no-cache');
-      return new Response(patchMs(src), { status: 200, headers: rh });
+      return await withEtag(req, patchMs(src), rh);
     }
     // 🔄 once per device: an installed app / browser that kept the old ms.js in its HTTP cache drops that cache
     //    (Clear-Site-Data "cache" only: sign-in, cookies and saved settings stay)

@@ -43,6 +43,8 @@ const P = [
   ["<b>${esc(c.cur)}${post ? '' : ageHTML(c.cur)}</b>", "<b>${esc(c.cur)}${post ? '' : ageHTML(c.cur)}${!post && ed && KXOFF.has(c.cur) ? KXSW(c.cur) : ''}</b>"],
   // an inactive currency is faded on the page
   ["const rid = gi + ',' + ti, cls = `rl-r ${gi % 2 ? 'g1' : ''}", "const rid = gi + ',' + ti, cls = `rl-r ${!post && KXON(c.cur, t) ? '' : !post ? 'kx-off' : ''} ${gi % 2 ? 'g1' : ''}"],
+  // 🛡 the check before saving also looks at the competitors (asked 23 Dec)
+  ['  return out;\n}\nasync function rlSave(list){', '  try { KXCOMP(list, old, k, out); } catch (e) {}\n  return out;\n}\nasync function rlSave(list){'],
 ];
 export async function patchRatelist(html, env, co) {
   let out = html;
@@ -70,6 +72,21 @@ function KXON(cur, t){ return !KXOFF.has(cur) && !KXOFFT.has(KXK(cur, t)); }
 function KXA(){ return (doc.list || []).filter(function (c) { return !KXOFF.has(c.cur); }).map(function (c) { return Object.assign({}, c, { tiers: (c.tiers || []).filter(function (t) { return !KXOFFT.has(KXK(c.cur, t)); }) }); }).filter(function (c) { return c.tiers.length; }); }
 function KXSWT(cur, t){ var k = KXK(cur, t), off = KXOFFT.has(k), a = (t.agent || 'this row').replace(/"/g, ''); return '<button type="button" class="kxsw' + (off ? ' off' : '') + '" data-kxrow="' + k.replace(/"/g, '&quot;') + '" title="' + (off ? a + ': inactive, not in the WhatsApp picture. Press to make it active' : a + ': active. Press to make it inactive') + '" aria-label="' + (off ? 'Inactive' : 'Active') + '"><b></b></button>'; }
 function KXSW(cur){ var off = KXOFF.has(cur); return '<button type="button" class="kxsw' + (off ? ' off' : '') + '" data-kxsw="' + cur + '" title="' + (off ? 'Inactive: not in the WhatsApp picture. Press to make it active' : 'Active: in the WhatsApp picture. Press to make it inactive') + '" aria-label="' + (off ? 'Inactive' : 'Active') + '"><b></b></button>'; }
+// 🛡 a changed currency whose best rate sits more than 1% from the best competitor asks first:
+//    above them = giving away margin, below them = customers may go elsewhere
+function KXCOMP(list, old, k, out){
+  if (typeof bestOf !== 'function' || !compRates) return;
+  (list || []).forEach(function (c) {
+    var tiers = (c.tiers || []).filter(function (t) { return !NO_PROFIT_AG.test(String(t.agent || '')); });
+    var changed = tiers.some(function (t) { var v = perKwd(t), w = old[k(c, t)]; return v > 0 && !(w > 0 && Math.abs(v / w - 1) < 1e-9); });
+    if (!changed) return;
+    var vs = tiers.map(function (t) { return perKwd(t); }).filter(function (v) { return isFinite(v) && v > 0; }); if (!vs.length) return;
+    var ours = Math.max.apply(null, vs), b = bestOf(c.cur, false); if (!b || !(b.v > 0)) return;
+    var d = ours / b.v - 1, who = (COMPN[b.id] || [b.id])[0] + ' ' + fN(b.v);
+    if (d > 0.01) out.push('• ' + c.cur + ': ' + fN(ours) + ' is ' + (d * 100).toFixed(1) + '% above the best competitor (' + who + ') — giving away margin');
+    else if (d < -0.01) out.push('• ' + c.cur + ': ' + fN(ours) + ' is ' + (-d * 100).toFixed(1) + '% below the best competitor (' + who + ') — customers may go elsewhere');
+  });
+}
 document.addEventListener('click', function (e) {
   var b = e.target.closest && e.target.closest('[data-kxsw],[data-kxrow]'); if (!b) return; e.preventDefault(); e.stopPropagation();
   var body = b.dataset.kxrow != null ? { row: b.dataset.kxrow, off: !KXOFFT.has(b.dataset.kxrow) } : { cur: b.dataset.kxsw, off: !KXOFF.has(b.dataset.kxsw) }; b.disabled = true;

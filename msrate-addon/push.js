@@ -43,31 +43,44 @@ export async function deskMorning(env) {
     await kvPut(env, key, JSON.stringify({ d, at: new Date().toISOString(), t: '', b: '' }));    // claim the day first: one alert even if two timers overlap
     const s = await deskSummary(env, co).catch(() => null); if (!s) continue;
     await kvPut(env, key, JSON.stringify({ d, at: new Date().toISOString(), ...s }));
-    let users = [], subs = []; try { users = JSON.parse((await kvGet(env, `co:${co}:users`)) || '[]'); subs = JSON.parse(row.v || '[]'); } catch (e) {}
-    const admins = new Set(users.filter((u) => u && u.role === 'admin' && u.active !== false).map((u) => u.u));
-    for (const s2 of subs.filter((x) => x && x.ep && admins.has(x.u))) {
-      try { const auth = await vapidHeader(env, s2.ep); if (!auth) break;
-        await fetch(s2.ep, { method: 'POST', headers: { Authorization: auth, TTL: '10800', Urgency: 'normal', 'Content-Length': '0' } }); } catch (e) {}
-    }
+    await pushAdmins(env, co);
   }
 }
 
-// /api/changes: an admin's phone also gets today's morning summary
-export async function addDesk(env, me, r, rh) {
+// wake the phones of the company's admins (the phone then reads /api/changes and shows what is new)
+export async function pushAdmins(env, co, urgency = 'normal') {
+  let users = [], subs = []; try { users = JSON.parse((await kvGet(env, `co:${co}:users`)) || '[]'); subs = JSON.parse((await kvGet(env, `co:${co}:push:subs`)) || '[]'); } catch (e) {}
+  const admins = new Set(users.filter((u) => u && u.role === 'admin' && u.active !== false).map((u) => u.u));
+  for (const s2 of subs.filter((x) => x && x.ep && admins.has(x.u))) {
+    try { const auth = await vapidHeader(env, s2.ep); if (!auth) break;
+      await fetch(s2.ep, { method: 'POST', headers: { Authorization: auth, TTL: '10800', Urgency: urgency, 'Content-Length': '0' } }); } catch (e) {}
+  }
+}
+
+// /api/changes: an admin's phone also gets today's morning summary and the latest system-health alert
+export async function addDesk(env, me, r, rh, health) {
   const now = kwNow().toISOString().slice(0, 10);
   let x = null; try { x = JSON.parse((await kvGet(env, `x:desk:am:${me.co}`)) || 'null'); } catch (e) {}
-  if (!x || x.d !== now || !x.t) return null;
+  const desk = x && x.d === now && x.t ? x : null;
+  if (!desk && !health) return null;
   const j = await r.clone().json().catch(() => null); if (!j || typeof j !== 'object') return null;
-  j.desk = { at: x.at, t: x.t, b: x.b };
+  if (desk) j.desk = { at: desk.at, t: desk.t, b: desk.b };
+  if (health) j.health = { at: health.at, t: health.t, b: health.b };
   rh.delete('Content-Length'); rh.delete('ETag'); rh.delete('Content-Encoding');
   return new Response(JSON.stringify(j), { status: 200, headers: rh });
 }
 
 // sw.js: show the morning summary (opens Admin desk). If sw.js changed and a piece no longer fits, it is served untouched.
 const SW = [
-  ['let list = [], alerts = [], ibx = [], late = null;', 'let list = [], alerts = [], ibx = [], late = null, desk = null;'],
-  ['late = j.late || null; }', 'late = j.late || null; desk = j.desk || null; }'],
-  ['  // market alerts first:', `  // ☀️ the admin's morning summary (MS Nextora add-on)
+  ['let list = [], alerts = [], ibx = [], late = null;', 'let list = [], alerts = [], ibx = [], late = null, desk = null, health = null;'],
+  ['late = j.late || null; }', 'late = j.late || null; desk = j.desk || null; health = j.health || null; }'],
+  ['  // market alerts first:', `  // 🩺 a part of the system stopped (MS Nextora add-on) — opens System health
+  if (health && health.t && Date.parse(health.at) > (await num('/lastH'))) {
+    await box.put('/lastH', new Response(String(Date.parse(health.at))));
+    await note(health.t, { body: health.b, icon: '/icon-192.png', badge: '/icon-192.png', tag: 'msr-health', renotify: true, vibrate: [200, 80, 200], data: { url: '/health.html' } });
+    if (!desk && !alerts.some(x => Date.parse(x.at) > Math.max(lastA, Date.now() - 30 * 60e3)) && !list.some(x => Date.parse(x.at) > last)) return;
+  }
+  // ☀️ the admin's morning summary (MS Nextora add-on)
   if (desk && desk.t && Date.parse(desk.at) > (await num('/lastD'))) {
     await box.put('/lastD', new Response(String(Date.parse(desk.at))));
     await note(desk.t, { body: desk.b, icon: '/icon-192.png', badge: '/icon-192.png', tag: 'msr-desk', renotify: true, vibrate: [150, 60, 150], data: { url: '/admindesk.html' } });
