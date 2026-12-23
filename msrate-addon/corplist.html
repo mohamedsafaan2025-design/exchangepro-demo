@@ -155,9 +155,11 @@
     try { const j = await api({ body: { act: 'list', cur, sure } }); if (j.ask) { if (confirm(j.ask)) return save(which, true); return; } D = { ...j, prev: D.prev }; edit = null; draw(); msg(t('Saved') + ' ✓', true); } catch (e) { msg(e.message); }
   }
   function wa() {
-    const p = (n) => String(n).padStart(2, '0'), d = new Date(Date.now() + 3 * 3600e3);
-    const lines = D.rows.filter((r) => r.on && r.sell != null).map((r) => `${r.c}  ${t('WE BUY')} ${fx(r.buy)} · ${t('WE SELL')} ${fx(r.sell)}${PW && D.canCost && pfKd(r) != null ? `  (${t('PROFIT')} ${sg(pfKd(r), 0)} KD / ${gr(PK, 0)})` : ''}`);
-    window.open('https://wa.me/?text=' + encodeURIComponent(`🏢 ${t('Corporate rate list')} · ${p(d.getUTCDate())}/${p(d.getUTCMonth() + 1)}/${String(d.getUTCFullYear()).slice(2)}\n${t('Rates in KWD for 1 unit')}\n\n${lines.join('\n')}`), '_blank');
+    const list = D.rows.filter((r) => r.on && r.sell != null), P = PW && D.canCost;
+    const cols = [{ h: t('WE SELL'), s: 'KWD', big: 1, color: '#a78bfa' }, { h: t('WE BUY'), s: 'KWD', big: 1, ink: '#0f6b3a', color: '#22c55e' }, { h: '1000 = KWD', ink: '#5a6a8c', color: '#38bdf8' }];
+    if (P) cols.push({ h: t('PROFIT KD'), s: t('per') + ' ' + gr(PK, 0) + ' KD', ink: '#15803d', color: '#22c55e' });
+    window.KXPIC.open({ title: t('Corporate rate list'), date: kw(D.at, true), sub: t('Rates in KWD for 1 unit'), red: t('Don\u2019t share. Don\u2019t post as a status'), cols,
+      rows: list.map((r) => ({ c: r.c, name: r.name, vals: [fx(r.sell), fx(r.buy), gr(r.sell * 1000, 3), ...(P ? [sg(pfKd(r), 0)] : [])] })), foot: 'MS Nextora · ' + t('Corporate rate list'), file: 'corporate-list.png' });
   }
   function dlg(title, body, okTxt) {
     const w = document.createElement('div'); w.className = 'dlg';
@@ -191,6 +193,7 @@
   api().then((j) => { D = j; draw(); }).catch((e) => { $('app').innerHTML = ''; msg(t('Could not load') + ': ' + e.message); });
 })();
 </script>
+<script src="/kx-corp-pic.js"></script>
 <script src="/ms.js"></script>
 </body>
 </html>

@@ -48,6 +48,8 @@
   .kbar .kbtn.b-wa{background:#16a34a;border-color:#16a34a}.kbar .kbtn.b-wa:hover{background:#15803d}
   .kbar .kbtn.b-sa{background:#0f9d6b;border-color:#0f9d6b}.kbar .kbtn.b-sa:hover{background:#0b8459}
   .kbar .kbtn.b-cx{background:#f7d21e;color:#0c1d55;border-color:#f7d21e}
+  .cin{width:100%;max-width:150px;height:38px;border:1.5px solid #f1d24a;background:#fffbea;border-radius:9px;text-align:center;font:600 18px Oswald,Cairo,sans-serif;color:#1b2f6e}
+  .cin.pu{color:#7c3aed}.cin:focus{outline:none;border-color:#1d3a9a;background:#fff}
   .ct tr.edr td{background:#fffbea!important;border:1.5px dashed #f1d24a!important;border-radius:0 0 12px 12px!important;padding:8px 14px!important;height:auto!important;overflow:visible!important}
   .ct tr.edr{transform:translateY(-6px)}
   .edg{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap}
@@ -210,7 +212,7 @@
   const kw = (iso) => { if (!iso) return '—'; const d = new Date(new Date(iso).getTime() + 3 * 3600e3), p = (n) => String(n).padStart(2, '0'); return `${p(d.getUTCDate())}/${p(d.getUTCMonth() + 1)}/${String(d.getUTCFullYear()).slice(2)} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`; };
   document.title = t('Corporate rate cost') + ' — MS Rate'; $('eb').textContent = t('CORPORATE'); $('h1').textContent = t('Corporate rate cost');
   $('sub').textContent = AR ? T.subTxt : 'Type the USD inter-bank rate; the rest is worked out. Prices stay fixed until you save again.';
-  let D = null, rows = [], ALL = false;
+  let D = null, rows = [], ALL = false, SNAP = null, SNAPD = null;
   const msg = (s, ok) => { $('msg').innerHTML = s ? `<div class="${ok ? 'ok' : 'err'}">${esc(s)}</div>` : ''; if (ok) setTimeout(() => ($('msg').innerHTML = ''), 2500); };
   const api = (o) => fetch('/api/x/corp' + (o && o.q ? o.q : ''), o && o.body ? { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(o.body) } : { credentials: 'same-origin' })
     .then((r) => r.json().then((j) => { if (!r.ok) throw new Error(j.error || r.status); return j; }));
@@ -226,8 +228,9 @@
       const ibr = r.c === 'USD' ? 1 : r.ibr || r.ibrNow;
       const ib = toK(r.c, u, ibr), cb = toK(r.c, uc, ibr), b = base === 'cbk' ? cb : ib;
       const sell = b != null ? b + (r.ms || 0) / 1000 : null, buy = b != null ? b - (r.mb || 0) / 1000 : null;
-      tr.querySelector('[data-o=ib]').textContent = fx(ib, Math.max(dec, ib != null && ib < 0.1 ? 7 : dec)); tr.querySelector('[data-o=ib1k]').textContent = fx(ib != null ? ib * 1000 : null, 4);
-      const kd = (v) => (v ? (1 / v).toLocaleString('en-US', { minimumFractionDigits: 1 / v < 10 ? 5 : 3, maximumFractionDigits: 1 / v < 10 ? 5 : 3 }) : '—'); tr.querySelector('[data-o=ibkd]').textContent = kd(ib); tr.querySelector('[data-o=cbkd]').textContent = kd(cb);
+      const S = (k, v) => { const e = tr.querySelector(`[data-o=${k}]`); if (e) e.textContent = v; }, I = (k, v) => { const e = tr.querySelector(`[data-${k}]`); if (e && e !== document.activeElement) e.value = v; };
+      S('ib', fx(ib, Math.max(dec, ib != null && ib < 0.1 ? 7 : dec))); I('co', ib != null ? (+ib).toFixed(Math.max(dec, ib < 0.1 ? 7 : dec)) : ''); I('kd', ib ? (1 / ib).toFixed(1 / ib < 10 ? 5 : 3) : ''); tr.querySelector('[data-o=ib1k]').textContent = fx(ib != null ? ib * 1000 : null, 4);
+      const kd = (v) => (v ? (1 / v).toLocaleString('en-US', { minimumFractionDigits: 1 / v < 10 ? 5 : 3, maximumFractionDigits: 1 / v < 10 ? 5 : 3 }) : '—'); S('ibkd', kd(ib)); tr.querySelector('[data-o=cbkd]').textContent = kd(cb);
       tr.querySelector('[data-o=cbk]').textContent = fx(cb, Math.max(dec, cb != null && cb < 0.1 ? 7 : dec)); tr.querySelector('[data-o=cbk1k]').textContent = fx(cb != null ? cb * 1000 : null, 4);
     });
   }
@@ -235,7 +238,7 @@
     const dec = D.dec;
     $('app').innerHTML = `
     <div class="kc"><div class="kbar"><div class="kname">🏢 ${t('Corporate')}</div><div class="kday">📅 ${dayLong()}${D.at ? ` <i>· ${t('Saved')} ${kw(D.at)}</i>` : ''}</div><label class="kdec">${t('Decimals')}<select id="dec">${[3, 4, 5, 6].map((d) => `<option${d === dec ? ' selected' : ''}>${d}</option>`).join('')}</select></label><select id="base" hidden><option value="ib"${D.base !== 'cbk' ? ' selected' : ''}>ib</option><option value="cbk"${D.base === 'cbk' ? ' selected' : ''}>cbk</option></select>
-      <div class="acts">${ALL ? `<button class="kbtn b-sa" id="save">✓ ${t('Save all')}</button><button class="kbtn" id="live"><span style="color:#f7d21e">✕</span> ${t('Cancel')}</button>` : `<button class="kbtn b-wa" id="wa">🟢 WhatsApp</button><button class="kbtn" id="ord">⇅ ${t('Order')}</button><button class="kbtn" id="live">✏️ ${t('Update all')}</button><button class="kbtn" id="addB">＋ ${t('Add Currency')}</button><button class="kbtn" id="hist">🕘 ${t('History')}</button><a class="kbtn" href="corplist.html">📋 ${t('Rate list')}</a><a class="kbtn" href="corpposts.html">📣 ${t('Posts')}</a><button class="kbtn" id="fold" title="${t('Hide / show the table')}">▲</button><button class="kbtn b-del" id="delAll">${t('Delete list')}</button><button class="kbtn b-ok" id="save">💾 ${t('Save')}</button>`}</div></div>
+      <div class="acts">${ALL ? `<button class="kbtn b-sa" id="save">✓ ${t('Save all')}</button><button class="kbtn" id="live"><span style="color:#f7d21e">✕</span> ${t('Cancel')}</button>` : `<button class="kbtn b-wa" id="wa">🟢 WhatsApp</button><button class="kbtn" id="ord">⇅ ${t('Order')}</button><button class="kbtn" id="live">✏️ ${t('Update all')}</button><button class="kbtn" id="addB">＋ ${t('Add Currency')}</button><button class="kbtn" id="hist">🕘 ${t('History')}</button><a class="kbtn" href="corplist.html">📋 ${t('Rate list')}</a><a class="kbtn" href="corpposts.html">📣 ${t('Posts')}</a><button class="kbtn" id="fold" title="${t('Hide / show the table')}">▲</button><button class="kbtn b-del" id="delAll">${t('Delete list')}</button>`}</div></div>
       <div class="tblw"><div class="tw"><table class="ct"><colgroup><col style="width:15%"><col style="width:11.5%"><col style="width:11.5%"><col style="width:11.5%"><col style="width:11.5%"><col style="width:11.5%"><col style="width:11.5%"><col style="width:15.5%"></colgroup>
       <thead><tr><th class="gh gib" colspan="4"><div class="ghr"><span>${t('INTER BANK RATES')}<em>USD</em></span><input class="hin" id="uIb" inputmode="decimal" placeholder="${t('type it')}" value="${D.usdIb != null ? D.usdIb.toFixed(6) : ''}"></div></th><th class="gh gcb" colspan="4"><div class="ghr"><span>${t('CBK RATE')}<em>USD</em></span><input class="hin" id="uCbk" inputmode="decimal" title="${AR ? 'فاضي = سعر المركزي اليوم' : 'Empty = today\'s CBK rate'}" placeholder="${D.cbkUsd ? D.cbkUsd.toFixed(6) : ''}" value="${D.usdCbk != null ? (+D.usdCbk).toFixed(6) : ''}"></div></th></tr>
       <tr><th class="l">${t('Currency').toUpperCase()}</th>
@@ -244,28 +247,40 @@
 <th style="text-align:end;padding-inline-end:16px">${t('ACTION')}</th></tr></thead>
       <tbody>${rows.map((r, i) => `<tr data-i="${i}">
         <td class="l" data-l=""><div class="cur">${FLAG[r.c] ? `<img src="https://flagcdn.com/w80/${FLAG[r.c]}.png" alt="">` : ''}<div><b>${esc(r.c)}</b><small>${esc(r.name)}</small></div></div></td>
-        <td data-l="${t('Inter bank')} · KD / FC"><span class="vk" data-o="ibkd"></span></td><td data-l="${t('Inter bank')} · ${t('COST')}"><span class="v pu" data-o="ib"></span></td><td data-l="${t('Inter bank')} · ${t('COST PER 1,000')}"><span class="vk" data-o="ib1k"></span></td>
+        <td data-l="${t('Inter bank')} · KD / FC">${ALL && r.c !== 'USD' ? `<input class="cin" data-kd="${i}" inputmode="decimal">` : `<span class="vk" data-o="ibkd"></span>`}</td><td data-l="${t('Inter bank')} · ${t('COST')}">${ALL && r.c !== 'USD' ? `<input class="cin pu" data-co="${i}" inputmode="decimal">` : `<span class="v pu" data-o="ib"></span>`}</td><td data-l="${t('Inter bank')} · ${t('COST PER 1,000')}"><span class="vk" data-o="ib1k"></span></td>
         <td class="cb1 cbs" data-l="CBK · KD / FC"><span class="vk" data-o="cbkd"></span></td><td class="cb1" data-l="CBK · ${t('COST')}"><span class="v" data-o="cbk"></span></td><td class="cb2" data-l="CBK · ${t('COST PER 1,000')}"><span class="vk" data-o="cbk1k"></span></td>
-        <td class="del"><div class="acts2"><button class="sw ${r.on !== false ? 'on' : ''}" data-on="${i}" title="${t('Active in the list')}"></button><button class="ed" data-ed="${i}" title="${t('Edit')}">✎</button><button class="po" data-po="${esc(r.c)}" title="${t('Corporate post')}">📣</button>${r.c === 'USD' ? '' : `<button class="dl" data-del="${i}" title="${t('Remove')}">🗑</button>`}</div></td></tr>${ALL ? `<tr class="edr" data-e="${i}"><td colspan="8"><div class="edg"><b>${esc(r.c)}</b>${r.c === 'USD' ? '' : `<label>IBR <small>${t('vs 1 USD')}</small><input data-ib inputmode="decimal" value="${r.ibrSrc === 'saved' && r.ibr != null ? r.ibr : ''}" placeholder="${r.ibrNow != null ? r.ibrNow : ''}"></label><button type="button" class="lv" data-lv title="${t('Empty = live rate')}">↻ ${t('live')}</button>`}<label>${t('We buy')} <small>${t('margin, fils')}</small><input data-mb inputmode="decimal" value="${r.mb || ''}" placeholder="0"></label><label>${t('We sell')} <small>${t('margin, fils')}</small><input data-ms inputmode="decimal" value="${r.ms || ''}" placeholder="0"></label></div></td></tr>` : ''}`).join('')}</tbody></table></div></div>
+        <td class="del"><div class="acts2"><button class="sw ${r.on !== false ? 'on' : ''}" data-on="${i}" title="${t('Active in the list')}"></button><button class="ed" data-ed="${i}" title="${t('Edit')}">✎</button><button class="po" data-po="${esc(r.c)}" title="${t('Corporate post')}">📣</button>${r.c === 'USD' ? '' : `<button class="dl" data-del="${i}" title="${t('Remove')}">🗑</button>`}</div></td></tr>`).join('')}</tbody></table></div></div>
       <div class="kfoot">
       <div class="help">${AR ? T.helpTxt : 'The page has two halves: inter-bank rates and the CBK rate, each with its own USD rate. IBR = the currency against the US dollar (EUR and GBP: dollars for 1; the others: units for 1 dollar). Cost = USD × IBR; cost per 1,000 = cost × 1,000. ✎ changes the IBR and the margins (fils for 1 unit). The list prices (we buy / we sell) come from the half you choose.'}</div></div></div>`;
     calc();
     $('app').oninput = calc; $('base').onchange = calc; $('dec').onchange = calc;
-    $('live').onclick = () => { keep(); ALL = !ALL; draw(); if (ALL) { const f = document.querySelector('.edr input'); if (f) f.focus(); } };
+    $('live').onclick = () => { if (ALL) { rows = SNAP; if (SNAPD) Object.assign(D, SNAPD); SNAPD = null; ALL = false; draw(); calc(); return; } SNAP = JSON.parse(JSON.stringify(rows)); SNAPD = { usdIb: D.usdIb, usdCbk: D.usdCbk, dec: D.dec }; keep(); ALL = !ALL; draw(); calc(); if (ALL) { const f = document.querySelector('[data-co]'); if (f) f.focus(); } };
     if (ALL) {
-      document.querySelectorAll('.edr').forEach((tr) => {
-        const r = rows[+tr.dataset.e];
-        tr.addEventListener('input', () => { readRow(tr, r); calc(); });
-        const lv = tr.querySelector('[data-lv]'); if (lv) lv.onclick = () => { tr.querySelector('[data-ib]').value = ''; readRow(tr, r); calc(); };
-      });
+      document.querySelectorAll('[data-co],[data-kd]').forEach((el) => el.addEventListener('input', () => {
+        const r = rows[+(el.dataset.co ?? el.dataset.kd)], u = num($('uIb').value), v = num(el.value);
+        const cost = v > 0 ? ('co' in el.dataset ? v : 1 / v) : null;
+        r.ibr = cost && u ? +(DIRECT.has(r.c) ? cost / u : u / cost).toFixed(8) : null; r.ibrSrc = r.ibr ? 'saved' : r.nowSrc; calc();
+      }));
     }
-    $('save').onclick = save; if (!ALL) $('hist').onclick = hist;
+    if (ALL) $('save').onclick = save; else $('hist').onclick = hist;
+    // typing a USD rate or changing the decimals opens the editing (Save all / Cancel)
+    if (!ALL) ['uIb', 'uCbk', 'dec'].forEach((id) => $(id).addEventListener(id === 'dec' ? 'change' : 'input', () => {
+      const raw = { uIb: $('uIb').value, uCbk: $('uCbk').value };
+      SNAP = JSON.parse(JSON.stringify(rows)); SNAPD = { usdIb: D.usdIb, usdCbk: D.usdCbk, dec: D.dec }; keep(); ALL = true; draw();
+      $('uIb').value = raw.uIb; $('uCbk').value = raw.uCbk; calc();
+      if (id !== 'dec') { const e = $(id); e.focus(); e.setSelectionRange(e.value.length, e.value.length); }
+    }, { once: true }));
     if (!ALL) $('fold').onclick = () => { const w = document.querySelector('.tblw'), h = !w.hidden; w.hidden = h; $('fold').textContent = h ? '▼' : '▲'; };
     if (!ALL) $('wa').onclick = () => {
-      keep(); const u = D.usdIb, dec = D.dec || 6, p = (n) => String(n).padStart(2, '0'), d = new Date(Date.now() + 3 * 3600e3);
-      const lines = rows.filter((r) => r.on !== false).map((r) => { const b = toK(r.c, u, r.c === 'USD' ? 1 : r.ibr || r.ibrNow); return b == null ? null : `${r.c}  ${t('We buy')} ${fx(b - (r.mb || 0) / 1000, dec)} · ${t('We sell')} ${fx(b + (r.ms || 0) / 1000, dec)}`; }).filter(Boolean);
-      if (!lines.length) return msg(t('Type the USD inter-bank rate first'));
-      window.open('https://wa.me/?text=' + encodeURIComponent(`🏢 ${t('Corporate rates')} · ${p(d.getUTCDate())}/${p(d.getUTCMonth() + 1)}/${String(d.getUTCFullYear()).slice(2)}\n\n${lines.join('\n')}`), '_blank');
+      keep(); const u = D.usdIb, uc = D.usdCbk || D.cbkUsd, dec = D.dec || 6, f = (v) => (v == null ? '—' : (+v).toFixed(Math.max(dec, v < 0.1 ? 7 : dec)));
+      const g = (v, d) => (v == null ? '—' : (+v).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d })), kd = (v) => (v ? g(1 / v, 1 / v < 10 ? 5 : 3) : '—');
+      if (!u) return msg(t('Type the USD inter-bank rate first'));
+      const list = rows.filter((r) => r.on !== false).map((r) => { const ibr = r.c === 'USD' ? 1 : r.ibr || r.ibrNow, a = toK(r.c, u, ibr), b = toK(r.c, uc, ibr);
+        return { c: r.c, name: r.name, vals: [kd(a), f(a), g(a != null ? a * 1000 : null, 4), kd(b), f(b), g(b != null ? b * 1000 : null, 4)] }; });
+      const sv = 'KWD for 1,000 units', CL = [{ h: 'KD / FC', s: 'units for 1 KWD' }, { h: 'COST', s: 'KWD for 1 unit', ink: '#7c3aed', big: 1 }, { h: 'COST / 1,000', s: sv }];
+      window.KXPIC.open({ title: t('Corporate rate cost'), date: dayLong(), red: AR ? 'للاستخدام الداخلي · لا تشارك' : 'Internal · Don\u2019t share', split: 3,
+        groups: [{ label: t('INTER BANK RATES') + ' · USD', value: (+u).toFixed(6), bg: '#2f4fb0' }, { label: t('CBK RATE') + ' · USD', value: uc ? (+uc).toFixed(6) : '—', bg: '#0e2a5c', fg: '#f7d21e' }],
+        cols: [...CL, ...CL.map((c) => ({ ...c, ink: c.ink ? '#13234a' : c.ink }))], rows: list, foot: 'MS Nextora · ' + t('Corporate rate cost'), file: 'corporate-cost.png' });
     };
     if (!ALL) $('ord').onclick = () => {
       keep(); const o = rows.slice(), w = document.createElement('div'); w.className = 'dlg';
@@ -323,7 +338,6 @@
     r.mb = num(tr.querySelector('[data-mb]').value) || 0; r.ms = num(tr.querySelector('[data-ms]').value) || 0;
   }
   function keep() {
-    if (ALL) document.querySelectorAll('.edr').forEach((tr) => readRow(tr, rows[+tr.dataset.e]));
     D.usdIb = num($('uIb').value); D.usdCbk = num($('uCbk').value); D.base = $('base').value; D.dec = +$('dec').value;
   }
   async function save() {
@@ -344,6 +358,7 @@
   api().then((j) => { if (!j.canCost) throw new Error('No permission'); D = j; rows = j.rows; draw(); }).catch((e) => { $('app').innerHTML = ''; msg(t('Could not load') + ': ' + e.message); });
 })();
 </script>
+<script src="/kx-corp-pic.js"></script>
 <script src="/ms.js"></script>
 </body>
 </html>

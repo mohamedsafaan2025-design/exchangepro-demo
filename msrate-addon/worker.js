@@ -26,6 +26,7 @@ import CORP_LIST from './corplist.html';
 import CORP_POSTS from './corpposts.html';
 import { corpApi, canCost as corpCost, canSee as corpSee, corpRights, corpPages } from './corp.js';
 import CORP_ROLES_JS from './corp-roles.userscript';
+import CORP_PIC_JS from './corp-pic.userscript';
 import { feedIn, feedSetup, feedStatus, compRates, tryRead, feedNeed, feedLog } from './feed.js';
 import { publicApi, adminApi, personalApi, myApi, linkBrand, linkPage, linkLogo, linkCard, runBal, moveInfo, moveDone, empHist, audit } from './sched.js';
 
@@ -329,6 +330,7 @@ export default {
         return json({ ...(await staffData(env, me.co)), canEdit: me.edit, canStop: !!me.admin });
       }
       // ⚡ the free Chrome add-on (Tampermonkey) that presses Send in WhatsApp Web for "Send to all"
+      if (path === '/kx-corp-pic.js') return new Response(CORP_PIC_JS, { headers: { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-cache' } });
       if (path === '/wa-auto.user.js') return new Response(WA_AUTO, { headers: { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store' } });
       // 📅 daily schedule: the screen inside the system, its API, and the one link for the branches
       if (path === '/leaveplan' || path === '/leaveplan.html') {

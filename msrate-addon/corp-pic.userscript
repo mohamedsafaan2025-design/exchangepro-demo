@@ -1,0 +1,90 @@
+/* 🏢 Corporate: picture of a rate table for WhatsApp (window.KXPIC.open) — shows the picture, then Share / Download */
+(() => {
+  const FLAG = { USD: 'us', EUR: 'eu', GBP: 'gb', CAD: 'ca', AED: 'ae', SAR: 'sa', QAR: 'qa', OMR: 'om', BHD: 'bh', JOD: 'jo', EGP: 'eg', CHF: 'ch', JPY: 'jp', AUD: 'au', NZD: 'nz', CNY: 'cn', INR: 'in', TRY: 'tr', SGD: 'sg', HKD: 'hk', SEK: 'se', NOK: 'no', DKK: 'dk', PKR: 'pk', BDT: 'bd', LKR: 'lk', NPR: 'np', PHP: 'ph', IDR: 'id', MYR: 'my', THB: 'th', ZAR: 'za', AFN: 'af', IQD: 'iq', LBP: 'lb', SYP: 'sy', MAD: 'ma', TND: 'tn', DZD: 'dz', SDG: 'sd', ETB: 'et', KES: 'ke', KRW: 'kr', RUB: 'ru', BRL: 'br', MXN: 'mx' };
+  const AR = (localStorage.getItem('msr-lang') || '') === 'ar';
+  const T = AR ? { Share: 'مشاركة', Download: 'تنزيل', Copy: 'نسخ', Copied: 'انتسخت', Close: 'إغلاق', 'Making the picture…': 'نجهّز الصورة…' } : {};
+  const t = (k) => T[k] || k;
+  const img = (src) => new Promise((ok) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
+  const rr = (x, X, Y, w, h, r) => { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); };
+  const fit = (x, s, w, font, size) => { let f = size; do { x.font = font.replace('#', f); if (x.measureText(s).width <= w) break; f -= 1; } while (f > 9); return f; };
+
+  async function draw(o) {
+    try { await document.fonts.ready; } catch (e) {}
+    const W = 1080, P = 36, cw = W - P * 2, curW = 230, n = o.cols.length, colW = (cw - 24 - curW) / n, rowH = 78;
+    const top = 230 + (o.red ? 46 : 0) + (o.groups ? 56 : 0), H = top + 74 + o.rows.length * rowH + 90;
+    const cv = document.createElement('canvas'); cv.width = W * 2; cv.height = H * 2; const x = cv.getContext('2d'); x.scale(2, 2);
+    const g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#0c1d55'); g.addColorStop(1, '#16307a'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+    // header
+    x.fillStyle = '#f7c21e'; x.fillRect(P, 46, 30, 4);
+    x.fillStyle = '#a9bcdc'; x.font = '800 18px Cairo, sans-serif'; x.textBaseline = 'middle'; x.textAlign = 'left'; x.fillText('CORPORATE', P + 42, 49);
+    x.fillStyle = '#fff'; x.font = '800 44px Cairo, sans-serif'; x.fillText(o.title, P, 104);
+    x.font = '900 22px Cairo, sans-serif'; const dw = x.measureText(o.date).width + 36; x.fillStyle = '#f7d21e'; rr(x, P, 136, dw, 40, 20); x.fill();
+    x.fillStyle = '#0c1d55'; x.fillText(o.date, P + 18, 157);
+    if (o.sub) { x.fillStyle = '#cfdaf0'; x.font = '700 19px Cairo, sans-serif'; x.fillText(o.sub, P, 200); }
+    let y = 226;
+    if (o.red) { x.fillStyle = '#e53935'; rr(x, P, y, cw, 36, 10); x.fill(); x.fillStyle = '#fff'; x.font = '800 18px Cairo, sans-serif'; x.textAlign = 'center'; x.fillText(o.red, W / 2, y + 18); x.textAlign = 'left'; y += 46; }
+    // card
+    const cardY = y, cardH = H - cardY - 64; x.fillStyle = '#fff'; rr(x, P, cardY, cw, cardH, 18); x.fill();
+    y += 12;
+    if (o.groups) {
+      let gx = P + 12; const gw = (cw - 24) / o.groups.length;
+      o.groups.forEach((gr, i) => { x.fillStyle = gr.bg; rr(x, gx, y, gw - (i < o.groups.length - 1 ? 4 : 0), 46, 10); x.fill();
+        x.fillStyle = '#fff'; x.font = '800 17px Cairo, sans-serif'; x.textAlign = 'left'; x.fillText(gr.label, gx + 16, y + 23);
+        x.font = '600 26px Oswald, Cairo, sans-serif'; x.textAlign = 'right'; x.fillStyle = gr.fg || '#fff'; x.fillText(gr.value || '', gx + gw - 20, y + 24); gx += gw; });
+      x.textAlign = 'left'; y += 56;
+    }
+    // table head
+    x.fillStyle = '#1b2f6e'; rr(x, P + 12, y, cw - 24, 58, 12); x.fill();
+    x.fillStyle = '#fff'; x.font = '800 15px Cairo, sans-serif'; x.fillText(AR ? 'العملة' : 'CURRENCY', P + 30, y + 29);
+    o.cols.forEach((c, i) => { const cx = P + 12 + curW + colW * i + colW / 2; x.textAlign = 'center'; x.fillStyle = '#fff'; fit(x, c.h, colW - 10, '800 #px Cairo, sans-serif', 15); x.fillText(c.h, cx, y + (c.s ? 22 : 29));
+      if (c.s) { x.fillStyle = '#b9c6e6'; x.font = '700 11.5px Cairo, sans-serif'; x.fillText(c.s, cx, y + 41); }
+      if (c.color) { x.fillStyle = c.color; rr(x, cx - 24, y + 50, 48, 3, 1.5); x.fill(); } });
+    x.textAlign = 'left'; y += 66;
+    // rows
+    const flags = await Promise.all(o.rows.map((r) => (FLAG[r.c] ? img(`https://flagcdn.com/w80/${FLAG[r.c]}.png`) : null)));
+    o.rows.forEach((r, k) => {
+      if (k % 2) { x.fillStyle = '#f4f7fc'; x.fillRect(P + 12, y, cw - 24, rowH); }
+      if (o.split != null) { x.fillStyle = '#fff7d6'; x.fillRect(P + 12 + curW + colW * o.split, y, colW * (n - o.split), rowH); x.fillStyle = '#1d6fd1'; x.fillRect(P + 12 + curW + colW * o.split - 2, y, 4, rowH); }
+      const f = flags[k], fy = y + rowH / 2;
+      if (f) { x.save(); x.beginPath(); x.arc(P + 50, fy, 22, 0, Math.PI * 2); x.clip(); x.drawImage(f, P + 28, fy - 22, 44 * f.width / f.height, 44); x.restore(); }
+      x.strokeStyle = '#e2e8f0'; x.lineWidth = 1; x.beginPath(); x.arc(P + 50, fy, 22, 0, Math.PI * 2); x.stroke();
+      x.fillStyle = '#13234a'; x.font = '800 22px Cairo, sans-serif'; x.fillText(r.c, P + 84, fy - 9);
+      x.fillStyle = '#7a879f'; fit(x, r.name || '', curW - 90, '700 #px Cairo, sans-serif', 13); x.fillText(r.name || '', P + 84, fy + 15);
+      r.vals.forEach((v, i) => { const c = o.cols[i], cx = P + 12 + curW + colW * i + colW / 2; x.textAlign = 'center'; x.fillStyle = c.ink || '#1b2f6e';
+        fit(x, String(v), colW - 14, '600 #px Oswald, Cairo, sans-serif', c.big ? 27 : 23); x.fillText(String(v), cx, fy + 1); });
+      x.textAlign = 'left'; x.strokeStyle = '#e9eef6'; x.beginPath(); x.moveTo(P + 12, y + rowH); x.lineTo(W - P - 12, y + rowH); x.stroke();
+      y += rowH;
+    });
+    x.fillStyle = '#a9bcdc'; x.font = '700 16px Cairo, sans-serif'; x.textAlign = 'center'; x.fillText(o.foot || '', W / 2, H - 32);
+    return cv;
+  }
+
+  async function open(o) {
+    const w = document.createElement('div');
+    w.style.cssText = 'position:fixed;inset:0;background:rgba(5,15,40,.6);display:flex;align-items:center;justify-content:center;z-index:300;padding:14px';
+    w.innerHTML = `<div style="background:#fff;border-radius:16px;width:min(560px,100%);max-height:92vh;display:flex;flex-direction:column;overflow:hidden;font-family:Cairo,Tahoma,sans-serif">
+      <div style="display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid #eef2f7"><b style="flex:1;color:#13234a">🟢 WhatsApp</b><button data-x style="height:34px;border-radius:9px;border:0;background:#eef2fb;color:#1d3a9a;font:800 13px Cairo,sans-serif;padding:0 12px;cursor:pointer">✕</button></div>
+      <div data-pv style="overflow:auto;padding:12px;background:#f3f6fb;text-align:center;color:#64748b;font-weight:700">${t('Making the picture…')}</div>
+      <div style="display:flex;gap:8px;padding:12px 14px;border-top:1px solid #eef2f7;justify-content:flex-end">
+        <button data-cp style="height:40px;border-radius:10px;border:0;background:#eef2fb;color:#1d3a9a;font:800 14px Cairo,sans-serif;padding:0 14px;cursor:pointer">📋 ${t('Copy')}</button>
+        <button data-dl style="height:40px;border-radius:10px;border:0;background:#1d3a9a;color:#fff;font:800 14px Cairo,sans-serif;padding:0 16px;cursor:pointer">⬇ ${t('Download')}</button>
+        <button data-sh style="height:40px;border-radius:10px;border:0;background:#16a34a;color:#fff;font:800 14px Cairo,sans-serif;padding:0 18px;cursor:pointer">🟢 ${t('Share')}</button></div></div>`;
+    document.body.appendChild(w);
+    const close = () => w.remove();
+    w.addEventListener('click', (e) => { if (e.target === w || e.target.closest('[data-x]')) close(); });
+    let cv = null;
+    try { cv = await draw(o); const im = new Image(); im.src = cv.toDataURL('image/png'); im.style.cssText = 'width:100%;border-radius:10px;box-shadow:0 4px 14px rgba(5,20,60,.18)'; const pv = w.querySelector('[data-pv]'); pv.textContent = ''; pv.appendChild(im); }
+    catch (e) { w.querySelector('[data-pv]').textContent = '⚠ ' + e.message; return; }
+    const blob = () => new Promise((ok) => cv.toBlob(ok, 'image/png'));
+    const down = async () => { const b = await blob(), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = o.file || 'corporate.png'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 3000); };
+    w.querySelector('[data-dl]').onclick = down;
+    w.querySelector('[data-cp]').onclick = async (e) => { try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob() })]); e.target.textContent = '✓ ' + t('Copied'); } catch (x) { await down(); } };
+    w.querySelector('[data-sh]').onclick = async () => {
+      try { const file = new File([await blob()], o.file || 'corporate.png', { type: 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file] }); return; }
+        await down();
+      } catch (e) { if (e.name !== 'AbortError') alert(e.message); }
+    };
+  }
+  window.KXPIC = { open, draw };
+})();
