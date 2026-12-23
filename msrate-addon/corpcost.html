@@ -184,7 +184,7 @@
 
   function calc() {
     const u = num($('uIb').value), uc = num($('uCbk').value) || D.cbkUsd, base = $('base').value, dec = +$('dec').value;
-    $('lsL').textContent = t('from') + ' ' + t(base === 'cbk' ? 'CBK rate' : 'Inter bank');
+   
     rows.forEach((r, i) => {
       const tr = document.querySelector(`tr[data-i="${i}"]`); if (!tr) return;
       const ibr = r.c === 'USD' ? 1 : r.ibr || r.ibrNow;
@@ -192,7 +192,6 @@
       const sell = b != null ? b + (r.ms || 0) / 1000 : null, buy = b != null ? b - (r.mb || 0) / 1000 : null;
       tr.querySelector('[data-o=ib]').textContent = fx(ib, Math.max(dec, ib != null && ib < 0.1 ? 7 : dec)); tr.querySelector('[data-o=ib1k]').textContent = fx(ib != null ? ib * 1000 : null, 4);
       tr.querySelector('[data-o=cbk]').textContent = fx(cb, Math.max(dec, cb != null && cb < 0.1 ? 7 : dec)); tr.querySelector('[data-o=cbk1k]').textContent = fx(cb != null ? cb * 1000 : null, 4);
-      tr.querySelector('[data-o=bs]').textContent = buy != null ? `${fx(buy, dec)} / ${fx(sell, dec)}` : '—';
     });
   }
   function draw() {
@@ -203,17 +202,16 @@
       <div class="tiles one"><div class="tile dz"><label>${t('Decimals')}</label><select id="dec">${[3, 4, 5, 6].map((d) => `<option${d === dec ? ' selected' : ''}>${d}</option>`).join('')}</select></div>
         <select id="base" hidden><option value="ib"${D.base !== 'cbk' ? ' selected' : ''}>ib</option><option value="cbk"${D.base === 'cbk' ? ' selected' : ''}>cbk</option></select></div>
       <div class="tblw"><div class="tw"><table class="ct">
-      <thead><tr><th class="sp" colspan="2"></th><th class="gh gib" colspan="2">${t('INTER BANK RATES')} · USD<input class="hin" id="uIb" inputmode="decimal" placeholder="${t('type it')}" value="${D.usdIb != null ? D.usdIb.toFixed(6) : ''}"><small>${t('KWD for 1 USD')}</small></th><th class="gh gcb" colspan="2">${t('CBK RATE')} · USD<input class="hin" id="uCbk" inputmode="decimal" placeholder="${D.cbkUsd ? D.cbkUsd.toFixed(6) : ''}" value="${D.usdCbk != null ? (+D.usdCbk).toFixed(6) : ''}"><small>${D.cbkDate ? 'CBK ' + esc(D.cbkDate.split('-').reverse().join('/')) + (AR ? ' · فاضي = سعر المركزي' : ' · empty = CBK rate') : ''}</small></th><th class="sp" colspan="2"></th></tr>
+      <thead><tr><th class="sp" colspan="2"></th><th class="gh gib" colspan="2">${t('INTER BANK RATES')} · USD<input class="hin" id="uIb" inputmode="decimal" placeholder="${t('type it')}" value="${D.usdIb != null ? D.usdIb.toFixed(6) : ''}"><small>${t('KWD for 1 USD')}</small></th><th class="gh gcb" colspan="2">${t('CBK RATE')} · USD<input class="hin" id="uCbk" inputmode="decimal" placeholder="${D.cbkUsd ? D.cbkUsd.toFixed(6) : ''}" value="${D.usdCbk != null ? (+D.usdCbk).toFixed(6) : ''}"><small>${D.cbkDate ? 'CBK ' + esc(D.cbkDate.split('-').reverse().join('/')) + (AR ? ' · فاضي = سعر المركزي' : ' · empty = CBK rate') : ''}</small></th><th class="sp"></th></tr>
       <tr><th class="l">${t('Currency').toUpperCase()}</th><th><i style="background:#22c55e"></i>IBR<small>${t('vs 1 USD')}</small></th>
         <th><i style="background:#a78bfa"></i>${t('COST')}<small>${t('KWD for 1 unit')}</small></th><th>${t('COST PER 1,000')}<small>${t('KWD for 1,000 units')}</small></th>
         <th><i style="background:#f7c21e"></i>${t('COST')}<small>${t('KWD for 1 unit')}</small></th><th>${t('COST PER 1,000')}<small>${t('KWD for 1,000 units')}</small></th>
-        <th>${t('WE BUY / WE SELL')}<small id="lsL"></small></th><th style="text-align:end;padding-inline-end:16px">${t('ACTION')}</th></tr></thead>
+<th style="text-align:end;padding-inline-end:16px">${t('ACTION')}</th></tr></thead>
       <tbody>${rows.map((r, i) => `<tr data-i="${i}">
         <td class="l" data-l=""><div class="cur">${FLAG[r.c] ? `<img src="https://flagcdn.com/w80/${FLAG[r.c]}.png" alt="">` : ''}<div><b>${esc(r.c)}</b><small>${esc(r.name)}</small></div></div></td>
         <td data-l="IBR"><span class="ibr">${r.c === 'USD' ? '1' : r.ibr != null ? r.ibr : '—'}</span>${r.c === 'USD' ? '' : `<span class="src ${r.ibrSrc === 'saved' ? 'saved' : r.nowSrc}">${t(r.ibrSrc === 'saved' ? 'saved' : r.nowSrc)}</span>`}</td>
         <td data-l="${t('Inter bank')} · ${t('COST')}"><span class="v pu" data-o="ib"></span></td><td data-l="${t('Inter bank')} · ${t('COST PER 1,000')}"><span class="vk" data-o="ib1k"></span></td>
         <td class="cb1" data-l="CBK · ${t('COST')}"><span class="v" data-o="cbk"></span></td><td class="cb2" data-l="CBK · ${t('COST PER 1,000')}"><span class="vk" data-o="cbk1k"></span></td>
-        <td data-l="${t('WE BUY / WE SELL')}"><span class="vk" data-o="bs"></span><span class="mg">${t('margin')} ${r.mb || 0} / ${r.ms || 0} ${t('fils')}</span></td>
         <td class="del"><div class="acts2"><button class="sw ${r.on !== false ? 'on' : ''}" data-on="${i}" title="${t('Active in the list')}"></button><button class="ed" data-ed="${i}" title="${t('Edit')}">✎</button><button class="po" data-po="${esc(r.c)}" title="${t('Corporate post')}">📣</button>${r.c === 'USD' ? '' : `<button class="dl" data-del="${i}" title="${t('Remove')}">🗑</button>`}</div></td></tr>`).join('')}</tbody></table></div></div>
       <div class="kfoot">
       <div class="help">${AR ? T.helpTxt : 'The page has two halves: inter-bank rates and the CBK rate, each with its own USD rate. IBR = the currency against the US dollar (EUR and GBP: dollars for 1; the others: units for 1 dollar). Cost = USD × IBR; cost per 1,000 = cost × 1,000. ✎ changes the IBR and the margins (fils for 1 unit). The list prices (we buy / we sell) come from the half you choose.'}</div></div></div>`;
