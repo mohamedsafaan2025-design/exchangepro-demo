@@ -167,6 +167,7 @@
       <button class="kx-tile addc" id="bAdd" type="button" hidden><i>+</i><span data-t="Add employee">Add employee</span></button>
       <button class="kx-tile" id="bOff" type="button"><i>⛔</i><span id="offTxt">Stopped</span></button>
       <button class="kx-tile" id="bLinks" type="button"><i>📱</i><span data-t="Employee links">Employee links</span></button>
+      <button class="kx-tile" id="bPhImp" type="button" hidden><i>📞</i><span data-t="Import phones">Import phones</span></button>
       <button class="kx-tile" id="bDocImp" type="button" hidden><i>🪪</i><span data-t="Import documents">Import documents</span></button>
       <button class="kx-tile" id="bCsv" type="button"><i>⬇</i><span data-t="Excel">Excel</span></button>
       <button class="kx-tile" id="bPrint" type="button"><i>🖨</i><span data-t="Print">Print</span></button>
@@ -189,7 +190,8 @@
 <script>
 (function () {
   const AR = (localStorage.getItem('msr-lang') || '') === 'ar';
-  const T = { 'Employee links': 'لينكات الموظفين', 'Import documents': 'استيراد الوثائق', linksTxt: 'أرسل لكل موظف لينكه الخاص على الواتس، واحد ورا واحد. «فتح» يعني فتحه من جواله.', 'Send next': 'أرسل التالي', 'Everyone with a phone has it': 'كل اللي عندهم رقم وصلهم',
+  const T = { 'Import phones': 'استيراد الأرقام', phTxt: 'انسخ من Excel عمودين: الكود · رقم الجوال، والصقهم هنا. يقبل 965 و+965 ويحفظ الرقم 8 أرقام.', '{n} staff have no phone': '{n} موظف بدون رقم', 'Wrong number': 'رقم غلط', 'Phone now': 'الرقم الحالي', 'New phone': 'الرقم الجديد',
+    Same: 'نفس الرقم', Changes: 'يتغيّر', New: 'جديد', 'Only the numbers you paste change.': 'الأرقام الحالية ما تتغير إلا اللي تلصقها.', 'Save {n} numbers': 'حفظ {n} رقم', 'Employee links': 'لينكات الموظفين', 'Import documents': 'استيراد الوثائق', linksTxt: 'أرسل لكل موظف لينكه الخاص على الواتس، واحد ورا واحد. «فتح» يعني فتحه من جواله.', 'Send next': 'أرسل التالي', 'Everyone with a phone has it': 'كل اللي عندهم رقم وصلهم',
     Opened: 'فتح', of: 'من', 'sent, not opened': 'انرسل وما فتح', 'not sent': 'ما انرسل', 'no phone': 'بدون رقم', 'last opened': 'آخر فتح', 'Add a phone in Edit': 'أضف رقم من تعديل', 'Send again': 'أرسل مرة ثانية', Send: 'إرسال', Sent: 'انرسل', 'not opened': 'ما فتح',
     'No phone': 'بدون رقم', 'Not sent': 'ما انرسل', 'All branches': 'كل الفروع', impTxt: 'انسخ من Excel الأعمدة بهالترتيب: الكود · البطاقة المدنية · الإقامة · الجواز · العقد (DD/MM/YY)، والصقها هنا.', 'Code not found': 'كود ما موجود', 'Wrong date': 'تاريخ غلط', 'No dates': 'بدون تواريخ',
     'Empty cells keep the date already saved.': 'الخانات الفاضية ما تمسح التواريخ الموجودة.', 'Save {n} employees': 'حفظ {n} موظف', Employee: 'الموظف',
@@ -209,7 +211,7 @@
     'Leave saved': 'انحفظت الإجازة', 'Leave ended': 'انتهت الإجازة', endText: 'الإجازة تنتهي أمس، ويرجع الموظف للدوام من اليوم. لو الإجازة ما بدأت، تنلغي.', Back: 'رجع', 'Branch In charge': 'مسؤول الفرع', Marketing: 'تسويق', Collapse: 'طي', 'In branch': 'في فرع', Expand: 'فتح',
   };
   Object.assign(T, { Documents: 'الوثائق', 'end date': 'تاريخ الانتهاء', 'Civil ID': 'البطاقة المدنية', Residency: 'الإقامة', Passport: 'الجواز', Contract: 'العقد', 'All documents': 'كل الوثائق', 'Expiring soon': 'قربت تنتهي', ended: 'منتهية', 'write the date like 31/12/27': 'اكتب التاريخ مثل 31/12/27' });
-  const EN = { linksTxt: 'Send each employee their own link on WhatsApp, one after another. “Opened” means they opened it on their phone.', impTxt: 'Copy from Excel in this order: code · civil ID · residency · passport · contract (DD/MM/YY), and paste here.', toHint: 'Not sure when they are back? Leave “To” empty and press Back when they return.', needTo: 'A leave that starts later needs a “To” date.', annual: 'Annual', sick: 'Sick', emergency: 'Emergency', unpaid: 'Unpaid', mat: 'Maternity', endText: 'The leave ends yesterday and they are back at work today. A leave that has not started yet is cancelled.', copiedPic: 'Picture copied — paste it in WhatsApp (Ctrl+V)', savedPic: 'Picture saved on this device', sub: "Every branch's staff — name, ID, nationality and gender.", stopText: 'They leave the branch and the schedule; their file and history stay saved. You can bring them back any time.' };
+  const EN = { phTxt: 'Copy two columns from Excel: code · mobile number, and paste here. 965 / +965 is fine; it saves the 8-digit number.', linksTxt: 'Send each employee their own link on WhatsApp, one after another. “Opened” means they opened it on their phone.', impTxt: 'Copy from Excel in this order: code · civil ID · residency · passport · contract (DD/MM/YY), and paste here.', toHint: 'Not sure when they are back? Leave “To” empty and press Back when they return.', needTo: 'A leave that starts later needs a “To” date.', annual: 'Annual', sick: 'Sick', emergency: 'Emergency', unpaid: 'Unpaid', mat: 'Maternity', endText: 'The leave ends yesterday and they are back at work today. A leave that has not started yet is cancelled.', copiedPic: 'Picture copied — paste it in WhatsApp (Ctrl+V)', savedPic: 'Picture saved on this device', sub: "Every branch's staff — name, ID, nationality and gender.", stopText: 'They leave the branch and the schedule; their file and history stay saved. You can bring them back any time.' };
   Object.assign(T, { 'Note (optional)': 'ملاحظة (اختياري)', 'e.g. cover for leave': 'مثال: تغطية إجازة', 'At {b} this month': 'في {b} هذا الشهر', 'Days worked': 'أيام الدوام', Hours: 'الساعات', 'Extra hours': 'الساعات الزيادة', 'Off days': 'أيام الـ Off',
     'Moves with them to {b}': 'ينتقل معه إلى {b}', 'balance today': 'الرصيد اليوم', 'extra hours': 'ساعات زيادة', 'pending off days': 'أيام Off معلقة', h: 'س',
     mvNote: 'الرصيد يبقى مع الموظف ويكمل في الفرع الجديد. فرع {b} يحتفظ في تقاريره بالـ {n} يوم اللي اشتغلها عنده.', mvAhead: 'عنده دوام في جدول {b} يوم {d}. بعد النقل هذي الأيام تنتقل إلى {t}.' });
@@ -417,7 +419,32 @@
       try { const r = await fetch('/api/x/sched-admin/docs', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ rows: GOOD.map((g) => ({ code: g.code, ...Object.fromEntries(g.cells.filter((x) => x.iso).map((x) => [x.k, x.iso])) })) }) });
         const j = await r.json(); if (!r.ok) throw new Error(j.error || r.status); toast(t('Saved') + ' · ' + j.saved); w.remove(); load(); } catch (x) { w.querySelector('.msg').textContent = x.message; ok.disabled = false; } });
   }
-  $('bLinks').onclick = linksDlg; $('bDocImp').onclick = docImpDlg;
+  // 📞 many phone numbers at once: paste from Excel (code · phone) · Kuwait numbers, 8 digits
+  const kwPh = (s) => { let p = String(s || '').replace(/[٠-٩]/g, (c) => '٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/\D/g, ''); if (p.startsWith('00')) p = p.slice(2); if (p.length === 11 && p.startsWith('965')) p = p.slice(3); return /^[24569]\d{7}$/.test(p) ? p : null; };
+  function phImpDlg() {
+    const w = document.createElement('div'); w.className = 'dlg'; if (AR) w.dir = 'rtl';
+    const miss = D.items.filter((e) => e.act !== 0 && !waNum(e.phone)).length;
+    w.innerHTML = `<form class="wide"><h3>📞 ${t('Import phones')}</h3><div class="who">${t('phTxt')}${miss ? ` · <b style="color:#b91c1c">${t('{n} staff have no phone').replace('{n}', miss)}</b>` : ''}</div><textarea class="imp" dir="ltr" placeholder="2017	99887766"></textarea><div class="ipv"></div>
+      <div class="msg"></div><div class="btns"><button type="button" class="no" data-x>${t('Cancel')}</button><button type="submit" class="ok" disabled>${t('Save')}</button></div></form>`;
+    w.addEventListener('click', (ev) => { if (ev.target === w || ev.target.hasAttribute('data-x')) w.remove(); }); document.body.appendChild(w);
+    const f = w.querySelector('form'), ta = w.querySelector('textarea'), pv = w.querySelector('.ipv'), ok = w.querySelector('.ok'), byCode = new Map(D.items.map((e) => [String(e.code).trim(), e]));
+    let GOOD = [];
+    const parse = () => {
+      const R = ta.value.split(/\r?\n/).map((l) => l.split(/\t|;|,/).map((x) => x.trim())).filter((c) => c.some(Boolean)).filter((c) => !/^(code|id|كود|الكود)/i.test(c[0] || ''))
+        .map((c) => { const code = String(c[0] || '').replace(/^#/, ''), e = byCode.get(code), raw = c.slice(1).join(' ').trim(), ph = kwPh(raw), cur = e ? String(e.phone || '').replace(/\D/g, '').replace(/^(00)?965(?=\d{8}$)/, '') : '';
+          return { code, e, raw, ph, cur, err: !e ? t('Code not found') : !ph ? t('Wrong number') : '', same: e && ph && cur === ph }; });
+      GOOD = R.filter((r) => !r.err && !r.same);
+      pv.innerHTML = R.length ? `<table class="ipt"><thead><tr><th>${t('ID')}</th><th>${t('Employee')}</th><th>${t('Phone now')}</th><th>${t('New phone')}</th><th></th></tr></thead><tbody>${R.map((r) => `<tr><td>${esc(r.code)}</td><td>${r.e ? esc(title(r.e.name)) : '—'}</td><td dir="ltr">${r.cur ? esc(r.cur) : '<span class="sm">—</span>'}</td><td dir="ltr">${r.ph ? r.ph : `<span class="lkp np">${esc(r.raw || '—')} ✗</span>`}</td>
+        <td>${r.err ? `<span class="lkp np">${r.err}</span>` : r.same ? `<span class="lkp no">${t('Same')}</span>` : r.cur ? `<span class="lkp sn">${t('Changes')}</span>` : `<span class="lkp op">✓ ${t('New')}</span>`}</td></tr>`).join('')}</tbody></table>
+        <div class="sm" style="margin-top:6px">${t('Only the numbers you paste change.')}</div>` : '';
+      ok.disabled = !GOOD.length; ok.textContent = GOOD.length ? t('Save {n} numbers').replace('{n}', GOOD.length) : t('Save');
+    };
+    ta.addEventListener('input', parse); setTimeout(() => ta.focus(), 50);
+    f.addEventListener('submit', async (ev) => { ev.preventDefault(); ok.disabled = true;
+      try { const r = await fetch('/api/x/sched-admin/phones', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ rows: GOOD.map((g) => ({ code: g.code, phone: g.ph })) }) });
+        const j = await r.json(); if (!r.ok) throw new Error(j.error || r.status); toast(t('Saved') + ' · ' + j.saved); w.remove(); load(); } catch (x) { w.querySelector('.msg').textContent = x.message; ok.disabled = false; } });
+  }
+  $('bLinks').onclick = linksDlg; $('bDocImp').onclick = docImpDlg; $('bPhImp').onclick = phImpDlg;
   // 🕘 one employee's history: joined, transfers (balance kept then) and days lent to other branches
   async function histDlg(e) {
     const w = document.createElement('div'); w.className = 'dlg'; if (AR) w.dir = 'rtl';
@@ -828,7 +855,7 @@
       if (r.status === 401) { location.replace('/?next=staffinfo.html'); return; }
       const j = await r.json(); if (!r.ok) throw new Error(j.error || r.status);
       D = Object.assign({ inactive: [] }, j);
-      $('bAdd').hidden = !D.canEdit; $('bDocImp').hidden = !D.canEdit;
+      $('bAdd').hidden = !D.canEdit; $('bDocImp').hidden = !D.canEdit; $('bPhImp').hidden = !D.canEdit;
       $('fBr').innerHTML = `<option value="">${t('All branches')}</option>` + D.branches.map((b) => `<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('');
       const nats = [...new Set(D.items.map((e) => e.nat).filter(Boolean))].sort();
       $('fNat').innerHTML = `<option value="">${t('All nationalities')}</option>` + nats.map((n) => `<option>${esc(n)}</option>`).join('');

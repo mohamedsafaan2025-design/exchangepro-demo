@@ -24,6 +24,8 @@
   .card{background:#fff;border-radius:16px;box-shadow:0 10px 30px rgba(5,20,60,.25);overflow:hidden}
   .card.fcard{overflow:visible;position:relative;z-index:5} .fcard .kpis{border-radius:0 0 16px 16px}
   .kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;padding:14px 18px;background:#f7f9fd;border-top:1px solid #e6ebf5}
+  .rtop{display:flex;gap:10px;margin-bottom:12px;flex-wrap:wrap} .rtop>div{flex:1;min-width:180px;border-radius:12px;padding:10px 14px} .rtop b{display:block;font-size:15px}
+  .rsc{display:inline-grid;place-items:center;width:42px;height:42px;border-radius:50%;font-weight:900;font-size:15px;cursor:help} .rtt td{text-align:center} .rtt td:nth-child(2){text-align:start!important}
   .kpi{background:#fff;border:1px solid #e1e7f2;border-radius:12px;padding:9px 14px;position:relative}
   .kpi::before{content:"";position:absolute;inset-inline-start:0;top:0;bottom:0;width:4px;background:#1d3a9a;border-start-start-radius:12px;border-end-start-radius:12px}
   .kpi b{display:block;font-size:22px;font-weight:900;line-height:1.15;color:#1d3a9a}
@@ -218,7 +220,7 @@
     <div class="flt">
       <label data-t="Month">Month</label>
       <button class="nav" id="mPrev" type="button">‹</button><input type="month" id="fM"><button class="nav" id="mNext" type="button">›</button>
-      <div class="vt" id="vt"><button type="button" data-v="staff" class="on" data-t="Staff">Staff</button><button type="button" data-v="br" data-t="Branches">Branches</button></div>
+      <div class="vt" id="vt"><button type="button" data-v="staff" class="on" data-t="Staff">Staff</button><button type="button" data-v="br" data-t="Branches">Branches</button><button type="button" data-v="rate" data-t="⭐ Rating">⭐ Rating</button></div>
       <div class="vt" id="vd" title="Short: the main numbers · Full: every column"><button type="button" data-d="short" data-t="Short">Short</button><button type="button" data-d="full" data-t="Full">Full</button></div>
       <span class="sp"></span>
       <select id="fBr"><option value="" data-t="All branches">All branches</option></select>
@@ -236,7 +238,7 @@
 (function () {
   const AR = (localStorage.getItem('msr-lang') || '') === 'ar';
   if (AR) { document.documentElement.dir = 'rtl'; document.documentElement.lang = 'ar'; }
-  const T0 = { Attendance: 'الحضور', Late: 'تأخير', m: 'د', 'No check-in': 'ما سجّل وصول', 'Far from the branch': 'بعيد عن الفرع', far: 'بعيد', 'On time': 'بالوقت' };
+  const T0 = { Rating: 'التقييم', '⭐ Rating': '⭐ التقييم', 'On time': 'بالوقت', 'No absence': 'بدون غياب', 'Weekly offs': 'الـ Off الأسبوعي', 'No empty days': 'بدون أيام فاضية', Absent: 'الغياب', 'Not set': 'ما انعبّى', rateTxt: 'من 100: الحضور بالوقت 40 · بدون غياب 30 · أخذ الـ Off بانتظام 15 · بدون أيام «ما انعبّى» 15. لو ما فيه تسجيل حضور هالشهر، ينحسب من الباقي.', 'Hover a rating to see where the points went. Click a name for the day-by-day month.': 'وقّف على الرقم تشوف كم نقطة راحت على إيش. اضغط على الاسم لكشف الشهر يوم بيوم.', Attendance: 'الحضور', Late: 'تأخير', m: 'د', 'No check-in': 'ما سجّل وصول', 'Far from the branch': 'بعيد عن الفرع', far: 'بعيد', 'On time': 'بالوقت' };
   const T = { TEAM: 'الفريق', 'Staff report': 'تقرير الموظفين', sub: 'شهر كل موظف: الساعات، الساعات الإضافية، الاستئذان، أيام الـ Off المعلقة، الإجازات ورصيد السنوية.', Excel: 'إكسل', Print: 'طباعة', Month: 'الشهر', 'All branches': 'كل الفروع', 'Search name or ID…': 'ابحث بالاسم أو الرقم…', 'Loading…': 'جاري التحميل…',
     Staff: 'الموظفين', 'Hours worked': 'ساعات الدوام', 'Extra hours': 'ساعات إضافية', 'Permission hours': 'ساعات الاستئذان', 'Offs pending': 'Off معلّقة', 'Leave days': 'أيام الإجازة',
     Employee: 'الموظف', Work: 'الدوام', Days: 'أيام', Hours: 'ساعات', Avg: 'المعدل', Extra: 'إضافي', 'Over 8h': 'فوق 8س', 'Days >8h': 'أيام >8س', Permission: 'الاستئذان', Times: 'مرات', 'Off days': 'أيام الـ Off', Taken: 'أخذها', Due: 'المستحقة', Missed: 'ما أخذها', 'From system': 'من السيستم', Pending: 'المعلّقة',
@@ -248,7 +250,7 @@
     'Nothing to approve': 'ما في ساعات تنتظر الاعتماد', 'From the schedule': 'من الجدول', 'days over 8h': 'أيام فوق 8 ساعات', 'Hours to approve': 'الساعات المعتمدة', Cancel: 'إلغاء', 'Remove approval': 'إلغاء الاعتماد',
     'Approve all': 'اعتماد الكل', 'Approve extra hours': 'اعتماد الساعات الإضافية', Saved: 'تم الحفظ', 'Annual days a year': 'أيام الإجازة السنوية بالسنة', 'Carried over': 'المرحّل من السنة الماضية', Entitled: 'المستحق', 'Used this year': 'المستخدم هالسنة', Left: 'الباقي',
     okHint: 'الساعات المعتمدة تنحفظ في سجل الساعات الإضافية للموارد البشرية لهذا الشهر. تقدر تعدّل الرقم قبل الاعتماد.', balHint: 'الرصيد = أيام السنة + المرحّل. اكتب رقم بالسالب في المرحّل لو عليه أيام من السنة الماضية.' });
-  const EN = { okHint: 'Approved hours are saved in the HR overtime record for this month. You can change the number before approving.', balHint: 'Balance = days a year + carried over. Use a minus number in carried over if they owe days from last year.', sub: 'Each employee\'s month: hours, extra hours, permissions, offs owed, leave and the annual balance.',
+  const EN = { rateTxt: 'Out of 100: on time 40 · no absence 30 · weekly offs taken 15 · no days left empty 15. With no check-ins this month, the rest counts out of 100.', okHint: 'Approved hours are saved in the HR overtime record for this month. You can change the number before approving.', balHint: 'Balance = days a year + carried over. Use a minus number in carried over if they owe days from last year.', sub: 'Each employee\'s month: hours, extra hours, permissions, offs owed, leave and the annual balance.',
     noteTxt: '<b>How it is counted:</b> hours come from the daily schedule. <b>Extra</b> = time over 8 hours in a day. <b>Permission</b> from the notes Permission 1h / 2h. <b>Offs due</b> = one every 7 days up to today; <b>Balance</b> (extra hours and pending offs) = what the branch manager entered up to 20/12 + what the schedule adds from 21/12 up to today: hours over 8 a day, and one off every 7 days minus the offs taken. No approval needed. <b>Annual left</b> = the year\'s balance ({A} days by default + carried over) minus approved annual leave this year. Days with no hours set are not counted.' };
   EN.startNote = '(the first day the schedule was used).';
   Object.assign(EN, { sendNote: 'Tick who gets it and press “Open next”: the chat opens with the message ready — press Send, come back here for the next one.' });
@@ -364,6 +366,7 @@
     $('note').innerHTML = t('noteTxt').replace('{A}', D.annualDays) + (D.start > D.m0 ? ` <b>${t('Counted from')} ${esc(new Date(D.start + 'T00:00:00Z').toLocaleDateString(AR ? 'ar-KW' : 'en-GB', { timeZone: 'UTC', day: 'numeric', month: 'long' }))}</b> ${t('startNote')}` : '');
     $('note').innerHTML += `<div class="sm" style="margin-top:6px">👆 ${t('Click a name to see the day-by-day month. Click a column title to sort.')}</div>`;
     if (L.length && VIEW === 'br') return drawBranches(L);
+    if (L.length && VIEW === 'rate') return drawRate(L);
     if (!L.length) { $('tw').innerHTML = `<div style="padding:30px;text-align:center">${t('Nothing to show')}</div>`; return; }
     const z = (v, cls, txt) => (v ? `<span class="b ${cls}">${txt ?? v}</span>` : '<span class="z">0</span>');
     const zv = (v, txt) => (v ? `<span class="v">${txt ?? v}</span>` : '<span class="z">0</span>');
@@ -391,6 +394,29 @@
   }
   // 📋 short view: the main numbers only (Full shows every column; Excel always has everything)
   // 📋 short view: per branch, each employee's extra hours and pending off days (Full shows every column; Excel has everything)
+  // ⭐ the month's rating out of 100: on time (40) · no absence (30) · weekly offs taken (15) · no days left empty (15)
+  // (no check-ins this month → that part is left out and the rest counts out of 100)
+  function rate(p) {
+    const abs = (p.leaveBy || {}).absent || (p.leaveBy || {}).abs || 0, P = [], att = (p.attN || 0) + (p.noIn || 0);
+    if (att) P.push(['att', 40, 40 * Math.max(0, (p.attN || 0) - (p.lateN || 0) * 0.5) / att, `${p.attN}/${att}${p.lateN ? ' · ⏰' + p.lateN : ''}`]);
+    P.push(['abs', 30, Math.max(0, 30 - 10 * abs), String(abs)]);
+    P.push(['off', 15, p.offDue ? 15 * Math.min(1, p.weeklyOff / p.offDue) : 15, p.offDue ? `${Math.min(p.weeklyOff, p.offDue)}/${p.offDue}` : '—']);
+    P.push(['ns', 15, Math.max(0, 15 - 5 * (p.notSet || 0)), String(p.notSet || 0)]);
+    const mx = P.reduce((s, x) => s + x[1], 0), got = P.reduce((s, x) => s + x[2], 0);
+    return { n: Math.round((got / mx) * 100), P: Object.fromEntries(P.map((x) => [x[0], x])), att: !!att };
+  }
+  function drawRate(L) {
+    const RT = L.map((p) => ({ p, r: rate(p) })).sort((a, b) => b.r.n - a.r.n || b.p.workDays - a.p.workDays), med = ['🥇', '🥈', '🥉'], bg = ['#fef9c3', '#f1f5f9', '#ffedd5'];
+    const col = (n) => (n >= 90 ? ['#dcfce7', '#166534'] : n >= 70 ? ['#fef3c7', '#92400e'] : ['#fee2e2', '#b91c1c']);
+    const why = (r) => [['att', t('On time')], ['abs', t('No absence')], ['off', t('Weekly offs')], ['ns', t('No empty days')]].filter(([k]) => r.P[k]).map(([k, l]) => `${l}: ${Math.round(r.P[k][2])}/${r.P[k][1]}`).join('\n');
+    const cell = (r, k) => (r.P[k] ? r.P[k][3] : '—');
+    $('tw').innerHTML = `<div class="rtx"><div class="sm" style="margin:2px 0 10px">${t('rateTxt')}</div>
+      <div class="rtop">${RT.filter((x) => x.p.workDays > 0).slice(0, 3).map((x, i) => `<div style="background:${bg[i]}"><b>${med[i]} ${esc(title(x.p.name))}</b><span class="sm">${esc(brName(x.p.br))} · ${x.r.n}</span></div>`).join('')}</div>
+      <table class="st rtt"><thead><tr class="h"><th>#</th><th>${t('Employee')}</th><th>${t('Rating')}</th><th>${t('Attendance')}</th><th>${t('Absent')}</th><th>${t('Weekly offs')}</th><th>${t('Not set')}</th></tr></thead><tbody>
+      ${RT.map((x, i) => { const [b, f] = col(x.r.n); return `<tr data-e="${esc(x.p.id)}"><td>${i + 1}</td><td><div class="nm">${esc(title(x.p.name))}</div><div class="sm">${esc(brName(x.p.br))}${x.p.code ? ' · #' + esc(x.p.code) : ''}</div></td>
+        <td><span class="rsc" style="background:${b};color:${f}" title="${esc(why(x.r))}">${x.r.n}</span></td><td>${cell(x.r, 'att')}</td><td>${cell(x.r, 'abs')}</td><td>${cell(x.r, 'off')}</td><td>${cell(x.r, 'ns')}</td></tr>`; }).join('')}</tbody></table>
+      <div class="sm" style="margin-top:8px">👆 ${t('Hover a rating to see where the points went. Click a name for the day-by-day month.')}</div></div>`;
+  }
   function drawShort(L, z, zv) {
     const S = (A, f) => A.reduce((s, p) => s + (+f(p) || 0), 0);
     const exTot = (p) => p.extraM + Math.round((+p.hrsSys || 0) * 60);
@@ -414,8 +440,8 @@
   $('bXls').onclick = () => {
     if (!D) return; const L = rows(), q = (s) => `"${String(s ?? '').replace(/"/g, '""')}"`, hr = (m) => (m / 60).toFixed(2);
     const head0 = ['Branch', 'ID', 'Name', 'Job', 'Days worked', 'Hours worked', 'Extra hours (over 8h/day)', 'Days over 8h', 'Extra approved (hours)', 'Extra hours before (system)', 'Permission hours', 'Permissions (times)', 'Offs taken', 'Offs due', 'Offs missed', 'Offs owed (system)', 'Offs pending', 'Leave days (month)', 'Leave by type', 'Annual entitled', 'Annual used (year)', 'Annual left', 'Sick', 'Half day', 'Public holiday', 'Late', 'Not set days', 'HR OT hours', 'Most days in a row', 'Public holidays worked', 'Days in lieu owed'];
-    const head = head0.concat(['Checked in (days)', 'Late (times)', 'Late (minutes)', 'No check-in (days)', 'Far from branch (times)']);
-    const lines = [head.map(q).join(',')].concat(L.map((p) => [brName(p.br), p.code, title(p.name), p.job, p.workDays, hr(p.workM), hr(p.extraM), p.extraDays, p.otOk ?? '', p.hrsSys || 0, hr(p.permM), p.permN, p.weeklyOff, p.offDue, p.offMissed, p.woSys, p.offPending, p.leaveDays, Object.entries(p.leaveBy).map(([k, n]) => `${LK[k] || k} ${n}`).join('; '), p.annual.ent, p.annual.used, p.annual.left, p.sick, p.half, p.holiday, p.late, p.notSet, p.otHr, p.maxRun, p.holWorked || 0, p.lieuOwed || 0, p.attN || 0, p.lateN || 0, p.lateM || 0, p.noIn || 0, p.farN || 0].map(q).join(',')));
+    const head = head0.concat(['Rating (of 100)', 'Checked in (days)', 'Late (times)', 'Late (minutes)', 'No check-in (days)', 'Far from branch (times)']);
+    const lines = [head.map(q).join(',')].concat(L.map((p) => [brName(p.br), p.code, title(p.name), p.job, p.workDays, hr(p.workM), hr(p.extraM), p.extraDays, p.otOk ?? '', p.hrsSys || 0, hr(p.permM), p.permN, p.weeklyOff, p.offDue, p.offMissed, p.woSys, p.offPending, p.leaveDays, Object.entries(p.leaveBy).map(([k, n]) => `${LK[k] || k} ${n}`).join('; '), p.annual.ent, p.annual.used, p.annual.left, p.sick, p.half, p.holiday, p.late, p.notSet, p.otHr, p.maxRun, p.holWorked || 0, p.lieuOwed || 0, rate(p).n, p.attN || 0, p.lateN || 0, p.lateM || 0, p.noIn || 0, p.farN || 0].map(q).join(',')));
     const multi = L.filter((p) => p.byBr || p.moves);
     if (multi.length) {
       lines.push('', q('Branch detail (staff who worked in more than one branch this month)'), ['Employee', 'ID', 'Branch now', 'Branch', 'From', 'To', 'Days worked', 'Hours', 'Extra hours', 'Offs', 'Transfer'].map(q).join(','));

@@ -44,6 +44,7 @@
   .bal{display:grid;grid-template-columns:repeat(3,1fr);gap:8px} .bal div{border-radius:12px;padding:8px 10px;font-weight:900;font-size:17px} .bal small{display:block;font-size:11px;font-weight:800}
   .bal .x{background:#f4f0ff;color:#6d28d9;box-shadow:inset 0 0 0 1px #c4b5fd} .bal .p{background:#fff4e6;color:#c2410c;box-shadow:inset 0 0 0 1px #fdba74} .bal .a{background:#ecfdf5;color:#047857;box-shadow:inset 0 0 0 1px #6ee7b7}
   .lvb{background:#ecfeff;color:#0e7490;border-radius:12px;padding:8px 12px;font-weight:900;font-size:13.5px;box-shadow:inset 0 0 0 1px #a5f3fc;margin-top:8px}
+  .rmt{font-size:26px;font-weight:900;margin:4px 0 10px} .rmw{display:block;width:100%;margin-top:8px;background:#fff;color:#1d3a9a;border:1.5px solid #1d3a9a}
   .acts{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap} .ab{flex:1 1 30%;min-width:96px;height:42px;border-radius:12px;font:inherit;font-weight:900;font-size:13px;cursor:pointer}
   .ab.a1{background:#1d3a9a;color:#fff;border:0} .ab.a2{background:#fff;color:#1d3a9a;border:1.5px solid #1d3a9a}
   .ct{display:block;font-size:14px;color:#0c1d55;margin-bottom:4px}
@@ -79,6 +80,7 @@
   <div id="vMain" hidden>
     <div id="annC"></div>
     <section class="card" id="attC" hidden></section>
+    <section class="card" id="remC" hidden></section>
     <section class="card"><div class="sum" id="sum"></div></section>
     <section class="card" id="balC" hidden><div class="bal" id="bal"></div><div id="plans"></div><div class="acts"><button class="ab a1" type="button" data-ask="off">＋ <span data-t="Ask for Off">Ask for Off</span></button><button class="ab a2" type="button" data-ask="annual">＋ <span data-t="Ask for leave">Ask for leave</span></button><button class="ab a2" type="button" data-ask="swap">🔁 <span data-t="Swap a shift">Swap a shift</span></button></div></section>
     <section class="card" id="rqC" hidden><b class="ct" data-t="My requests">My requests</b><div id="rq"></div></section>
@@ -89,7 +91,7 @@
 <script>
 (function () {
   let AR = (localStorage.getItem('msr-lang') || (navigator.language || '').slice(0, 2)) === 'ar';
-  const T = { 'My schedule': 'جدولي', 'Loading…': 'جاري التحميل…', 'Link not available': 'اللينك غير متاح', foot: 'المواعيد يحددها فرعك. لأي تغيير كلّم مسؤول الفرع.', Today: 'اليوم', Tomorrow: 'بكرة', Off: 'Off', 'On leave': 'إجازة', 'Not set yet': 'ما تحدد للحين', 'Public holiday': 'عطلة رسمية', 'At': 'في فرع', 'Days to work': 'أيام دوام', Hours: 'ساعات', 'Days off': 'أيام Off', 'This week': 'هالأسبوع', 'Next week': 'الأسبوع الجاي', 'Last week': 'الأسبوع اللي فات', 'Confirm your number': 'أكّد رقمك', 'Enter your WhatsApp number': 'اكتب رقم الواتساب اللي وصلك عليه اللينك', OK: 'تأكيد', 'Next 14 days': 'الـ 14 يوم الجاية', h: 'س',
+  const T = { 'Your next shift': 'شفتك الجاي', 'Remind me (add to calendar)': 'ذكّرني (أضفه للتقويم)', 'Add the whole week': 'أضف الأسبوع كله', 'Adds the shift to your phone calendar with an alert 1 hour before. If your shift changes, press it again.': 'يضيف الشفت لتقويم جوالك مع تنبيه قبل بساعة. لو تغيّر الشفت، اضغط مرة ثانية.', 'My schedule': 'جدولي', 'Loading…': 'جاري التحميل…', 'Link not available': 'اللينك غير متاح', foot: 'المواعيد يحددها فرعك. لأي تغيير كلّم مسؤول الفرع.', Today: 'اليوم', Tomorrow: 'بكرة', Off: 'Off', 'On leave': 'إجازة', 'Not set yet': 'ما تحدد للحين', 'Public holiday': 'عطلة رسمية', 'At': 'في فرع', 'Days to work': 'أيام دوام', Hours: 'ساعات', 'Days off': 'أيام Off', 'This week': 'هالأسبوع', 'Next week': 'الأسبوع الجاي', 'Last week': 'الأسبوع اللي فات', 'Confirm your number': 'أكّد رقمك', 'Enter your WhatsApp number': 'اكتب رقم الواتساب اللي وصلك عليه اللينك', OK: 'تأكيد', 'Next 14 days': 'الـ 14 يوم الجاية', h: 'س',
     'This number does not match. Use the WhatsApp number this link was sent to.': 'الرقم ما يطابق. اكتب رقم الواتساب اللي وصلك عليه اللينك.',
     'This link was opened on another phone. Enter your WhatsApp number to use it on this phone.': 'اللينك انفتح على جوال ثاني. اكتب رقم الواتساب عشان ينفتح على هالجوال.',
     'Too many wrong numbers. Ask the office for a new link.': 'أرقام غلط كثير. اطلب لينك جديد من المكتب.',
@@ -152,7 +154,7 @@
       out += `<div class="dy ${cls}${past ? ' past' : ''}${td ? ' today' : ''}"><div class="dd"><b>${fmt(x.d, { day: 'numeric' })}</b><span>${fmt(x.d, { weekday: 'short' })}</span></div><div class="dm">${main}<div>${tags}</div></div>${hr}</div>`;
     }
     $('list').innerHTML = out;
-    drawAnn(); drawAtt();
+    drawAnn(); drawAtt(); drawRem();
     // 🧮 my balance and approved leave
     if (D.bal) { const n2 = (v) => String(Math.round((+v || 0) * 100) / 100), dmy = (d) => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(2, 4)}`;
       $('balC').hidden = false;
@@ -242,6 +244,27 @@
         : `<div class="atr"><span>${t('Arrived')} <span dir="ltr">${h12(hm(a.in))}</span> ${pill}</span>${a.out ? `<span>${t('Left')} <span dir="ltr">${h12(hm(a.out))}</span></span>` : `<button class="atgo out" type="button" data-att="out" style="padding:9px 18px;font-size:14px">${t('I am leaving')}</button>`}</div>`);
     const tick = () => { const n = $('atNow'); if (n) n.textContent = h12(hm(Date.now())); }; tick(); clearInterval(drawAtt.iv); drawAtt.iv = setInterval(tick, 20000);
   }
+  // 🔔 put my next shift (or the week) in my phone's calendar, with an alert 1 hour before (an .ics file: nothing is sent from the office)
+  const kwNowM = () => { const s = new Date(Date.now() + 3 * 3600e3).toISOString(); return +s.slice(11, 13) * 60 + +s.slice(14, 16); };
+  const upcoming = (days) => D.days.filter((x) => x.d >= D.today && x.d < addD(D.today, days) && !x.leave && x.row && !x.row.off && x.row.s && x.row.t)
+    .flatMap((x) => [[x.d, x.row.s, x.row.t], ...(x.row.s2 && x.row.t2 ? [[x.d, x.row.s2, x.row.t2]] : [])]).filter(([d, s]) => d > D.today || +s.slice(0, 2) * 60 + +s.slice(3) > kwNowM());
+  function ics(L) {
+    const z = (d, hm, plus) => { const ms = Date.parse(`${d}T${hm}:00+03:00`) + (plus || 0); return new Date(ms).toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z'; };
+    const stamp = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z', where = [D.branch, D.co].filter(Boolean).join(' · ').replace(/[,;\\]/g, ' ');
+    const ev = L.map(([d, s, e]) => { const over = e <= s ? 864e5 : 0; return ['BEGIN:VEVENT', `UID:${d}-${s}-${(D.code || D.me_id || 'me')}@ms-nextora`, `DTSTAMP:${stamp}`, `DTSTART:${z(d, s)}`, `DTEND:${z(d, e, over)}`, `SUMMARY:Shift · ${where || 'Work'}`, `LOCATION:${D.branch || ''}`,
+      'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Your shift starts in 1 hour', 'TRIGGER:-PT1H', 'END:VALARM', 'END:VEVENT'].join('\r\n'); });
+    const blob = new Blob([['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//MS Nextora//Shifts//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', ...ev, 'END:VCALENDAR'].join('\r\n')], { type: 'text/calendar;charset=utf-8' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = L.length > 1 ? 'my-shifts.ics' : `shift-${L[0][0]}.ics`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  }
+  function drawRem() {
+    const el = $('remC'), L = upcoming(8); if (!L.length) { el.hidden = true; return; }
+    const [d, s, e] = L[0], when = d === D.today ? t('Today') : d === addD(D.today, 1) ? t('Tomorrow') : fmt(d, { weekday: 'long' });
+    el.hidden = false;
+    el.innerHTML = `<div class="atq">🔔 ${t('Your next shift')} · ${when} <span dir="ltr">${dmy2(d)}</span></div><div class="rmt" dir="ltr">${h12(s)} – ${h12(e)}</div>
+      <button class="atgo" type="button" data-rem="1">🔔 ${t('Remind me (add to calendar)')}</button>${L.length > 1 ? `<button class="ab rmw" type="button" data-rem="all">🗓 ${t('Add the whole week')} · ${L.length}</button>` : ''}
+      <div class="atq" style="margin-top:8px">${t('Adds the shift to your phone calendar with an alert 1 hour before. If your shift changes, press it again.')}</div>`;
+  }
+  document.addEventListener('click', (ev) => { const b = ev.target.closest('[data-rem]'); if (!b) return; const L = upcoming(8); if (L.length) ics(b.dataset.rem === 'all' ? L : [L[0]]); });
   async function post(q, body) { const r = await fetch('/api/x/sched-me/' + TOK + q, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Dev': DEV, 'X-Phone': PHONE }, body: JSON.stringify(body) }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(t(j.error || 'Error')); return j; }
   const where = () => new Promise((res) => { if (!navigator.geolocation) return res({}); navigator.geolocation.getCurrentPosition((p) => res({ lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy }), () => res({}), { enableHighAccuracy: true, timeout: 9000, maximumAge: 60000 }); });
   document.addEventListener('click', async (ev) => {

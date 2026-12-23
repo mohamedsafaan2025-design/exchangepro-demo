@@ -755,6 +755,15 @@ export async function adminApi(env, req, url, me, act) {
     const M = (r) => Object.fromEntries(r.results.map((x) => [x.k.split(':').pop(), +x.v || 0])), S = M(es), O = M(eo);
     return json({ list: emps.results.map((e) => ({ id: e.id, code: e.code || '', name: e.name || '', br: e.br || '', phone: e.phone || '', sent: S[e.id] || 0, open: O[e.id] || 0 })), branches: brs });
   }
+  if (req.method === 'POST' && act === 'phones') {
+    // 📞 many phone numbers at once (pasted from Excel): { rows: [{ code, phone }] } · Kuwait numbers, 8 digits
+    if (!me.edit) return json({ error: 'Not allowed' }, 403);
+    const body = await req.json().catch(() => ({})), rows = (Array.isArray(body.rows) ? body.rows : []).slice(0, 1000), now = Date.now(), st = [];
+    for (const r of rows) { let p = String(r.phone || '').replace(/\D/g, ''); if (p.startsWith('00')) p = p.slice(2); if (p.length === 11 && p.startsWith('965')) p = p.slice(3); if (!/^[24569]\d{7}$/.test(p)) continue;
+      const c = String(r.code || '').trim(); if (!c) continue; st.push(env.DB.prepare('UPDATE stf_emp SET phone=?, at=? WHERE co=? AND code=?').bind(p, now, me.co, c)); }
+    let n = 0; for (let i = 0; i < st.length; i += 80) { const rs = await env.DB.batch(st.slice(i, i + 80)); n += rs.reduce((s, x) => s + ((x.meta && x.meta.changes) || 0), 0); }
+    return json({ ok: true, saved: n });
+  }
   if (req.method === 'POST' && act === 'docs') {
     // 🪪 many document dates at once (pasted from Excel): { rows: [{ code, civilExp, resExp, passportExp, contractExp }] } · empty = leave as it is
     if (!me.edit) return json({ error: 'Not allowed' }, 403);
@@ -985,6 +994,19 @@ export async function adminApi(env, req, url, me, act) {
   if (req.method === 'GET' && act === 'log') {
     // 🕘 changes for one employee (?e=) — the last 60 days, newest first
     await ensure(env);
+    // or a branch on a day (?br=&d=): everyone who was in that branch that day, with the name and where the change came from
+    if (url.searchParams.get('br')) {
+      const br = str(url.searchParams.get('br'), 20), d = isDay(url.searchParams.get('d') || '') ? url.searchParams.get('d') : kwDay();
+      const [lg, rows, emps] = await Promise.all([
+        env.DB.prepare('SELECT d, e, old, new, "by", at FROM stf_sched_log WHERE co=? AND d=? ORDER BY at DESC LIMIT 300').bind(me.co, d).all(),
+        env.DB.prepare('SELECT e, br FROM stf_sched WHERE co=? AND d=?').bind(me.co, d).all(),
+        env.DB.prepare('SELECT id, code, name, br FROM stf_emp WHERE co=?').bind(me.co).all(),
+      ]);
+      const at = Object.fromEntries(rows.results.map((r) => [r.e, r.br])), em = Object.fromEntries(emps.results.map((e) => [e.id, e])), dayStart = Date.parse(d + 'T00:00:00+03:00');
+      const items = lg.results.filter((x) => (at[x.e] || (em[x.e] || {}).br) === br).map((x) => ({ ...x, name: (em[x.e] || {}).name || x.e, code: (em[x.e] || {}).code || '',
+        src: /\(swap\)/i.test(x.by || '') ? 'swap' : /\(link\)/i.test(x.by || '') ? 'link' : /\((request|leave)\)/i.test(x.by || '') ? 'req' : 'sys', late: x.at >= dayStart }));
+      return json({ d, br, items });
+    }
     const e = str(url.searchParams.get('e'), 20), r = await env.DB.prepare('SELECT d, old, new, "by", at FROM stf_sched_log WHERE co=? AND e=? AND d >= ? ORDER BY at DESC LIMIT 200').bind(me.co, e, addDays(kwDay(), -60)).all();
     return json({ items: r.results });
   }
