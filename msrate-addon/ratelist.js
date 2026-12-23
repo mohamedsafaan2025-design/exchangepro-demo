@@ -134,6 +134,10 @@ function KXFIT(node){
   var px = function (el) { return parseFloat(getComputedStyle(el).fontSize); };
   // the width the text really takes (a block label is as wide as its cell, its words are not)
   var W = function (el) { var r = document.createRange(); r.selectNodeContents(el); var b = el.getBoundingClientRect(), k = el.offsetWidth ? b.width / el.offsetWidth : 1; return r.getBoundingClientRect().width / (k || 1); };
+  // the cell's own words only: a label under the number (a block <small>) is as wide as the cell and must not count
+  var TW = function (c) { var k = c.offsetWidth ? c.getBoundingClientRect().width / c.offsetWidth : 1, m = 0;
+    [].slice.call(c.childNodes).forEach(function (n) { if (n.nodeType === 3 ? !n.textContent.trim() : (n.nodeType !== 1 || getComputedStyle(n).display === 'block')) return;
+      var r = document.createRange(); r.selectNodeContents(n); m = Math.max(m, r.getBoundingClientRect().width / (k || 1)); }); return m; };
   node.querySelectorAll('.rl-r > div:not(:first-child):not(.rl-cm), .pt-r > div:not(.a):not(.f), .pt-r .p > div, .pc-pf > div, .pc-v .ft span').forEach(function (c) {
     var cs = getComputedStyle(c), room = c.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 2; if (room <= 0) return;
     for (var i = 0; i < 14; i++) {
@@ -144,7 +148,7 @@ function KXFIT(node){
         var lo = wide.tagName === 'B' ? (wide.dataset.kx0 || (wide.dataset.kx0 = px(wide))) * .6 : 9; if (px(wide) <= lo) break;
         wide.style.whiteSpace = 'nowrap'; wide.style.fontSize = Math.max(lo, px(wide) * .92).toFixed(1) + 'px'; continue;
       }
-      if (W(c) > room + 2 && !c.querySelector('.slr, .br, em')) { var m = c.dataset.kx0 || (c.dataset.kx0 = px(c)); if (px(c) <= m * .6) break; c.style.fontSize = (px(c) * .92).toFixed(1) + 'px'; continue; }
+      if (TW(c) > room + 2 && !c.querySelector('.slr, .br, em')) { var m = c.dataset.kx0 || (c.dataset.kx0 = px(c)); if (px(c) <= m * .6) break; c.style.fontSize = (px(c) * .92).toFixed(1) + 'px'; continue; }
       break;
     }
   });
