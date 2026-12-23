@@ -44,7 +44,13 @@
   .kbar .acts{margin-inline-start:auto}
   .kbar .kbtn{text-decoration:none;height:38px;border-radius:9px;font-size:13px;background:#1f3c9e;color:#fff;border:1px solid rgba(255,255,255,.22);box-shadow:0 2px 6px rgba(0,0,0,.18)}
   .kbar .kbtn.b-ok{background:#16a34a;border-color:#16a34a}
-  .kbar .kbtn:hover{background:#2a4bb8} .kbar .kbtn.b-ok:hover{background:#15803d}
+  .kbar .kbtn:hover{background:#2a4bb8}
+  .kbar .kbtn.b-wa{background:#16a34a;border-color:#16a34a}.kbar .kbtn.b-wa:hover{background:#15803d}
+  .kbar .kbtn.b-del{background:#dc2626;border-color:#dc2626}.kbar .kbtn.b-del:hover{background:#b91c1c}
+  .kbar .acts{flex-wrap:wrap;justify-content:flex-end;gap:6px}
+  .ordl{display:grid;gap:6px;max-height:60vh;overflow:auto;padding:12px 16px}
+  .ordl div{display:flex;align-items:center;gap:10px;border:1px solid #e3e8f2;border-radius:10px;padding:6px 10px;background:#fff}
+  .ordl b{flex:1}.ordl button{width:30px;height:28px;border-radius:7px;border:1px solid #d6deec;background:#f3f6fb;cursor:pointer} .kbar .kbtn.b-ok:hover{background:#15803d}
   .tiles.one{display:flex}.tiles .tile.dz{width:200px;flex:none}
   .tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:14px 16px;background:#f3f6fb}
   .tile{background:#fff;border:1px solid #dfe5f0;border-radius:12px;padding:10px 14px;display:flex;flex-direction:column;gap:2px;position:relative;min-width:0}
@@ -80,7 +86,7 @@
   .kdec{display:flex;align-items:center;gap:8px;color:#dbe4ff;font-size:12px;font-weight:800;letter-spacing:.4px;text-transform:uppercase}
   .kdec select{height:36px;border-radius:9px;border:1px solid rgba(255,255,255,.25);background:#1f3c9e;color:#fff;font-weight:800;padding:0 8px}
   .tblw{padding:0 16px 6px}
-  table.ct{table-layout:fixed;min-width:1000px}
+  table.ct{table-layout:fixed;min-width:1100px}
   .ct td,.ct th{overflow:hidden;text-overflow:ellipsis}
   .ct thead tr:first-child th{transform:translateY(8px)}
   table.ct{margin-top:-4px}
@@ -101,7 +107,7 @@
   .ct thead tr:first-child th:nth-child(2){border-radius:12px 0 0 0!important}.ct thead tr:first-child th:nth-child(3){border-radius:0 12px 0 0!important}
   .ct thead tr:nth-child(2) th{border-radius:0!important}
   .ct thead tr:nth-child(2) th:first-child{border-radius:12px 0 0 12px!important}.ct thead tr:nth-child(2) th:last-child{border-radius:0 12px 12px 0!important}
-  .ct td.cb1{background:#fff7d6!important;border-inline-start:4px solid #1d6fd1!important}.ct td.cb1 .v{color:#13234a;font-weight:700}
+  .ct td.cb1{background:#fff7d6!important}.ct td.cbs{border-inline-start:4px solid #1d6fd1!important}.ct td.cbs .vk{color:#13234a}.ct td.cb1 .v{color:#13234a;font-weight:700}
   .ct td.cb2{background:#fffbea!important}
   .ct td .vk{font:600 15px Oswald,Cairo,sans-serif;color:#33467a}
   .ct td .v.pu{color:#7c3aed}
@@ -180,7 +186,7 @@
     'USD inter-bank': 'الدولار بين البنوك', 'KWD for 1 USD': 'دينار لكل 1 دولار', 'USD CBK': 'دولار البنك المركزي', 'Prices from': 'الأسعار من', 'Inter bank': 'بين البنوك', 'CBK rate': 'سعر المركزي',
     Decimals: 'الكسور', 'Use live IBR': 'استخدم IBR الحالي', Save: 'حفظ', History: 'السجل', Currency: 'العملة', 'Margin buy': 'هامش الشراء', 'Margin sell': 'هامش البيع', 'We buy': 'نشتري', 'We sell': 'نبيع',
     'Profit / 100,000': 'الربح / 100,000', fils: 'فلس', live: 'السوق الآن', cbk: 'من المركزي', saved: 'محفوظ', none: 'ما فيه', 'Add currency': 'أضف عملة', Add: 'أضف', Saved: 'انحفظ',
-    'Last saved': 'آخر حفظ', by: 'عند', Close: 'إغلاق', 'No saves yet': 'ما فيه حفظ لين الحين', cost: 'التكلفة', list: 'القائمة', 'Could not load': 'ما قدرنا نحمّل', 'Corporate rate list': 'قائمة أسعار الشركات', 'Corporate posts': 'صور أسعار الشركات', 'Add Currency': 'إضافة عملة', Posts: 'الصور', 'type it': 'اكتبه هنا', 'INTER BANK RATES': 'أسعار بين البنوك', 'CBK RATE': 'سعر المركزي', COST: 'التكلفة', 'COST PER 1,000': 'التكلفة لكل 1,000', 'KWD for 1,000 units': 'دينار لكل 1,000 وحدة', 'WE BUY / WE SELL': 'نشتري / نبيع', ACTION: 'إجراء', 'List prices from': 'أسعار القائمة من', margin: 'الهامش', from: 'من', Edit: 'تعديل', Remove: 'حذف', 'Corporate post': 'صورة للشركات', 'Active in the list': 'نشط في القائمة', 'shown in the list': 'يطلع في القائمة', 'hidden from the list': 'مخفي من القائمة', 'Empty = the market now': 'فاضي = سعر السوق الحين', 'USD rate type': 'نوع سعر الدولار', 'Inter bank rate': 'سعر بين البنوك', 'USD rate': 'سعر الدولار', RATE: 'السعر', 'used when the box is empty': 'ينحسب فيه لو الخانة فاضية', 'Type the bank rate': 'اكتب سعر البنك', Corporate: 'الشركات', Updated: 'آخر تحديث', 'Rate list': 'القائمة', Base: 'الأساس', 'vs 1 USD': 'مقابل 1 دولار', 'KWD for 1 unit': 'دينار لكل 1 وحدة',
+    'Last saved': 'آخر حفظ', by: 'عند', Close: 'إغلاق', 'No saves yet': 'ما فيه حفظ لين الحين', cost: 'التكلفة', list: 'القائمة', 'Could not load': 'ما قدرنا نحمّل', 'Corporate rate list': 'قائمة أسعار الشركات', 'Corporate posts': 'صور أسعار الشركات', 'Add Currency': 'إضافة عملة', Order: 'الترتيب', 'Update all': 'تحديث الكل', 'Delete list': 'حذف القائمة', 'Corporate rates': 'أسعار الشركات', 'Hide / show the table': 'إخفاء / إظهار الجدول', 'Type the USD inter-bank rate first': 'اكتب سعر الدولار بين البنوك أول', Posts: 'الصور', 'type it': 'اكتبه هنا', 'INTER BANK RATES': 'أسعار بين البنوك', 'CBK RATE': 'سعر المركزي', COST: 'التكلفة', 'COST PER 1,000': 'التكلفة لكل 1,000', 'KWD for 1,000 units': 'دينار لكل 1,000 وحدة', 'WE BUY / WE SELL': 'نشتري / نبيع', ACTION: 'إجراء', 'List prices from': 'أسعار القائمة من', margin: 'الهامش', from: 'من', Edit: 'تعديل', Remove: 'حذف', 'Corporate post': 'صورة للشركات', 'Active in the list': 'نشط في القائمة', 'shown in the list': 'يطلع في القائمة', 'hidden from the list': 'مخفي من القائمة', 'Empty = the market now': 'فاضي = سعر السوق الحين', 'USD rate type': 'نوع سعر الدولار', 'Inter bank rate': 'سعر بين البنوك', 'USD rate': 'سعر الدولار', RATE: 'السعر', 'used when the box is empty': 'ينحسب فيه لو الخانة فاضية', 'Type the bank rate': 'اكتب سعر البنك', Corporate: 'الشركات', Updated: 'آخر تحديث', 'Rate list': 'القائمة', Base: 'الأساس', 'vs 1 USD': 'مقابل 1 دولار', 'KWD for 1 unit': 'دينار لكل 1 وحدة',
     helpTxt: 'الصفحة قسمين: أسعار بين البنوك وسعر المركزي، لكل واحد سعر دولار. IBR = سعر العملة مقابل الدولار (اليورو والجنيه: دولار لكل 1، الباقي: كم وحدة لكل 1 دولار). التكلفة = الدولار × IBR، والتكلفة لكل 1,000 = التكلفة × 1,000. ✎ لتعديل IBR والهامش (بالفلس لكل 1 وحدة). أسعار القائمة (نشتري / نبيع) من القسم اللي تختاره.' };
   const t = (k) => (AR ? T[k] || k : k);
   const $ = (id) => document.getElementById(id);
@@ -208,6 +214,7 @@
       const ib = toK(r.c, u, ibr), cb = toK(r.c, uc, ibr), b = base === 'cbk' ? cb : ib;
       const sell = b != null ? b + (r.ms || 0) / 1000 : null, buy = b != null ? b - (r.mb || 0) / 1000 : null;
       tr.querySelector('[data-o=ib]').textContent = fx(ib, Math.max(dec, ib != null && ib < 0.1 ? 7 : dec)); tr.querySelector('[data-o=ib1k]').textContent = fx(ib != null ? ib * 1000 : null, 4);
+      const kd = (v) => (v ? (1 / v).toLocaleString('en-US', { minimumFractionDigits: 1 / v < 10 ? 5 : 3, maximumFractionDigits: 1 / v < 10 ? 5 : 3 }) : '—'); tr.querySelector('[data-o=ibkd]').textContent = kd(ib); tr.querySelector('[data-o=cbkd]').textContent = kd(cb);
       tr.querySelector('[data-o=cbk]').textContent = fx(cb, Math.max(dec, cb != null && cb < 0.1 ? 7 : dec)); tr.querySelector('[data-o=cbk1k]').textContent = fx(cb != null ? cb * 1000 : null, 4);
     });
   }
@@ -215,17 +222,17 @@
     const dec = D.dec;
     $('app').innerHTML = `
     <div class="kc"><div class="kbar"><div class="kname">🏢 ${t('Corporate')}</div><div class="kday">📅 ${dayLong()}${D.at ? ` <i>· ${t('Saved')} ${kw(D.at)}</i>` : ''}</div><label class="kdec">${t('Decimals')}<select id="dec">${[3, 4, 5, 6].map((d) => `<option${d === dec ? ' selected' : ''}>${d}</option>`).join('')}</select></label><select id="base" hidden><option value="ib"${D.base !== 'cbk' ? ' selected' : ''}>ib</option><option value="cbk"${D.base === 'cbk' ? ' selected' : ''}>cbk</option></select>
-      <div class="acts"><button class="kbtn" id="live">↻ ${t('Use live IBR')}</button><button class="kbtn" id="addB">＋ ${t('Add Currency')}</button><button class="kbtn" id="hist">🕘 ${t('History')}</button><a class="kbtn" href="corplist.html">📋 ${t('Rate list')}</a><a class="kbtn" href="corpposts.html">📣 ${t('Posts')}</a><button class="kbtn b-ok" id="save">💾 ${t('Save')}</button></div></div>
-      <div class="tblw"><div class="tw"><table class="ct"><colgroup><col style="width:20%"><col style="width:16%"><col style="width:16%"><col style="width:16%"><col style="width:16%"><col style="width:16%"></colgroup>
-      <thead><tr><th class="sp"></th><th class="gh gib" colspan="2"><div class="ghr"><span>${t('INTER BANK RATES')}<em>USD</em></span><input class="hin" id="uIb" inputmode="decimal" placeholder="${t('type it')}" value="${D.usdIb != null ? D.usdIb.toFixed(6) : ''}"></div></th><th class="gh gcb" colspan="2"><div class="ghr"><span>${t('CBK RATE')}<em>USD</em></span><input class="hin" id="uCbk" inputmode="decimal" title="${AR ? 'فاضي = سعر المركزي اليوم' : 'Empty = today\'s CBK rate'}" placeholder="${D.cbkUsd ? D.cbkUsd.toFixed(6) : ''}" value="${D.usdCbk != null ? (+D.usdCbk).toFixed(6) : ''}"></div></th><th class="sp"></th></tr>
+      <div class="acts"><button class="kbtn b-wa" id="wa">🟢 WhatsApp</button><button class="kbtn" id="ord">⇅ ${t('Order')}</button><button class="kbtn" id="live">✏️ ${t('Update all')}</button><button class="kbtn" id="addB">＋ ${t('Add Currency')}</button><button class="kbtn" id="hist">🕘 ${t('History')}</button><a class="kbtn" href="corplist.html">📋 ${t('Rate list')}</a><a class="kbtn" href="corpposts.html">📣 ${t('Posts')}</a><button class="kbtn" id="fold" title="${t('Hide / show the table')}">▲</button><button class="kbtn b-del" id="delAll">${t('Delete list')}</button><button class="kbtn b-ok" id="save">💾 ${t('Save')}</button></div></div>
+      <div class="tblw"><div class="tw"><table class="ct"><colgroup><col style="width:15%"><col style="width:11.5%"><col style="width:11.5%"><col style="width:11.5%"><col style="width:11.5%"><col style="width:11.5%"><col style="width:11.5%"><col style="width:15.5%"></colgroup>
+      <thead><tr><th class="sp"></th><th class="gh gib" colspan="3"><div class="ghr"><span>${t('INTER BANK RATES')}<em>USD</em></span><input class="hin" id="uIb" inputmode="decimal" placeholder="${t('type it')}" value="${D.usdIb != null ? D.usdIb.toFixed(6) : ''}"></div></th><th class="gh gcb" colspan="3"><div class="ghr"><span>${t('CBK RATE')}<em>USD</em></span><input class="hin" id="uCbk" inputmode="decimal" title="${AR ? 'فاضي = سعر المركزي اليوم' : 'Empty = today\'s CBK rate'}" placeholder="${D.cbkUsd ? D.cbkUsd.toFixed(6) : ''}" value="${D.usdCbk != null ? (+D.usdCbk).toFixed(6) : ''}"></div></th><th class="sp"></th></tr>
       <tr><th class="l">${t('Currency').toUpperCase()}</th>
-        <th><i style="background:#a78bfa"></i>${t('COST')}<small>${t('KWD for 1 unit')}</small></th><th>${t('COST PER 1,000')}<small>${t('KWD for 1,000 units')}</small></th>
-        <th><i style="background:#f7c21e"></i>${t('COST')}<small>${t('KWD for 1 unit')}</small></th><th>${t('COST PER 1,000')}<small>${t('KWD for 1,000 units')}</small></th>
+        <th><i style="background:#38bdf8"></i>KD / FC ${t('COST')}<small>${t('units for 1 KWD')}</small></th><th><i style="background:#a78bfa"></i>${t('COST')}<small>${t('KWD for 1 unit')}</small></th><th>${t('COST PER 1,000')}<small>${t('KWD for 1,000 units')}</small></th>
+        <th><i style="background:#38bdf8"></i>KD / FC ${t('COST')}<small>${t('units for 1 KWD')}</small></th><th><i style="background:#f7c21e"></i>${t('COST')}<small>${t('KWD for 1 unit')}</small></th><th>${t('COST PER 1,000')}<small>${t('KWD for 1,000 units')}</small></th>
 <th style="text-align:end;padding-inline-end:16px">${t('ACTION')}</th></tr></thead>
       <tbody>${rows.map((r, i) => `<tr data-i="${i}">
         <td class="l" data-l=""><div class="cur">${FLAG[r.c] ? `<img src="https://flagcdn.com/w80/${FLAG[r.c]}.png" alt="">` : ''}<div><b>${esc(r.c)}</b><small>${esc(r.name)}</small></div></div></td>
-        <td data-l="${t('Inter bank')} · ${t('COST')}"><span class="v pu" data-o="ib"></span></td><td data-l="${t('Inter bank')} · ${t('COST PER 1,000')}"><span class="vk" data-o="ib1k"></span></td>
-        <td class="cb1" data-l="CBK · ${t('COST')}"><span class="v" data-o="cbk"></span></td><td class="cb2" data-l="CBK · ${t('COST PER 1,000')}"><span class="vk" data-o="cbk1k"></span></td>
+        <td data-l="${t('Inter bank')} · KD / FC"><span class="vk" data-o="ibkd"></span></td><td data-l="${t('Inter bank')} · ${t('COST')}"><span class="v pu" data-o="ib"></span></td><td data-l="${t('Inter bank')} · ${t('COST PER 1,000')}"><span class="vk" data-o="ib1k"></span></td>
+        <td class="cb1 cbs" data-l="CBK · KD / FC"><span class="vk" data-o="cbkd"></span></td><td class="cb1" data-l="CBK · ${t('COST')}"><span class="v" data-o="cbk"></span></td><td class="cb2" data-l="CBK · ${t('COST PER 1,000')}"><span class="vk" data-o="cbk1k"></span></td>
         <td class="del"><div class="acts2"><button class="sw ${r.on !== false ? 'on' : ''}" data-on="${i}" title="${t('Active in the list')}"></button><button class="ed" data-ed="${i}" title="${t('Edit')}">✎</button><button class="po" data-po="${esc(r.c)}" title="${t('Corporate post')}">📣</button>${r.c === 'USD' ? '' : `<button class="dl" data-del="${i}" title="${t('Remove')}">🗑</button>`}</div></td></tr>`).join('')}</tbody></table></div></div>
       <div class="kfoot">
       <div class="help">${AR ? T.helpTxt : 'The page has two halves: inter-bank rates and the CBK rate, each with its own USD rate. IBR = the currency against the US dollar (EUR and GBP: dollars for 1; the others: units for 1 dollar). Cost = USD × IBR; cost per 1,000 = cost × 1,000. ✎ changes the IBR and the margins (fils for 1 unit). The list prices (we buy / we sell) come from the half you choose.'}</div></div></div>`;
@@ -233,6 +240,32 @@
     $('app').oninput = calc; $('base').onchange = calc; $('dec').onchange = calc;
     $('live').onclick = () => { rows.forEach((r) => { if (r.c !== 'USD') { r.ibr = null; r.ibrSrc = r.nowSrc; } }); save(); };
     $('save').onclick = save; $('hist').onclick = hist;
+    $('fold').onclick = () => { const w = document.querySelector('.tblw'), h = !w.hidden; w.hidden = h; $('fold').textContent = h ? '▼' : '▲'; };
+    $('wa').onclick = () => {
+      keep(); const u = D.usdIb, dec = D.dec || 6, p = (n) => String(n).padStart(2, '0'), d = new Date(Date.now() + 3 * 3600e3);
+      const lines = rows.filter((r) => r.on !== false).map((r) => { const b = toK(r.c, u, r.c === 'USD' ? 1 : r.ibr || r.ibrNow); return b == null ? null : `${r.c}  ${t('We buy')} ${fx(b - (r.mb || 0) / 1000, dec)} · ${t('We sell')} ${fx(b + (r.ms || 0) / 1000, dec)}`; }).filter(Boolean);
+      if (!lines.length) return msg(t('Type the USD inter-bank rate first'));
+      window.open('https://wa.me/?text=' + encodeURIComponent(`🏢 ${t('Corporate rates')} · ${p(d.getUTCDate())}/${p(d.getUTCMonth() + 1)}/${String(d.getUTCFullYear()).slice(2)}\n\n${lines.join('\n')}`), '_blank');
+    };
+    $('ord').onclick = () => {
+      keep(); const o = rows.slice(), w = document.createElement('div'); w.className = 'dlg';
+      const paint = () => { w.querySelector('.ordl').innerHTML = o.map((r, i) => `<div><b>${esc(r.c)}</b><small>${esc(r.name || '')}</small><button data-u="${i}" ${i ? '' : 'disabled'}>▲</button><button data-d="${i}" ${i < o.length - 1 ? '' : 'disabled'}>▼</button></div>`).join(''); };
+      w.innerHTML = `<div class="box" style="width:min(460px,100%)"><div class="ch"><h2>⇅ ${t('Order')}</h2><button class="kbtn b-gh" data-x>✕</button></div><div class="ordl"></div><div class="ch" style="border:0;justify-content:flex-end"><button class="kbtn b-gh" data-x>${t('Close')}</button><button class="kbtn b-ok" data-ok>💾 ${t('Save')}</button></div></div>`;
+      document.body.appendChild(w); paint();
+      w.onclick = (e) => {
+        if (e.target === w || e.target.closest('[data-x]')) return w.remove();
+        const up = e.target.closest('[data-u]'), dn = e.target.closest('[data-d]');
+        if (up) { const i = +up.dataset.u; [o[i - 1], o[i]] = [o[i], o[i - 1]]; paint(); }
+        if (dn) { const i = +dn.dataset.d; [o[i + 1], o[i]] = [o[i], o[i + 1]]; paint(); }
+        if (e.target.closest('[data-ok]')) { rows = o; w.remove(); save(); }
+      };
+    };
+    $('delAll').onclick = () => {
+      const n = rows.filter((r) => r.c !== 'USD').length; if (!n) return;
+      if (!confirm(AR ? `حذف ${n} عملة من قائمة الشركات؟ (الدولار يبقى)` : `Delete ${n} currencies from the corporate list? (USD stays)`)) return;
+      if (prompt(AR ? 'اكتب DELETE للتأكيد' : 'Type DELETE to confirm') !== 'DELETE') return;
+      keep(); rows = rows.filter((r) => r.c === 'USD'); save();
+    };
     $('addB').onclick = () => {
       const left = (D.all || []).filter(([c]) => !rows.some((r) => r.c === c)), w = document.createElement('div'); w.className = 'dlg';
       w.innerHTML = `<div class="box" style="width:min(460px,100%)"><div class="ch"><h2>＋ ${t('Add Currency')}</h2><button class="kbtn b-gh" data-x>✕</button></div><div class="eg"><div class="fld" style="grid-column:1/-1"><label>${t('Currency')}</label><select id="addC">${left.map(([c, n]) => `<option value="${c}">${c} · ${esc(n)}</option>`).join('')}</select></div></div><div class="ch" style="border:0;justify-content:flex-end"><button class="kbtn b-gh" data-x>${t('Close')}</button><button class="kbtn b-ok" data-ok>＋ ${t('Add')}</button></div></div>`;
