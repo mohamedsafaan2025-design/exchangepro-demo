@@ -1,0 +1,132 @@
+// 🏢 Corporate rates (asked 23 Dec): one table like the dealing-room sheet — USD inter-bank rate typed by hand, each currency's
+// rate against the dollar (IBR) from the live market (or the CBK cross when there is none), the KWD inter-bank and CBK rates
+// worked out from them, our margins → the corporate BUY / SELL prices. Three pages use it:
+//   Corporate rate cost (Pricing; who may open Rate Cost)   → everything, edits the costs and margins
+//   Corporate rate list (Pricing; who may open Rate list)   → BUY / SELL only; Active and notes (rate list edit right)
+//   Corporate posts     (Market; who may open Rate list)    → the pictures for customers + quotes
+// kv x:corp:<co> = { usdIb, usdCbk, base:'ib'|'cbk', dec, cur:[{ c, ibr, ms, mb, on, note, sell, buy }], at, by }
+//    ibr = the IBR used when saved (kept fixed until the next save); ms / mb = margins in fils per 1 unit;
+//    sell / buy = a price typed by hand in the rate list (wins over cost + margin), null = worked out
+// kv x:corp:h:<co> = the last 300 saves [{ at, by, what, usdIb, usdCbk, rows:[{ c, ibr, ib, cbk, buy, sell }] }]
+// kv x:corp:q:<co> = the last 300 quotes [{ id, at, by, company, c, side, amt, rate, kwd }]
+const kvGet = async (env, k) => (await env.DB.prepare('SELECT v FROM kv WHERE k=?').bind(k).first())?.v ?? null;
+const kvPut = (env, k, v) => env.DB.prepare('INSERT INTO kv (k, v) VALUES (?, ?) ON CONFLICT (k) DO UPDATE SET v=excluded.v').bind(k, typeof v === 'string' ? v : JSON.stringify(v));
+const J = (d, s = 200) => new Response(JSON.stringify(d), { status: s, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
+const P = (s, d) => { try { return JSON.parse(s) ?? d; } catch (e) { return d; } };
+const num = (v) => { const n = typeof v === 'number' ? v : parseFloat(String(v ?? '').replace(/,/g, '')); return isFinite(n) ? n : null; };
+
+// currencies quoted as "US dollars for 1 unit" (EUR 1.0695); every other one as "units for 1 US dollar" (CAD 1.4334)
+const DIRECT = new Set(['EUR', 'GBP', 'AUD', 'NZD']);
+const DEF = ['USD', 'EUR', 'GBP', 'CAD', 'AED', 'SAR', 'QAR', 'OMR', 'BHD'];
+// live quotes the system reads (world cache, Yahoo names)
+const LIVE = { EUR: 'EURUSD=X', GBP: 'GBPUSD=X', AUD: 'AUDUSD=X', NZD: 'NZDUSD=X' };
+
+export const canCost = (me) => me.admin || me.pages.includes('cost');
+export const canSee = (me) => me.admin || me.pages.includes('ratelist') || me.pages.includes('cost');
+const canEdit = (me) => me.admin || me.perms.includes('ratelist.edit');
+
+async function market(env, co) {
+  const [cbk, world, posts] = await Promise.all([kvGet(env, 'cbk'), kvGet(env, 'world:cache:KWD'), kvGet(env, `co:${co}:posts:state`)]);
+  const c = P(cbk, {}), w = P(world, {}), F = {}, N = {};
+  (c.rows || []).forEach((r) => { if (r && r.code && r.fils > 0) { F[r.code] = r.fils / 1000; N[r.code] = r.name || r.code; } });
+  const q = w.q || {}, live = (cur) => { const k = LIVE[cur] || cur + '=X', p = q[k] && q[k].p; return p > 0 ? p : null; };
+  return { cbkDate: c.date || null, F, N, live, liveAt: w.at || null, logo: P(posts, {}).logo || null };
+}
+// IBR now: live market, else the CBK cross (EUR: CBK EUR ÷ CBK USD; CAD: CBK USD ÷ CBK CAD)
+function ibrNow(m, cur) {
+  if (cur === 'USD') return { v: 1, src: 'fixed' };
+  const l = m.live(cur); if (l) return { v: l, src: 'live' };
+  if (m.F[cur] > 0 && m.F.USD > 0) return { v: DIRECT.has(cur) ? m.F[cur] / m.F.USD : m.F.USD / m.F[cur], src: 'cbk' };
+  return { v: null, src: 'none' };
+}
+const toKwd = (cur, usdK, ibr) => (cur === 'USD' ? usdK : usdK > 0 && ibr > 0 ? (DIRECT.has(cur) ? usdK * ibr : usdK / ibr) : null);
+const r6 = (v) => (v == null ? null : Math.round(v * 1e8) / 1e8);
+
+function rowsOf(cfg, m) {
+  const base = cfg.base === 'cbk' ? 'cbk' : 'ib';
+  return (cfg.cur || []).map((x) => {
+    const now = ibrNow(m, x.c), ibr = x.c === 'USD' ? 1 : num(x.ibr) || now.v;
+    const ib = toKwd(x.c, num(cfg.usdIb), ibr), cbk = toKwd(x.c, num(cfg.usdCbk) || m.F.USD || null, ibr), b = base === 'cbk' ? cbk : ib;
+    const ms = num(x.ms) || 0, mb = num(x.mb) || 0;
+    const sellC = b != null ? b + ms / 1000 : null, buyC = b != null ? b - mb / 1000 : null;
+    const sell = num(x.sell) || sellC, buy = num(x.buy) || buyC;
+    return { c: x.c, name: m.N[x.c] || x.c, direct: DIRECT.has(x.c), ibr: r6(ibr), ibrNow: r6(now.v), ibrSrc: x.c === 'USD' ? 'fixed' : num(x.ibr) ? 'saved' : now.src, nowSrc: now.src,
+      ib: r6(ib), cbk: r6(cbk), cbkOwn: m.F[x.c] || null, ms, mb, sellCost: r6(sellC), buyCost: r6(buyC), sell: r6(sell), buy: r6(buy),
+      sellHand: !!num(x.sell), buyHand: !!num(x.buy), on: x.on !== false, note: String(x.note || '').slice(0, 120),
+      // profit for 100,000 units of the currency, against the inter-bank rate
+      pSell: sell != null && ib != null ? r6((sell - ib) * 1e5) : null, pBuy: buy != null && ib != null ? r6((ib - buy) * 1e5) : null };
+  });
+}
+async function load(env, co) {
+  const c = P(await kvGet(env, `x:corp:${co}`), null);
+  if (c && Array.isArray(c.cur)) return c;
+  return { usdIb: null, usdCbk: null, base: 'ib', dec: 6, cur: DEF.map((x) => ({ c: x, ms: 0, mb: 0, on: true })), at: null, by: null };
+}
+function view(cfg, m, me) {
+  const rows = rowsOf(cfg, m), cost = canCost(me);
+  const strip = (r) => ({ c: r.c, name: r.name, sell: r.sell, buy: r.buy, on: r.on, note: r.note, sellHand: r.sellHand, buyHand: r.buyHand });
+  return { usdIb: cost ? num(cfg.usdIb) : undefined, usdCbk: cost ? num(cfg.usdCbk) : undefined, cbkUsd: m.F.USD || null, cbkDate: m.cbkDate, liveAt: m.liveAt,
+    base: cfg.base === 'cbk' ? 'cbk' : 'ib', dec: [3, 4, 5, 6].includes(+cfg.dec) ? +cfg.dec : 6, at: cfg.at, by: cfg.by,
+    rows: cost ? rows : rows.map(strip), canCost: cost, canEdit: canEdit(me) || cost, all: cost ? Object.keys(m.F).sort().map((k) => [k, m.N[k]]) : undefined };
+}
+async function snap(env, co, cfg, m, me, what) {
+  const k = `x:corp:h:${co}`, h = P(await kvGet(env, k), []);
+  h.unshift({ at: cfg.at, by: me.name || me.u, what, usdIb: num(cfg.usdIb), usdCbk: num(cfg.usdCbk) || m.F.USD || null,
+    rows: rowsOf(cfg, m).map((r) => ({ c: r.c, ibr: r.ibr, ib: r.ib, cbk: r.cbk, buy: r.buy, sell: r.sell, on: r.on })) });
+  return kvPut(env, k, h.slice(0, 300));
+}
+
+export async function corpApi(req, env, me, url) {
+  if (!canSee(me)) return J({ error: 'No permission' }, 403);
+  const co = me.co, m = await market(env, co);
+  if (req.method === 'GET') {
+    const v = url.searchParams.get('v');
+    if (v === 'hist') { const h = P(await kvGet(env, `x:corp:h:${co}`), []); return J({ hist: canCost(me) ? h : h.map((s) => ({ at: s.at, by: s.by, what: s.what, rows: s.rows.map((r) => ({ c: r.c, buy: r.buy, sell: r.sell, on: r.on })) })) }); }
+    if (v === 'quotes') return J({ quotes: P(await kvGet(env, `x:corp:q:${co}`), []) });
+    if (v === 'logo') return J({ logo: m.logo });
+    return J(view(await load(env, co), m, me));
+  }
+  const b = await req.json().catch(() => ({})), cfg = await load(env, co), at = new Date().toISOString();
+  if (b.act === 'cost') {
+    if (!canCost(me)) return J({ error: 'Only who may open Rate Cost calculation can change the corporate costs' }, 403);
+    const usdIb = num(b.usdIb); if (!(usdIb > 0.1 && usdIb < 1)) return J({ error: 'Type the USD inter-bank rate (KWD for 1 USD), e.g. 0.313800' }, 400);
+    const old = new Map(cfg.cur.map((x) => [x.c, x])), seen = new Set(), cur = [];
+    for (const x of Array.isArray(b.cur) ? b.cur.slice(0, 40) : []) {
+      const c = String(x.c || '').toUpperCase(); if (!/^[A-Z]{3}$/.test(c) || seen.has(c)) continue; seen.add(c);
+      const o = old.get(c) || {}, ibr = c === 'USD' ? null : num(x.ibr);
+      if (ibr != null && !(ibr > 0)) return J({ error: c + ': IBR must be more than 0' }, 400);
+      const ms = num(x.ms) || 0, mb = num(x.mb) || 0; if (Math.abs(ms) > 500 || Math.abs(mb) > 500) return J({ error: c + ': margin looks too big (it is in fils for 1 unit)' }, 400);
+      cur.push({ c, ibr, ms, mb, on: o.on !== false, note: o.note || '', sell: o.sell ?? null, buy: o.buy ?? null });
+    }
+    if (!cur.length) return J({ error: 'Add at least one currency' }, 400);
+    Object.assign(cfg, { usdIb, usdCbk: num(b.usdCbk) || null, base: b.base === 'cbk' ? 'cbk' : 'ib', dec: [3, 4, 5, 6].includes(+b.dec) ? +b.dec : 6, cur, at, by: me.name || me.u });
+    await env.DB.batch([kvPut(env, `x:corp:${co}`, cfg), await snap(env, co, cfg, m, me, 'cost')]);
+    return J(view(cfg, m, me));
+  }
+  if (b.act === 'list') {
+    if (!canEdit(me) && !canCost(me)) return J({ error: 'No permission to edit the corporate list' }, 403);
+    const by = new Map((Array.isArray(b.cur) ? b.cur : []).map((x) => [String(x.c || '').toUpperCase(), x]));
+    for (const x of cfg.cur) {
+      const y = by.get(x.c); if (!y) continue;
+      if ('on' in y) x.on = !!y.on;
+      if ('note' in y) x.note = String(y.note || '').slice(0, 120);
+      for (const k of ['sell', 'buy']) if (k in y) { const v = num(y[k]); if (v != null && !(v > 0)) return J({ error: x.c + ': price must be more than 0' }, 400); x[k] = v; }
+    }
+    // a hand price far from cost + margin is most likely a typing slip
+    for (const r of rowsOf(cfg, m)) for (const k of ['sell', 'buy']) { const hand = r[k + 'Hand'], c = r[k + 'Cost']; if (hand && c && Math.abs(r[k] / c - 1) > 0.03 && !b.sure) return J({ ask: `${r.c} ${k.toUpperCase()} ${r[k]} is ${((r[k] / c - 1) * 100).toFixed(1)}% from cost + margin (${c}). Save anyway?` }, 409); }
+    cfg.at = at; cfg.by = me.name || me.u;
+    await env.DB.batch([kvPut(env, `x:corp:${co}`, cfg), await snap(env, co, cfg, m, me, 'list')]);
+    return J(view(cfg, m, me));
+  }
+  if (b.act === 'quote') {
+    const c = String(b.c || '').toUpperCase(), amt = num(b.amt), side = b.side === 'buy' ? 'buy' : 'sell';
+    const r = rowsOf(cfg, m).find((x) => x.c === c); if (!r) return J({ error: 'Pick a currency' }, 400);
+    if (!(amt > 0 && amt < 1e10)) return J({ error: 'Type the amount' }, 400);
+    const rate = num(b.rate) || r[side]; if (!(rate > 0)) return J({ error: 'No rate for ' + c }, 400);
+    const k = `x:corp:q:${co}`, list = P(await kvGet(env, k), []);
+    const qt = { id: 'q' + Date.now().toString(36), at, by: me.name || me.u, company: String(b.company || '').slice(0, 80), c, side, amt, rate, kwd: Math.round(amt * rate * 1000) / 1000, valid: String(b.valid || '').slice(0, 40) };
+    list.unshift(qt); await kvPut(env, k, list.slice(0, 300)).run();
+    return J({ ok: true, quote: qt, quotes: list.slice(0, 300) });
+  }
+  return J({ error: 'Unknown action' }, 400);
+}

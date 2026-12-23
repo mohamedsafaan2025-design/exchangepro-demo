@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Corporate rate list — MS Rate</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Oswald:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Cairo,Tahoma,sans-serif;color:#13234a}
+  main{max-width:1100px;margin:0 auto;padding:26px 22px 60px}
+  .card,.dlg .box{color:#13234a}
+  .eyebrow{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:800;letter-spacing:2px;color:#a9bcdc}
+  .eyebrow::before{content:"";width:22px;height:3px;border-radius:2px;background:#f7c21e}
+  h1{font-size:28px;font-weight:800;margin:6px 0 4px;color:#fff;text-align:center}
+  .stamp{display:flex;justify-content:center;margin:4px 0 4px}
+  .stamp span{background:#f7d21e;color:#0c1d55;border-radius:999px;padding:3px 14px;font-weight:900;font-size:14px}
+  .sub{font-size:13px;margin:0 0 16px;color:#cfdaf0;text-align:center}
+  .card{background:#fff;border-radius:16px;box-shadow:0 10px 30px rgba(5,20,60,.25);overflow:hidden;margin-bottom:14px}
+  .warn{background:#e53935;color:#fff;text-align:center;font-weight:800;padding:8px}
+  .bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid #edf1f8}
+  .bar b{font-size:16px}
+  .acts{display:flex;gap:8px;flex-wrap:wrap;margin-inline-start:auto}
+  .btn{height:38px;border-radius:10px;border:0;font:inherit;font-weight:800;font-size:13.5px;padding:0 14px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;text-decoration:none}
+  .btn:disabled{opacity:.45;cursor:default}
+  .b-gh{background:#eef2fb;color:#1d3a9a}.b-ok{background:#16a34a;color:#fff}.b-pr{background:#0c1d55;color:#fff}.b-y{background:#f7d21e;color:#0c1d55}
+  table{border-collapse:collapse;width:100%}
+  th{background:#0e2a5c;color:#fff;padding:10px 8px;font-weight:800;font-size:12.5px;letter-spacing:.6px;text-align:center}
+  th.l,td.l{text-align:start}
+  th.b{color:#9ff0bd}th.s{color:#ffe08a}
+  td{padding:9px 8px;border-bottom:1px solid #eef2f7;text-align:center}
+  tr:nth-child(even) td{background:#f6f8fc}
+  tr.off td:not(.sw){opacity:.38;filter:grayscale(1)}
+  .cur{display:flex;align-items:center;gap:10px}
+  .cur img{width:34px;height:24px;border-radius:4px;object-fit:cover;box-shadow:0 0 0 1px #e2e8f0}
+  .cur b{font-size:17px}.cur small{display:block;font-size:11.5px;color:#7a879f;font-weight:700;line-height:1.1}
+  .v{font:600 22px Oswald,Cairo,sans-serif;font-variant-numeric:tabular-nums}
+  td.buy .v{color:#0f6b3a} td.sell .v{color:#0c1d55}
+  .hand{display:block;font-size:10.5px;font-weight:800;color:#b45309}
+  td input{height:34px;width:120px;text-align:center;font:600 16px Oswald,Cairo,sans-serif;border:1.5px solid #f1d24a;background:#fffbea;border-radius:9px}
+  td input.n{width:100%;min-width:120px;font:700 13px Cairo,Tahoma,sans-serif;border-color:#d5ddec;background:#fff}
+  .note{font-size:12.5px;color:#5b6b8c;font-weight:700}
+  .sw button{position:relative;width:40px;height:22px;border-radius:99px;border:0;background:#16a34a;cursor:pointer}
+  .sw button::after{content:"";position:absolute;top:3px;left:21px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .15s}
+  .sw button.offb{background:#cbd5e1}.sw button.offb::after{left:3px}
+  .sw button:disabled{cursor:default;opacity:.7}
+  .foot{padding:10px 16px;font-size:12.5px;color:#64748b;font-weight:700}
+  .err{background:#fee2e2;color:#991b1b;border-radius:12px;padding:10px 14px;font-weight:800;margin-bottom:12px}
+  .ok{background:#dcfce7;color:#166534;border-radius:12px;padding:10px 14px;font-weight:800;margin-bottom:12px}
+  .sk{height:260px;border-radius:16px;background:linear-gradient(90deg,rgba(255,255,255,.06),rgba(255,255,255,.14),rgba(255,255,255,.06));background-size:200% 100%;animation:sh 1.2s infinite}
+  @keyframes sh{to{background-position:-200% 0}}
+  .dlg{position:fixed;inset:0;background:rgba(5,15,40,.55);display:flex;align-items:center;justify-content:center;z-index:200;padding:16px}
+  .dlg .box{background:#fff;border-radius:16px;width:min(760px,100%);max-height:88vh;overflow:auto}
+  .hl{list-style:none;margin:0;padding:0}.hl li{display:flex;justify-content:space-between;gap:10px;padding:10px 16px;border-bottom:1px solid #eef2f7;cursor:pointer;font-weight:700}.hl li:hover{background:#f1f5fb}
+  @media (max-width:700px){main{padding:16px 8px 100px}h1{font-size:23px}.v{font-size:18px}.cur img{width:26px;height:18px}.cur b{font-size:15px}td,th{padding:8px 5px}.cur small{display:none}td.nt,th.nt{display:none}td input{width:92px}}
+</style>
+</head>
+<body>
+<main>
+  <div class="eyebrow" id="eb">PRICING · CORPORATE</div>
+  <h1 id="h1">Corporate rate list</h1>
+  <div class="stamp"><span id="stamp">—</span></div>
+  <p class="sub" id="sub"></p>
+  <div id="msg"></div>
+  <div id="app"><div class="sk"></div></div>
+</main>
+<script>
+(() => {
+  const AR = (localStorage.getItem('msr-lang') || '') === 'ar';
+  if (AR) document.documentElement.dir = 'rtl';
+  const T = { 'PRICING · CORPORATE': 'التسعير · الشركات', 'Corporate rate list': 'قائمة أسعار الشركات', 'Don\u2019t share. Staff only': 'لا تشارك. للموظفين فقط', 'Rates in KWD for 1 unit': 'الأسعار بالدينار لكل 1 وحدة',
+    Currency: 'العملة', 'WE BUY': 'نشتري', 'WE SELL': 'نبيع', Note: 'ملاحظة', Active: 'نشط', Edit: 'تعديل', Save: 'حفظ', Cancel: 'إلغاء', History: 'السجل', 'Copy text': 'نسخ النص', Copied: 'انتسخ',
+    Posts: 'الصور', 'by hand': 'يدوي', 'Updated by': 'آخر تحديث', 'Empty = from cost + margin': 'فاضي = من التكلفة + الهامش', Close: 'إغلاق', 'No saves yet': 'ما فيه حفظ', cost: 'التكلفة', list: 'القائمة',
+    Saved: 'انحفظ', 'Could not load': 'ما قدرنا نحمّل', 'No corporate rates yet. Open Corporate rate cost and save the USD rate first.': 'ما فيه أسعار شركات لين الحين. افتح تكلفة أسعار الشركات واحفظ سعر الدولار أول.' };
+  const t = (k) => (AR ? T[k] || k : k);
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const num = (v) => { const n = parseFloat(String(v ?? '').replace(/,/g, '')); return isFinite(n) ? n : null; };
+  const FLAG = { USD: 'us', EUR: 'eu', GBP: 'gb', CAD: 'ca', AED: 'ae', SAR: 'sa', QAR: 'qa', OMR: 'om', BHD: 'bh', JOD: 'jo', EGP: 'eg', CHF: 'ch', JPY: 'jp', AUD: 'au', NZD: 'nz', CNY: 'cn', INR: 'in', TRY: 'tr', SGD: 'sg', HKD: 'hk', SEK: 'se', NOK: 'no', DKK: 'dk' };
+  const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], DAYS_AR = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+  const kw = (iso, long) => { if (!iso) return '—'; const d = new Date(new Date(iso).getTime() + 3 * 3600e3), p = (n) => String(n).padStart(2, '0'); const h = d.getUTCHours(), dt = `${p(d.getUTCDate())}/${p(d.getUTCMonth() + 1)}/${long ? d.getUTCFullYear() : String(d.getUTCFullYear()).slice(2)}`;
+    return long ? `${(AR ? DAYS_AR : DAYS)[d.getUTCDay()]} · ${dt} · ${p(h % 12 || 12)}:${p(d.getUTCMinutes())} ${h < 12 ? 'AM' : 'PM'}` : `${dt} ${p(h)}:${p(d.getUTCMinutes())}`; };
+  document.title = t('Corporate rate list') + ' — MS Rate'; $('eb').textContent = t('PRICING · CORPORATE'); $('h1').textContent = t('Corporate rate list');
+  let D = null, edit = false;
+  const msg = (s, ok) => { $('msg').innerHTML = s ? `<div class="${ok ? 'ok' : 'err'}">${esc(s)}</div>` : ''; if (ok) setTimeout(() => ($('msg').innerHTML = ''), 2500); };
+  const api = (o) => fetch('/api/x/corp' + (o && o.q ? o.q : ''), o && o.body ? { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(o.body) } : { credentials: 'same-origin' })
+    .then((r) => r.json().then((j) => { if (r.status === 409 && j.ask) return j; if (!r.ok) throw new Error(j.error || r.status); return j; }));
+  const fx = (v) => (v == null ? '—' : (+v).toFixed(D.dec));
+  function draw() {
+    $('stamp').textContent = kw(D.at, true);
+    $('sub').textContent = (D.by ? t('Updated by') + ' ' + D.by + ' · ' : '') + t('Rates in KWD for 1 unit');
+    if (!D.at) { $('app').innerHTML = `<div class="card"><div class="foot">${t('No corporate rates yet. Open Corporate rate cost and save the USD rate first.')}</div></div>`; return; }
+    $('app').innerHTML = `<div class="card"><div class="warn">${t('Don\u2019t share. Staff only')}</div>
+      <div class="bar"><b>🏢 ${t('Corporate rate list')}</b><div class="acts">
+        ${edit ? `<button class="btn b-gh" id="cancel">${t('Cancel')}</button><button class="btn b-ok" id="save">💾 ${t('Save')}</button>` : `
+        <a class="btn b-ok" href="corpposts.html">📣 ${t('Posts')}</a><button class="btn b-gh" id="copy">📋 ${t('Copy text')}</button><button class="btn b-gh" id="hist">🕘 ${t('History')}</button>${D.canEdit ? `<button class="btn b-y" id="edit">✎ ${t('Edit')}</button>` : ''}`}</div></div>
+      <table><thead><tr><th class="l">${t('Currency')}</th><th class="b">${t('WE BUY')}</th><th class="s">${t('WE SELL')}</th><th class="nt">${t('Note')}</th><th>${t('Active')}</th></tr></thead>
+      <tbody>${D.rows.map((r) => `<tr class="${r.on ? '' : 'off'}" data-c="${r.c}">
+        <td class="l"><div class="cur">${FLAG[r.c] ? `<img src="https://flagcdn.com/w40/${FLAG[r.c]}.png" alt="">` : ''}<div><b>${esc(r.c)}</b><small>${esc(r.name)}</small></div></div></td>
+        <td class="buy">${edit ? `<input data-f="buy" inputmode="decimal" value="${r.buyHand ? r.buy : ''}" placeholder="${fx(r.buy)}">` : `<span class="v">${fx(r.buy)}</span>${r.buyHand ? `<span class="hand">✋ ${t('by hand')}</span>` : ''}`}</td>
+        <td class="sell">${edit ? `<input data-f="sell" inputmode="decimal" value="${r.sellHand ? r.sell : ''}" placeholder="${fx(r.sell)}">` : `<span class="v">${fx(r.sell)}</span>${r.sellHand ? `<span class="hand">✋ ${t('by hand')}</span>` : ''}`}</td>
+        <td class="nt">${edit ? `<input class="n" data-f="note" maxlength="120" value="${esc(r.note)}">` : `<span class="note">${esc(r.note)}</span>`}</td>
+        <td class="sw"><button type="button" data-sw="${r.c}" class="${r.on ? '' : 'offb'}" ${D.canEdit ? '' : 'disabled'} aria-label="${t('Active')}"></button></td></tr>`).join('')}</tbody></table>
+      ${edit ? `<div class="foot">${t('Empty = from cost + margin')}</div>` : ''}</div>`;
+    const on = (id, f) => { const e = $(id); if (e) e.onclick = f; };
+    on('edit', () => { edit = true; draw(); }); on('cancel', () => { edit = false; draw(); }); on('save', () => save()); on('hist', hist);
+    on('copy', () => { const txt = `${t('Corporate rate list')} · ${kw(D.at, true)}\n${t('Rates in KWD for 1 unit')}\n` + D.rows.filter((r) => r.on).map((r) => `${r.c}  ${t('WE BUY')} ${fx(r.buy)}  ·  ${t('WE SELL')} ${fx(r.sell)}${r.note ? '  (' + r.note + ')' : ''}`).join('\n');
+      navigator.clipboard.writeText(txt).then(() => msg(t('Copied') + ' ✓', true)); });
+    $('app').querySelectorAll('[data-sw]').forEach((b) => (b.onclick = async () => { b.disabled = true; try { D = await api({ body: { act: 'list', cur: [{ c: b.dataset.sw, on: b.classList.contains('offb') }] } }); draw(); } catch (e) { msg(e.message); b.disabled = false; } }));
+  }
+  async function save(sure) {
+    const cur = [...document.querySelectorAll('tr[data-c]')].map((tr) => ({ c: tr.dataset.c, buy: num(tr.querySelector('[data-f=buy]').value), sell: num(tr.querySelector('[data-f=sell]').value), note: tr.querySelector('[data-f=note]').value }));
+    try { const j = await api({ body: { act: 'list', cur, sure } }); if (j.ask) { if (confirm(j.ask)) return save(true); return; } D = j; edit = false; draw(); msg(t('Saved') + ' ✓', true); } catch (e) { msg(e.message); }
+  }
+  async function hist() {
+    const j = await api({ q: '?v=hist' }).catch(() => ({ hist: [] }));
+    const w = document.createElement('div'); w.className = 'dlg';
+    const one = (s) => `<table><thead><tr><th class="l">${t('Currency')}</th><th class="b">${t('WE BUY')}</th><th class="s">${t('WE SELL')}</th></tr></thead><tbody>${s.rows.map((r) => `<tr class="${r.on === false ? 'off' : ''}"><td class="l"><b>${r.c}</b></td><td>${fx(r.buy)}</td><td>${fx(r.sell)}</td></tr>`).join('')}</tbody></table>`;
+    w.innerHTML = `<div class="box"><div class="bar"><b>🕘 ${t('History')}</b><div class="acts"><button class="btn b-gh" data-x>${t('Close')}</button></div></div><div id="hB">${(j.hist || []).length ? `<ul class="hl">${j.hist.map((s, i) => `<li data-h="${i}"><span>${kw(s.at)}</span><span>${esc(s.by || '')} · ${t(s.what)}</span></li>`).join('')}</ul>` : `<div class="foot">${t('No saves yet')}</div>`}</div></div>`;
+    document.body.appendChild(w);
+    w.onclick = (e) => { if (e.target === w || e.target.closest('[data-x]')) return w.remove(); const li = e.target.closest('[data-h]'); if (li) w.querySelector('#hB').innerHTML = `<div class="foot"><b>${kw(j.hist[+li.dataset.h].at, true)}</b></div>` + one(j.hist[+li.dataset.h]); };
+  }
+  api().then((j) => { D = j; draw(); }).catch((e) => { $('app').innerHTML = ''; msg(t('Could not load') + ': ' + e.message); });
+})();
+</script>
+<script src="/ms.js"></script>
+</body>
+</html>

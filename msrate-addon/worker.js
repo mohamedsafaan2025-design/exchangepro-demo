@@ -21,6 +21,10 @@ import { ratesApi, ccApi, healthApi, healthTick, healthAlert } from './site.js';
 import RATES_PAGE from './ratehist.html';
 import CC_PAGE from './ccperf.html';
 import HEALTH_PAGE from './health.html';
+import CORP_COST from './corpcost.html';
+import CORP_LIST from './corplist.html';
+import CORP_POSTS from './corpposts.html';
+import { corpApi, canCost as corpCost, canSee as corpSee } from './corp.js';
 import { feedIn, feedSetup, feedStatus, compRates, tryRead, feedNeed, feedLog } from './feed.js';
 import { publicApi, adminApi, personalApi, myApi, linkBrand, linkPage, linkLogo, linkCard, runBal, moveInfo, moveDone, empHist, audit } from './sched.js';
 
@@ -46,9 +50,12 @@ const PATCHES = [
   ["competitors: 'comps', cbk: 'cbk',", "competitors: 'comps', ratehist: 'comps', ccperf: 'inbox', cbk: 'cbk',"],
   ["p.id === 'ccdash' ? (m.perms || []).includes('customers.dash')", "(p.id === 'ccdash' || p.id === 'ccperf') ? (m.perms || []).includes('customers.dash') : p.id === 'health' ? false"],
   ["['Overview', ['dash', 'rcalc']]", "['Overview', ['dash', 'rcalc', 'health']]"],
-  ["['Market', ['competitors', 'cbk', 'world', 'egypt', 'posts']]", "['Market', ['competitors', 'ratehist', 'cbk', 'world', 'egypt', 'posts']]"],
+  ["['Market', ['competitors', 'cbk', 'world', 'egypt', 'posts']]", "['Market', ['competitors', 'ratehist', 'cbk', 'world', 'egypt', 'posts', 'corpposts']]"],
+  // 🏢 23 Dec: Corporate — rate cost and rate list (Pricing), posts (Market)
+  ["{ id: 'smart', href: 'smart.html'", "{ id: 'corpcost', href: 'corpcost.html', en: 'Corporate rate cost', short: 'Corp. cost', need: 'cost', ic: '<rect x=\"4\" y=\"3\" width=\"16\" height=\"18\" rx=\"2\"/><path d=\"M9 7h2M13 7h2M9 11h2M13 11h2M9 15h2M13 15h2\"/>' },\n    { id: 'corplist', href: 'corplist.html', en: 'Corporate rate list', short: 'Corp. list', need: 'ratelist', ic: '<path d=\"M3 21h18M5 21V7l7-4 7 4v14\"/><path d=\"M9 21v-6h6v6\"/>' },\n    { id: 'corpposts', href: 'corpposts.html', en: 'Corporate posts', short: 'Corp. posts', need: 'ratelist', ic: '<rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"3\"/><path d=\"M7 9h10M7 13h6\"/>' },\n    { id: 'smart', href: 'smart.html'"],
+  ["['Pricing', ['cost', 'costrate', 'ratelist', 'smart']]", "['Pricing', ['cost', 'costrate', 'corpcost', 'ratelist', 'corplist', 'smart']]"],
   ["['Customers', ['customers', 'ccdash', 'ccsetup']]", "['Customers', ['customers', 'ccdash', 'ccperf', 'ccsetup']]"],
-  ["'Competitors rate': 'أسعار المنافسين',", "'Competitors rate': 'أسعار المنافسين', 'Rate history': 'سجل الأسعار', 'Customer care performance': 'أداء خدمة العملاء', 'CC performance': 'أداء خدمة العملاء', 'System health': 'صحة السيستم', 'Health': 'صحة السيستم',"],
+  ["'Competitors rate': 'أسعار المنافسين',", "'Competitors rate': 'أسعار المنافسين', 'Corporate rate cost': 'تكلفة أسعار الشركات', 'Corp. cost': 'تكلفة الشركات', 'Corporate rate list': 'قائمة أسعار الشركات', 'Corp. list': 'قائمة الشركات', 'Corporate posts': 'صور أسعار الشركات', 'Corp. posts': 'صور الشركات', 'Rate history': 'سجل الأسعار', 'Customer care performance': 'أداء خدمة العملاء', 'CC performance': 'أداء خدمة العملاء', 'System health': 'صحة السيستم', 'Health': 'صحة السيستم',"],
   ["'Staff incentive': 'حوافز الموظفين',", "'Staff incentive': 'حوافز الموظفين', 'Staff list': 'قائمة الموظفين', 'Team today': 'الفريق اليوم', 'Daily schedule': 'جدول الدوام', 'View schedule': 'عرض الجدول', 'Staff report': 'تقرير الموظفين', 'Leave plan 2027': 'خطة الإجازات 2027',"],
 ];
 function patchMs(src) {
@@ -337,6 +344,19 @@ export default {
         const may = sitePg[1] === 'health' ? me.admin : sitePg[1] === 'ccperf' ? me.admin || me.perms.includes('customers.dash') : me.admin || me.pages.includes('competitors');
         if (!may) return Response.redirect(url.origin + '/', 302);
         return await htmlPage(req, sitePg[1] === 'ratehist' ? RATES_PAGE : sitePg[1] === 'ccperf' ? CC_PAGE : HEALTH_PAGE);
+      }
+      // 🏢 Corporate pages and their API
+      const corpPg = /^\/(corpcost|corplist|corpposts)(\.html)?$/.exec(path);
+      if (corpPg) {
+        const me = await whoAmI(req);
+        if (!me) return Response.redirect(url.origin + '/?next=' + corpPg[1] + '.html', 302);
+        if (!(corpPg[1] === 'corpcost' ? corpCost(me) : corpSee(me))) return Response.redirect(url.origin + '/', 302);
+        return await htmlPage(req, corpPg[1] === 'corpcost' ? CORP_COST : corpPg[1] === 'corplist' ? CORP_LIST : CORP_POSTS);
+      }
+      if (path === '/api/x/corp') {
+        const me = await whoAmI(req); if (!me) return json({ error: 'Sign in again' }, 401);
+        if (!env.DB) return json({ error: 'Database not linked' }, 500);
+        return await corpApi(req, env, me, url);
       }
       if (path === '/api/x/rates' || path === '/api/x/cc' || path === '/api/x/health') {
         const me = await whoAmI(req); if (!me) return json({ error: 'Sign in again' }, 401);

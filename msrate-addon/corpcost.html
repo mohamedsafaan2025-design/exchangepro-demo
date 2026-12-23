@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Corporate rate cost — MS Rate</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Oswald:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Cairo,Tahoma,sans-serif;color:#13234a}
+  main{max-width:1440px;margin:0 auto;padding:26px 22px 60px}
+  .card,.dlg .box{color:#13234a}
+  .eyebrow{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:800;letter-spacing:2px;color:#a9bcdc}
+  .eyebrow::before{content:"";width:22px;height:3px;border-radius:2px;background:#f7c21e}
+  h1{font-size:28px;font-weight:800;margin:6px 0 4px;color:#fff}
+  .sub{font-size:14px;margin:0 0 16px;color:#cfdaf0}
+  .card{background:#fff;border-radius:16px;box-shadow:0 10px 30px rgba(5,20,60,.25);overflow:hidden;margin-bottom:14px}
+  .ch{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 18px;border-bottom:1px solid #edf1f8;flex-wrap:wrap}
+  .ch h2{margin:0;font-size:16px;font-weight:800}
+  .note{font-size:12.5px;color:#64748b;font-weight:700}
+  .top{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end;padding:14px 18px}
+  .fld{display:flex;flex-direction:column;gap:4px}
+  .fld label{font-size:11.5px;font-weight:800;letter-spacing:.4px;color:#5b6b8c;text-transform:uppercase}
+  .fld small{font-size:11.5px;color:#7a879f;font-weight:700}
+  input,select{height:38px;border:1.5px solid #d5ddec;border-radius:10px;font:inherit;font-weight:700;font-size:14px;padding:0 10px;background:#fff;color:#13234a}
+  input:focus,select:focus{outline:none;border-color:#2563eb;box-shadow:0 0 0 3px rgba(37,99,235,.15)}
+  .big{font:600 22px Oswald,Cairo,sans-serif;width:170px;height:46px;background:#fffbea;border-color:#f1d24a}
+  .btn{height:38px;border-radius:10px;border:0;font:inherit;font-weight:800;font-size:13.5px;padding:0 14px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+  .btn:disabled{opacity:.45;cursor:default}
+  .b-gh{background:#eef2fb;color:#1d3a9a}.b-ok{background:#16a34a;color:#fff}.b-pr{background:#0c1d55;color:#fff}.b-x{background:#fff;color:#b91c1c;border:1px solid #fecaca;height:30px;padding:0 9px}
+  .acts{display:flex;gap:8px;flex-wrap:wrap;margin-inline-start:auto}
+  .tw{overflow-x:auto}
+  table{border-collapse:collapse;width:100%;font-size:13.5px}
+  th{background:#0e2a5c;color:#fff;padding:9px 8px;font-weight:800;text-align:center;white-space:nowrap;font-size:12px;letter-spacing:.3px}
+  th.l,td.l{text-align:start}
+  th.cb{background:#7a5b00;color:#fff3c4}
+  th.mine{background:#0f5132}
+  td{padding:7px 8px;border-bottom:1px solid #eef2f7;text-align:center;white-space:nowrap}
+  tr:nth-child(even) td{background:#f8fafd}
+  td.cbk{background:#fff7d6!important;font-weight:800}
+  td .v{font:600 16px Oswald,Cairo,sans-serif;font-variant-numeric:tabular-nums}
+  td.us .v{color:#0f5132}
+  .cur{display:flex;align-items:center;gap:9px}
+  .cur img{width:28px;height:20px;border-radius:3px;object-fit:cover;box-shadow:0 0 0 1px #e2e8f0}
+  .cur b{font-size:15px}.cur small{display:block;font-size:11px;color:#7a879f;font-weight:700;line-height:1.1}
+  td input{height:32px;width:110px;text-align:center;font:600 14px Oswald,Cairo,sans-serif}
+  td input.m{width:72px}
+  .src{display:block;font-size:10.5px;font-weight:800;margin-top:2px}
+  .src.live{color:#15803d}.src.cbk{color:#a16207}.src.saved{color:#1d4ed8}.src.none{color:#b91c1c}
+  .pf{display:inline-block;border-radius:7px;padding:1px 8px;font:700 15px Oswald,Cairo,sans-serif}
+  .pf.pos{background:#e7f6ec;color:#12804a}.pf.neg{background:#fdecec;color:#c62828}
+  .add{display:flex;gap:8px;align-items:center;padding:12px 18px;flex-wrap:wrap}
+  .err{background:#fee2e2;color:#991b1b;border-radius:12px;padding:10px 14px;font-weight:800;margin-bottom:12px}
+  .ok{background:#dcfce7;color:#166534;border-radius:12px;padding:10px 14px;font-weight:800;margin-bottom:12px}
+  .sk{height:260px;border-radius:16px;background:linear-gradient(90deg,rgba(255,255,255,.06),rgba(255,255,255,.14),rgba(255,255,255,.06));background-size:200% 100%;animation:sh 1.2s infinite}
+  @keyframes sh{to{background-position:-200% 0}}
+  .dlg{position:fixed;inset:0;background:rgba(5,15,40,.55);display:flex;align-items:center;justify-content:center;z-index:200;padding:16px}
+  .dlg .box{background:#fff;border-radius:16px;width:min(900px,100%);max-height:88vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+  .hl{list-style:none;margin:0;padding:0}
+  .hl li{display:flex;justify-content:space-between;gap:10px;padding:10px 18px;border-bottom:1px solid #eef2f7;cursor:pointer;font-weight:700}
+  .hl li:hover{background:#f1f5fb}
+  .tag{display:inline-block;border-radius:6px;padding:0 7px;font-size:11.5px;font-weight:800;background:#eef2fb;color:#1d3a9a}
+  .help{padding:10px 18px 14px;font-size:12.5px;color:#64748b;font-weight:700;line-height:1.7}
+  @media (max-width:700px){main{padding:18px 10px 100px}h1{font-size:23px}.top{padding:12px}.big{width:140px}.acts{margin:0}}
+</style>
+</head>
+<body>
+<main>
+  <div class="eyebrow" id="eb">PRICING · CORPORATE</div>
+  <h1 id="h1">Corporate rate cost</h1>
+  <p class="sub" id="sub"></p>
+  <div id="msg"></div>
+  <div id="app"><div class="sk"></div></div>
+</main>
+<script>
+(() => {
+  const AR = (localStorage.getItem('msr-lang') || '') === 'ar';
+  if (AR) document.documentElement.dir = 'rtl';
+  const T = { 'PRICING · CORPORATE': 'التسعير · الشركات', 'Corporate rate cost': 'تكلفة أسعار الشركات', subTxt: 'اكتب سعر الدولار من البنك، والباقي ينحسب لحاله. الأسعار تثبت لين تحفظ مرة ثانية.',
+    'USD inter-bank': 'الدولار بين البنوك', 'KWD for 1 USD': 'دينار لكل 1 دولار', 'USD CBK': 'دولار البنك المركزي', 'Prices from': 'الأسعار من', 'Inter bank': 'بين البنوك', 'CBK rate': 'سعر المركزي',
+    Decimals: 'الكسور', 'Use live IBR': 'استخدم IBR الحالي', Save: 'حفظ', History: 'السجل', Currency: 'العملة', 'Margin buy': 'هامش الشراء', 'Margin sell': 'هامش البيع', 'We buy': 'نشتري', 'We sell': 'نبيع',
+    'Profit / 100,000': 'الربح / 100,000', fils: 'فلس', live: 'السوق الآن', cbk: 'من المركزي', saved: 'محفوظ', none: 'ما فيه', 'Add currency': 'أضف عملة', Add: 'أضف', Saved: 'انحفظ',
+    'Last saved': 'آخر حفظ', by: 'عند', Close: 'إغلاق', 'No saves yet': 'ما فيه حفظ لين الحين', cost: 'التكلفة', list: 'القائمة', 'Could not load': 'ما قدرنا نحمّل', 'Corporate rate list': 'قائمة أسعار الشركات', 'Corporate posts': 'صور أسعار الشركات',
+    helpTxt: 'IBR = سعر العملة مقابل الدولار (اليورو والجنيه: دولار لكل 1، الباقي: كم وحدة لكل 1 دولار). بين البنوك = دولار البنك × IBR. سعر المركزي = دولار المركزي × IBR. نبيع = السعر + هامش البيع، نشتري = السعر − هامش الشراء (الهامش بالفلس لكل 1 وحدة). الربح لكل 100,000 من العملة مقابل سعر بين البنوك.' };
+  const t = (k) => (AR ? T[k] || k : k);
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const num = (v) => { const n = parseFloat(String(v ?? '').replace(/,/g, '')); return isFinite(n) ? n : null; };
+  const DIRECT = new Set(['EUR', 'GBP', 'AUD', 'NZD']);
+  const FLAG = { USD: 'us', EUR: 'eu', GBP: 'gb', CAD: 'ca', AED: 'ae', SAR: 'sa', QAR: 'qa', OMR: 'om', BHD: 'bh', JOD: 'jo', EGP: 'eg', CHF: 'ch', JPY: 'jp', AUD: 'au', NZD: 'nz', CNY: 'cn', INR: 'in', TRY: 'tr', SGD: 'sg', HKD: 'hk', SEK: 'se', NOK: 'no', DKK: 'dk' };
+  const kw = (iso) => { if (!iso) return '—'; const d = new Date(new Date(iso).getTime() + 3 * 3600e3), p = (n) => String(n).padStart(2, '0'); return `${p(d.getUTCDate())}/${p(d.getUTCMonth() + 1)}/${String(d.getUTCFullYear()).slice(2)} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`; };
+  document.title = t('Corporate rate cost') + ' — MS Rate'; $('eb').textContent = t('PRICING · CORPORATE'); $('h1').textContent = t('Corporate rate cost');
+  $('sub').textContent = AR ? T.subTxt : 'Type the USD inter-bank rate; the rest is worked out. Prices stay fixed until you save again.';
+  let D = null, rows = [];
+  const msg = (s, ok) => { $('msg').innerHTML = s ? `<div class="${ok ? 'ok' : 'err'}">${esc(s)}</div>` : ''; if (ok) setTimeout(() => ($('msg').innerHTML = ''), 2500); };
+  const api = (o) => fetch('/api/x/corp' + (o && o.q ? o.q : ''), o && o.body ? { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(o.body) } : { credentials: 'same-origin' })
+    .then((r) => r.json().then((j) => { if (!r.ok) throw new Error(j.error || r.status); return j; }));
+  const fx = (v, d) => (v == null || !isFinite(v) ? '—' : (+v).toFixed(d));
+  const toK = (c, u, i) => (c === 'USD' ? u : u > 0 && i > 0 ? (DIRECT.has(c) ? u * i : u / i) : null);
+
+  function calc() {
+    const u = num($('uIb').value), uc = num($('uCbk').value) || D.cbkUsd, base = $('base').value, dec = +$('dec').value;
+    rows.forEach((r, i) => {
+      const tr = document.querySelector(`tr[data-i="${i}"]`); if (!tr) return;
+      const ibr = r.c === 'USD' ? 1 : num(tr.querySelector('[data-f=ibr]').value) || r.ibrNow;
+      const ib = toK(r.c, u, ibr), cb = toK(r.c, uc, ibr), b = base === 'cbk' ? cb : ib;
+      const ms = num(tr.querySelector('[data-f=ms]').value) || 0, mb = num(tr.querySelector('[data-f=mb]').value) || 0;
+      const sell = b != null ? b + ms / 1000 : null, buy = b != null ? b - mb / 1000 : null, p = sell != null && ib != null ? (sell - ib) * 1e5 : null;
+      tr.querySelector('[data-o=ib]').textContent = fx(ib, dec); tr.querySelector('[data-o=cbk]').textContent = fx(cb, dec);
+      tr.querySelector('[data-o=buy]').textContent = fx(buy, dec); tr.querySelector('[data-o=sell]').textContent = fx(sell, dec);
+      const pe = tr.querySelector('[data-o=p]'); pe.className = 'pf ' + (p > 0.0005 ? 'pos' : p < -0.0005 ? 'neg' : ''); pe.textContent = p == null ? '—' : (p > 0 ? '+' : '') + p.toFixed(3);
+    });
+  }
+  function draw() {
+    const dec = D.dec;
+    $('app').innerHTML = `
+    <div class="card"><div class="top">
+      <div class="fld"><label>${t('USD inter-bank')}</label><input class="big" id="uIb" inputmode="decimal" placeholder="0.313800" value="${D.usdIb != null ? D.usdIb.toFixed(6) : ''}"><small>${t('KWD for 1 USD')}</small></div>
+      <div class="fld"><label>${t('USD CBK')}</label><input id="uCbk" inputmode="decimal" style="width:130px" placeholder="${D.cbkUsd ? D.cbkUsd.toFixed(4) : ''}" value="${D.usdCbk != null ? D.usdCbk : ''}"><small>${D.cbkDate ? 'CBK ' + esc(D.cbkDate.split('-').reverse().join('/')) : ''}</small></div>
+      <div class="fld"><label>${t('Prices from')}</label><select id="base"><option value="ib"${D.base === 'ib' ? ' selected' : ''}>${t('Inter bank')}</option><option value="cbk"${D.base === 'cbk' ? ' selected' : ''}>${t('CBK rate')}</option></select></div>
+      <div class="fld"><label>${t('Decimals')}</label><select id="dec">${[3, 4, 5, 6].map((d) => `<option${d === dec ? ' selected' : ''}>${d}</option>`).join('')}</select></div>
+      <div class="acts"><button class="btn b-gh" id="live">↻ ${t('Use live IBR')}</button><button class="btn b-gh" id="hist">🕘 ${t('History')}</button><button class="btn b-ok" id="save">💾 ${t('Save')}</button></div>
+    </div><div class="help" style="padding-top:0">${t('Last saved')}: <b>${kw(D.at)}</b>${D.by ? ' · ' + t('by') + ' ' + esc(D.by) : ''} · <a href="corplist.html">${t('Corporate rate list')}</a> · <a href="corpposts.html">${t('Corporate posts')}</a></div></div>
+    <div class="card"><div class="tw"><table>
+      <thead><tr><th class="l">${t('Currency')}</th><th>IBR</th><th>${t('Inter bank')}</th><th class="cb">${t('CBK rate')}</th><th>${t('Margin buy')}<br><small>${t('fils')}</small></th><th>${t('Margin sell')}<br><small>${t('fils')}</small></th><th class="mine">${t('We buy')}</th><th class="mine">${t('We sell')}</th><th>${t('Profit / 100,000')}</th><th></th></tr></thead>
+      <tbody>${rows.map((r, i) => `<tr data-i="${i}">
+        <td class="l"><div class="cur">${FLAG[r.c] ? `<img src="https://flagcdn.com/w40/${FLAG[r.c]}.png" alt="">` : ''}<div><b>${esc(r.c)}</b><small>${esc(r.name)}</small></div></div></td>
+        <td>${r.c === 'USD' ? '<span class="v">1</span>' : `<input data-f="ibr" inputmode="decimal" value="${r.ibrSrc === 'saved' ? r.ibr : ''}" placeholder="${r.ibrNow != null ? r.ibrNow : ''}"><span class="src ${r.ibrSrc === 'saved' ? 'saved' : r.nowSrc}">${t(r.ibrSrc === 'saved' ? 'saved' : r.nowSrc)}${r.ibrSrc === 'saved' && r.ibrNow != null ? ' · ' + t('live').toLowerCase() + ' ' + r.ibrNow : ''}</span>`}</td>
+        <td><span class="v" data-o="ib"></span></td><td class="cbk"><span class="v" data-o="cbk"></span></td>
+        <td><input class="m" data-f="mb" inputmode="decimal" value="${r.mb || ''}" placeholder="0"></td><td><input class="m" data-f="ms" inputmode="decimal" value="${r.ms || ''}" placeholder="0"></td>
+        <td class="us"><span class="v" data-o="buy"></span></td><td class="us"><span class="v" data-o="sell"></span></td><td><span data-o="p"></span></td>
+        <td>${r.c === 'USD' ? '' : `<button class="btn b-x" data-del="${i}" title="Remove">✕</button>`}</td></tr>`).join('')}</tbody></table></div>
+      <div class="add"><b>${t('Add currency')}</b><select id="addC">${(D.all || []).filter(([c]) => !rows.some((r) => r.c === c)).map(([c, n]) => `<option value="${c}">${c} · ${esc(n)}</option>`).join('')}</select><button class="btn b-gh" id="addB">＋ ${t('Add')}</button></div>
+      <div class="help">${AR ? T.helpTxt : 'IBR = the currency against the US dollar (EUR and GBP: dollars for 1; the others: units for 1 dollar). Inter bank = bank USD × IBR. CBK rate = CBK USD × IBR. We sell = price + sell margin, we buy = price − buy margin (margins in fils for 1 unit). Profit for 100,000 of the currency, against the inter-bank rate.'}</div></div>`;
+    calc();
+    $('app').oninput = calc; $('base').onchange = calc; $('dec').onchange = calc;
+    $('live').onclick = () => { document.querySelectorAll('[data-f=ibr]').forEach((x) => (x.value = '')); calc(); };
+    $('save').onclick = save; $('hist').onclick = hist;
+    $('addB').onclick = () => { const c = $('addC').value; if (!c) return; keep(); const n = (D.all || []).find((x) => x[0] === c); rows.push({ c, name: n ? n[1] : c, ibrSrc: 'none', nowSrc: 'none', ibrNow: null, ms: 0, mb: 0 }); save(); };
+    $('app').querySelectorAll('[data-del]').forEach((b) => (b.onclick = () => { keep(); rows.splice(+b.dataset.del, 1); draw(); }));
+  }
+  // keep what was typed when the table is drawn again
+  function keep() {
+    rows.forEach((r, i) => { const tr = document.querySelector(`tr[data-i="${i}"]`); if (!tr) return; const f = (n) => tr.querySelector(`[data-f=${n}]`);
+      if (f('ibr')) { r.ibr = num(f('ibr').value); r.ibrSrc = r.ibr ? 'saved' : r.nowSrc; } r.ms = num(f('ms').value) || 0; r.mb = num(f('mb').value) || 0; });
+    D.usdIb = num($('uIb').value); D.usdCbk = num($('uCbk').value); D.base = $('base').value; D.dec = +$('dec').value;
+  }
+  async function save() {
+    keep(); const b = $('save'); if (b) b.disabled = true;
+    try {
+      D = await api({ body: { act: 'cost', usdIb: D.usdIb, usdCbk: D.usdCbk, base: D.base, dec: D.dec, cur: rows.map((r) => ({ c: r.c, ibr: r.c === 'USD' ? null : r.ibrSrc === 'saved' ? r.ibr : num((r.ibrNow != null ? r.ibrNow : '')), ms: r.ms, mb: r.mb })) } });
+      rows = D.rows; draw(); msg(t('Saved') + ' ✓', true);
+    } catch (e) { msg(e.message); if (b) b.disabled = false; }
+  }
+  async function hist() {
+    const j = await api({ q: '?v=hist' }).catch((e) => ({ hist: [], e }));
+    const w = document.createElement('div'); w.className = 'dlg';
+    const one = (s) => `<div class="tw"><table><thead><tr><th class="l">${t('Currency')}</th><th>IBR</th><th>${t('Inter bank')}</th><th class="cb">${t('CBK rate')}</th><th class="mine">${t('We buy')}</th><th class="mine">${t('We sell')}</th></tr></thead><tbody>${s.rows.map((r) => `<tr><td class="l"><b>${r.c}</b></td><td>${r.ibr ?? '—'}</td><td>${fx(r.ib, 6)}</td><td class="cbk">${fx(r.cbk, 6)}</td><td>${fx(r.buy, 6)}</td><td>${fx(r.sell, 6)}</td></tr>`).join('')}</tbody></table></div>`;
+    w.innerHTML = `<div class="box"><div class="ch"><h2>🕘 ${t('History')}</h2><button class="btn b-gh" data-x>${t('Close')}</button></div><div id="hBody">${(j.hist || []).length ? `<ul class="hl">${j.hist.map((s, i) => `<li data-h="${i}"><span>${kw(s.at)} · ${esc(s.by || '')}</span><span><span class="tag">${t(s.what)}</span> USD ${s.usdIb ?? '—'}</span></li>`).join('')}</ul>` : `<div class="help">${t('No saves yet')}</div>`}</div></div>`;
+    document.body.appendChild(w);
+    w.onclick = (e) => { if (e.target === w || e.target.closest('[data-x]')) return w.remove(); const li = e.target.closest('[data-h]'); if (li) w.querySelector('#hBody').innerHTML = `<div class="help"><b>${kw(j.hist[+li.dataset.h].at)}</b> · USD ${j.hist[+li.dataset.h].usdIb ?? '—'}</div>` + one(j.hist[+li.dataset.h]); };
+  }
+  api().then((j) => { if (!j.canCost) throw new Error('No permission'); D = j; rows = j.rows; draw(); }).catch((e) => { $('app').innerHTML = ''; msg(t('Could not load') + ': ' + e.message); });
+})();
+</script>
+<script src="/ms.js"></script>
+</body>
+</html>
