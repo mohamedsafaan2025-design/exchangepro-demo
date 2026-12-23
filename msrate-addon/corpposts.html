@@ -139,8 +139,10 @@
     if (LOGO) { x.save(); x.shadowColor = 'rgba(0,0,0,.35)'; x.shadowBlur = 18; x.beginPath(); x.arc(56 + 46, 92, 46, 0, 7); x.fillStyle = '#fff'; x.fill(); x.restore();
       x.save(); x.beginPath(); x.arc(102, 92, 46, 0, 7); x.clip(); const s = 82 / Math.max(LOGO.width, LOGO.height); x.drawImage(LOGO, 102 - LOGO.width * s / 2, 92 - LOGO.height * s / 2, LOGO.width * s, LOGO.height * s); x.restore();
       x.strokeStyle = TH().acc; x.lineWidth = 3; x.beginPath(); x.arc(102, 92, 49, 0, 7); x.stroke(); lx = 56 + 92 + 26; }
-    const th = TH(); x.textBaseline = 'alphabetic'; x.textAlign = 'left'; x.fillStyle = th.fg; x.font = F(900, 46); x.fillText(title, lx, 92);
-    x.fillStyle = th.sub; x.font = F(700, 25); x.fillText(titleAr, lx, 130);
+    const th = TH(); x.textBaseline = 'alphabetic'; x.textAlign = 'left'; x.fillStyle = th.fg; sp(x, 1); fitText(x, 'KIECO EXCHANGE', W - lx - 300, 900, 44); x.fillText('KIECO EXCHANGE', lx, 84); sp(x, 0);
+    x.fillStyle = th.sub; x.font = F(800, 24); x.direction = opt.lang === 'ar' ? 'rtl' : 'ltr'; x.textAlign = opt.lang === 'ar' ? 'right' : 'left'; const tt = L2(title, titleAr);
+    x.fillText(tt, opt.lang === 'ar' ? lx + x.measureText(tt).width : lx, 116); x.direction = 'ltr'; x.textAlign = 'left';
+    const TAG = 'Global Payments. Competitive Rates. Limitless Opportunities.'; x.fillStyle = th.soft; fitText(x, TAG, W - lx - 300, 600, 18); x.font = 'italic ' + x.font; x.fillText(TAG, lx, 146);
     // date block on the right
     const d = kwD(iso), day = DAYS[d.getUTCDay()], dt = `${p2(d.getUTCDate())}/${p2(d.getUTCMonth() + 1)}/${d.getUTCFullYear()}`;
     x.textAlign = 'right'; sp(x, 3); x.fillStyle = SOFT; x.font = F(800, 19); x.fillText(day.toUpperCase(), W - 56, 66); sp(x, 0);
@@ -246,7 +248,7 @@
   async function drawQuote(cv, q) {
     await flags([q.c]);
     const W = 1080, H = 1080 + BAR, x = cv.getContext('2d'), RT = opt.lang === 'ar'; cv.width = W; cv.height = H; bg(x, W, H);
-    const keep = opt.company; opt.company = q.company || ''; header(x, W, L2('Quotation', 'عرض سعر'), L2('عرض سعر', 'Quotation'), q.at); disclaimer(x, W, 224);
+    const keep = opt.company; opt.company = q.company || ''; header(x, W, 'Quotation', 'عرض سعر', q.at); disclaimer(x, W, 224);
     const top = (opt.company ? 262 : 250) + 6; opt.company = keep;
     card(x, 64, top, W - 128, 580, 24); x.save(); rr(x, 64, top, W - 128, 580, 24); x.clip(); x.fillStyle = GOLD; x.fillRect(64, top, W - 128, 6); x.restore();
     sp(x, RT ? 0 : 2); x.fillStyle = '#4a5878'; x.font = F(800, 18); x.textAlign = RT ? 'right' : 'left'; x.fillText(L2('QUOTATION NO. ', 'رقم العرض ') + q.id.toUpperCase(), RT ? W - 110 : 110, top + 52); sp(x, 0);
