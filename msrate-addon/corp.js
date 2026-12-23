@@ -89,10 +89,10 @@ export async function corpApi(req, env, me, url) {
   const b = await req.json().catch(() => ({})), cfg = await load(env, co), at = new Date().toISOString();
   if (b.act === 'cost') {
     if (!canCost(me)) return J({ error: 'Only who may open Rate Cost calculation can change the corporate costs' }, 403);
-    // one USD rate: inter bank (typed) or CBK (typed, or today's CBK rate when left empty)
-    const base = b.base === 'cbk' ? 'cbk' : 'ib', usd = num(b.usd ?? b.usdIb) || (base === 'cbk' ? m.F.USD || null : null);
-    if (!(usd > 0.1 && usd < 1)) return J({ error: 'Type the USD rate (KWD for 1 USD), e.g. 0.313800' }, 400);
-    const usdIb = usd;
+    // two USD rates, one for each half of the page: inter bank (typed) and CBK (typed, or today's CBK rate when left empty)
+    const base = b.base === 'cbk' ? 'cbk' : 'ib', usdIb = num(b.usdIb), usdCbk = num(b.usdCbk) || null;
+    if (!(usdIb > 0.1 && usdIb < 1)) return J({ error: 'Type the USD inter-bank rate (KWD for 1 USD), e.g. 0.313800' }, 400);
+    if (usdCbk != null && !(usdCbk > 0.1 && usdCbk < 1)) return J({ error: 'Check the USD CBK rate (KWD for 1 USD), e.g. 0.310350' }, 400);
     const old = new Map(cfg.cur.map((x) => [x.c, x])), seen = new Set(), cur = [];
     for (const x of Array.isArray(b.cur) ? b.cur.slice(0, 40) : []) {
       const c = String(x.c || '').toUpperCase(); if (!/^[A-Z]{3}$/.test(c) || seen.has(c)) continue; seen.add(c);
@@ -102,7 +102,7 @@ export async function corpApi(req, env, me, url) {
       cur.push({ c, ibr, ms, mb, on: o.on !== false, note: o.note || '', sell: o.sell ?? null, buy: o.buy ?? null });
     }
     if (!cur.length) return J({ error: 'Add at least one currency' }, 400);
-    Object.assign(cfg, { usdIb, usdCbk: usd, base, dec: [3, 4, 5, 6].includes(+b.dec) ? +b.dec : 6, cur, at, by: me.name || me.u });
+    Object.assign(cfg, { usdIb, usdCbk, base, dec: [3, 4, 5, 6].includes(+b.dec) ? +b.dec : 6, cur, at, by: me.name || me.u });
     await env.DB.batch([kvPut(env, `x:corp:${co}`, cfg), await snap(env, co, cfg, m, me, 'cost')]);
     return J(view(cfg, m, me));
   }

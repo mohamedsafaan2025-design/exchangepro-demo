@@ -92,7 +92,8 @@
     .then((r) => r.json().then((j) => { if (!r.ok) throw new Error(j.error || r.status); return j; }));
   const S = JSON.parse(localStorage.getItem('kx-corp-post') || '{}');
   const opt = { company: S.company || '', valid: S.valid || '', show: S.show || 'both' };
-  let D = null, view = 'main', LOGO = null, FL = {}, quotes = null;
+  const QC = (new URLSearchParams(location.search).get('c') || '').toUpperCase();
+  let D = null, view = QC ? 'each' : 'main', LOGO = null, FL = {}, quotes = null;
   const fx = (v) => (v == null ? '—' : (+v).toFixed(D.dec));
   const act = () => D.rows.filter((r) => r.on && (r.sell != null || r.buy != null));
   const img = (src) => new Promise((ok) => { if (!src) return ok(null); const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
@@ -210,6 +211,7 @@
       <div class="grid">${L.map((r) => `<div class="one"><canvas data-c="${r.c}"></canvas><div class="r"><button class="kbtn b-ok" data-sh="${r.c}">📤 ${t('Share')}</button><button class="kbtn b-gh" data-dl="${r.c}">⬇ ${t('Download')}</button></div></div>`).join('')}</div></div>`;
     const cv = (c) => document.querySelector(`canvas[data-c="${c}"]`);
     const re = async () => { for (const r of L) await drawOne(cv(r.c), r); }; bindOpts(re); await re();
+    if (QC && cv(QC)) { const one = cv(QC).closest('.one'); one.style.outline = '3px solid #f7c21e'; one.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
     $('app').querySelectorAll('[data-sh]').forEach((b) => (b.onclick = () => { const r = L.find((x) => x.c === b.dataset.sh); share(cv(r.c), fname(r.c), `${r.c}: ` + cols().map((k) => `${LBL[k][0]} ${fx(r[k])}`).join(' · ')); }));
     $('app').querySelectorAll('[data-dl]').forEach((b) => (b.onclick = () => down(cv(b.dataset.dl), fname(b.dataset.dl))));
     $('all').onclick = async () => { for (const r of L) { await down(cv(r.c), fname(r.c)); await new Promise((ok) => setTimeout(ok, 400)); } };
@@ -242,7 +244,7 @@
     (view === 'each' ? showEach : view === 'quote' ? showQuote : showMain)().catch((e) => msg(e.message)); };
   $('tabs').onclick = (e) => { const b = e.target.closest('[data-v]'); if (!b) return; view = b.dataset.v; document.querySelectorAll('#tabs button').forEach((x) => x.classList.toggle('on', x === b)); show(); };
   Promise.all([api(), api({ q: '?v=logo' }).catch(() => ({})), document.fonts && document.fonts.load ? Promise.all([document.fonts.load('900 40px Cairo'), document.fonts.load('700 40px Oswald')]).catch(() => 0) : 0])
-    .then(async ([j, lg]) => { D = j; LOGO = await img(lg.logo); show(); }).catch((e) => { $('app').innerHTML = ''; msg(t('Could not load') + ': ' + e.message); });
+    .then(async ([j, lg]) => { D = j; LOGO = await img(lg.logo); if (QC) document.querySelectorAll('#tabs button').forEach((x) => x.classList.toggle('on', x.dataset.v === 'each')); show(); }).catch((e) => { $('app').innerHTML = ''; msg(t('Could not load') + ': ' + e.message); });
 })();
 </script>
 <script src="/ms.js"></script>
