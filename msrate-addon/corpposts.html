@@ -136,9 +136,9 @@
   }
   function header(x, W, title, titleAr, iso) {
     let lx = 56;
-    if (LOGO) { x.save(); x.shadowColor = 'rgba(0,0,0,.35)'; x.shadowBlur = 18; x.beginPath(); x.arc(56 + 46, 92, 46, 0, 7); x.fillStyle = '#fff'; x.fill(); x.restore();
-      x.save(); x.beginPath(); x.arc(102, 92, 46, 0, 7); x.clip(); const s = 82 / Math.max(LOGO.width, LOGO.height); x.drawImage(LOGO, 102 - LOGO.width * s / 2, 92 - LOGO.height * s / 2, LOGO.width * s, LOGO.height * s); x.restore();
-      x.strokeStyle = TH().acc; x.lineWidth = 3; x.beginPath(); x.arc(102, 92, 49, 0, 7); x.stroke(); lx = 56 + 92 + 26; }
+    if (LOGO) { x.save(); x.shadowColor = 'rgba(0,0,0,.35)'; x.shadowBlur = 18; x.beginPath(); x.arc(116, 92, 60, 0, 7); x.fillStyle = '#fff'; x.fill(); x.restore();
+      x.save(); x.beginPath(); x.arc(116, 92, 60, 0, 7); x.clip(); const s = 108 / Math.max(LOGO.width, LOGO.height); x.drawImage(LOGO, 116 - LOGO.width * s / 2, 92 - LOGO.height * s / 2, LOGO.width * s, LOGO.height * s); x.restore();
+      x.strokeStyle = TH().acc; x.lineWidth = 3; x.beginPath(); x.arc(116, 92, 63, 0, 7); x.stroke(); lx = 56 + 120 + 28; }
     const th = TH(); x.textBaseline = 'alphabetic'; x.textAlign = 'left'; x.fillStyle = th.fg; sp(x, 1); fitText(x, 'KIECO EXCHANGE', W - lx - 300, 900, 44); x.fillText('KIECO EXCHANGE', lx, 84); sp(x, 0);
     x.fillStyle = th.sub; x.font = F(800, 24); x.direction = opt.lang === 'ar' ? 'rtl' : 'ltr'; x.textAlign = opt.lang === 'ar' ? 'right' : 'left'; const tt = L2(title, titleAr);
     x.fillText(tt, opt.lang === 'ar' ? lx + x.measureText(tt).width : lx, 116); x.direction = 'ltr'; x.textAlign = 'left';
