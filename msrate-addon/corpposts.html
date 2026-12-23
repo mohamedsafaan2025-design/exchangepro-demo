@@ -24,8 +24,8 @@
   .fld label{font-size:11.5px;font-weight:800;letter-spacing:.4px;color:#5b6b8c;text-transform:uppercase}
   input,select{height:38px;border:1.5px solid #d5ddec;border-radius:10px;font:inherit;font-weight:700;font-size:14px;padding:0 10px;background:#fff;color:#13234a}
   input:focus,select:focus{outline:none;border-color:#2563eb;box-shadow:0 0 0 3px rgba(37,99,235,.15)}
-  .btn{height:38px;border-radius:10px;border:0;font:inherit;font-weight:800;font-size:13.5px;padding:0 14px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;text-decoration:none}
-  .btn:disabled{opacity:.45;cursor:default}
+  .kbtn{height:38px;border-radius:10px;border:0;font:inherit;font-weight:800;font-size:13.5px;padding:0 14px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;text-decoration:none}
+  .kbtn:disabled{opacity:.45;cursor:default}
   .b-gh{background:#eef2fb;color:#1d3a9a}.b-ok{background:#16a34a;color:#fff}.b-pr{background:#0c1d55;color:#fff}
   .pic{padding:16px 18px;display:flex;gap:18px;align-items:flex-start;flex-wrap:wrap}
   .pic canvas{width:min(460px,100%);height:auto;border-radius:12px;box-shadow:0 6px 20px rgba(5,20,60,.18)}
@@ -33,7 +33,7 @@
   .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;padding:16px 18px}
   .one{border:1px solid #e5eaf3;border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:8px}
   .one canvas{width:100%;height:auto;border-radius:10px}
-  .one .r{display:flex;gap:6px}.one .r .btn{flex:1;height:34px;font-size:12.5px}
+  .one .r{display:flex;gap:6px}.one .r .kbtn{flex:1;height:34px;font-size:12.5px}
   .bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 18px;border-bottom:1px solid #edf1f8}
   .bar b{font-size:16px}.bar .acts{margin-inline-start:auto;display:flex;gap:8px}
   .qf{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px;padding:14px 18px}
@@ -198,7 +198,7 @@
   }
   async function showMain() {
     $('app').innerHTML = optsHTML() + `<div class="card"><div class="pic"><canvas id="cv"></canvas><div class="pacts"><b>${t('Main post')}</b>
-      <button class="btn b-ok" id="sh">📤 ${t('Share')}</button><button class="btn b-pr" id="dl">⬇ ${t('Download')}</button><button class="btn b-gh" id="cp">📋 ${t('Copy text')}</button>
+      <button class="kbtn b-ok" id="sh">📤 ${t('Share')}</button><button class="kbtn b-pr" id="dl">⬇ ${t('Download')}</button><button class="kbtn b-gh" id="cp">📋 ${t('Copy text')}</button>
       <small style="color:#64748b;font-weight:700">${t('Only active currencies are in the pictures.')}</small></div></div></div>`;
     const re = async () => { await drawMain($('cv')); }; bindOpts(re); await re();
     $('sh').onclick = () => share($('cv'), fname('all'), textAll()); $('dl').onclick = () => down($('cv'), fname('all'));
@@ -206,8 +206,8 @@
   }
   async function showEach() {
     const L = act();
-    $('app').innerHTML = optsHTML() + `<div class="card"><div class="bar"><b>${t('Each currency')}</b><div class="acts"><button class="btn b-pr" id="all">⬇ ${t('Download all')}</button></div></div>
-      <div class="grid">${L.map((r) => `<div class="one"><canvas data-c="${r.c}"></canvas><div class="r"><button class="btn b-ok" data-sh="${r.c}">📤 ${t('Share')}</button><button class="btn b-gh" data-dl="${r.c}">⬇ ${t('Download')}</button></div></div>`).join('')}</div></div>`;
+    $('app').innerHTML = optsHTML() + `<div class="card"><div class="bar"><b>${t('Each currency')}</b><div class="acts"><button class="kbtn b-pr" id="all">⬇ ${t('Download all')}</button></div></div>
+      <div class="grid">${L.map((r) => `<div class="one"><canvas data-c="${r.c}"></canvas><div class="r"><button class="kbtn b-ok" data-sh="${r.c}">📤 ${t('Share')}</button><button class="kbtn b-gh" data-dl="${r.c}">⬇ ${t('Download')}</button></div></div>`).join('')}</div></div>`;
     const cv = (c) => document.querySelector(`canvas[data-c="${c}"]`);
     const re = async () => { for (const r of L) await drawOne(cv(r.c), r); }; bindOpts(re); await re();
     $('app').querySelectorAll('[data-sh]').forEach((b) => (b.onclick = () => { const r = L.find((x) => x.c === b.dataset.sh); share(cv(r.c), fname(r.c), `${r.c}: ` + cols().map((k) => `${LBL[k][0]} ${fx(r[k])}`).join(' · ')); }));
@@ -225,7 +225,7 @@
       <div class="fld"><label>${t('Rate')}</label><input id="qR" inputmode="decimal"></div>
       <div class="fld"><label>${t('Valid until')}</label><input id="qV" maxlength="40" value="${esc(opt.valid)}" placeholder="12:00 PM"></div>
     </div><div class="tot">${t('Total')}: <b id="qT">—</b> KWD</div>
-    <div class="pic"><canvas id="qcv" hidden></canvas><div class="pacts" style="flex-direction:row;flex-wrap:wrap"><button class="btn b-ok" id="qGo">🧾 ${t('Save and make picture')}</button><button class="btn b-gh" id="qSh" hidden>📤 ${t('Share')}</button><button class="btn b-gh" id="qDl" hidden>⬇ ${t('Download')}</button></div></div></div>
+    <div class="pic"><canvas id="qcv" hidden></canvas><div class="pacts" style="flex-direction:row;flex-wrap:wrap"><button class="kbtn b-ok" id="qGo">🧾 ${t('Save and make picture')}</button><button class="kbtn b-gh" id="qSh" hidden>📤 ${t('Share')}</button><button class="kbtn b-gh" id="qDl" hidden>⬇ ${t('Download')}</button></div></div></div>
     <div class="card" id="qPast">${past()}</div>`;
     function past() { return `<div class="bar"><b>${t('Past quotations')}</b></div>${quotes.length ? `<div class="tw"><table><thead><tr><th>${t('Date')}</th><th>${t('Company')}</th><th>${t('Currency')}</th><th>${t('Side')}</th><th>${t('Amount')}</th><th>${t('Rate')}</th><th>${t('Total')}</th><th>${t('By')}</th></tr></thead><tbody>${quotes.map((q) => `<tr><td>${short(q.at)}</td><td>${esc(q.company)}</td><td><b>${q.c}</b></td><td>${q.side === 'buy' ? t('Customer sells (we buy)') : t('Customer buys (we sell)')}</td><td>${(+q.amt).toLocaleString('en-US')}</td><td>${(+q.rate).toFixed(D.dec)}</td><td><b>${(+q.kwd).toLocaleString('en-US', { minimumFractionDigits: 3 })}</b></td><td>${esc(q.by)}</td></tr>`).join('')}</tbody></table></div>` : `<div class="none">${t('No quotations yet')}</div>`}`; }
     const setRate = () => { const r = L.find((x) => x.c === $('qC').value); $('qR').value = r && r[$('qS').value] != null ? (+r[$('qS').value]).toFixed(D.dec) : ''; tot(); };

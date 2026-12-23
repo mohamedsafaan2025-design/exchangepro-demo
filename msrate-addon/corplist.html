@@ -22,8 +22,8 @@
   .bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid #edf1f8}
   .bar b{font-size:16px}
   .acts{display:flex;gap:8px;flex-wrap:wrap;margin-inline-start:auto}
-  .btn{height:38px;border-radius:10px;border:0;font:inherit;font-weight:800;font-size:13.5px;padding:0 14px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;text-decoration:none}
-  .btn:disabled{opacity:.45;cursor:default}
+  .kbtn{height:38px;border-radius:10px;border:0;font:inherit;font-weight:800;font-size:13.5px;padding:0 14px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;text-decoration:none}
+  .kbtn:disabled{opacity:.45;cursor:default}
   .b-gh{background:#eef2fb;color:#1d3a9a}.b-ok{background:#16a34a;color:#fff}.b-pr{background:#0c1d55;color:#fff}.b-y{background:#f7d21e;color:#0c1d55}
   table{border-collapse:collapse;width:100%}
   th{background:#0e2a5c;color:#fff;padding:10px 8px;font-weight:800;font-size:12.5px;letter-spacing:.6px;text-align:center}
@@ -93,8 +93,8 @@
     if (!D.at) { $('app').innerHTML = `<div class="card"><div class="foot">${t('No corporate rates yet. Open Corporate rate cost and save the USD rate first.')}</div></div>`; return; }
     $('app').innerHTML = `<div class="card"><div class="warn">${t('Don\u2019t share. Staff only')}</div>
       <div class="bar"><b>🏢 ${t('Corporate rate list')}</b><div class="acts">
-        ${edit ? `<button class="btn b-gh" id="cancel">${t('Cancel')}</button><button class="btn b-ok" id="save">💾 ${t('Save')}</button>` : `
-        <a class="btn b-ok" href="corpposts.html">📣 ${t('Posts')}</a><button class="btn b-gh" id="copy">📋 ${t('Copy text')}</button><button class="btn b-gh" id="hist">🕘 ${t('History')}</button>${D.canEdit ? `<button class="btn b-y" id="edit">✎ ${t('Edit')}</button>` : ''}`}</div></div>
+        ${edit ? `<button class="kbtn b-gh" id="cancel">${t('Cancel')}</button><button class="kbtn b-ok" id="save">💾 ${t('Save')}</button>` : `
+        <a class="kbtn b-ok" href="corpposts.html">📣 ${t('Posts')}</a><button class="kbtn b-gh" id="copy">📋 ${t('Copy text')}</button><button class="kbtn b-gh" id="hist">🕘 ${t('History')}</button>${D.canEdit ? `<button class="kbtn b-y" id="edit">✎ ${t('Edit')}</button>` : ''}`}</div></div>
       <table><thead><tr><th class="l">${t('Currency')}</th><th class="b">${t('WE BUY')}</th><th class="s">${t('WE SELL')}</th><th class="nt">${t('Note')}</th><th>${t('Active')}</th></tr></thead>
       <tbody>${D.rows.map((r) => `<tr class="${r.on ? '' : 'off'}" data-c="${r.c}">
         <td class="l"><div class="cur">${FLAG[r.c] ? `<img src="https://flagcdn.com/w40/${FLAG[r.c]}.png" alt="">` : ''}<div><b>${esc(r.c)}</b><small>${esc(r.name)}</small></div></div></td>
@@ -117,7 +117,7 @@
     const j = await api({ q: '?v=hist' }).catch(() => ({ hist: [] }));
     const w = document.createElement('div'); w.className = 'dlg';
     const one = (s) => `<table><thead><tr><th class="l">${t('Currency')}</th><th class="b">${t('WE BUY')}</th><th class="s">${t('WE SELL')}</th></tr></thead><tbody>${s.rows.map((r) => `<tr class="${r.on === false ? 'off' : ''}"><td class="l"><b>${r.c}</b></td><td>${fx(r.buy)}</td><td>${fx(r.sell)}</td></tr>`).join('')}</tbody></table>`;
-    w.innerHTML = `<div class="box"><div class="bar"><b>🕘 ${t('History')}</b><div class="acts"><button class="btn b-gh" data-x>${t('Close')}</button></div></div><div id="hB">${(j.hist || []).length ? `<ul class="hl">${j.hist.map((s, i) => `<li data-h="${i}"><span>${kw(s.at)}</span><span>${esc(s.by || '')} · ${t(s.what)}</span></li>`).join('')}</ul>` : `<div class="foot">${t('No saves yet')}</div>`}</div></div>`;
+    w.innerHTML = `<div class="box"><div class="bar"><b>🕘 ${t('History')}</b><div class="acts"><button class="kbtn b-gh" data-x>${t('Close')}</button></div></div><div id="hB">${(j.hist || []).length ? `<ul class="hl">${j.hist.map((s, i) => `<li data-h="${i}"><span>${kw(s.at)}</span><span>${esc(s.by || '')} · ${t(s.what)}</span></li>`).join('')}</ul>` : `<div class="foot">${t('No saves yet')}</div>`}</div></div>`;
     document.body.appendChild(w);
     w.onclick = (e) => { if (e.target === w || e.target.closest('[data-x]')) return w.remove(); const li = e.target.closest('[data-h]'); if (li) w.querySelector('#hB').innerHTML = `<div class="foot"><b>${kw(j.hist[+li.dataset.h].at, true)}</b></div>` + one(j.hist[+li.dataset.h]); };
   }
