@@ -145,8 +145,13 @@
     const TAG = 'Global Payments. Competitive Rates. Limitless Opportunities.'; x.fillStyle = th.soft; fitText(x, TAG, W - lx - 300, 600, 18); x.font = 'italic ' + x.font; x.fillText(TAG, lx, 146);
     // date block on the right
     const d = kwD(iso), day = DAYS[d.getUTCDay()], dt = `${p2(d.getUTCDate())}/${p2(d.getUTCMonth() + 1)}/${d.getUTCFullYear()}`;
-    x.textAlign = 'right'; sp(x, 3); x.fillStyle = SOFT; x.font = F(800, 19); x.fillText(day.toUpperCase(), W - 56, 66); sp(x, 0);
-    x.fillStyle = th.fg; x.font = F(700, 34, NUMF); x.fillText(dt, W - 56, 106); x.fillStyle = th.acc; x.font = F(700, 24, NUMF); x.fillText(dTime(iso), W - 56, 138);
+    // date card: small and tidy, day / date / time in one framed box
+    const bw = 196, bh = 104, bx = W - 56 - bw, by = 40;
+    x.fillStyle = opt.theme === 'light' ? 'rgba(14,31,91,.05)' : 'rgba(255,255,255,.07)'; rr(x, bx, by, bw, bh, 14); x.fill();
+    x.strokeStyle = opt.theme === 'light' ? 'rgba(14,31,91,.18)' : 'rgba(255,255,255,.22)'; x.lineWidth = 1.5; rr(x, bx, by, bw, bh, 14); x.stroke();
+    x.textAlign = 'center'; const mx = bx + bw / 2; sp(x, 3); x.fillStyle = SOFT; x.font = F(800, 14); x.fillText(day.toUpperCase(), mx, by + 28); sp(x, 0);
+    x.fillStyle = th.fg; x.font = F(700, 26, NUMF); x.fillText(dt, mx, by + 62);
+    x.fillStyle = th.acc; x.fillRect(mx - 22, by + 72, 44, 2); x.font = F(700, 17, NUMF); x.fillText(dTime(iso), mx, by + 94);
     const lg = x.createLinearGradient(56, 0, W - 56, 0); lg.addColorStop(0, 'rgba(247,194,30,0)'); lg.addColorStop(.5, th.acc); lg.addColorStop(1, 'rgba(247,194,30,0)'); x.fillStyle = lg; x.fillRect(56, 166, W - 112, 2);
     if (opt.company) { x.textAlign = 'left'; sp(x, 2); x.fillStyle = SOFT; x.font = F(800, 17); x.fillText(L2('PREPARED FOR', 'مقدّم إلى'), 56, 200); sp(x, 0);
       x.fillStyle = th.fg; fitText(x, opt.company, W / 2 - 120, 900, 26); x.fillText(opt.company, 56, 230); }
