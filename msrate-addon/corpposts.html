@@ -251,7 +251,7 @@
     await flags([r.c]);
     const W = 1080, H = 1080 + BAR, x = cv.getContext('2d'), RT = opt.lang === 'ar'; cv.width = W; cv.height = H; bg(x, W, H);
     header(x, W, 'Corporate Rate', 'سعر الشركات', D.at); disclaimer(x, W, 224);
-    const top = opt.company ? 296 : 250, fw = 150, fh = 100, y0 = top + 20, nm = L2(r.name.toUpperCase(), NAME_AR[r.c] || r.name);
+    const top = opt.company ? 296 : 250, fw = 150, fh = 100, y0 = top + 48, nm = L2(r.name.toUpperCase(), NAME_AR[r.c] || r.name);
     x.font = F(900, 80); const cwid = x.measureText(r.c).width; sp(x, RT ? 0 : 3); x.font = F(700, 24); const nwid = x.measureText(nm).width; sp(x, 0);
     const gw = fw + 30 + Math.max(cwid, nwid), gx = W / 2 - gw / 2, fx0 = RT ? gx + gw - fw : gx, tx = RT ? fx0 - 30 : fx0 + fw + 30;
     x.save(); x.shadowColor = 'rgba(0,0,0,.4)'; x.shadowBlur = 24; x.shadowOffsetY = 8; x.fillStyle = '#fff'; rr(x, fx0 - 5, y0 - 5, fw + 10, fh + 10, 14); x.fill(); x.restore();
@@ -259,7 +259,7 @@
     x.textAlign = RT ? 'right' : 'left'; x.fillStyle = TH().fg; x.font = F(900, 80); x.fillText(r.c, tx, y0 + 66);
     sp(x, RT ? 0 : 3); x.fillStyle = TH().sub; x.font = F(700, 24); x.fillText(nm, tx, y0 + 100); sp(x, 0);
     const yb = y0 + fh;
-    const by = yb + 40, bh = 250, bx = 64, bw = W - 128; card(x, bx, by, bw, bh, 24);
+    const by = yb + 64, bh = 250, bx = 64, bw = W - 128; card(x, bx, by, bw, bh, 24);
     x.save(); rr(x, bx, by, bw, bh, 24); x.clip(); x.fillStyle = GOLD; x.fillRect(bx, by, bw, 6); x.restore();
     x.fillStyle = LINE; x.fillRect(W / 2 - 1, by + 40, 2, bh - 70);
     const B = [[L2('1 KWD =', '1 دينار كويتي ='), L2('UNITS PER DINAR', 'وحدة لكل دينار'), per(r.sell)], [L2('1000 ' + r.c + ' =', '1000 ' + (NAME_AR[r.c] || r.c) + ' ='), L2('KUWAITI DINAR', 'دينار كويتي'), k1(r.sell)]];
@@ -267,20 +267,7 @@
       x.textAlign = 'center'; x.direction = RT ? 'rtl' : 'ltr'; x.fillStyle = INK; fitText(x, lb, bw / 2 - 60, 900, 30); x.fillText(lb, X, by + 70); x.direction = 'ltr';
       x.fillStyle = i ? '#1d3faa' : INK; fitText(x, v, bw / 2 - 70, 700, 104, NUMF); x.fillText(v, X, by + 180);
       sp(x, RT ? 0 : 1); x.fillStyle = '#4a5878'; x.font = F(800, 18); x.fillText(sub, X, by + 222); sp(x, 0); });
-    // quick conversion card: common amounts both ways, so the picture answers the usual questions
-    const cy = by + bh + 24, ch2 = 212; card(x, bx, cy, bw, ch2, 22);
-    const g = (v, d) => (+v).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
-    const half = [[L2('KWD → ' + r.c, 'دينار ← ' + r.c), [100, 500, 1000, 5000].map((a) => [g(a, 0) + ' ' + L2('KWD', 'دينار'), r.sell ? g(a / r.sell, 2) + ' ' + r.c : '—'])],
-                  [L2(r.c + ' → KWD', r.c + ' ← دينار'), [1000, 5000, 10000, 50000].map((a) => [g(a, 0) + ' ' + r.c, r.sell ? g(a * r.sell, 3) + ' ' + L2('KWD', 'دينار') : '—'])]];
-    x.fillStyle = LINE; x.fillRect(W / 2 - 1, cy + 22, 2, ch2 - 44);
-    half.forEach(([hd, rows], i) => { const hx = RT ? W / 2 + (1 - i) * 0 + (i ? -bw / 2 : 0) : bx + i * (bw / 2), L0 = (RT ? W / 2 - (i ? bw / 2 : 0) : hx) + 34, R0 = (RT ? W / 2 - (i ? bw / 2 : 0) : hx) + bw / 2 - 34;
-      const xl = RT ? R0 : L0, xr = RT ? L0 : R0;
-      x.textBaseline = 'middle'; x.textAlign = 'center'; sp(x, RT ? 0 : 2); x.fillStyle = '#1d3faa'; x.font = F(900, 17); x.direction = RT ? 'rtl' : 'ltr'; x.fillText(hd, (L0 + R0) / 2, cy + 32); x.direction = 'ltr'; sp(x, 0);
-      rows.forEach(([a, v], k) => { const yy = cy + 72 + k * 38; if (k) { x.fillStyle = LINE; x.fillRect(L0, yy - 19, R0 - L0, 1.2); }
-        x.textAlign = RT ? 'right' : 'left'; x.fillStyle = '#4a5878'; x.font = F(700, 20, NUMF); x.fillText(a, xl, yy);
-        x.textAlign = RT ? 'left' : 'right'; x.fillStyle = INK; x.font = F(700, 22, NUMF); x.fillText(v, xr, yy); });
-      x.textBaseline = 'alphabetic'; });
-    changeNote(x, W, cy + ch2 + 32); footer(x, W, H, r.note || '');
+    changeNote(x, W, by + bh + 38); footer(x, W, H, r.note || '');
   }
   async function drawQuote(cv, q) {
     await flags([q.c]);
