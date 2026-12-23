@@ -139,9 +139,8 @@
   function mainCols() {
     const g = (v, d) => (+v).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
     const per = (v) => (v ? g(1 / v, 1 / v < 10 ? 3 : 2) : '—'), k1 = (v) => (v ? g(v * 1000, 3) : '—');
-    if (opt.show === 'both') return [{ h: 'WE BUY', s: '1000 = KWD', v: (r) => k1(r.buy), c: '#0f6b3a' }, { h: 'WE SELL', s: '1000 = KWD', v: (r) => k1(r.sell), c: '#1b2f8f' }];
     const k = opt.show === 'buy' ? 'buy' : 'sell';
-    return [{ h: '1 KWD =', s: k === 'buy' ? 'WE BUY' : 'WE SELL', v: (r) => per(r[k]), c: '#1b2f8f' }, { h: '1000 = KWD', s: k === 'buy' ? 'WE BUY' : 'WE SELL', v: (r) => k1(r[k]), c: '#1b2f8f' }];
+    return [{ h: '1 KWD =', v: (r) => per(r[k]), c: '#1b2f8f' }, { h: '1000 = KWD', v: (r) => k1(r[k]), c: '#1b2f8f' }];
   }
   async function drawMain(cv) {
     const L = act(); await flags(L.map((r) => r.c));
@@ -150,12 +149,12 @@
     const H = Math.max(900, top + ch + 26 + 54 + 40) + BAR, x = cv.getContext('2d'); cv.width = W; cv.height = H; bg(x, W, H); header(x, W, 'Corporate Rates', 'أسعار الشركات', D.at);
     // white card with a soft shadow
     x.save(); x.shadowColor = 'rgba(5,20,60,.35)'; x.shadowBlur = 30; x.shadowOffsetY = 10; x.fillStyle = '#fff'; rr(x, cx, top, cw, ch, 26); x.fill(); x.restore();
-    const hg = x.createLinearGradient(cx, 0, cx + cw, 0); hg.addColorStop(0, '#1b2f8f'); hg.addColorStop(1, '#0c1d55');
+    const hg = x.createLinearGradient(cx, 0, cx + cw, 0); hg.addColorStop(0, '#4a66c0'); hg.addColorStop(1, '#13205f');
     x.fillStyle = hg; rr(x, cx + 10, top + 10, cw - 20, hh - 6, 18); x.fill();
     const nameW = 330, colW = (cw - 20 - nameW) / C.length;
     x.textBaseline = 'middle'; x.textAlign = 'left'; x.fillStyle = '#fff'; x.font = F(900, 24); x.fillText('CURRENCY', cx + 40, top + 10 + (hh - 6) / 2);
-    C.forEach((c, i) => { const X = cx + 10 + nameW + colW * (i + .5); x.textAlign = 'center'; x.fillStyle = '#fff'; x.font = F(900, 26); x.fillText(c.h, X, top + 10 + (hh - 6) / 2 - (opt.show === 'both' ? 11 : 0));
-      if (opt.show === 'both') { x.fillStyle = '#c9d5f5'; x.font = F(800, 16); x.fillText(c.s, X, top + 10 + (hh - 6) / 2 + 17); } });
+    C.forEach((c, i) => { const X = cx + 10 + nameW + colW * (i + .5); x.textAlign = 'center'; x.fillStyle = '#fff'; x.font = F(900, 26); x.fillText(c.h, X, top + 10 + (hh - 6) / 2);
+      });
     L.forEach((r, i) => {
       const y = top + hh + 14 + i * rh, m = y + rh / 2;
       if (i) { x.strokeStyle = '#e8edf5'; x.lineWidth = 2; x.beginPath(); x.moveTo(cx + 26, y); x.lineTo(cx + cw - 26, y); x.stroke(); }
