@@ -147,7 +147,7 @@
     const L = act(); await flags(L.map((r) => r.c));
     const W = 1080, C = mainCols(), top = 250, foot = 150, cx = 44, cw = W - 88, hh = 78;
     const rh = Math.min(96, Math.floor((1350 - top - foot - hh - 24) / Math.max(1, L.length))), ch = hh + rh * L.length + 22;
-    const H = Math.max(900, top + ch + 26 + 54 + 40) + BAR, x = cv.getContext('2d'); cv.width = W; cv.height = H; bg(x, W, H); header(x, W, 'Corporate Rates', 'أسعار الشركات', D.at);
+    const H = Math.max(900, top + ch + 26 + 54 + 40 + (opt.valid || opt.company ? 34 : 0)) + BAR, x = cv.getContext('2d'); cv.width = W; cv.height = H; bg(x, W, H); header(x, W, 'Corporate Rates', 'أسعار الشركات', D.at);
     // white card with a soft shadow
     x.save(); x.shadowColor = 'rgba(5,20,60,.35)'; x.shadowBlur = 30; x.shadowOffsetY = 10; x.fillStyle = '#fff'; rr(x, cx, top, cw, ch, 26); x.fill(); x.restore();
     const hg = x.createLinearGradient(cx, 0, cx + cw, 0); hg.addColorStop(0, '#4a66c0'); hg.addColorStop(1, '#13205f');
@@ -165,10 +165,15 @@
       x.textAlign = 'left'; x.fillStyle = '#1b2f8f'; x.font = F(900, Math.min(34, rh * .4)); x.fillText(r.c, fx0 + fr + 22, m + 2);
       C.forEach((c, j) => { const s = c.v(r); x.textAlign = 'center'; x.fillStyle = c.c; fitText(x, s, colW - 30, 700, Math.min(46, rh * .52), NUMF); x.fillText(s, cx + 10 + nameW + colW * (j + .5), m + 2); });
     });
-    // footer pill
-    const fy = top + ch + 26, parts = ['Rates in KWD · الأسعار بالدينار'].concat(opt.valid ? ['Valid until ' + opt.valid] : []).concat(opt.company ? ['Prepared for ' + opt.company] : []);
-    x.font = F(800, 22); const txt = parts.join('   •   '), tw = Math.min(cw, x.measureText(txt).width + 60);
-    x.fillStyle = '#fff'; rr(x, W / 2 - tw / 2, fy, tw, 54, 27); x.fill(); x.fillStyle = '#1b2f8f'; x.textAlign = 'center'; fitText(x, txt, tw - 40, 800, 22); x.fillText(txt, W / 2, fy + 28);
+    // footer pill: our services, gold dots between them (like the customer rate post)
+    const fy = top + ch + 26, SV = ['Foreign Currency Exchange', 'Mobile Wallet', 'Bank Transfer', 'Cash Pickup'], DOT = '   •   ';
+    let fz = 22; x.font = F(800, fz); const tw0 = () => SV.reduce((s, v) => s + x.measureText(v).width, 0) + x.measureText(DOT).width * (SV.length - 1);
+    while (tw0() > cw - 80 && fz > 14) { fz -= 1; x.font = F(800, fz); }
+    const tw = tw0() + 60; x.fillStyle = '#fff'; rr(x, W / 2 - tw / 2, fy, tw, 54, 27); x.fill();
+    let sx = W / 2 - tw / 2 + 30; x.textAlign = 'left'; x.textBaseline = 'middle';
+    SV.forEach((v, k) => { x.fillStyle = '#1b2f8f'; x.fillText(v, sx, fy + 28); sx += x.measureText(v).width; if (k < SV.length - 1) { x.fillStyle = '#f7c21e'; x.fillText(DOT, sx, fy + 28); sx += x.measureText(DOT).width; } });
+    const ex = [opt.valid ? 'Valid until ' + opt.valid : '', opt.company ? 'Prepared for ' + opt.company : ''].filter(Boolean).join('   •   ');
+    if (ex) { x.textAlign = 'center'; x.fillStyle = 'rgba(255,255,255,.85)'; x.font = F(700, 20); x.fillText(ex, W / 2, fy + 80); }
     x.textBaseline = 'alphabetic'; contactBar(x, W, H);
   }
   async function drawOne(cv, r) {

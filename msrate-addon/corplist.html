@@ -91,7 +91,7 @@
 (() => {
   const AR = (localStorage.getItem('msr-lang') || '') === 'ar';
   if (AR) document.documentElement.dir = 'rtl';
-  const T = { 'CORPORATE': 'الشركات', 'Corporate rate list': 'قائمة أسعار الشركات', 'Don\u2019t share. Don\u2019t post as a status': 'لا تشارك. لا تنزلها حالة', CURRENCY: 'العملة', COST: 'التكلفة', PROFIT: 'الربح', 'PROFIT KD': 'الربح د.ك', ACTION: 'إجراء', 'Profit in WhatsApp': 'الربح في الواتس', 'Update all': 'تحديث الكل', Order: 'الترتيب', 'Add Currency': 'إضافة عملة', Add: 'إضافة', Remove: 'شيل', 'per 1M': 'لكل مليون', per: 'لكل', 'Its IBR and margin are set in Corporate rate cost': 'سعر IBR والهامش تحددهم من تكلفة أسعار الشركات', 'Rates in KWD for 1 unit': 'الأسعار بالدينار لكل 1 وحدة',
+  const T = { 'CORPORATE': 'الشركات', 'Corporate rate list': 'قائمة أسعار الشركات', 'Don\u2019t share. Don\u2019t post as a status': 'لا تشارك. لا تنزلها حالة', CURRENCY: 'العملة', COST: 'التكلفة', PROFIT: 'الربح', 'PROFIT KD': 'الربح د.ك', ACTION: 'إجراء', 'Profit in WhatsApp': 'الربح في الواتس', 'Update all': 'تحديث الكل', Order: 'الترتيب', 'Add Currency': 'إضافة عملة', Add: 'إضافة', Remove: 'شيل', 'per 1M': 'لكل مليون', per: 'لكل', 'Its IBR and margin are set in Corporate rate cost': 'سعر IBR والهامش تحددهم من تكلفة أسعار الشركات', 'Rates in KWD for 1 unit': 'الأسعار بالدينار لكل 1 وحدة', 'Our sell price: units for 1 KWD and KWD for 1,000 units': 'سعر البيع: كم وحدة لكل دينار، وكم دينار لكل 1,000 وحدة',
     Currency: 'العملة', 'WE BUY': 'نشتري', 'WE SELL': 'نبيع', Note: 'ملاحظة', Active: 'نشط', Edit: 'تعديل', Save: 'حفظ', Cancel: 'إلغاء', History: 'السجل', 'Copy text': 'نسخ النص', Copied: 'انتسخ',
     Posts: 'الصور', 'by hand': 'يدوي', 'Updated by': 'آخر تحديث', 'Empty = from cost + margin': 'فاضي = من التكلفة + الهامش', Close: 'إغلاق', 'No saves yet': 'ما فيه حفظ', cost: 'التكلفة', list: 'القائمة',
     Saved: 'انحفظ', 'Could not load': 'ما قدرنا نحمّل', 'No corporate rates yet. Open Corporate rate cost and save the USD rate first.': 'ما فيه أسعار شركات لين الحين. افتح تكلفة أسعار الشركات واحفظ سعر الدولار أول.' };
@@ -115,22 +115,23 @@
   // profit of the corporate SELL price over cost: KD for 1,000,000 units, and KD made on an amount in KD
   const pf1m = (r) => (r.sell != null && r.cost != null ? (r.sell - r.cost) * 1e6 : null);
   const pfKd = (r) => (r.sell && r.cost != null ? PK * (1 - r.cost / r.sell) : null);
+  // the corporate SELL price shown the way the Rate list shows it: units for 1 KWD, and KWD for 1,000 units
+  const per = (v) => (v ? gr(1 / v, 3) : '—'), k1 = (v) => (v ? gr(v * 1000, v * 1000 < 10 ? 5 : v * 1000 < 100 ? 4 : 3) : '—');
   const sg = (v, d) => (v == null ? '—' : (v >= 0 ? '+' : '') + gr(v, d));
   function draw() {
     $('stamp').textContent = kw(D.at, true);
-    $('sub').textContent = (D.by ? t('Updated by') + ' ' + D.by + ' · ' : '') + t('Rates in KWD for 1 unit');
+    $('sub').textContent = (D.by ? t('Updated by') + ' ' + D.by + ' · ' : '') + t('Our sell price: units for 1 KWD and KWD for 1,000 units');
     if (!D.rows.some((r) => r.sell != null)) { $('app').innerHTML = `<div class="card"><div class="foot">${t('No corporate rates yet. Open Corporate rate cost and save the USD rate first.')}</div></div>`; return; }
     const C = D.canCost, E = D.canEdit;
     $('app').innerHTML = `<div class="card"><div class="warn">${t('Don\u2019t share. Don\u2019t post as a status')}</div>
       <div class="bar"><span class="pill">🏢 ${t('Corporate rate list')}</span>${C ? `<label class="chk"><input type="checkbox" id="pw" ${PW ? 'checked' : ''}> ${t('Profit in WhatsApp')}</label>` : ''}
         <div class="acts"><button class="kbtn b-wa" id="wa">🟢 WhatsApp</button>${E ? `<button class="kbtn" id="all">✏️ ${t('Update all')}</button><button class="kbtn" id="ord">⇅ ${t('Order')}</button>` : ''}<button class="kbtn" id="hist">🕘 ${t('History')}</button>${C ? `<button class="kbtn" id="add">＋ ${t('Add Currency')}</button>` : ''}<a class="kbtn" href="corpposts.html">📣 ${t('Posts')}</a></div></div>
-      <div class="tw"><table class="rl"><thead><tr><th>${t('CURRENCY')}</th><th>${t('WE SELL')}<u style="background:#a78bfa"></u></th><th>${t('WE BUY')}<u style="background:#22c55e"></u></th><th>1000 = KWD<u style="background:#38bdf8"></u></th>
+      <div class="tw"><table class="rl"><thead><tr><th>${t('CURRENCY')}</th><th>1 KWD =<u style="background:#a78bfa"></u></th><th>1000 = KWD<u style="background:#38bdf8"></u></th>
         ${C ? `<th>${t('COST')}<u style="background:#22c55e"></u></th><th>${t('PROFIT')}<u style="background:#22c55e"></u></th><th>${t('PROFIT KD')}<select id="pk">${[10000, 20000, 30000, 40000, 50000].map((v) => `<option value="${v}"${v === PK ? ' selected' : ''}>${gr(v, 0)} KD</option>`).join('')}</select></th>` : ''}<th>${t('ACTION')}</th></tr></thead>
       <tbody>${D.rows.map((r) => { const ed = edit === 'all' || edit === r.c, p1 = pf1m(r), pk = pfKd(r); return `<tr class="${r.on ? '' : 'off'}" data-c="${r.c}">
         <td class="cu"><div class="cur">${FLAG[r.c] ? `<img src="https://flagcdn.com/w80/${FLAG[r.c]}.png" alt="">` : ''}<div><b>${esc(r.c)}</b>${D.at ? `<span class="age">🕓 ${ago(D.at)}</span>` : ''}<small>${esc(r.name)}</small>${r.note && !ed ? `<span class="note">${esc(r.note)}</span>` : ''}</div></div>${ed ? `<input class="n" data-f="note" maxlength="120" placeholder="${t('Note')}" value="${esc(r.note)}">` : ''}</td>
-        <td data-l="${t('WE SELL')}">${ed ? `<input data-f="sell" inputmode="decimal" value="${r.sellHand ? r.sell : ''}" placeholder="${fx(r.sell)}">` : `<span class="v s">${fx(r.sell)}</span>${arrow(r.c, 'sell', r.sell)}${r.sellHand ? `<span class="hand">✋ ${t('by hand')}</span>` : ''}`}</td>
-        <td data-l="${t('WE BUY')}">${ed ? `<input data-f="buy" inputmode="decimal" value="${r.buyHand ? r.buy : ''}" placeholder="${fx(r.buy)}">` : `<span class="v b">${fx(r.buy)}</span>${arrow(r.c, 'buy', r.buy)}${r.buyHand ? `<span class="hand">✋ ${t('by hand')}</span>` : ''}`}</td>
-        <td data-l="1000 = KWD"><span class="k">${r.sell != null ? gr(r.sell * 1000, 3) : '—'}</span></td>
+        <td data-l="1 KWD =">${ed ? `<input data-f="per" inputmode="decimal" value="${r.sellHand ? per(r.sell) : ''}" placeholder="${per(r.sell)}">` : `<span class="v s">${per(r.sell)}</span>${r.sellHand ? `<span class="hand">✋ ${t('by hand')}</span>` : ''}`}</td>
+        <td data-l="1000 = KWD">${ed ? `<input data-f="k1" inputmode="decimal" value="${r.sellHand ? k1(r.sell) : ''}" placeholder="${k1(r.sell)}">` : `<span class="v">${k1(r.sell)}</span>${arrow(r.c, 'sell', r.sell)}`}</td>
         ${C ? `<td data-l="${t('COST')}"><div class="cs">${fx(r.cost)}<small>1,000 = ${r.cost != null ? gr(r.cost * 1000, 4) : '—'} KWD</small></div></td>
         <td data-l="${t('PROFIT')}"><div class="pf"><b class="${p1 < 0 ? 'neg' : ''}">${sg(p1, p1 != null && Math.abs(p1) < 100 ? 2 : 0)}</b><small>KD · ${t('per 1M')}</small></div></td>
         <td data-l="${t('PROFIT KD')}"><div class="pf"><b class="${pk < 0 ? 'neg' : ''}">${sg(pk, pk != null && Math.abs(pk) < 100 ? 3 : 0)}</b><small>${t('per')} ${gr(PK, 0)} KD</small></div></td>` : ''}
@@ -151,15 +152,21 @@
   }
   async function save(which, sure) {
     const trs = [...document.querySelectorAll('tr[data-c]')].filter((tr) => which === '*' || tr.dataset.c === which);
-    const cur = trs.map((tr) => ({ c: tr.dataset.c, buy: num(tr.querySelector('[data-f=buy]').value), sell: num(tr.querySelector('[data-f=sell]').value), note: tr.querySelector('[data-f=note]').value }));
+    const cur = trs.map((tr) => {
+      const r = D.rows.find((x) => x.c === tr.dataset.c), pi = tr.querySelector('[data-f=per]'), ki = tr.querySelector('[data-f=k1]');
+      const pv = num(pi.value), kv = num(ki.value), was = r.sellHand ? [per(r.sell), k1(r.sell)] : ['', ''];
+      // a box left as it was keeps the price; a typed box sets it; both empty = from cost + margin
+      const sell = pi.value.trim() !== was[0] && pv > 0 ? 1 / pv : ki.value.trim() !== was[1] && kv > 0 ? kv / 1000 : !pi.value.trim() && !ki.value.trim() ? null : r.sell;
+      return { c: tr.dataset.c, sell: sell != null ? +sell.toFixed(8) : null, note: tr.querySelector('[data-f=note]').value };
+    });
     try { const j = await api({ body: { act: 'list', cur, sure } }); if (j.ask) { if (confirm(j.ask)) return save(which, true); return; } D = { ...j, prev: D.prev }; edit = null; draw(); msg(t('Saved') + ' ✓', true); } catch (e) { msg(e.message); }
   }
   function wa() {
     const list = D.rows.filter((r) => r.on && r.sell != null), P = PW && D.canCost;
-    const cols = [{ h: t('WE SELL'), s: 'KWD', big: 1, color: '#a78bfa' }, { h: t('WE BUY'), s: 'KWD', big: 1, ink: '#0f6b3a', color: '#22c55e' }, { h: '1000 = KWD', ink: '#5a6a8c', color: '#38bdf8' }];
+    const cols = [{ h: '1 KWD =', big: 1, color: '#a78bfa' }, { h: '1000 = KWD', big: 1, color: '#38bdf8' }];
     if (P) cols.push({ h: t('PROFIT KD'), s: t('per') + ' ' + gr(PK, 0) + ' KD', ink: '#15803d', color: '#22c55e' });
-    window.KXPIC.open({ title: t('Corporate rate list'), date: kw(D.at, true), sub: t('Rates in KWD for 1 unit'), red: t('Don\u2019t share. Don\u2019t post as a status'), cols,
-      rows: list.map((r) => ({ c: r.c, name: r.name, vals: [fx(r.sell), fx(r.buy), gr(r.sell * 1000, 3), ...(P ? [sg(pfKd(r), 0)] : [])] })), foot: 'MS Nextora · ' + t('Corporate rate list'), file: 'corporate-list.png' });
+    window.KXPIC.open({ title: t('Corporate rate list'), date: kw(D.at, true), red: t('Don\u2019t share. Don\u2019t post as a status'), cols,
+      rows: list.map((r) => ({ c: r.c, name: r.name, vals: [per(r.sell), k1(r.sell), ...(P ? [sg(pfKd(r), 0)] : [])] })), foot: 'MS Nextora · ' + t('Corporate rate list'), file: 'corporate-list.png' });
   }
   function dlg(title, body, okTxt) {
     const w = document.createElement('div'); w.className = 'dlg';
