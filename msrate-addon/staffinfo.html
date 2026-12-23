@@ -44,7 +44,8 @@
   .g.m{background:#e3ecff;color:#1d3a9a} .g.f{background:#fde7f1;color:#a3195b} .g.x{background:#eef1f6;color:#7a879f}
   .empty{padding:40px;text-align:center;color:#5b6b8c;font-weight:700}
   .err{padding:30px;text-align:center;color:#b42318;font-weight:800}
-  .act{display:flex;gap:6px;justify-content:flex-end}
+  td.act{text-align:end;white-space:nowrap;width:1%} td.act .ib{margin-inline-start:4px;vertical-align:middle}
+  @media (max-width:1700px){ td.act .ib em{display:none} td.act .ib{padding:0 8px;min-width:30px} td,th{padding-left:9px;padding-right:9px} }
   .ib{height:30px;border-radius:9px;border:1px solid #d5ddec;background:#fff;color:#1d3a9a;font:inherit;font-size:12px;font-weight:800;padding:0 10px;cursor:pointer;white-space:nowrap}
   .ib:hover{background:#1d3a9a;color:#fff;border-color:#1d3a9a}
   .ib.tr{color:#9a6b00;border-color:#f3d98a;background:#fffaf0} .ib.tr:hover{background:#f7c21e;color:#0c2a8a;border-color:#f7c21e}

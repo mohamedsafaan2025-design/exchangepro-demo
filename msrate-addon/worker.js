@@ -16,6 +16,7 @@ import WA_AUTO from './wa-auto.userscript';
 import LINK_PAGE from './sched-link.html';
 import MY_PAGE from './myschedule.html';
 import { rlOffApi, patchRatelist } from './ratelist.js';
+import { deskMorning, addDesk, patchSw } from './push.js';
 import { feedIn, feedSetup, feedStatus, compRates, tryRead, feedNeed, feedLog } from './feed.js';
 import { publicApi, adminApi, personalApi, myApi, linkBrand, linkPage, linkLogo, linkCard, runBal, moveInfo, moveDone, empHist, audit } from './sched.js';
 
@@ -404,6 +405,7 @@ export default {
     }
     const { r, rh } = await pass(req, url);
     // 🏢 Al Muzaini: read it from here on the minute timer and whenever the rates are opened (at most once a minute)
+    if (ctx && path === '/api/tick' && req.method === 'POST') ctx.waitUntil(deskMorning(env).catch(() => {}));
     if (ctx && ((path === '/api/tick' && req.method === 'POST') || (path === '/api/comp-rates' && req.method === 'GET'))) ctx.waitUntil(tryRead(env, req.cf && req.cf.colo, path === '/api/tick' ? 'timer' : 'page').catch(() => {}));
     // 🔎 until 24 Dec: keep a copy of the Competitor Rates page code and of the answers it reads (rates only, no sign-in data),
     //    to see where each company's rates come from (Al Muzaini fails since its servers stopped answering from abroad)
@@ -420,6 +422,14 @@ export default {
     if (path === '/api/comp-rates' && req.method === 'GET' && r.status === 200) {
       const j = await compRates(env, r).catch(() => null);
       if (j) { rh.delete('Content-Length'); rh.delete('ETag'); rh.delete('Content-Encoding'); rh.set('Cache-Control', 'no-store'); return new Response(JSON.stringify(j), { status: 200, headers: rh }); }
+    }
+    if (path === '/sw.js' && r.status === 200) {
+      const src = await r.text(); rh.delete('Content-Length'); rh.delete('ETag'); rh.delete('Content-Encoding'); rh.set('Cache-Control', 'no-cache');
+      return new Response(patchSw(src), { status: 200, headers: rh });
+    }
+    if (path === '/api/changes' && r.status === 200 && req.method === 'GET') {
+      const me = await whoAmI(req).catch(() => null);
+      if (me && me.admin) { const x = await addDesk(env, me, r, rh).catch(() => null); if (x) return x; }
     }
     if (path === '/ms.js' && r.status === 200) {
       const src = await r.text();

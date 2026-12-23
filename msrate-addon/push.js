@@ -1,0 +1,78 @@
+// ☀️ the admin's morning alert: at 8:00 (Kuwait) the minute timer builds a short summary of the Admin desk, keeps it
+// in x:desk:am:<co>, and wakes the admin's phones with the system's own push (an empty signal, signed with the system's
+// VAPID key). The phone then asks /api/changes, which adds the summary for an admin; the patched sw.js shows it.
+import { adminApi } from './sched.js';
+
+const kwNow = () => new Date(Date.now() + 3 * 3600e3);
+const b64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const kvGet = async (env, k) => (await env.DB.prepare('SELECT v FROM kv WHERE k=?').bind(k).first())?.v ?? null;
+const kvPut = (env, k, v) => env.DB.prepare('INSERT INTO kv (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').bind(k, v).run();
+
+async function vapidHeader(env, endpoint) {
+  const V = JSON.parse((await kvGet(env, 'push:vapid')) || 'null'); if (!V || !V.jwk || !V.pub) return null;
+  const key = await crypto.subtle.importKey('jwk', V.jwk, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
+  const enc = (o) => b64u(new TextEncoder().encode(JSON.stringify(o)));
+  const head = enc({ typ: 'JWT', alg: 'ES256' }) + '.' + enc({ aud: new URL(endpoint).origin, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: 'https://ms-rate.pages.dev' });
+  const sig = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, new TextEncoder().encode(head));
+  return `vapid t=${head}.${b64u(sig)}, k=${V.pub}`;
+}
+
+// the text of the alert, from the same numbers as the Admin desk Overview
+export async function deskSummary(env, co) {
+  const me = { ok: true, edit: true, admin: true, perms: [], co, u: 'system', name: 'System' };
+  const r = await adminApi(env, new Request('https://x/api/x/sched-admin/desk?v=overview'), new URL('https://x/api/x/sched-admin/desk?v=overview'), me, 'desk');
+  if (r.status !== 200) return null;
+  const j = await r.json(), A = j.approvals, L = [];
+  if (A.n) L.push(`✅ ${A.n} waiting for your approval`);
+  if (A.hr) L.push(`📥 ${A.hr} requests in HR`);
+  if (j.notFilled.length) L.push(`⏰ ${j.notFilled.length} branch${j.notFilled.length > 1 ? 'es' : ''} not filled for tomorrow`);
+  if (j.miss.length) L.push(`🕘 ${j.miss.length} not arrived yet`);
+  if (j.late.length) L.push(`🕘 ${j.late.length} late today`);
+  if (j.ended) L.push(`🪪 ${j.ended} document${j.ended > 1 ? 's' : ''} ended`); else if (j.docsN) L.push(`🪪 ${j.docsN} document${j.docsN > 1 ? 's' : ''} ending within 30 days`);
+  return { t: L.length ? '☀️ Good morning · Admin desk' : '☀️ Good morning · all clear', b: L.length ? L.join('\n') : 'Nothing is waiting for you today.' };
+}
+
+export async function deskMorning(env) {
+  const now = kwNow(), d = now.toISOString().slice(0, 10), h = now.getUTCHours();
+  if (h < 8 || h >= 11) return;
+  const rows = (await env.DB.prepare("SELECT k, v FROM kv WHERE k LIKE 'co:%:push:subs'").all()).results;
+  for (const row of rows) {
+    const co = row.k.split(':')[1], key = `x:desk:am:${co}`;
+    let old = null; try { old = JSON.parse((await kvGet(env, key)) || 'null'); } catch (e) {}
+    if (old && old.d === d) continue;
+    await kvPut(env, key, JSON.stringify({ d, at: new Date().toISOString(), t: '', b: '' }));    // claim the day first: one alert even if two timers overlap
+    const s = await deskSummary(env, co).catch(() => null); if (!s) continue;
+    await kvPut(env, key, JSON.stringify({ d, at: new Date().toISOString(), ...s }));
+    let users = [], subs = []; try { users = JSON.parse((await kvGet(env, `co:${co}:users`)) || '[]'); subs = JSON.parse(row.v || '[]'); } catch (e) {}
+    const admins = new Set(users.filter((u) => u && u.role === 'admin' && u.active !== false).map((u) => u.u));
+    for (const s2 of subs.filter((x) => x && x.ep && admins.has(x.u))) {
+      try { const auth = await vapidHeader(env, s2.ep); if (!auth) break;
+        await fetch(s2.ep, { method: 'POST', headers: { Authorization: auth, TTL: '10800', Urgency: 'normal', 'Content-Length': '0' } }); } catch (e) {}
+    }
+  }
+}
+
+// /api/changes: an admin's phone also gets today's morning summary
+export async function addDesk(env, me, r, rh) {
+  const now = kwNow().toISOString().slice(0, 10);
+  let x = null; try { x = JSON.parse((await kvGet(env, `x:desk:am:${me.co}`)) || 'null'); } catch (e) {}
+  if (!x || x.d !== now || !x.t) return null;
+  const j = await r.clone().json().catch(() => null); if (!j || typeof j !== 'object') return null;
+  j.desk = { at: x.at, t: x.t, b: x.b };
+  rh.delete('Content-Length'); rh.delete('ETag'); rh.delete('Content-Encoding');
+  return new Response(JSON.stringify(j), { status: 200, headers: rh });
+}
+
+// sw.js: show the morning summary (opens Admin desk). If sw.js changed and a piece no longer fits, it is served untouched.
+const SW = [
+  ['let list = [], alerts = [], ibx = [], late = null;', 'let list = [], alerts = [], ibx = [], late = null, desk = null;'],
+  ['late = j.late || null; }', 'late = j.late || null; desk = j.desk || null; }'],
+  ['  // market alerts first:', `  // ☀️ the admin's morning summary (MS Nextora add-on)
+  if (desk && desk.t && Date.parse(desk.at) > (await num('/lastD'))) {
+    await box.put('/lastD', new Response(String(Date.parse(desk.at))));
+    await note(desk.t, { body: desk.b, icon: '/icon-192.png', badge: '/icon-192.png', tag: 'msr-desk', renotify: true, vibrate: [150, 60, 150], data: { url: '/admindesk.html' } });
+    if (!alerts.some(x => Date.parse(x.at) > Math.max(lastA, Date.now() - 30 * 60e3)) && !list.some(x => Date.parse(x.at) > last)) return;
+  }
+  // market alerts first:`],
+];
+export function patchSw(src) { let out = src; for (const [a, b] of SW) { if (out.split(a).length !== 2) return src; out = out.replace(a, b); } return out; }

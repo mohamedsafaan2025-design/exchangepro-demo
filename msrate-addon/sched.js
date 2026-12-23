@@ -234,7 +234,10 @@ export async function personalApi(env, req, url, tok) {
     // 🙋🔁 the branch manager: staff requests (off / leave) and shift swaps for this branch
     if (req.method === 'GET') return json(await reqBoard(env, L.co, b.id));
     const body = await req.json().catch(() => ({}));
-    return body.kind === 'swap' ? swapDecide(env, L.co, str(body.id, 12), !!body.ok, who.name, 'mgr', '', b.id) : reqDecide(env, L.co, str(body.id, 12), !!body.ok, who.name, 'mgr', b.id);
+    if (body.kind === 'swap') return swapDecide(env, L.co, str(body.id, 12), !!body.ok, who.name, 'mgr', '', b.id);
+    const rr = await reqDecide(env, L.co, str(body.id, 12), !!body.ok, who.name, 'mgr', b.id);
+    if (rr.status === 200 && body.ok) { await autoTry(env, L.co, 'req', str(body.id, 12)).catch(() => {}); const x = (await reqList(env, L.co)).find((y) => y.id === str(body.id, 12)); if (x) return json({ ok: true, req: x }); }
+    return rr;
   }
   if (url.searchParams.get('conv') === '1') {
     // ⏱→⏳ the branch manager's side: approve the office's requests, or ask to turn someone's extra hours into off days
@@ -340,6 +343,7 @@ async function convNew(env, co, e, k, hIn, n, by, side) {
   const rec = { id: token(10), e, br: emp.br, k, h: c.h, days: c.days, n: str(n, 120), d: kwDay(), by, at: now,
     ...(side === 'adm' ? { adm: sign, st: k === 'paid' ? 'ok' : 'mgr' } : { mgr: sign, st: 'adm' }) };
   a.push(rec); await convSave(env, co, a);
+  if (rec.st === 'adm') { await autoTry(env, co, 'conv', rec.id).catch(() => {}); const x = (await convList(env, co)).find((y) => y.id === rec.id); if (x) return json({ ok: true, conv: x }); }
   return json({ ok: true, conv: rec });
 }
 async function convDecide(env, co, id, ok, by, side, br) {
@@ -437,6 +441,50 @@ async function reqDecide(env, co, id, ok, by, side, br) {
     for (const x of rows) await save(env, co, x.d, '', [{ e: r.e }], by + ' (leave)');
   }
   return json({ ok: true, req: r });
+}
+// 🤖 auto-approval rules: x:sched:auto:<co> → { off: { on, max }, annual: { on, max }, conv: { on, maxH }, min: true }
+// once the branch manager agrees, a request (or a conversion the manager made) that fits the rule is approved as "Auto (rule)".
+// min: only when the branch keeps its minimum staff on each of those days (a day not set yet counts its staff without leave or weekly off).
+async function autoCfg(env, co) { try { return JSON.parse((await kvGet(env, `x:sched:auto:${co}`)) || '{}') || {}; } catch (e) { return {}; } }
+function cleanAuto(x) {
+  const n = (v, lo, hi) => { const k = Math.round(+v * 10) / 10; return Number.isFinite(k) ? Math.max(lo, Math.min(hi, k)) : lo; }, o = {};
+  if (x && x.off) o.off = { on: !!x.off.on, max: n(x.off.max, 1, 7) };
+  if (x && x.annual) o.annual = { on: !!x.annual.on, max: n(x.annual.max, 1, 60) };
+  if (x && x.conv) o.conv = { on: !!x.conv.on, maxH: n(x.conv.maxH, 1, 200) };
+  o.min = !(x && x.min === false); return o;
+}
+async function keepsMin(env, co, br, e, d1, d2) {
+  const min = +((await brCfgAll(env, co))[br] || {}).min || 0; if (!min) return true;
+  for (let d = d1; d <= d2; d = addDays(d, 1)) {
+    const s = await day(env, co, d, br), wd = new Date(d + 'T00:00:00Z').getUTCDay();
+    const mine = s.staff.filter((x) => x.id !== e && (x.at ? x.at === br : x.br === br) && !(x.leave && x.leave.k !== 'plan') && !x.leave);
+    const set = mine.some((x) => x.row);
+    const n = mine.filter((x) => (set ? x.row && !x.row.off && x.row.s && x.row.t : x.wod !== wd)).length;
+    if (n < min) return false;
+  }
+  return true;
+}
+async function autoTry(env, co, kind, id) {
+  const C = await autoCfg(env, co), by = 'Auto (rule)';
+  if (kind === 'req') {
+    const r = (await reqList(env, co)).find((x) => x.id === id); if (!r || r.st !== 'adm') return;
+    const rule = r.k === 'off' ? C.off : C.annual; if (!rule || !rule.on || r.days > rule.max) return;
+    if (C.min !== false && !(await keepsMin(env, co, r.br, r.e, r.d1, r.d2))) return;
+    await reqDecide(env, co, id, true, by, 'adm');
+  } else if (kind === 'conv') {
+    const c = (await convList(env, co)).find((x) => x.id === id); if (!c || c.st !== 'adm' || !C.conv || !C.conv.on || c.h > C.conv.maxH) return;
+    await convDecide(env, co, id, true, by, 'adm');
+  }
+}
+// 📊 one branch, one day: minutes with nobody and minutes under the minimum while open (30-minute steps, same as Daily schedule)
+function covDay(rows, cfg) {
+  const N = 48, n = new Array(N).fill(0), toM = (v) => +v.slice(0, 2) * 60 + +v.slice(3);
+  const add = (s, e) => { if (!s || !e) return; let a = toM(s), z = toM(e); if (z <= a) z += 1440; for (let i = 0; i < N; i++) { const m = i * 30; if (m >= a && m < z) n[i]++; } };
+  let work = 0; for (const r of rows) { if (r.off || !r.s || !r.t) continue; work++; add(r.s, r.t); if (r.s2 && r.t2) add(r.s2, r.t2); }
+  let a = n.findIndex((x) => x > 0), z = N - 1 - [...n].reverse().findIndex((x) => x > 0);
+  if (cfg.open && cfg.close) { a = Math.round(toM(cfg.open) / 30); z = Math.round((cfg.close === '00:00' ? 1440 : toM(cfg.close)) / 30) - 1; if (z < a) z = N - 1; }
+  let gap = 0, low = 0; if (a >= 0) for (let i = a; i <= z; i++) { if (!n[i]) gap += 30; else if (cfg.min > 1 && n[i] < cfg.min) low += 30; }
+  return { work, gap, low };
 }
 // 🔁 shift swaps: x:sched:swap:<co> → [{ id, br, d, a, b, ra, rb, st: 'peer'|'mgr'|'ok'|'no'|'x', at, peer, mgr }]
 // a asks, b (same branch) agrees from their link, the branch manager approves: the two rows of that day change places.
@@ -791,6 +839,9 @@ export async function adminApi(env, req, url, me, act) {
     if (req.method === 'POST') {
       if (!me.admin) return json({ error: 'Only the admin can do this' }, 403);
       const b = await req.json().catch(() => ({})), ok = !!b.ok, id = str(b.id, 12);
+      if (b.kind === 'auto') { const c = cleanAuto(b.cfg); await kvSet(env, `x:sched:auto:${me.co}`, JSON.stringify(c)).run();
+        const on = [c.off && c.off.on && `Off up to ${c.off.max} day(s)`, c.annual && c.annual.on && `annual leave up to ${c.annual.max} days`, c.conv && c.conv.on && `conversions up to ${c.conv.maxH}h`].filter(Boolean);
+        await audit(env, me.co, me.name, 'settings', '', on.length ? `Auto-approval: ${on.join(', ')}${c.min ? ' (branch keeps its minimum)' : ''}` : 'Auto-approval turned off'); return json({ ok: true, cfg: c }); }
       let r;
       if (b.kind === 'req') r = await reqDecide(env, me.co, id, ok, me.name, 'adm');
       else if (b.kind === 'conv') r = await convDecide(env, me.co, id, ok, me.name, 'adm');
@@ -816,7 +867,8 @@ export async function adminApi(env, req, url, me, act) {
     };
     if (v === 'approvals') {
       const waitMgr = RQ.filter((r) => r.st === 'mgr').length + CV.filter((c) => c.st === 'mgr').length + SW.filter((s) => s.st === 'peer').length;
-      return json({ list: approvals(), waitMgr, admin: !!me.admin, branches: brs });
+      return json({ list: approvals(), waitMgr, admin: !!me.admin, branches: brs, auto: await autoCfg(env, me.co),
+        autoN: RQ.filter((r) => r.adm && r.adm.by === 'Auto (rule)' && r.adm.at > Date.now() - 30 * 864e5).length + CV.filter((c) => c.adm && c.adm.by === 'Auto (rule)' && c.adm.at > Date.now() - 30 * 864e5).length });
     }
     if (v === 'overview') {
       const tm = addDays(today, 1), d30 = addDays(today, 30);
@@ -848,11 +900,14 @@ export async function adminApi(env, req, url, me, act) {
     }
     if (v === 'managers') {
       // 👔 each branch: its in-charge, schedule filled before the day (last 14 days), how fast requests are answered, announcements read
-      const lo = addDays(today, -14), d0 = (d) => Date.parse(d + 'T00:00:00+03:00');
-      const [logs, rows, AN] = await Promise.all([
-        env.DB.prepare('SELECT d, e, MIN(at) at FROM stf_sched_log WHERE co=? AND d>=? AND d<? GROUP BY d, e').bind(me.co, lo, today).all().then((r) => r.results),
-        env.DB.prepare('SELECT d, e, br FROM stf_sched WHERE co=? AND d>=? AND d<?').bind(me.co, lo, today).all().then((r) => r.results),
-        annList(env, me.co),
+      // ?m=YYYY-MM: that month (up to yesterday); otherwise the last 14 days
+      const mq = /^\d{4}-\d{2}$/.test(url.searchParams.get('m') || '') ? url.searchParams.get('m') : '';
+      const lo = mq ? mq + '-01' : addDays(today, -14), mEnd = mq ? addDays(addDays(mq + '-28', 4).slice(0, 7) + '-01', 0) : today, hi = mEnd < today ? mEnd : today;
+      const d0 = (d) => Date.parse(d + 'T00:00:00+03:00'), tm = addDays(today, 1);
+      const [logs, rows, AN, CF, tmS] = await Promise.all([
+        env.DB.prepare('SELECT d, e, MIN(at) at FROM stf_sched_log WHERE co=? AND d>=? AND d<? GROUP BY d, e').bind(me.co, lo, hi).all().then((r) => r.results),
+        env.DB.prepare('SELECT d, e, br, s, t, s2, t2, off FROM stf_sched WHERE co=? AND d>=? AND d<?').bind(me.co, lo, hi).all().then((r) => r.results),
+        annList(env, me.co), brCfgAll(env, me.co), day(env, me.co, tm, ''),
       ]);
       const first = {}; for (const r of logs) first[r.d + ':' + r.e] = r.at;
       const out = [];
@@ -861,19 +916,36 @@ export async function adminApi(env, req, url, me, act) {
       const reads = live.length && bis.length ? new Set((await env.DB.prepare(`SELECT k FROM kv WHERE k IN (${live.flatMap((a) => bis.map(() => '?')).join(',')})`).bind(...live.flatMap((a) => bis.map((x) => `x:annr:${me.co}:${a.id}:${x.id}`))).all()).results.map((x) => x.k)) : new Set();
       for (const b of brs) {
         const staff = emps.filter((e) => e.br === b.id); if (!staff.length) continue;
-        let days = 0, onTime = 0, empty = 0;
-        for (let d = lo; d < today; d = addDays(d, 1)) {
+        let days = 0, onTime = 0, empty = 0, gapM = 0, lowM = 0, okD = 0;
+        for (let d = lo; d < hi; d = addDays(d, 1)) {
           const R = rows.filter((r) => r.d === d && (r.br === b.id || (!r.br && (EM[r.e] || {}).br === b.id)));
           if (!R.length) { empty++; days++; continue; } days++;
           const f = Math.min(...R.map((r) => first[d + ':' + r.e] || Infinity)); if (f < d0(d)) onTime++;
+          const c = covDay(R, CF[b.id] || {}); gapM += c.gap; lowM += c.low; if (!c.gap && !c.low) okD++;
         }
+        const tmNeed = tmS.staff.filter((e) => (e.at ? e.at === b.id : e.br === b.id) && !e.leave), tmLeft = tmNeed.filter((e) => !e.row).length;
         const mine = RQ.filter((r) => r.br === b.id && r.mgr && r.mgr.at && r.at), resp = mine.length ? mine.reduce((s, r) => s + (r.mgr.at - r.at), 0) / mine.length / 36e5 : null;
         const waiting = RQ.filter((r) => r.br === b.id && r.st === 'mgr').length + SW.filter((s) => s.br === b.id && s.st === 'mgr').length + CV.filter((c) => c.br === b.id && c.st === 'mgr').length;
         const mg = bis.filter((x) => x.br === b.id), annT = live.filter((a) => !a.brs || !a.brs.length || a.brs.includes(b.id));
         const annR = mg.length && annT.length ? annT.filter((a) => mg.some((x) => reads.has(`x:annr:${me.co}:${a.id}:${x.id}`))).length : null;
-        out.push({ br: b.id, name: b.name, mgrs: mg.map((x) => ({ id: x.id, name: x.name, phone: x.phone || '' })), staff: staff.length, days, onTime, empty, resp: resp == null ? null : Math.round(resp * 10) / 10, answered: mine.length, waiting, annT: annT.length, annR, lp: LP[b.id] ? (LP[b.id].ok ? 'ok' : Object.keys(LP[b.id].rows || {}).length ? 'sent' : '') : '' });
+        const links = await Promise.all(mg.map((x) => plinkOf(env, me.co, x.id, false).catch(() => '')));
+        out.push({ br: b.id, name: b.name, mgrs: mg.map((x, i) => ({ id: x.id, name: x.name, phone: x.phone || '', plink: links[i] || '' })), staff: staff.length, days, onTime, empty, gapH: Math.round(gapM / 6) / 10, lowH: Math.round(lowM / 6) / 10, okD, tmLeft, tmNeed: tmNeed.length,
+          annLeft: mg.length ? annT.filter((a) => !mg.some((x) => reads.has(`x:annr:${me.co}:${a.id}:${x.id}`))).map((a) => a.txt.slice(0, 60)) : [], resp: resp == null ? null : Math.round(resp * 10) / 10, answered: mine.length, waiting, annT: annT.length, annR, lp: LP[b.id] ? (LP[b.id].ok ? 'ok' : Object.keys(LP[b.id].rows || {}).length ? 'sent' : '') : '' });
       }
-      return json({ from: lo, today, list: out });
+      return json({ from: lo, to: addDays(hi, -1), m: mq, today, tm, list: out });
+    }
+    if (v === 'cover') {
+      // 🗺 the month for every branch: each day ok / under the minimum / hours with nobody / not set
+      const mq = /^\d{4}-\d{2}$/.test(url.searchParams.get('m') || '') ? url.searchParams.get('m') : today.slice(0, 7);
+      const lo = mq + '-01', hi = addDays(addDays(mq + '-28', 4).slice(0, 7) + '-01', 0), days = []; for (let d = lo; d < hi; d = addDays(d, 1)) days.push(d);
+      const [rows, CF, HOL] = await Promise.all([env.DB.prepare('SELECT d, e, br, s, t, s2, t2, off FROM stf_sched WHERE co=? AND d>=? AND d<?').bind(me.co, lo, hi).all().then((r) => r.results), brCfgAll(env, me.co), holidays(env, me.co)]);
+      const by = {}; for (const r of rows) { const b = r.br || (EM[r.e] || {}).br; if (!b) continue; ((by[b] = by[b] || {})[r.d] = by[b][r.d] || []).push(r); }
+      const list = brs.filter((b) => emps.some((e) => e.br === b.id) || by[b.id]).map((b) => {
+        const cfg = CF[b.id] || {};
+        return { br: b.id, name: b.name, min: cfg.min || 0, open: cfg.open || '', close: cfg.close || '', days: days.map((d) => { const R = (by[b.id] || {})[d] || []; if (!R.length) return { st: 'none' };
+          const c = covDay(R, cfg); return { st: c.gap ? 'gap' : c.low ? 'low' : 'ok', n: c.work, gap: c.gap, low: c.low }; }) };
+      });
+      return json({ m: mq, today, days, list, holidays: HOL });
     }
     if (v === 'log') {
       // 🗒 everything the admins and managers did (last 30 days): admin log + transfers/joins + approvals + schedule saves (grouped) + leave plan + month close + balances
