@@ -132,6 +132,7 @@
       x.textAlign = 'left'; x.fillStyle = '#c9d5f5'; x.font = F(800, 14); x.fillText(lb, X + 62, m - 13); x.fillStyle = '#fff'; fitText(x, v, cw - 120, 900, 24); x.fillText(v, X + 62, m + 12); });
     x.textBaseline = 'alphabetic';
   }
+  opt.show = 'sell'; // prices for customers are always our SELL price
   const cols = () => (opt.show === 'sell' ? ['sell'] : opt.show === 'buy' ? ['buy'] : ['buy', 'sell']);
   const LBL = { buy: ['WE BUY', 'نشتري'], sell: ['WE SELL', 'نبيع'] };
 
@@ -213,14 +214,12 @@
     return `<div class="card"><div class="opts">
       <div class="fld"><label>${t('Company (optional)')}</label><input id="oCo" maxlength="80" value="${esc(opt.company)}" style="width:240px"></div>
       <div class="fld"><label>${t('Valid until')}</label><input id="oVa" maxlength="40" value="${esc(opt.valid)}" placeholder="12:00 PM" style="width:150px"></div>
-      <div class="fld"><label>${t('Show')}</label><select id="oSh"><option value="both">${t('Buy and sell')}</option><option value="sell">${t('Sell only')}</option><option value="buy">${t('Buy only')}</option></select></div>
       <div class="fld" style="margin-inline-start:auto"><label>${t('Rates of')}</label><b>${short(D.at)}</b></div>
     </div></div>`;
   }
   function bindOpts(re) {
-    $('oSh').value = opt.show;
-    const upd = () => { opt.company = $('oCo').value.trim(); opt.valid = $('oVa').value.trim(); opt.show = $('oSh').value; localStorage.setItem('kx-corp-post', JSON.stringify(opt)); re(); };
-    let tm; $('oCo').oninput = $('oVa').oninput = () => { clearTimeout(tm); tm = setTimeout(upd, 350); }; $('oSh').onchange = upd;
+    const upd = () => { opt.company = $('oCo').value.trim(); opt.valid = $('oVa').value.trim(); localStorage.setItem('kx-corp-post', JSON.stringify(opt)); re(); };
+    let tm; $('oCo').oninput = $('oVa').oninput = () => { clearTimeout(tm); tm = setTimeout(upd, 350); };
   }
   async function showMain() {
     $('app').innerHTML = optsHTML() + `<div class="card"><div class="pic"><canvas id="cv"></canvas><div class="pacts"><b>${t('Main post')}</b>
