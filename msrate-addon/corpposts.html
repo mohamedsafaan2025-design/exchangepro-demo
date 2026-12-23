@@ -146,9 +146,9 @@
   const validTxt = (v) => L2('Valid until ' + v, 'صالح لين ' + v), forTxt = (c) => L2('Prepared for ' + c, 'مقدّم إلى ' + c);
   function footer(x, W, H, extra) {
     const parts = []; if (opt.valid) parts.push(validTxt(opt.valid)); if (extra) parts.push(extra);
-    const py = H - BAR - 30 - 54 - DISC - parts.length * 32; servicesPill(x, W, py, W - 120); disclaimer(x, W, py + 54 + 14);
+    const py = H - BAR - 30 - 54 - parts.length * 32; servicesPill(x, W, py, W - 120);
     x.fillStyle = 'rgba(255,255,255,.85)'; x.textAlign = 'center'; x.direction = opt.lang === 'ar' ? 'rtl' : 'ltr';
-    parts.forEach((s, i) => { fitText(x, s, W - 100, 700, 22); x.fillText(s, W / 2, py + 54 + DISC + 34 + i * 32); }); x.direction = 'ltr'; contactBar(x, W, H);
+    parts.forEach((s, i) => { fitText(x, s, W - 100, 700, 22); x.fillText(s, W / 2, py + 54 + 34 + i * 32); }); x.direction = 'ltr'; contactBar(x, W, H);
   }
   // contact bar at the bottom of every corporate picture
   const BAR = 104, CONTACT = [['☎', 'CALL US', 'اتصل بنا', '+965 65638415'], ['🌐', 'WEBSITE', 'الموقع', 'www.kiecokw.com'], ['✉', 'EMAIL', 'البريد', 'cs@kiecokw.com']];
@@ -170,9 +170,9 @@
   }
   async function drawMain(cv) {
     const L = act(); await flags(L.map((r) => r.c));
-    const W = 1080, C = mainCols(), top = 250, foot = 150, cx = 44, cw = W - 88, hh = 78;
+    const W = 1080, C = mainCols(), top = 300, foot = 150, cx = 44, cw = W - 88, hh = 78;
     const rh = Math.min(96, Math.floor((1350 - top - foot - hh - 24) / Math.max(1, L.length))), ch = hh + rh * L.length + 22;
-    const H = Math.max(900, top + ch + 26 + 54 + DISC + 40 + (opt.valid || opt.company ? 34 : 0)) + BAR, x = cv.getContext('2d'); cv.width = W; cv.height = H; bg(x, W, H); header(x, W, 'Corporate Rates', 'أسعار الشركات', D.at);
+    const H = Math.max(900, top + ch + 26 + 54 + 40 + (opt.valid || opt.company ? 34 : 0)) + BAR, x = cv.getContext('2d'); cv.width = W; cv.height = H; bg(x, W, H); header(x, W, 'Corporate Rates', 'أسعار الشركات', D.at); disclaimer(x, W, 238);
     // white card with a soft shadow
     x.save(); x.shadowColor = 'rgba(5,20,60,.35)'; x.shadowBlur = 30; x.shadowOffsetY = 10; x.fillStyle = '#fff'; rr(x, cx, top, cw, ch, 26); x.fill(); x.restore();
     const hg = x.createLinearGradient(cx, 0, cx + cw, 0); hg.addColorStop(0, '#4a66c0'); hg.addColorStop(1, '#13205f');
@@ -194,15 +194,15 @@
       C.forEach((c, j) => { const s = c.v(r); x.textAlign = 'center'; x.fillStyle = c.c; fitText(x, s, colW - 30, 700, Math.min(46, rh * .52), NUMF); x.fillText(s, colX(j), m + 2); });
     });
     // footer pill: our services
-    const fy = top + ch + 26; servicesPill(x, W, fy, cw); disclaimer(x, W, fy + 54 + 14);
+    const fy = top + ch + 26; servicesPill(x, W, fy, cw);
     const ex = [opt.valid ? validTxt(opt.valid) : '', opt.company ? forTxt(opt.company) : ''].filter(Boolean).join('   •   ');
-    if (ex) { x.textAlign = 'center'; x.fillStyle = 'rgba(255,255,255,.85)'; x.font = F(700, 20); x.direction = RT ? 'rtl' : 'ltr'; x.fillText(ex, W / 2, fy + 80 + DISC); x.direction = 'ltr'; }
+    if (ex) { x.textAlign = 'center'; x.fillStyle = 'rgba(255,255,255,.85)'; x.font = F(700, 20); x.direction = RT ? 'rtl' : 'ltr'; x.fillText(ex, W / 2, fy + 80); x.direction = 'ltr'; }
     x.textBaseline = 'alphabetic'; contactBar(x, W, H);
   }
   async function drawOne(cv, r) {
     await flags([r.c]);
-    const W = 1080, H = 1080 + BAR, x = cv.getContext('2d'), RT = opt.lang === 'ar'; cv.width = W; cv.height = H; bg(x, W, H); header(x, W, 'Corporate Rate', 'سعر الشركات', D.at);
-    const f = FL[r.c], fw = 180, fh = 120; let y0 = 270;
+    const W = 1080, H = 1080 + BAR, x = cv.getContext('2d'), RT = opt.lang === 'ar'; cv.width = W; cv.height = H; bg(x, W, H); header(x, W, 'Corporate Rate', 'سعر الشركات', D.at); disclaimer(x, W, 238);
+    const f = FL[r.c], fw = 180, fh = 120; let y0 = 312;
     x.fillStyle = 'rgba(255,255,255,.12)'; rr(x, W / 2 - fw / 2, y0, fw, fh, 14); x.fill();
     if (f) { x.save(); rr(x, W / 2 - fw / 2, y0, fw, fh, 14); x.clip(); x.drawImage(f, W / 2 - fw / 2, y0, fw, fh); x.restore(); }
     x.strokeStyle = 'rgba(255,255,255,.35)'; x.lineWidth = 2; rr(x, W / 2 - fw / 2, y0, fw, fh, 14); x.stroke(); y0 += fh + 10;
@@ -221,7 +221,7 @@
   async function drawQuote(cv, q) {
     await flags([q.c]);
     const W = 1080, H = 1080 + BAR, x = cv.getContext('2d'); cv.width = W; cv.height = H; bg(x, W, H);
-    const keep = opt.company; opt.company = q.company || ''; header(x, W, 'Quotation', 'عرض سعر', q.at); opt.company = keep;
+    const keep = opt.company; opt.company = q.company || ''; header(x, W, 'Quotation', 'عرض سعر', q.at); opt.company = keep; disclaimer(x, W, 238); x.save(); x.translate(0, 30);
     x.fillStyle = '#fff'; rr(x, 60, 270, W - 120, 560, 26); x.fill();
     const RT = opt.lang === 'ar', L = [[L2('Currency', 'العملة'), q.c + ' · ' + L2(D.rows.find((r) => r.c === q.c)?.name || '', NAME_AR[q.c] || '')], [q.side === 'buy' ? L2('You sell us', 'تبيع لنا') : L2('You buy', 'تشتري'), (+q.amt).toLocaleString('en-US') + ' ' + q.c], [L2('Rate', 'السعر'), (+q.rate).toFixed(D.dec) + ' ' + L2('KWD', 'دينار')]];
     L.forEach(([a, b], i) => { const y = 340 + i * 100; x.textAlign = RT ? 'right' : 'left'; x.fillStyle = '#5b6b8c'; x.font = F(800, 30); x.fillText(a, RT ? W - 110 : 110, y + 10);
@@ -230,7 +230,7 @@
     x.fillStyle = q.side === 'buy' ? '#dcf5e5' : '#fff3c4'; rr(x, 100, 650, W - 200, 140, 22); x.fill();
     x.textAlign = RT ? 'right' : 'left'; x.fillStyle = q.side === 'buy' ? GREEN : '#7a5b00'; x.font = F(900, 32); x.fillText(L2('TOTAL', 'المجموع'), RT ? W - 140 : 140, 732);
     x.textAlign = RT ? 'left' : 'right'; x.fillStyle = q.side === 'buy' ? GREEN : NAVY; const tot = (+q.kwd).toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 }) + ' ' + L2('KWD', 'دينار'); fitText(x, tot, 520, 700, 64, NUMF); x.fillText(tot, RT ? 140 : W - 140, 742);
-    const keepV = opt.valid; opt.valid = q.valid || ''; footer(x, W, H, L2('Quotation ', 'عرض سعر ') + q.id.toUpperCase()); opt.valid = keepV;
+    x.restore(); const keepV = opt.valid; opt.valid = q.valid || ''; footer(x, W, H, L2('Quotation ', 'عرض سعر ') + q.id.toUpperCase()); opt.valid = keepV;
   }
   const blob = (cv) => new Promise((ok) => cv.toBlob(ok, 'image/png'));
   const fname = (s) => 'corporate-' + s + '-' + short(D.at).replace(/[/: ]/g, '') + '.png';
