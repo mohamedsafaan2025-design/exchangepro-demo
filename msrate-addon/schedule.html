@@ -163,6 +163,21 @@
   .bcr select,.bcr input{height:32px;border:1px solid #d5ddec;border-radius:8px;padding:0 6px;font:inherit;font-size:12.5px} .bcr input[type=number]{width:70px}
   .bcr .bcs{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:6px;margin-top:8px}
   .bcr .bss{display:flex;gap:4px} .bcr .bss input{flex:1;min-width:0}
+  .dwb{width:min(980px,100%)!important}
+  .dws{display:flex;flex-wrap:wrap;gap:6px;padding:10px 20px;border-bottom:1px solid #eef2f8}
+  .dws label{display:inline-flex;align-items:center;gap:5px;border:1.5px solid #d5ddec;border-radius:999px;padding:3px 11px;font-size:12.5px;font-weight:800;cursor:pointer;background:#fff}
+  .dws label:has(input:checked){border-color:#1d3a9a;background:#eef2ff;color:#1d3a9a}
+  .dwr{border:1px solid #e5eaf3;border-radius:12px;margin:10px 0;overflow:hidden}
+  .dwr .hd{display:flex;align-items:center;gap:8px;padding:8px 12px;background:#f6f8fd;font-weight:800;font-size:13.5px;cursor:pointer}
+  .dwr .hd small{color:#64748b;font-weight:700}
+  .dwr table{border-collapse:collapse;width:100%;font-size:12px}
+  .dwr th,.dwr td{padding:5px 6px;border-top:1px solid #eef2f7;text-align:center;white-space:nowrap}
+  .dwr th{background:#fff;color:#475569;font-weight:800}
+  .dwr td.nm{text-align:start;font-weight:800;max-width:150px;overflow:hidden;text-overflow:ellipsis}
+  .dwr td.au{background:#ecfdf5;color:#065f46;font-weight:800}
+  .dwr td.of{color:#64748b} .dwr td.au.of{background:#f1f5f9;color:#334155}
+  .dwr td.lv{color:#7c3aed} .dwr tr.cnt td{font-weight:900;background:#fafbfe}
+  .dwr tr.cnt td.low{color:#b91c1c;background:#fef2f2}
   .wbox .wfoot{display:flex;align-items:center;gap:8px;padding:12px 20px;border-top:1px solid #eef2f8;background:#fbfcfe}
   @media (max-width:640px){ .wbox .wr{flex-wrap:wrap} .wbox .dd button{width:36px} }
   .cwl{list-style:none;margin:10px 0 16px;padding:0;display:grid;gap:6px} .cwl li{border-radius:10px;padding:8px 12px;font-weight:800;font-size:13.5px;display:flex;gap:8px;align-items:center}
@@ -288,6 +303,7 @@
       <button class="kx-tile gold" id="bLink" type="button" hidden><i>🔗</i><span data-t="Links">Links</span></button>
       <button class="kx-tile" id="bHol" type="button" hidden><i>🎉</i><span data-t="Holidays">Holidays</span></button>
       <button class="kx-tile" id="bCfg" type="button" hidden><i>🏪</i><span data-t="Branches">Branches</span></button>
+      <button class="kx-tile" id="bDraft" type="button" hidden><i>✨</i><span data-t="Draft week">Draft week</span></button>
       <button class="kx-tile" id="bWod" type="button" hidden><i>🗓</i><span data-t="Weekly offs">Weekly offs</span></button>
       <button class="kx-tile" id="bRem" type="button" hidden><i>⏰</i><span data-t="Remind">Remind</span></button>
       <button class="kx-tile wa" id="bWa" type="button"><i><svg class="wai" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg></i><span data-t="WhatsApp">WhatsApp</span></button>
@@ -331,6 +347,9 @@
     autoWarn: 'Note: this presses Send automatically inside WhatsApp Web; it is not an official WhatsApp feature. Use it for the in-charges only, in small numbers — sending a lot this way can get the number banned.' };
   const t = (k) => (AR ? T[k] : null) || EN[k] || (k === 'selNote' ? 'Tick who gets it. Press “Open next”: the chat opens with the message ready — press Send, come back here and the next one is ready: press Enter or the button.' : k === 'sub' ? 'Each branch\'s hours for the day — filled from the schedule link or here.' : k === 'linkText' ? 'Each branch in charge gets a link in their name and their branch\'s, on WhatsApp. The first time, they type the WhatsApp number it came to; after that it works only on their phone — forwarded, it does not open. What they save shows here straight away.' : k === 'remNote' ? 'These branches still have missing hours for this day. “Open next” opens WhatsApp on their branch in charge with a reminder and their link.' : k === 'unbindQ' ? 'They can open the link on a new phone (the first phone to open it keeps it). Continue?' : k === 'plinkQ' ? 'This person\'s old link stops working and you need to send them the new one. Continue?' : k === 'genNote' ? 'All branches — asks for the branch PIN' : k === 'newLinkQ' ? 'The old link stops working and you need to send the new one to every branch. Continue?' : k === 'newPinQ' ? 'This branch\'s old PIN stops working. Continue?' : k === 'copiedPic' ? 'Picture copied — paste it in WhatsApp' : k === 'savedPic' ? 'Picture saved on this device' : k === 'allNote' ? 'Press “Open next”: the WhatsApp chat opens with the message ready — press Send there, then come back for the next one. WhatsApp does not allow sending to everyone with one press.' : k === 'nobody' ? 'Nobody has a number yet. Add the BI numbers in Staff list → Edit.' : k === 'biNote' ? 'Send opens WhatsApp on the branch in charge\'s number with their link. No number? Add it in Staff list → Edit — the link works only with a number on file.' : k);
   Object.assign(T, { 'All branches': 'كل الفروع', 'Apply to all': 'طبّق على الكل', 'Filled for every branch — press Save.': 'انعبّت لكل الفروع — اضغط حفظ.', 'Choose a value first.': 'اختار قيمة أول.', 'Check the coverage': 'راجع التغطية', covQ: 'فيه ساعات الفرع فيها ناقص. تبي تعدّل ولا تحفظ كذا؟', 'Fix it': 'أعدّل', 'Save anyway': 'احفظ كذا', 'Nobody in': 'ما في أحد', 'Under min': 'أقل من الحد الأدنى' });
+  Object.assign(T, { 'Draft week': 'مسودة الأسبوع', dwText: 'اختر الفروع: الأيام الفاضية تتعبّى من شفت نفس اليوم الأسبوع اللي فات، وكل موظف ياخذ Off أسبوعي بدون ما ينزل الفرع تحت الحد. اللي متعبّي ما يتغيّر.', 'Week from': 'الأسبوع من', 'Not filled only': 'اللي ما تعبّت بس',
+    dwPick: 'اختر فرع أو أكثر فوق.', adds: 'يضيف', 'Save draft': 'احفظ المسودة', dwLegend: 'الأخضر = من المسودة · 👥 العدد كل يوم', dwSure: 'نحفظ {n} يوم في {b} فرع؟ المدراء يقدرون يعدّلون بعدها.', Saved: 'انحفظ' });
+  Object.assign(EN, { dwText: 'Pick branches: empty days get last week’s same-day shift, and each person gets one weekly Off without taking the branch below its minimum. Days already set stay as they are.', dwPick: 'Pick one or more branches above.', dwLegend: 'Green = from the draft · 👥 staff each day', dwSure: 'Save {n} days in {b} branches? Managers can still change them.' });
   Object.assign(EN, { covQ: 'Some hours have fewer staff than needed. Fix them, or save as it is?', 'Nobody in': 'Nobody in the branch', 'Under min': 'Under the minimum' });
   // ⚠ before saving a branch: list the empty hours and the hours under its minimum
   function covWarn(br) {
@@ -391,7 +410,7 @@
     const keep = $('fBr').value || (!$('fBr').options.length && Q0.get('br')) || '';  // ?br= from Team today picks the branch
     $('fBr').innerHTML = `<option value="">${t('All branches')}</option>` + D.branches.map((b) => `<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('');
     $('fBr').value = keep && D.branches.some((b) => b.id === keep) ? keep : '';
-    $('bLink').hidden = !D.canEdit; $('bRem').hidden = !D.canEdit; $('bWod').hidden = !D.canEdit; $('bCfg').hidden = !D.canEdit; $('bHol').hidden = !D.canEdit;
+    $('bLink').hidden = !D.canEdit; $('bRem').hidden = !D.canEdit; $('bWod').hidden = !D.canEdit; $('bCfg').hidden = !D.canEdit; $('bHol').hidden = !D.canEdit; $('bDraft').hidden = !D.canEdit;
     draw(); eveCheck();
   }
   // 🌙 after 6 PM: which branches have not filled tomorrow yet (once a visit; ✕ hides it until the next day)
@@ -909,6 +928,42 @@
   $('bWod').onclick = () => D && wodDlg();
   $('bCfg').onclick = () => D && brCfgDlg();
   $('bHol').onclick = () => D && holDlg();
+  $('bDraft').onclick = () => D && draftDlg();
+  // ✨ next week as a draft for several branches: pick branches, see each one (green = filled by the draft), then save
+  function draftDlg() {
+    const w = document.createElement('div'); w.className = 'dlg'; if (AR) w.dir = 'rtl';
+    let from = (() => { let d = addD(CUR > kwToday() ? CUR : kwToday(), 1); while (new Date(d + 'T00:00:00Z').getUTCDay() !== 6) d = addD(d, 1); return d; })(), sel = new Set(), J = null;
+    const dd = (d) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
+    const wd = (d) => new Date(d + 'T00:00:00Z').toLocaleDateString(AR ? 'ar-KW' : 'en-GB', { timeZone: 'UTC', weekday: 'short' });
+    const cell = (c) => { if (!c) return '<td></td>'; if (c.lv) return `<td class="lv">🌴</td>`; if (c.lent) return `<td class="of">↗</td>`; const r = c.row; if (!r) return '<td class="of">·</td>';
+      if (r.off) return `<td class="of${c.auto ? ' au' : ''}">Off</td>`; return `<td${c.auto ? ' class="au"' : ''}>${h12s(r.s).replace(/ (AM|PM)/, (m, a) => a[0].toLowerCase())}–${h12s(r.t).replace(/ (AM|PM)/, (m, a) => a[0].toLowerCase())}${r.s2 ? '+' : ''}</td>`; };
+    const draw = () => {
+      const L = w.querySelector('.wl'); if (!J) { L.innerHTML = `<div style="padding:16px;color:#64748b;font-weight:700">${t('dwPick')}</div>`; return; }
+      L.innerHTML = J.list.map((o) => `<div class="dwr"><div class="hd">${esc(o.name)} <small>· ${t('adds')} ${o.added} · ${t('Min staff')} ${o.need}</small></div><div style="overflow:auto"><table>
+        <thead><tr><th></th>${J.days.map((d) => `<th>${wd(d)}<br>${dd(d)}</th>`).join('')}</tr></thead><tbody>
+        ${o.staff.map((e) => `<tr><td class="nm">${esc(title(e.name))}</td>${J.days.map((d) => cell(o.cells[e.id][d])).join('')}</tr>`).join('')}
+        <tr class="cnt"><td class="nm">👥</td>${o.counts.map((n) => `<td class="${n < o.need ? 'low' : ''}">${n}</td>`).join('')}</tr></tbody></table></div></div>`).join('') || `<div style="padding:16px;color:#64748b">—</div>`;
+      const n = J.list.reduce((s, o) => s + o.added, 0); w.querySelector('[data-ok]').disabled = !n; w.querySelector('[data-ok]').textContent = `${t('Save draft')} · ${n}`;
+    };
+    const prev = async () => { J = null; draw(); if (!sel.size) return; w.querySelector('.wl').innerHTML = `<div style="padding:16px">${t('Loading…')}</div>`;
+      try { J = await api('/draftwk?from=' + from + '&brs=' + encodeURIComponent([...sel].join(','))); } catch (e) { w.querySelector('.wl').textContent = e.message; return; } draw(); };
+    w.innerHTML = `<div class="box wbox dwb"><div class="wh"><h3>✨ ${t('Draft week')}</h3><p style="margin:2px 0 0">${t('dwText')}</p>
+      <div class="wf"><label style="font-weight:800;font-size:13px;display:flex;align-items:center;gap:6px">${t('Week from')} <input type="date" data-from value="${from}" style="flex:none;min-width:0"></label><button class="mini" type="button" data-allb>${t('All branches')}</button><button class="mini" type="button" data-empty>${t('Not filled only')}</button></div></div>
+      <div class="dws">${D.branches.map((b) => `<label><input type="checkbox" value="${esc(b.id)}" hidden>${esc(b.name)}</label>`).join('')}</div>
+      <div class="wl"></div><div class="wfoot"><span style="flex:1;font-size:12px;color:#64748b;font-weight:700">🟩 ${t('dwLegend')}</span><button class="mini" data-x type="button">${t('Close')}</button><button class="sv" data-ok type="button" disabled>${t('Save draft')}</button></div></div>`;
+    document.body.appendChild(w); draw();
+    const sync = () => { w.querySelectorAll('.dws input').forEach((i) => { i.checked = sel.has(i.value); }); prev(); };
+    w.querySelector('.dws').addEventListener('change', (e) => { const i = e.target; if (i.checked) sel.add(i.value); else sel.delete(i.value); prev(); });
+    w.querySelector('[data-from]').onchange = (e) => { if (e.target.value) { from = e.target.value; prev(); } };
+    w.addEventListener('click', async (ev) => {
+      if (ev.target === w || ev.target.closest('[data-x]')) return w.remove();
+      if (ev.target.closest('[data-allb]')) { sel = new Set(D.branches.map((b) => b.id)); return sync(); }
+      if (ev.target.closest('[data-empty]')) { try { const j = await api('/draftwk?from=' + from + '&brs=' + D.branches.map((b) => b.id).join(',')); sel = new Set(j.list.filter((o) => o.added).map((o) => o.br)); } catch (e) {} return sync(); }
+      const ok = ev.target.closest('[data-ok]'); if (!ok || !J) return;
+      if (!confirm(t('dwSure').replace('{n}', J.list.reduce((s, o) => s + o.added, 0)).replace('{b}', J.list.filter((o) => o.added).length))) return;
+      ok.disabled = true; try { const r = await api('/draftwk', { from, brs: [...sel] }); toast(`✓ ${t('Saved')} · ${r.saved}${r.errs && r.errs.length ? ' · ⚠ ' + r.errs[0] : ''}`); w.remove(); load(); } catch (e) { toast(e.message); ok.disabled = false; }
+    });
+  }
   $('bRem').onclick = () => {
     if (!D) return; const td = kwToday(), w = document.createElement('div'); w.className = 'dlg'; if (AR) w.dir = 'rtl';
     w.innerHTML = `<div class="box" style="width:min(420px,100%)"><h3>⏰ ${t('Remind')}</h3><p>${t('remText')}</p><div class="close" style="gap:8px"><button class="mini" data-x type="button">${t('Close')}</button><span style="flex:1"></span><button class="sv ghost" data-d="${td}" type="button">${t('Today')}</button><button class="sv" data-d="${addD(td, 1)}" type="button">${t('Tomorrow')}</button></div></div>`;

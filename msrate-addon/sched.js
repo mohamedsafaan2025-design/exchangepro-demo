@@ -37,7 +37,9 @@ async function ensure(env) {
   await env.DB.batch([env.DB.prepare(`CREATE TABLE IF NOT EXISTS stf_sched (co TEXT NOT NULL, d TEXT NOT NULL, e TEXT NOT NULL, br TEXT, s TEXT, t TEXT, off INTEGER DEFAULT 0, n TEXT, "by" TEXT, at INTEGER, PRIMARY KEY (co, d, e))`),
     env.DB.prepare(`CREATE INDEX IF NOT EXISTS stf_sched_br ON stf_sched (co, br, d)`),
     env.DB.prepare(`CREATE TABLE IF NOT EXISTS stf_sched_log (co TEXT NOT NULL, d TEXT NOT NULL, e TEXT NOT NULL, old TEXT, new TEXT, "by" TEXT, at INTEGER)`),
-    env.DB.prepare(`CREATE INDEX IF NOT EXISTS stf_sched_log_e ON stf_sched_log (co, e, d)`)]);
+    env.DB.prepare(`CREATE INDEX IF NOT EXISTS stf_sched_log_e ON stf_sched_log (co, e, d)`),
+    env.DB.prepare(`CREATE TABLE IF NOT EXISTS stf_audit (co TEXT NOT NULL, at INTEGER, "by" TEXT, k TEXT, e TEXT, what TEXT)`),
+    env.DB.prepare(`CREATE INDEX IF NOT EXISTS stf_audit_at ON stf_audit (co, at)`)]);
   // second period for split shifts (added later): add the columns only when they are missing
   const have = new Set((await env.DB.prepare(`SELECT name FROM pragma_table_info('stf_sched')`).all()).results.map((x) => x.name));
   for (const c of ['s2', 't2']) if (!have.has(c)) { try { await env.DB.prepare(`ALTER TABLE stf_sched ADD COLUMN ${c} TEXT`).run(); } catch (e) {} }
@@ -99,6 +101,8 @@ async function saveKeys(env, co, d, br, keys) {
 // write a branch's (or HR's) hours for one day; leave days and other branches' staff are skipped
 // 🕘 change log: one line per change (old → new, who, when)
 const rowTxt = (r) => (r.off ? 'Off' : r.s && r.t ? `${r.s}-${r.t}` + (r.s2 && r.t2 ? ` + ${r.s2}-${r.t2}` : '') : '') + (r.n ? ` · ${r.n}` : '');
+// 🗒 the admin log: one line for each admin action (staff edits, imports, balances, branch settings, announcements …)
+export async function audit(env, co, by, k, e, what) { try { await ensure(env); await env.DB.prepare('INSERT INTO stf_audit (co, at, "by", k, e, what) VALUES (?, ?, ?, ?, ?, ?)').bind(co, Date.now(), String(by || '').slice(0, 60), k, e || '', String(what || '').slice(0, 400)).run(); } catch (x) {} }
 const logIt = (env, co, d, e, old, nw, by, at) => env.DB.prepare('INSERT INTO stf_sched_log (co, d, e, old, new, "by", at) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(co, d, e, old, nw, by, at);
 // 🔒 closed months: x:sched:close:<co> → { 'YYYY-MM': { by, at } }; the report then comes from x:sched:closesnap:<co>:<YYYY-MM>
 async function closedMonths(env, co) { try { return JSON.parse((await kvGet(env, `x:sched:close:${co}`)) || '{}') || {}; } catch (e) { return {}; } }
@@ -715,7 +719,8 @@ export async function adminApi(env, req, url, me, act) {
       else { const txt = String(b.txt || '').replace(/\r/g, '').trim().slice(0, 1000); if (!txt) return json({ error: 'Write the announcement' }, 400);
         const brIds = (Array.isArray(b.brs) ? b.brs : []).map((x) => str(x, 20)).filter((x) => brs.some((y) => y.id === x));
         A.push({ id: token(10), txt, brs: brIds, at: Date.now(), by: me.name }); }
-      await kvSet(env, `x:ann:${me.co}`, JSON.stringify(A.slice(-300))).run(); return json({ ok: true });
+      await kvSet(env, `x:ann:${me.co}`, JSON.stringify(A.slice(-300))).run();
+      await audit(env, me.co, me.name, 'ann', '', b.del ? `Took down an announcement` : `Announcement: ${String(b.txt || '').trim().slice(0, 140)}`); return json({ ok: true });
     }
     const A = (await annList(env, me.co)).filter((a) => !a.del && a.at > Date.now() - 60 * 864e5).slice(-20).reverse();
     const emps = (await env.DB.prepare('SELECT id, code, name, br, phone FROM stf_emp WHERE co=? AND act=1').bind(me.co).all()).results;
@@ -762,6 +767,7 @@ export async function adminApi(env, req, url, me, act) {
     for (const r of rows) { let p = String(r.phone || '').replace(/\D/g, ''); if (p.startsWith('00')) p = p.slice(2); if (p.length === 11 && p.startsWith('965')) p = p.slice(3); if (!/^[24569]\d{7}$/.test(p)) continue;
       const c = String(r.code || '').trim(); if (!c) continue; st.push(env.DB.prepare('UPDATE stf_emp SET phone=?, at=? WHERE co=? AND code=?').bind(p, now, me.co, c)); }
     let n = 0; for (let i = 0; i < st.length; i += 80) { const rs = await env.DB.batch(st.slice(i, i + 80)); n += rs.reduce((s, x) => s + ((x.meta && x.meta.changes) || 0), 0); }
+    if (n) await audit(env, me.co, me.name, 'import', '', `Imported ${n} phone numbers`);
     return json({ ok: true, saved: n });
   }
   if (req.method === 'POST' && act === 'docs') {
@@ -773,7 +779,177 @@ export async function adminApi(env, req, url, me, act) {
       st.push(env.DB.prepare(`INSERT INTO stf_prof (co, e, v, "by", at) VALUES (?, ?, '{}', ?, ?) ON CONFLICT (co, e) DO NOTHING`).bind(me.co, id, me.name, now));
       st.push(env.DB.prepare(`UPDATE stf_prof SET v = json_set(CASE WHEN json_valid(v) THEN v ELSE '{}' END, ${K.map((k) => `'$.${k}', ?`).join(', ')}), "by" = ?, at = ? WHERE co=? AND e=?`).bind(...K.map((k) => r[k]), me.name, now, me.co, id)); }
     for (let i = 0; i < st.length; i += 80) await env.DB.batch(st.slice(i, i + 80));
+    if (n) await audit(env, me.co, me.name, 'import', '', `Imported document dates for ${n} staff`);
     return json({ ok: true, saved: n });
+  }
+  if (act === 'desk') {
+    // 🧭 Admin desk: ?v=overview | approvals | managers | log  · POST { kind, id|br, ok } approves or turns down (admin only)
+    await ensure(env);
+    const today = kwDay(), v = url.searchParams.get('v') || 'overview', bn = Object.fromEntries(brs.map((b) => [b.id, b.name]));
+    const emps = (await env.DB.prepare('SELECT id, code, name, br, job, phone FROM stf_emp WHERE co=? AND act=1').bind(me.co).all()).results, EM = Object.fromEntries(emps.map((e) => [e.id, e]));
+    const nmOf = (id) => String((EM[id] || {}).name || id).toLowerCase().replace(/(^|[\s(.-])([a-z])/g, (m, a, c) => a + c.toUpperCase());
+    if (req.method === 'POST') {
+      if (!me.admin) return json({ error: 'Only the admin can do this' }, 403);
+      const b = await req.json().catch(() => ({})), ok = !!b.ok, id = str(b.id, 12);
+      let r;
+      if (b.kind === 'req') r = await reqDecide(env, me.co, id, ok, me.name, 'adm');
+      else if (b.kind === 'conv') r = await convDecide(env, me.co, id, ok, me.name, 'adm');
+      else if (b.kind === 'swap') r = await swapDecide(env, me.co, id, ok, me.name + ' (admin)', 'mgr', '', '');
+      else if (b.kind === 'lp') {
+        const br = str(b.br, 20); if (!brs.some((x) => x.id === br)) return json({ error: 'Branch not found.' }, 400);
+        const rec = await lpRec(env, me.co, LP_YEAR, br); if (!Object.keys(rec.rows || {}).length) return json({ error: 'This branch has not sent its plan yet.' }, 400);
+        if (!ok) return json({ error: 'Open the plan to change it.' }, 400);
+        rec.ok = { by: me.name, at: new Date().toISOString() };
+        await kvSet(env, `x:lp:${me.co}:${LP_YEAR}:${br}`, JSON.stringify({ rows: {}, ...rec })).run(); r = json({ ok: true });
+      } else return json({ error: 'Unknown' }, 400);
+      return r; // each one keeps who decided and when, and the Log tab reads it from there
+    }
+    const [RQ, CV, SW, LPr] = await Promise.all([reqList(env, me.co), convList(env, me.co), swapList(env, me.co), env.DB.prepare('SELECT k, v FROM kv WHERE k LIKE ?').bind(`x:lp:${me.co}:${LP_YEAR}:%`).all().then((r) => r.results).catch(() => [])]);
+    const LP = {}; for (const r of LPr) { try { LP[r.k.split(':').pop()] = JSON.parse(r.v); } catch (x) {} }
+    const approvals = () => {
+      const out = [];
+      for (const r of RQ) if (r.st === 'adm') out.push({ kind: 'req', id: r.id, e: r.e, name: nmOf(r.e), br: r.br, k: r.k, d1: r.d1, d2: r.d2, days: r.days, n: r.n || '', at: r.at, mgr: r.mgr || null });
+      for (const c of CV) if (c.st === 'adm') out.push({ kind: 'conv', id: c.id, e: c.e, name: nmOf(c.e), br: c.br, k: c.k, h: c.h, days: c.days, n: c.n || '', at: c.at, mgr: c.mgr || null });
+      for (const s of SW) if (s.st === 'mgr') out.push({ kind: 'swap', id: s.id, e: s.a, name: nmOf(s.a), with: nmOf(s.b), br: s.br, d1: s.d, at: s.at, peer: s.peer || null });
+      for (const [br, x] of Object.entries(LP)) if (Object.keys(x.rows || {}).length && !x.ok) out.push({ kind: 'lp', br, name: bn[br] || br, n: Object.values(x.rows).filter((y) => (y.p || []).length).length, staff: emps.filter((e) => e.br === br).length, at: Date.parse(x.at || '') || 0, by: x.by || '' });
+      return out.sort((a, b) => (a.at || 0) - (b.at || 0));
+    };
+    if (v === 'approvals') {
+      const waitMgr = RQ.filter((r) => r.st === 'mgr').length + CV.filter((c) => c.st === 'mgr').length + SW.filter((s) => s.st === 'peer').length;
+      return json({ list: approvals(), waitMgr, admin: !!me.admin, branches: brs });
+    }
+    if (v === 'overview') {
+      const tm = addDays(today, 1), d30 = addDays(today, 30);
+      const [rowsT, lvT, prof, eo, users, atts, hrw] = await Promise.all([
+        env.DB.prepare('SELECT e, br FROM stf_sched WHERE co=? AND d=?').bind(me.co, tm).all().then((r) => r.results),
+        env.DB.prepare("SELECT e FROM hr_leave WHERE co=? AND st='ok' AND d1<=? AND d2>=?").bind(me.co, tm, tm).all().then((r) => r.results).catch(() => []),
+        env.DB.prepare('SELECT e, v FROM stf_prof WHERE co=?').bind(me.co).all().then((r) => r.results),
+        env.DB.prepare('SELECT k FROM kv WHERE k >= ? AND k < ?').bind(`x:sched:eo:${me.co}:`, `x:sched:eo:${me.co}:\uffff`).all().then((r) => new Set(r.results.map((x) => x.k.split(':').pop()))),
+        env.DB.prepare('SELECT k, v FROM kv WHERE k >= ? AND k < ?').bind(`x:attu:${me.co}:`, `x:attu:${me.co}:\uffff`).all().then((r) => Object.fromEntries(r.results.map((x) => [x.k.split(':').pop(), +x.v || 0]))),
+        env.DB.prepare('SELECT k, v FROM kv WHERE k >= ? AND k < ?').bind(`x:att:${me.co}:${today}:`, `x:att:${me.co}:${today}:\uffff`).all().then((r) => Object.fromEntries(r.results.map((x) => { try { return [x.k.split(':').pop(), JSON.parse(x.v)]; } catch (e) { return [x.k, {}]; } }))),
+        env.DB.prepare("SELECT (SELECT COUNT(*) FROM hr_leave WHERE co=?1 AND coalesce(st,'') NOT IN ('ok','no','del','cancel','x','done')) + (SELECT COUNT(*) FROM hr_ereq WHERE co=?1 AND coalesce(st,'') NOT IN ('ok','no','del','cancel','x','done')) + (SELECT COUNT(*) FROM hr_req WHERE co=?1 AND coalesce(st,'') NOT IN ('ok','no','del','cancel','x','done')) n").bind(me.co).first().catch(() => null),
+      ]);
+      const PLAN = await lpApproved(env, me.co), away = new Set(lvT.map((x) => x.e)), P = {}; for (const r of prof) { try { P[r.e] = JSON.parse(r.v || '{}') || {}; } catch (x) {} }
+      const setT = new Set(rowsT.map((r) => r.e));
+      const notFilled = brs.map((b) => { const need = emps.filter((e) => e.br === b.id && !away.has(e.id) && !planOn(PLAN, e.id, tm) && !(isDay(P[e.id]?.away) && P[e.id].away <= tm)); const done = need.filter((e) => setT.has(e.id)).length; return { br: b.id, name: b.name, need: need.length, done }; }).filter((x) => x.need && x.done < x.need);
+      const docs = []; for (const e of emps) { const p = P[e.id] || {}; for (const [k, l] of DOCS) if (isDay(p[k]) && p[k] <= d30) docs.push({ e: e.id, name: e.name, br: e.br, what: l, d: p[k] }); }
+      docs.sort((a, b) => (a.d < b.d ? -1 : 1));
+      // 🕘 today: late and not arrived (only staff who have used check-in before today)
+      let cfg = {}; try { cfg = JSON.parse((await kvGet(env, `v2:co:${me.co}:hrcfg`)) || '{}') || {}; } catch (x) {}
+      const grace = Number.isFinite(+cfg.lateGraceMin) && cfg.lateGraceMin !== '' && cfg.lateGraceMin != null ? +cfg.lateGraceMin : 10;
+      const rowsN = (await env.DB.prepare("SELECT e, br, s FROM stf_sched WHERE co=? AND d=? AND off=0 AND s<>''").bind(me.co, today).all()).results;
+      const hm = (ms) => { const s = new Date(ms + 3 * 3600e3).toISOString(); return +s.slice(11, 13) * 60 + +s.slice(14, 16); }, mm = (s) => +s.slice(0, 2) * 60 + +s.slice(3), nowM = hm(Date.now()), d0 = Date.parse(today + 'T00:00:00+03:00');
+      const late = [], miss = [];
+      for (const r of rowsN) { const a = atts[r.e]; if (a && a.in) { const l = hm(a.in) - mm(r.s); if (l > grace) late.push({ e: r.e, name: nmOf(r.e), br: r.br, m: l }); } else if (users[r.e] && users[r.e] < d0 && nowM > mm(r.s) + 30) miss.push({ e: r.e, name: nmOf(r.e), br: r.br, s: r.s, phone: (EM[r.e] || {}).phone || '' }); }
+      const noPhone = emps.filter((e) => !String(e.phone || '').replace(/\D/g, '')).length, notOpened = emps.filter((e) => String(e.phone || '').replace(/\D/g, '') && !eo.has(e.id)).length;
+      const A = approvals();
+      return json({ today, tm, approvals: { n: A.length, req: A.filter((x) => x.kind === 'req').length, conv: A.filter((x) => x.kind === 'conv').length, swap: A.filter((x) => x.kind === 'swap').length, lp: A.filter((x) => x.kind === 'lp').length, hr: +((hrw || {}).n || 0) },
+        notFilled, docs: docs.slice(0, 40), docsN: docs.length, ended: docs.filter((x) => x.d < today).length, late, miss, noPhone, notOpened, staff: emps.length, branches: brs });
+    }
+    if (v === 'managers') {
+      // 👔 each branch: its in-charge, schedule filled before the day (last 14 days), how fast requests are answered, announcements read
+      const lo = addDays(today, -14), d0 = (d) => Date.parse(d + 'T00:00:00+03:00');
+      const [logs, rows, AN] = await Promise.all([
+        env.DB.prepare('SELECT d, e, MIN(at) at FROM stf_sched_log WHERE co=? AND d>=? AND d<? GROUP BY d, e').bind(me.co, lo, today).all().then((r) => r.results),
+        env.DB.prepare('SELECT d, e, br FROM stf_sched WHERE co=? AND d>=? AND d<?').bind(me.co, lo, today).all().then((r) => r.results),
+        annList(env, me.co),
+      ]);
+      const first = {}; for (const r of logs) first[r.d + ':' + r.e] = r.at;
+      const out = [];
+      const live = AN.filter((a) => !a.del && a.at > Date.now() - 60 * 864e5);
+      const bis = emps.filter((e) => /^(Branch In charge|BI)$/i.test(e.job || ''));
+      const reads = live.length && bis.length ? new Set((await env.DB.prepare(`SELECT k FROM kv WHERE k IN (${live.flatMap((a) => bis.map(() => '?')).join(',')})`).bind(...live.flatMap((a) => bis.map((x) => `x:annr:${me.co}:${a.id}:${x.id}`))).all()).results.map((x) => x.k)) : new Set();
+      for (const b of brs) {
+        const staff = emps.filter((e) => e.br === b.id); if (!staff.length) continue;
+        let days = 0, onTime = 0, empty = 0;
+        for (let d = lo; d < today; d = addDays(d, 1)) {
+          const R = rows.filter((r) => r.d === d && (r.br === b.id || (!r.br && (EM[r.e] || {}).br === b.id)));
+          if (!R.length) { empty++; days++; continue; } days++;
+          const f = Math.min(...R.map((r) => first[d + ':' + r.e] || Infinity)); if (f < d0(d)) onTime++;
+        }
+        const mine = RQ.filter((r) => r.br === b.id && r.mgr && r.mgr.at && r.at), resp = mine.length ? mine.reduce((s, r) => s + (r.mgr.at - r.at), 0) / mine.length / 36e5 : null;
+        const waiting = RQ.filter((r) => r.br === b.id && r.st === 'mgr').length + SW.filter((s) => s.br === b.id && s.st === 'mgr').length + CV.filter((c) => c.br === b.id && c.st === 'mgr').length;
+        const mg = bis.filter((x) => x.br === b.id), annT = live.filter((a) => !a.brs || !a.brs.length || a.brs.includes(b.id));
+        const annR = mg.length && annT.length ? annT.filter((a) => mg.some((x) => reads.has(`x:annr:${me.co}:${a.id}:${x.id}`))).length : null;
+        out.push({ br: b.id, name: b.name, mgrs: mg.map((x) => ({ id: x.id, name: x.name, phone: x.phone || '' })), staff: staff.length, days, onTime, empty, resp: resp == null ? null : Math.round(resp * 10) / 10, answered: mine.length, waiting, annT: annT.length, annR, lp: LP[b.id] ? (LP[b.id].ok ? 'ok' : Object.keys(LP[b.id].rows || {}).length ? 'sent' : '') : '' });
+      }
+      return json({ from: lo, today, list: out });
+    }
+    if (v === 'log') {
+      // 🗒 everything the admins and managers did (last 30 days): admin log + transfers/joins + approvals + schedule saves (grouped) + leave plan + month close + balances
+      const lo = Date.now() - 30 * 864e5, items = [];
+      const [au, hist, slog, locks, close] = await Promise.all([
+        env.DB.prepare('SELECT at, "by", k, e, what FROM stf_audit WHERE co=? AND at>=? ORDER BY at DESC LIMIT 400').bind(me.co, lo).all().then((r) => r.results),
+        env.DB.prepare('SELECT e, at, k, a, b, "by" FROM stf_hist WHERE co=? AND at>=? ORDER BY at DESC LIMIT 200').bind(me.co, lo).all().then((r) => r.results).catch(() => []),
+        env.DB.prepare('SELECT l.d, l."by", MAX(l.at) at, COUNT(*) n, coalesce(s.br, e.br) br FROM stf_sched_log l LEFT JOIN stf_sched s ON s.co=l.co AND s.d=l.d AND s.e=l.e LEFT JOIN stf_emp e ON e.co=l.co AND e.id=l.e WHERE l.co=? AND l.at>=? GROUP BY l.d, l."by", coalesce(s.br, e.br), l.at / 600000 ORDER BY at DESC LIMIT 300').bind(me.co, lo).all().then((r) => r.results).catch(() => []),
+        balLocks(env, me.co), closedMonths(env, me.co),
+      ]);
+      for (const x of au) items.push({ at: x.at, by: x.by, k: x.k, e: x.e, txt: x.what });
+      const HK = { transfer: 'Moved', join: 'Joined', leave: 'Stopped' };
+      for (const h of hist) items.push({ at: h.at, by: h.by, k: 'staff', e: h.e, txt: `${HK[h.k] || h.k}: ${nmOf(h.e)}${h.k === 'transfer' ? ` · ${bn[h.a] || h.a} → ${bn[h.b] || h.b}` : h.k === 'join' ? ' · ' + (bn[h.b] || '') : ''}` });
+      for (const s of slog) items.push({ at: s.at, by: String(s.by || '').replace(/\s*\((link|swap|request|leave|draft)\)$/i, ''), k: /\(link\)/i.test(s.by || '') ? 'mgr' : 'sched', txt: `Schedule · ${bn[s.br] || s.br || '—'} · ${s.d.slice(8, 10)}/${s.d.slice(5, 7)} · ${s.n} change${s.n > 1 ? 's' : ''}${/\(draft\)/i.test(s.by || '') ? ' (draft)' : ''}`, br: s.br, d: s.d });
+      const sig = (o, k, txt, e) => { if (o && o.at && o.at >= lo) items.push({ at: o.at, by: o.by, k, e, txt }); };
+      for (const r of RQ) { sig(r.mgr, 'mgr', `${r.st === 'no' && !r.adm ? 'Turned down' : 'Agreed'} request · ${nmOf(r.e)} · ${r.k === 'off' ? 'Off' : 'Annual leave'} ${r.d1.slice(8, 10)}/${r.d1.slice(5, 7)}`, r.e); sig(r.adm, 'approve', `${r.st === 'ok' ? 'Approved' : 'Turned down'} request · ${nmOf(r.e)} · ${r.k === 'off' ? 'Off' : 'Annual leave'} ${r.d1.slice(8, 10)}/${r.d1.slice(5, 7)}`, r.e); }
+      for (const c of CV) { sig(c.mgr, 'mgr', `Hours conversion · ${nmOf(c.e)} · ${c.h}h`, c.e); sig(c.adm, 'approve', `${c.st === 'no' ? 'Turned down' : 'Approved'} hours conversion · ${nmOf(c.e)} · ${c.h}h`, c.e); }
+      for (const s of SW) sig(s.mgr, /\(admin\)$/.test(s.mgr && s.mgr.by || '') ? 'approve' : 'mgr', `${s.st === 'ok' ? 'Approved' : s.why === 'changed' ? 'Cancelled (the hours changed)' : 'Turned down'} shift swap · ${nmOf(s.a)} ↔ ${nmOf(s.b)} · ${s.d.slice(8, 10)}/${s.d.slice(5, 7)}`, s.a);
+      for (const [br, x] of Object.entries(LP)) { const at = Date.parse(x.at || ''); if (at >= lo) items.push({ at, by: x.by, k: 'mgr', txt: `Leave plan ${LP_YEAR} sent · ${bn[br] || br}` }); const ok = x.ok && Date.parse(x.ok.at); if (ok >= lo) items.push({ at: ok, by: x.ok.by, k: 'approve', txt: `Approved leave plan · ${bn[br] || br}` });
+        for (const ed of x.edits || []) { const a = Date.parse(ed.at); if (a >= lo) items.push({ at: a, by: ed.by, k: 'approve', txt: `Edited leave plan · ${bn[br] || br}` }); } }
+      for (const [e, x] of Object.entries(locks)) if (x && x.at >= lo) items.push({ at: x.at, by: x.by, k: 'balance', e, txt: `Balance · ${nmOf(e)} · pending off ${x.wo0 ?? '—'} → ${x.wo} · extra hours ${x.hrs0 ?? '—'} → ${x.hrs}` });
+      for (const [m, x] of Object.entries(close)) if (x && x.at >= lo) items.push({ at: x.at, by: x.by, k: 'settings', txt: `Closed the month ${m.slice(5)}/${m.slice(2, 4)}` });
+      items.sort((a, b) => b.at - a.at);
+      return json({ items: items.slice(0, 600), branches: brs });
+    }
+    return json({ error: 'Unknown view' }, 400);
+  }
+  if (act === 'draftwk') {
+    // ✨ next week as a draft for several branches at once: empty days get last week's same-day shift, each person gets one weekly off
+    // (their fixed off day if set, else the busiest day that stays at the minimum). GET ?from=&brs=a,b → preview · POST { from, brs } → saves
+    if (req.method === 'POST' && !me.edit) return json({ error: 'No permission to edit' }, 403);
+    const body = req.method === 'POST' ? await req.json().catch(() => ({})) : {};
+    const from = isDay(body.from || url.searchParams.get('from') || '') ? (body.from || url.searchParams.get('from')) : (() => { let d = addDays(kwDay(), 1); while (new Date(d + 'T00:00:00Z').getUTCDay() !== 6) d = addDays(d, 1); return d; })();
+    const want = new Set((Array.isArray(body.brs) ? body.brs : String(url.searchParams.get('brs') || '').split(',')).map((x) => str(x, 20)).filter((x) => brs.some((b) => b.id === x)));
+    const days = [...Array(7)].map((_, i) => addDays(from, i)), today = kwDay();
+    const sheets = await Promise.all([...days, ...days.map((d) => addDays(d, -7))].map((d) => day(env, me.co, d, '')));
+    const cur = sheets.slice(0, 7), prev = sheets.slice(7), C = await brCfgAll(env, me.co), out = [];
+    const isWork = (r) => r && !r.off && r.s && r.t, key = (r) => `${r.s}-${r.t}-${r.s2 || ''}-${r.t2 || ''}`;
+    for (const b of brs) {
+      if (want.size && !want.has(b.id)) continue;
+      const staff = cur[0].staff.filter((e) => e.br === b.id), need = +(C[b.id] || {}).min || 2, cells = {}, add = {};
+      for (const e of staff) {
+        cells[e.id] = {}; const cnt = {};
+        prev.forEach((s) => { const x = s.staff.find((y) => y.id === e.id); if (x && isWork(x.row)) cnt[key(x.row)] = (cnt[key(x.row)] || 0) + 1; });
+        const common = Object.entries(cnt).sort((a, z) => z[1] - a[1])[0];
+        days.forEach((d, i) => {
+          const x = cur[i].staff.find((y) => y.id === e.id) || {}, pv = (prev[i].staff.find((y) => y.id === e.id) || {}).row;
+          if (x.leave && x.leave.k !== 'plan') return (cells[e.id][d] = { lv: 1 });
+          if (x.leave) return (cells[e.id][d] = { lv: 1 });
+          if (x.at && x.at !== b.id) return (cells[e.id][d] = { lent: 1 });
+          if (x.row) return (cells[e.id][d] = { row: x.row });
+          if (d < today) return (cells[e.id][d] = {});
+          if (x.wod != null && new Date(d + 'T00:00:00Z').getUTCDay() === x.wod) return (cells[e.id][d] = { row: { off: 1, n: 'Weekly off' }, auto: 1 });
+          if (isWork(pv)) return (cells[e.id][d] = { row: { s: pv.s, t: pv.t, s2: pv.s2 || '', t2: pv.t2 || '' }, auto: 1, prevOff: 0 });
+          if (common) { const [s, t, s2, t2] = common[0].split('-'); return (cells[e.id][d] = { row: { s, t, s2, t2 }, auto: 1, prevOff: pv && pv.off ? 1 : 0 }); }
+          cells[e.id][d] = {};
+        });
+      }
+      const work = (d) => staff.filter((e) => isWork((cells[e.id][d] || {}).row)).length;
+      // one weekly off each: only for people with no off in the week; on an auto day, busiest first, never below the minimum
+      for (const e of staff) {
+        const C2 = cells[e.id]; if (days.some((d) => C2[d] && C2[d].row && C2[d].row.off) || days.some((d) => C2[d] && C2[d].lv)) continue;
+        const cand = days.filter((d) => C2[d] && C2[d].auto && isWork(C2[d].row)).sort((a, z) => (C2[z].prevOff - C2[a].prevOff) || (work(z) - work(a)));
+        const pick = cand.find((d) => work(d) - 1 >= need) || null;
+        if (pick) C2[pick] = { row: { off: 1, n: 'Weekly off' }, auto: 1 };
+      }
+      for (const e of staff) for (const d of days) { const c = cells[e.id][d]; if (c && c.auto) (add[d] = add[d] || []).push({ e: e.id, ...c.row }); }
+      out.push({ br: b.id, name: b.name, need, staff: staff.map((e) => ({ id: e.id, name: e.name, code: e.code })), cells, counts: days.map(work), added: Object.values(add).reduce((s, L) => s + L.length, 0), add });
+    }
+    if (req.method === 'POST') {
+      let n = 0; const errs = [];
+      for (const o of out) for (const [d, L] of Object.entries(o.add)) { const r = await save(env, me.co, d, o.br, L, me.name + ' (draft)'); if (r.status === 200) n += L.length; else errs.push(`${o.name} ${d}: ${(await r.json().catch(() => ({}))).error || r.status}`); }
+      await audit(env, me.co, me.name, 'sched', '', `Drafted the week from ${from.slice(8, 10)}/${from.slice(5, 7)} for ${out.map((o) => o.name).join(', ').slice(0, 300)} (${n} days)`);
+      return json({ ok: true, saved: n, errs });
+    }
+    return json({ from, days, list: out });
   }
   if (req.method === 'GET' && act === 'docs') {
     // 🪪 documents that end within 60 days (or ended), for Team today
@@ -1097,6 +1273,7 @@ export async function adminApi(env, req, url, me, act) {
     let v = {}; try { v = JSON.parse((old && old.v) || '{}') || {}; } catch (x) {}
     v.annual = Math.round(a * 10) / 10; v.carry = Math.round(c * 10) / 10;
     await env.DB.prepare('INSERT INTO hr_bal (co,e,v,"by",at) VALUES (?,?,?,?,?) ON CONFLICT(co,e) DO UPDATE SET v=excluded.v,"by"=excluded."by",at=excluded.at').bind(me.co, e, JSON.stringify(v), me.name, Date.now()).run();
+    await audit(env, me.co, me.name, 'balance', e, `Annual leave balance → ${v.annual} days${v.carry ? ' + carried ' + v.carry : ''}`);
     return json({ ok: true, v });
   }
   if (act === 'holidays') {
@@ -1135,6 +1312,7 @@ export async function adminApi(env, req, url, me, act) {
     const all = await brCfgAll(env, me.co), m = body && typeof body.map === 'object' && body.map ? body.map : {};
     for (const [br, x] of Object.entries(m)) { if (!brs.some((b) => b.id === br)) continue; const c = cleanCfg(x); if (Object.keys(c).length) all[br] = c; else delete all[br]; }
     await kvSet(env, `x:sched:brcfg:${me.co}`, JSON.stringify(all)).run();
+    await audit(env, me.co, me.name, 'settings', '', `Changed branch settings (${Object.keys(m).filter((b) => brs.some((x) => x.id === b)).map((b) => (brs.find((x) => x.id === b) || {}).name).join(', ').slice(0, 300)})`);
     return json({ ok: true, brcfg: all });
   }
   if (act === 'wod') {
