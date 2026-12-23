@@ -325,7 +325,7 @@ export default {
         if (!me) return json({ error: 'Sign in again' }, 401);
         if (!me.ok) return json({ error: 'No permission' }, 403);
         if (!env.DB) return json({ error: 'Database not linked' }, 500);
-        return json({ ...(await staffData(env, me.co)), canEdit: me.edit });
+        return json({ ...(await staffData(env, me.co)), canEdit: me.edit, canStop: !!me.admin });
       }
       // ⚡ the free Chrome add-on (Tampermonkey) that presses Send in WhatsApp Web for "Send to all"
       if (path === '/wa-auto.user.js') return new Response(WA_AUTO, { headers: { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store' } });
@@ -452,7 +452,8 @@ export default {
         const b = await req.json().catch(() => ({}));
         const act = path.split('/').pop();
         if (act === 'add') return await addEmp(env, me, b);
-        if (act === 'status') return await setStatus(env, me, b);
+        // ⛔ only the admin takes an employee out (stop) or brings one back; a branch manager may not remove staff
+        if (act === 'status') { if (!me.admin) return json({ error: 'Only the admin can stop or return an employee' }, 403); return await setStatus(env, me, b); }
         if (act === 'order') return await setOrder(env, me, b);
         if (act === 'away') return await setAway(env, me, b);
         if (act === 'leave') return await addLeave(env, me, b);
