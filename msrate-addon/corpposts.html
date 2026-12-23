@@ -72,7 +72,7 @@
     'Sell only': 'بيع بس', 'Buy only': 'شراء بس', Share: 'مشاركة', Download: 'تنزيل', 'Download all': 'تنزيل الكل', 'Copy text': 'نسخ النص', Copied: 'انتسخ', Currency: 'العملة', 'Customer buys (we sell)': 'العميل يشتري (نبيع)',
     'Customer sells (we buy)': 'العميل يبيع (نشتري)', Amount: 'المبلغ', Rate: 'السعر', Total: 'المجموع', 'Save and make picture': 'احفظ وسوّ الصورة', 'Past quotations': 'عروض الأسعار السابقة', Date: 'التاريخ', Company: 'الشركة',
     By: 'عند', 'No quotations yet': 'ما فيه عروض لين الحين', 'Could not load': 'ما قدرنا نحمّل', 'No corporate rates yet. Open Corporate Cost Rate and save the USD rate first.': 'ما فيه أسعار شركات لين الحين. افتح تكلفة أسعار الشركات واحفظ سعر الدولار أول.',
-    'Rates of': 'أسعار يوم', 'Post language': 'لغة الصورة', 'Saved': 'انحفظ', Side: 'العملية', 'Only active currencies are in the pictures.': 'الصور فيها العملات النشطة بس.' };
+    'Rates of': 'أسعار يوم', 'Post language': 'لغة الصورة', Design: 'التصميم', 'Navy & Gold': 'كحلي وذهبي', 'Royal Blue': 'أزرق ملكي', 'White & Blue': 'أبيض وأزرق', 'Saved': 'انحفظ', Side: 'العملية', 'Only active currencies are in the pictures.': 'الصور فيها العملات النشطة بس.' };
   const t = (k) => (AR ? T[k] || k : k);
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -91,7 +91,7 @@
   const api = (o) => fetch('/api/x/corp' + (o && o.q ? o.q : ''), o && o.body ? { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(o.body) } : { credentials: 'same-origin' })
     .then((r) => r.json().then((j) => { if (!r.ok) throw new Error(j.error || r.status); return j; }));
   const S = JSON.parse(localStorage.getItem('kx-corp-post') || '{}');
-  const opt = { company: S.company || '', valid: S.valid || '', show: S.show || 'both', lang: S.lang || (AR ? 'ar' : 'en') };
+  const opt = { company: S.company || '', valid: S.valid || '', show: S.show || 'both', lang: S.lang || (AR ? 'ar' : 'en'), theme: S.theme || 'navy' };
   const L2 = (en, ar) => (opt.lang === 'ar' ? ar : en); // picture language follows the Post language choice
   const QC = (new URLSearchParams(location.search).get('c') || '').toUpperCase();
   let D = null, view = QC ? 'each' : 'main', LOGO = null, FL = {}, quotes = null;
@@ -114,35 +114,48 @@
   const NUMF = 'Oswald, Cairo, sans-serif';
   function fitText(x, s, maxW, w, size, fam) { let z = size; x.font = F(w, z, fam); while (x.measureText(s).width > maxW && z > 10) { z -= 1; x.font = F(w, z, fam); } return z; }
   // ---------- professional layout: deep navy, gold hairlines, white data card ----------
-  const INK = '#0e1f5b', MUTE = '#7b88a8', SOFT = '#c8d4f5', LINE = '#edf1f7';
+  const INK = '#0e1f5b', MUTE = '#7b88a8', LINE = '#edf1f7';
+  // three designs to choose from; each only changes colours and background, the layout stays the same
+  const THEMES = {
+    navy: { name: 'Navy & Gold', fg: '#fff', sub: GOLD, soft: '#c8d4f5', acc: GOLD, bar: '#060e2c', barMute: '#9fb3e8', head: INK, head2: INK, dots: 'rgba(255,255,255,.045)' },
+    royal: { name: 'Royal Blue', fg: '#fff', sub: GOLD, soft: '#dbe5ff', acc: GOLD, bar: '#1b3592', barMute: '#c9d5f5', head: '#4a66c0', head2: '#13205f', dots: null },
+    light: { name: 'White & Blue', fg: INK, sub: '#1d3faa', soft: '#5b6b8c', acc: '#c99a12', bar: INK, barMute: '#9fb3e8', head: INK, head2: '#1d3faa', dots: 'rgba(14,31,91,.06)' },
+  };
+  const TH = () => THEMES[opt.theme] || THEMES.navy;
+  let SOFT = '#c8d4f5';
   const sp = (x, px) => { if ('letterSpacing' in x) x.letterSpacing = px + 'px'; };
   function bg(x, W, H) {
-    const g = x.createLinearGradient(0, 0, W * .6, H); g.addColorStop(0, '#08133a'); g.addColorStop(.55, '#0f2163'); g.addColorStop(1, '#16307f'); x.fillStyle = g; x.fillRect(0, 0, W, H);
-    x.fillStyle = 'rgba(255,255,255,.045)'; for (let yy = 14; yy < H; yy += 26) for (let xx = 14 + ((yy / 26) % 2) * 13; xx < W; xx += 26) { x.beginPath(); x.arc(xx, yy, 1.3, 0, 7); x.fill(); }
-    const r = x.createRadialGradient(W - 60, 40, 10, W - 60, 40, 520); r.addColorStop(0, 'rgba(247,194,30,.16)'); r.addColorStop(1, 'rgba(247,194,30,0)'); x.fillStyle = r; x.fillRect(0, 0, W, H);
+    const th = TH(); SOFT = th.soft;
+    if (opt.theme === 'royal') { const g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#0c1d55'); g.addColorStop(1, '#1b3a9c'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+      x.globalAlpha = .06; x.fillStyle = '#fff'; for (let i = 0; i < 6; i++) { x.beginPath(); x.arc(W - 80 - i * 40, 90 + i * 30, 260 - i * 30, 0, 7); x.fill(); } x.globalAlpha = 1; return; }
+    if (opt.theme === 'light') { const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#eef2fa'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+      x.fillStyle = INK; x.fillRect(0, 0, W, 8); x.fillStyle = th.acc; x.fillRect(0, 8, W, 3); }
+    else { const g = x.createLinearGradient(0, 0, W * .6, H); g.addColorStop(0, '#08133a'); g.addColorStop(.55, '#0f2163'); g.addColorStop(1, '#16307f'); x.fillStyle = g; x.fillRect(0, 0, W, H); }
+    x.fillStyle = th.dots; for (let yy = 14; yy < H; yy += 26) for (let xx = 14 + ((yy / 26) % 2) * 13; xx < W; xx += 26) { x.beginPath(); x.arc(xx, yy, 1.3, 0, 7); x.fill(); }
+    const r = x.createRadialGradient(W - 60, 40, 10, W - 60, 40, 520); r.addColorStop(0, opt.theme === 'light' ? 'rgba(29,63,170,.08)' : 'rgba(247,194,30,.16)'); r.addColorStop(1, 'rgba(247,194,30,0)'); x.fillStyle = r; x.fillRect(0, 0, W, H);
   }
   function header(x, W, title, titleAr, iso) {
     let lx = 56;
     if (LOGO) { x.save(); x.shadowColor = 'rgba(0,0,0,.35)'; x.shadowBlur = 18; x.beginPath(); x.arc(56 + 46, 92, 46, 0, 7); x.fillStyle = '#fff'; x.fill(); x.restore();
       x.save(); x.beginPath(); x.arc(102, 92, 46, 0, 7); x.clip(); const s = 82 / Math.max(LOGO.width, LOGO.height); x.drawImage(LOGO, 102 - LOGO.width * s / 2, 92 - LOGO.height * s / 2, LOGO.width * s, LOGO.height * s); x.restore();
-      x.strokeStyle = GOLD; x.lineWidth = 3; x.beginPath(); x.arc(102, 92, 49, 0, 7); x.stroke(); lx = 56 + 92 + 26; }
-    x.textBaseline = 'alphabetic'; x.textAlign = 'left'; x.fillStyle = '#fff'; x.font = F(900, 46); x.fillText(title, lx, 92);
-    x.fillStyle = GOLD; x.font = F(700, 25); x.fillText(titleAr, lx, 130);
+      x.strokeStyle = TH().acc; x.lineWidth = 3; x.beginPath(); x.arc(102, 92, 49, 0, 7); x.stroke(); lx = 56 + 92 + 26; }
+    const th = TH(); x.textBaseline = 'alphabetic'; x.textAlign = 'left'; x.fillStyle = th.fg; x.font = F(900, 46); x.fillText(title, lx, 92);
+    x.fillStyle = th.sub; x.font = F(700, 25); x.fillText(titleAr, lx, 130);
     // date block on the right
     const d = kwD(iso), day = DAYS[d.getUTCDay()], dt = `${p2(d.getUTCDate())}/${p2(d.getUTCMonth() + 1)}/${d.getUTCFullYear()}`;
     x.textAlign = 'right'; sp(x, 3); x.fillStyle = SOFT; x.font = F(800, 17); x.fillText(day.toUpperCase(), W - 56, 66); sp(x, 0);
-    x.fillStyle = '#fff'; x.font = F(700, 34, NUMF); x.fillText(dt, W - 56, 106); x.fillStyle = GOLD; x.font = F(700, 24, NUMF); x.fillText(dTime(iso), W - 56, 138);
-    const lg = x.createLinearGradient(56, 0, W - 56, 0); lg.addColorStop(0, 'rgba(247,194,30,0)'); lg.addColorStop(.5, GOLD); lg.addColorStop(1, 'rgba(247,194,30,0)'); x.fillStyle = lg; x.fillRect(56, 166, W - 112, 2);
+    x.fillStyle = th.fg; x.font = F(700, 34, NUMF); x.fillText(dt, W - 56, 106); x.fillStyle = th.acc; x.font = F(700, 24, NUMF); x.fillText(dTime(iso), W - 56, 138);
+    const lg = x.createLinearGradient(56, 0, W - 56, 0); lg.addColorStop(0, 'rgba(247,194,30,0)'); lg.addColorStop(.5, th.acc); lg.addColorStop(1, 'rgba(247,194,30,0)'); x.fillStyle = lg; x.fillRect(56, 166, W - 112, 2);
     if (opt.company) { x.textAlign = 'left'; sp(x, 2); x.fillStyle = SOFT; x.font = F(800, 15); x.fillText(L2('PREPARED FOR', 'مقدّم إلى'), 56, 200); sp(x, 0);
-      x.fillStyle = '#fff'; fitText(x, opt.company, W / 2 - 120, 900, 26); x.fillText(opt.company, 56, 230); }
+      x.fillStyle = th.fg; fitText(x, opt.company, W / 2 - 120, 900, 26); x.fillText(opt.company, 56, 230); }
   }
   // the notice: gold outline, small caps (top right under the line, or centred when there is no company)
   const DISC = 0;
   function disclaimer(x, W, y) {
     const s = L2('RATES ARE SUBJECT TO CHANGE AT ANY TIME', 'الأسعار قابلة للتغيير في أي وقت'); x.font = F(800, 16); sp(x, opt.lang === 'ar' ? 0 : 2); const w = x.measureText(s).width + 44;
     const X = opt.company ? W - 56 - w : W / 2 - w / 2, Y = opt.company ? 192 : y - 30;
-    x.fillStyle = 'rgba(247,194,30,.12)'; rr(x, X, Y, w, 36, 18); x.fill(); x.strokeStyle = GOLD; x.lineWidth = 1.5; rr(x, X, Y, w, 36, 18); x.stroke();
-    x.fillStyle = GOLD; x.textAlign = 'center'; x.textBaseline = 'middle'; x.direction = opt.lang === 'ar' ? 'rtl' : 'ltr'; x.fillText(s, X + w / 2, Y + 19); x.direction = 'ltr'; x.textBaseline = 'alphabetic'; sp(x, 0);
+    const th = TH(); x.fillStyle = opt.theme === 'light' ? 'rgba(201,154,18,.10)' : 'rgba(247,194,30,.12)'; rr(x, X, Y, w, 36, 18); x.fill(); x.strokeStyle = th.acc; x.lineWidth = 1.5; rr(x, X, Y, w, 36, 18); x.stroke();
+    x.fillStyle = th.acc; x.textAlign = 'center'; x.textBaseline = 'middle'; x.direction = opt.lang === 'ar' ? 'rtl' : 'ltr'; x.fillText(s, X + w / 2, Y + 19); x.direction = 'ltr'; x.textBaseline = 'alphabetic'; sp(x, 0);
   }
   // our services as one quiet line, gold diamonds between them
   function servicesPill(x, W, y, maxW) {
@@ -150,8 +163,8 @@
     const tw0 = () => SV.reduce((s, v) => s + x.measureText(v).width, 0) + x.measureText(DOT).width * (SV.length - 1);
     while (tw0() > maxW && fz > 13) { fz -= 1; x.font = F(700, fz); }
     const tw = tw0(), rtl = opt.lang === 'ar'; let sx = rtl ? W / 2 + tw / 2 : W / 2 - tw / 2; x.textAlign = rtl ? 'right' : 'left'; x.textBaseline = 'middle'; x.direction = rtl ? 'rtl' : 'ltr';
-    SV.forEach((v, k) => { x.font = F(700, fz); x.fillStyle = '#fff'; x.fillText(v, sx, y + 27); const w = x.measureText(v).width; sx += rtl ? -w : w;
-      if (k < SV.length - 1) { x.font = F(700, fz * .6); x.fillStyle = GOLD; const dw = (x.font = F(700, fz), x.measureText(DOT).width); x.font = F(700, fz * .62); const m0 = x.measureText('◆').width; x.fillText('◆', sx + (rtl ? -(dw - m0) / 2 : (dw - m0) / 2), y + 27); sx += rtl ? -dw : dw; } });
+    SV.forEach((v, k) => { x.font = F(700, fz); x.fillStyle = TH().fg; x.fillText(v, sx, y + 27); const w = x.measureText(v).width; sx += rtl ? -w : w;
+      if (k < SV.length - 1) { x.font = F(700, fz * .6); x.fillStyle = TH().acc; const dw = (x.font = F(700, fz), x.measureText(DOT).width); x.font = F(700, fz * .62); const m0 = x.measureText('◆').width; x.fillText('◆', sx + (rtl ? -(dw - m0) / 2 : (dw - m0) / 2), y + 27); sx += rtl ? -dw : dw; } });
     x.direction = 'ltr'; x.textBaseline = 'alphabetic';
   }
   const validTxt = (v) => L2('Valid until ' + v, 'صالح لين ' + v), forTxt = (c) => L2('Prepared for ' + c, 'مقدّم إلى ' + c);
@@ -164,12 +177,12 @@
   // contact bar at the bottom of every corporate picture
   const BAR = 110, CONTACT = [['☎', 'CALL US', 'اتصل بنا', '+965 65638415'], ['🌐', 'WEBSITE', 'الموقع', 'www.kiecokw.com'], ['✉', 'EMAIL', 'البريد', 'cs@kiecokw.com']];
   function contactBar(x, W, H) {
-    const y = H - BAR; x.fillStyle = '#060e2c'; x.fillRect(0, y, W, BAR); x.fillStyle = GOLD; x.fillRect(0, y, W, 4);
+    const th = TH(), y = H - BAR; x.fillStyle = th.bar; x.fillRect(0, y, W, BAR); x.fillStyle = GOLD; x.fillRect(0, y, W, 4);
     const cw = W / CONTACT.length; x.textBaseline = 'middle';
     CONTACT.forEach(([ic, lbE, lbA, v], i) => { const lb = L2(lbE, lbA), X = cw * i + 46, m = y + 4 + (BAR - 4) / 2;
       if (i) { x.fillStyle = 'rgba(255,255,255,.12)'; x.fillRect(cw * i, y + 28, 1.5, BAR - 52); }
       x.strokeStyle = GOLD; x.lineWidth = 2; x.beginPath(); x.arc(X + 24, m, 24, 0, 7); x.stroke(); x.fillStyle = GOLD; x.textAlign = 'center'; x.font = F(700, 20); x.fillText(ic, X + 24, m + 1);
-      x.textAlign = 'left'; sp(x, 2); x.fillStyle = '#9fb3e8'; x.font = F(800, 13); x.fillText(lb, X + 62, m - 14); sp(x, 0); x.fillStyle = '#fff'; fitText(x, v, cw - 116, 800, 23); x.fillText(v, X + 62, m + 12); });
+      x.textAlign = 'left'; sp(x, 2); x.fillStyle = th.barMute; x.font = F(800, 13); x.fillText(lb, X + 62, m - 14); sp(x, 0); x.fillStyle = '#fff'; fitText(x, v, cw - 116, 800, 23); x.fillText(v, X + 62, m + 12); });
     x.textBaseline = 'alphabetic';
   }
   opt.show = 'sell'; // prices for customers are always our SELL price
@@ -183,7 +196,7 @@
     if (f) { x.save(); rr(x, X, Y, w, h, r); x.clip(); x.drawImage(f, X, Y, w, h); x.restore(); }
     x.strokeStyle = 'rgba(14,31,91,.14)'; x.lineWidth = 1.2; rr(x, X, Y, w, h, r); x.stroke();
   }
-  function card(x, X, Y, w, h, r) { x.save(); x.shadowColor = 'rgba(3,10,40,.45)'; x.shadowBlur = 40; x.shadowOffsetY = 14; x.fillStyle = '#fff'; rr(x, X, Y, w, h, r); x.fill(); x.restore(); }
+  function card(x, X, Y, w, h, r) { x.save(); x.shadowColor = opt.theme === 'light' ? 'rgba(14,31,91,.16)' : 'rgba(3,10,40,.45)'; x.shadowBlur = 40; x.shadowOffsetY = 14; x.fillStyle = '#fff'; rr(x, X, Y, w, h, r); x.fill(); x.restore(); }
   async function drawMain(cv) {
     const L = act(); await flags(L.map((r) => r.c));
     const W = 1080, C = mainCols(), top = opt.company ? 262 : 250, cx = 48, cw = W - 96, hh = 84, RT = opt.lang === 'ar';
@@ -191,9 +204,9 @@
     const H = Math.max(900, top + ch + 30 + 54 + 20 + (opt.valid ? 30 : 0) + 16) + BAR, x = cv.getContext('2d'); cv.width = W; cv.height = H; bg(x, W, H);
     header(x, W, 'Corporate Rates', 'أسعار الشركات', D.at); disclaimer(x, W, 224);
     card(x, cx, top, cw, ch, 22);
-    x.save(); rr(x, cx, top, cw, ch, 22); x.clip(); x.fillStyle = INK; x.fillRect(cx, top, cw, hh); x.fillStyle = GOLD; x.fillRect(cx, top + hh - 3, cw, 3); x.restore();
+    x.save(); rr(x, cx, top, cw, ch, 22); x.clip(); const hg = x.createLinearGradient(cx, 0, cx + cw, 0); hg.addColorStop(0, TH().head); hg.addColorStop(1, TH().head2); x.fillStyle = hg; x.fillRect(cx, top, cw, hh); x.fillStyle = GOLD; x.fillRect(cx, top + hh - 3, cw, 3); x.restore();
     const nameW = 360, colW = (cw - nameW) / C.length, colX = (j) => (RT ? cx + (cw - nameW) - colW * (j + .5) : cx + nameW + colW * (j + .5));
-    x.textBaseline = 'middle'; x.textAlign = RT ? 'right' : 'left'; sp(x, RT ? 0 : 3); x.fillStyle = SOFT; x.font = F(800, 17); x.fillText(L2('CURRENCY', 'العملة'), RT ? cx + cw - 36 : cx + 36, top + hh / 2); sp(x, 0);
+    x.textBaseline = 'middle'; x.textAlign = RT ? 'right' : 'left'; sp(x, RT ? 0 : 3); x.fillStyle = '#c8d4f5'; x.font = F(800, 17); x.fillText(L2('CURRENCY', 'العملة'), RT ? cx + cw - 36 : cx + 36, top + hh / 2); sp(x, 0);
     C.forEach((c, i) => { const X = colX(i); x.textAlign = 'center'; x.fillStyle = '#fff'; x.font = F(900, 25); x.fillText(c.h, X, top + hh / 2 - 10);
       sp(x, RT ? 0 : 2); x.fillStyle = '#8fa2d6'; x.font = F(800, 13); x.fillText(c.s, X, top + hh / 2 + 18); sp(x, 0); });
     L.forEach((r, i) => {
@@ -218,8 +231,8 @@
     const top = opt.company ? 262 : 250, fw = 168, fh = 112; let y0 = top + 6;
     x.save(); x.shadowColor = 'rgba(0,0,0,.4)'; x.shadowBlur = 24; x.shadowOffsetY = 8; x.fillStyle = '#fff'; rr(x, W / 2 - fw / 2 - 5, y0 - 5, fw + 10, fh + 10, 16); x.fill(); x.restore();
     flagBox(x, FL[r.c], W / 2 - fw / 2, y0, fw, fh, 12); y0 += fh;
-    x.textAlign = 'center'; x.fillStyle = '#fff'; x.font = F(900, 80); x.fillText(r.c, W / 2, y0 + 88);
-    sp(x, RT ? 0 : 3); x.fillStyle = GOLD; x.font = F(700, 26); x.fillText(L2(r.name.toUpperCase(), NAME_AR[r.c] || r.name), W / 2, y0 + 130); sp(x, 0);
+    x.textAlign = 'center'; x.fillStyle = TH().fg; x.font = F(900, 80); x.fillText(r.c, W / 2, y0 + 88);
+    sp(x, RT ? 0 : 3); x.fillStyle = TH().sub; x.font = F(700, 26); x.fillText(L2(r.name.toUpperCase(), NAME_AR[r.c] || r.name), W / 2, y0 + 130); sp(x, 0);
     const by = y0 + 162, bh = 250, bx = 64, bw = W - 128; card(x, bx, by, bw, bh, 24);
     x.save(); rr(x, bx, by, bw, bh, 24); x.clip(); x.fillStyle = GOLD; x.fillRect(bx, by, bw, 6); x.restore();
     x.fillStyle = LINE; x.fillRect(W / 2 - 1, by + 40, 2, bh - 70);
@@ -263,6 +276,7 @@
     return `<div class="card"><div class="opts">
       <div class="fld"><label>${t('Company (optional)')}</label><input id="oCo" maxlength="80" value="${esc(opt.company)}" style="width:240px"></div>
       <div class="fld"><label>${t('Valid until')}</label><input id="oVa" maxlength="40" value="${esc(opt.valid)}" placeholder="12:00 PM" style="width:150px"></div>
+      <div class="fld"><label>${t('Design')}</label><select id="oTh">${Object.entries(THEMES).map(([k, v]) => `<option value="${k}">${t(v.name)}</option>`).join('')}</select></div>
       <div class="fld"><label>${t('Post language')}</label><select id="oLg"><option value="en">English</option><option value="ar">العربية</option></select></div>
       <div class="fld" style="margin-inline-start:auto"><label>${t('Rates of')}</label><b>${short(D.at)}</b></div>
     </div></div>`;
@@ -271,6 +285,7 @@
     const upd = () => { opt.company = $('oCo').value.trim(); opt.valid = $('oVa').value.trim(); localStorage.setItem('kx-corp-post', JSON.stringify(opt)); re(); };
     let tm; $('oCo').oninput = $('oVa').oninput = () => { clearTimeout(tm); tm = setTimeout(upd, 350); };
     $('oLg').value = opt.lang; $('oLg').onchange = () => { opt.lang = $('oLg').value; upd(); };
+    $('oTh').value = opt.theme; $('oTh').onchange = () => { opt.theme = $('oTh').value; upd(); };
   }
   async function showMain() {
     $('app').innerHTML = optsHTML() + `<div class="card"><div class="pic"><canvas id="cv"></canvas><div class="pacts"><b>${t('Main post')}</b>
@@ -296,6 +311,7 @@
     const L = act();
     $('app').innerHTML = `<div class="card"><div class="qf">
       <div class="fld"><label>${t('Company')}</label><input id="qCo" maxlength="80" value="${esc(opt.company)}"></div>
+      <div class="fld"><label>${t('Design')}</label><select id="qTh">${Object.entries(THEMES).map(([k, v]) => `<option value="${k}">${t(v.name)}</option>`).join('')}</select></div>
       <div class="fld"><label>${t('Post language')}</label><select id="qLg"><option value="en">English</option><option value="ar">العربية</option></select></div>
       <div class="fld"><label>${t('Currency')}</label><select id="qC">${L.map((r) => `<option value="${r.c}">${r.c} · ${esc(r.name)}</option>`).join('')}</select></div>
       <div class="fld"><label>${t('Side')}</label><select id="qS"><option value="sell">${t('Customer buys (we sell)')}</option><option value="buy">${t('Customer sells (we buy)')}</option></select></div>
@@ -309,7 +325,8 @@
     const setRate = () => { const r = L.find((x) => x.c === $('qC').value); $('qR').value = r && r[$('qS').value] != null ? (+r[$('qS').value]).toFixed(D.dec) : ''; tot(); };
     const tot = () => { const a = num($('qA').value), r = num($('qR').value); $('qT').textContent = a && r ? (a * r).toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 }) : '—'; };
     $('qC').onchange = $('qS').onchange = setRate; $('qA').oninput = $('qR').oninput = tot; setRate();
-    let LQ = null; $('qLg').value = opt.lang; $('qLg').onchange = async () => { opt.lang = $('qLg').value; localStorage.setItem('kx-corp-post', JSON.stringify(opt)); if (LQ) await drawQuote($('qcv'), LQ); };
+    let LQ = null; const qre = async () => { localStorage.setItem('kx-corp-post', JSON.stringify(opt)); if (LQ) await drawQuote($('qcv'), LQ); };
+    $('qLg').value = opt.lang; $('qLg').onchange = () => { opt.lang = $('qLg').value; qre(); }; $('qTh').value = opt.theme; $('qTh').onchange = () => { opt.theme = $('qTh').value; qre(); };
     $('qGo').onclick = async () => {
       try { const j = await api({ body: { act: 'quote', company: $('qCo').value.trim(), c: $('qC').value, side: $('qS').value, amt: num($('qA').value), rate: num($('qR').value), valid: $('qV').value.trim() } });
         quotes = j.quotes; $('qPast').innerHTML = past(); const cv = $('qcv'); LQ = j.quote; await drawQuote(cv, j.quote); cv.hidden = false; $('qSh').hidden = $('qDl').hidden = false; msg(t('Saved') + ' ✓', true);
