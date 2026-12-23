@@ -203,7 +203,7 @@
   const fname = (s) => 'corporate-' + s + '-' + short(D.at).replace(/[/: ]/g, '') + '.png';
   async function share(cv, name, text) {
     try { const b = await blob(cv), file = new File([b], name, { type: 'image/png' });
-      if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text: text || '' }); return; }
+      if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file] }); return; }
       down(cv, name); } catch (e) { if (e.name !== 'AbortError') msg(e.message); }
   }
   async function down(cv, name) { try { const b = await blob(cv), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 3000); } catch (e) { msg(e.message); } }
