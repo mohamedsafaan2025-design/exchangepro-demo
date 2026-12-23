@@ -5,6 +5,9 @@
   const T = AR ? { Share: 'مشاركة', Download: 'تنزيل', Copy: 'نسخ', Copied: 'انتسخت', Close: 'إغلاق', 'Making the picture…': 'نجهّز الصورة…' } : {};
   const t = (k) => T[k] || k;
   const img = (src) => new Promise((ok) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
+  function euFlag() { const c = document.createElement('canvas'); c.width = 240; c.height = 160; const x = c.getContext('2d'); x.fillStyle = '#003399'; x.fillRect(0, 0, 240, 160); x.fillStyle = '#ffcc00';
+    for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6, cx = 120 + 53 * Math.sin(a), cy = 80 - 53 * Math.cos(a); x.beginPath(); for (let k = 0; k < 10; k++) { const r = k % 2 ? 4.6 : 11.5, b = k * Math.PI / 5 - Math.PI / 2; x.lineTo(cx + r * Math.cos(b), cy + r * Math.sin(b)); } x.closePath(); x.fill(); }
+    return c; }
   const rr = (x, X, Y, w, h, r) => { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); };
   const fit = (x, s, w, font, size) => { let f = size; do { x.font = font.replace('#', f); if (x.measureText(s).width <= w) break; f -= 1; } while (f > 9); return f; };
 
@@ -41,13 +44,14 @@
       if (c.color) { x.fillStyle = c.color; rr(x, cx - 24, y + 50, 48, 3, 1.5); x.fill(); } });
     x.textAlign = 'left'; y += 66;
     // rows
-    const flags = await Promise.all(o.rows.map((r) => (FLAG[r.c] ? img(`https://flagcdn.com/w80/${FLAG[r.c]}.png`) : null)));
+    const flags = await Promise.all(o.rows.map((r) => (r.c === 'EUR' ? euFlag() : FLAG[r.c] ? img(`https://flagcdn.com/w80/${FLAG[r.c]}.png`) : null)));
     o.rows.forEach((r, k) => {
       if (k % 2) { x.fillStyle = '#f4f7fc'; x.fillRect(P + 12, y, cw - 24, rowH); }
       if (o.split != null) { x.fillStyle = '#fff7d6'; x.fillRect(P + 12 + curW + colW * o.split, y, colW * (n - o.split), rowH); x.fillStyle = '#1d6fd1'; x.fillRect(P + 12 + curW + colW * o.split - 2, y, 4, rowH); }
       const f = flags[k], fy = y + rowH / 2;
-      if (f) { x.save(); x.beginPath(); x.arc(P + 50, fy, 22, 0, Math.PI * 2); x.clip(); x.drawImage(f, P + 28, fy - 22, 44 * f.width / f.height, 44); x.restore(); }
-      x.strokeStyle = '#e2e8f0'; x.lineWidth = 1; x.beginPath(); x.arc(P + 50, fy, 22, 0, Math.PI * 2); x.stroke();
+      x.fillStyle = '#eef2f8'; rr(x, P + 22, fy - 18, 54, 36, 5); x.fill();
+      if (f) { x.save(); rr(x, P + 22, fy - 18, 54, 36, 5); x.clip(); x.drawImage(f, P + 22, fy - 18, 54, 36); x.restore(); }
+      x.strokeStyle = 'rgba(15,30,80,.18)'; x.lineWidth = 1; rr(x, P + 22, fy - 18, 54, 36, 5); x.stroke();
       x.fillStyle = '#13234a'; x.font = '800 22px Cairo, sans-serif'; x.fillText(r.c, P + 84, fy - 9);
       x.fillStyle = '#7a879f'; fit(x, r.name || '', curW - 90, '700 #px Cairo, sans-serif', 13); x.fillText(r.name || '', P + 84, fy + 15);
       r.vals.forEach((v, i) => { const c = o.cols[i], cx = P + 12 + curW + colW * i + colW / 2; x.textAlign = 'center'; x.fillStyle = c.ink || '#1b2f6e';
