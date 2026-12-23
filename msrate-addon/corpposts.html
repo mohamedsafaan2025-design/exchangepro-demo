@@ -72,7 +72,7 @@
     'Sell only': 'بيع بس', 'Buy only': 'شراء بس', Share: 'مشاركة', Download: 'تنزيل', 'Download all': 'تنزيل الكل', 'Copy text': 'نسخ النص', Copied: 'انتسخ', Currency: 'العملة', 'Customer buys (we sell)': 'العميل يشتري (نبيع)',
     'Customer sells (we buy)': 'العميل يبيع (نشتري)', Amount: 'المبلغ', Rate: 'السعر', Total: 'المجموع', 'Save and make picture': 'احفظ وسوّ الصورة', 'Past quotations': 'عروض الأسعار السابقة', Date: 'التاريخ', Company: 'الشركة',
     By: 'عند', 'No quotations yet': 'ما فيه عروض لين الحين', 'Could not load': 'ما قدرنا نحمّل', 'No corporate rates yet. Open Corporate rate cost and save the USD rate first.': 'ما فيه أسعار شركات لين الحين. افتح تكلفة أسعار الشركات واحفظ سعر الدولار أول.',
-    'Rates of': 'أسعار يوم', 'Saved': 'انحفظ', Side: 'العملية', 'Only active currencies are in the pictures.': 'الصور فيها العملات النشطة بس.' };
+    'Rates of': 'أسعار يوم', 'Post language': 'لغة الصورة', 'Saved': 'انحفظ', Side: 'العملية', 'Only active currencies are in the pictures.': 'الصور فيها العملات النشطة بس.' };
   const t = (k) => (AR ? T[k] || k : k);
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -91,10 +91,14 @@
   const api = (o) => fetch('/api/x/corp' + (o && o.q ? o.q : ''), o && o.body ? { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(o.body) } : { credentials: 'same-origin' })
     .then((r) => r.json().then((j) => { if (!r.ok) throw new Error(j.error || r.status); return j; }));
   const S = JSON.parse(localStorage.getItem('kx-corp-post') || '{}');
-  const opt = { company: S.company || '', valid: S.valid || '', show: S.show || 'both' };
+  const opt = { company: S.company || '', valid: S.valid || '', show: S.show || 'both', lang: S.lang || (AR ? 'ar' : 'en') };
+  const L2 = (en, ar) => (opt.lang === 'ar' ? ar : en); // picture language follows the Post language choice
   const QC = (new URLSearchParams(location.search).get('c') || '').toUpperCase();
   let D = null, view = QC ? 'each' : 'main', LOGO = null, FL = {}, quotes = null;
   const fx = (v) => (v == null ? '—' : (+v).toFixed(D.dec));
+  const g3 = (v) => (+v).toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+  const per = (v) => (v ? g3(1 / v) : '—'), k1 = (v) => (v ? g3(v * 1000) : '—'); // units for 1 KWD, KWD for 1,000 units
+  const SERV = () => L2(['Foreign Currency Exchange', 'Mobile Wallet', 'Bank Transfer', 'Cash Pickup'], ['صرف العملات الأجنبية', 'المحفظة الإلكترونية', 'التحويل البنكي', 'الاستلام النقدي']);
   const act = () => D.rows.filter((r) => r.on && (r.sell != null || r.buy != null));
   const img = (src) => new Promise((ok) => { if (!src) return ok(null); const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
   // EUR: the EU (SEPA) flag is drawn here, so it never depends on the flag site
@@ -119,21 +123,34 @@
     const d = dDate(iso), tm = dTime(iso); x.font = F(800, 24); const w1 = x.measureText(d).width + 36, w2 = x.measureText(tm).width + 32, X = W - 56 - w1 - w2;
     x.fillStyle = GOLD; rr(x, X, 166, w1 + w2, 52, 26); x.fill(); x.fillStyle = NAVY; rr(x, X + w1, 170, w2 - 4, 44, 22); x.fill();
     x.fillStyle = NAVY; x.fillText(d, X + 18, 201); x.fillStyle = '#fff'; x.fillText(tm, X + w1 + 14, 201);
-    if (opt.company) { x.fillStyle = '#cfe0ff'; x.font = F(700, 24); x.textAlign = 'left'; const z = fitText(x, 'Prepared for  ' + opt.company, X - 80, 800, 26); x.fillText('Prepared for  ', 56, 201); const pw = x.measureText('Prepared for  ').width; x.fillStyle = '#fff'; x.font = F(900, z); x.fillText(opt.company, 56 + pw, 201); }
+    if (opt.company) { const PF = L2('Prepared for  ', 'مقدّم إلى  '); x.fillStyle = '#cfe0ff'; x.font = F(700, 24); x.textAlign = 'left'; const z = fitText(x, PF + opt.company, X - 80, 800, 26); x.fillText(PF, 56, 201); const pw = x.measureText(PF).width; x.fillStyle = '#fff'; x.font = F(900, z); x.fillText(opt.company, 56 + pw, 201); }
   }
+  // white pill with our services, gold dots between them
+  function servicesPill(x, W, y, maxW) {
+    const SV = SERV(), DOT = '   •   '; let fz = 22; x.font = F(800, fz);
+    const tw0 = () => SV.reduce((s, v) => s + x.measureText(v).width, 0) + x.measureText(DOT).width * (SV.length - 1);
+    while (tw0() > maxW - 60 && fz > 13) { fz -= 1; x.font = F(800, fz); }
+    const tw = tw0() + 60; x.fillStyle = '#fff'; rr(x, W / 2 - tw / 2, y, tw, 54, 27); x.fill();
+    const rtl = opt.lang === 'ar'; let sx = rtl ? W / 2 + tw / 2 - 30 : W / 2 - tw / 2 + 30; x.textAlign = rtl ? 'right' : 'left'; x.textBaseline = 'middle'; x.direction = rtl ? 'rtl' : 'ltr';
+    SV.forEach((v, k) => { x.fillStyle = '#1b2f8f'; x.fillText(v, sx, y + 28); const w = x.measureText(v).width; sx += rtl ? -w : w;
+      if (k < SV.length - 1) { x.fillStyle = GOLD; x.fillText(DOT, sx, y + 28); const d = x.measureText(DOT).width; sx += rtl ? -d : d; } });
+    x.direction = 'ltr'; x.textBaseline = 'alphabetic';
+  }
+  const validTxt = (v) => L2('Valid until ' + v, 'صالح لين ' + v), forTxt = (c) => L2('Prepared for ' + c, 'مقدّم إلى ' + c);
   function footer(x, W, H, extra) {
-    x.fillStyle = 'rgba(255,255,255,.75)'; x.font = F(700, 22); x.textAlign = 'center';
-    const parts = ['Rates in KWD for 1 unit · الأسعار بالدينار لكل 1 وحدة']; if (opt.valid) parts.push('Valid until ' + opt.valid + ' · صالح لين ' + opt.valid); if (extra) parts.push(extra);
-    parts.forEach((s, i) => { fitText(x, s, W - 100, 700, 22); x.fillText(s, W / 2, H - BAR - 30 - (parts.length - 1 - i) * 32); }); contactBar(x, W, H);
+    const parts = []; if (opt.valid) parts.push(validTxt(opt.valid)); if (extra) parts.push(extra);
+    const py = H - BAR - 30 - 54 - parts.length * 32; servicesPill(x, W, py, W - 120);
+    x.fillStyle = 'rgba(255,255,255,.85)'; x.textAlign = 'center'; x.direction = opt.lang === 'ar' ? 'rtl' : 'ltr';
+    parts.forEach((s, i) => { fitText(x, s, W - 100, 700, 22); x.fillText(s, W / 2, py + 54 + 34 + i * 32); }); x.direction = 'ltr'; contactBar(x, W, H);
   }
   // contact bar at the bottom of every corporate picture
-  const BAR = 104, CONTACT = [['☎', 'CALL US', '+965 65638415'], ['🌐', 'WEBSITE', 'www.kiecokw.com'], ['✉', 'EMAIL', 'cs@kiecokw.com']];
+  const BAR = 104, CONTACT = [['☎', 'CALL US', 'اتصل بنا', '+965 65638415'], ['🌐', 'WEBSITE', 'الموقع', 'www.kiecokw.com'], ['✉', 'EMAIL', 'البريد', 'cs@kiecokw.com']];
   function contactBar(x, W, H) {
     const y = H - BAR; x.fillStyle = '#f7c21e'; x.fillRect(0, y, W, 5); x.fillStyle = '#1b3592'; x.fillRect(0, y + 5, W, BAR - 5);
     const cw = W / CONTACT.length; x.textBaseline = 'middle';
-    CONTACT.forEach(([ic, lb, v], i) => { const X = cw * i + 50, m = y + 5 + (BAR - 5) / 2;
+    CONTACT.forEach(([ic, lbE, lbA, v], i) => { const lb = L2(lbE, lbA); { const X = cw * i + 50, m = y + 5 + (BAR - 5) / 2;
       x.fillStyle = 'rgba(255,255,255,.14)'; rr(x, X, m - 24, 48, 48, 12); x.fill(); x.fillStyle = '#fff'; x.textAlign = 'center'; x.font = F(700, 22); x.fillText(ic, X + 24, m + 1);
-      x.textAlign = 'left'; x.fillStyle = '#c9d5f5'; x.font = F(800, 14); x.fillText(lb, X + 62, m - 13); x.fillStyle = '#fff'; fitText(x, v, cw - 120, 900, 24); x.fillText(v, X + 62, m + 12); });
+      x.textAlign = 'left'; x.fillStyle = '#c9d5f5'; x.font = F(800, 14); x.fillText(lb, X + 62, m - 13); x.fillStyle = '#fff'; fitText(x, v, cw - 120, 900, 24); x.fillText(v, X + 62, m + 12); } });
     x.textBaseline = 'alphabetic';
   }
   opt.show = 'sell'; // prices for customers are always our SELL price
@@ -142,10 +159,7 @@
 
   // columns of the main post, like the customer rate post: one side → 1 KWD = and 1000 = KWD; both sides → 1000 = KWD for buy and for sell
   function mainCols() {
-    const g = (v, d) => (+v).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
-    const per = (v) => (v ? g(1 / v, 1 / v < 10 ? 3 : 2) : '—'), k1 = (v) => (v ? g(v * 1000, 3) : '—');
-    const k = opt.show === 'buy' ? 'buy' : 'sell';
-    return [{ h: '1 KWD =', v: (r) => per(r[k]), c: '#1b2f8f' }, { h: '1000 = KWD', v: (r) => k1(r[k]), c: '#1b2f8f' }];
+    return [{ h: L2('1 KWD =', '1 دينار ='), v: (r) => per(r.sell), c: '#1b2f8f' }, { h: L2('1000 = KWD', '1000 = دينار'), v: (r) => k1(r.sell), c: '#1b2f8f' }];
   }
   async function drawMain(cv) {
     const L = act(); await flags(L.map((r) => r.c));
@@ -157,44 +171,44 @@
     const hg = x.createLinearGradient(cx, 0, cx + cw, 0); hg.addColorStop(0, '#4a66c0'); hg.addColorStop(1, '#13205f');
     x.fillStyle = hg; rr(x, cx + 10, top + 10, cw - 20, hh - 6, 18); x.fill();
     const nameW = 330, colW = (cw - 20 - nameW) / C.length;
-    x.textBaseline = 'middle'; x.textAlign = 'left'; x.fillStyle = '#fff'; x.font = F(900, 24); x.fillText('CURRENCY', cx + 40, top + 10 + (hh - 6) / 2);
-    C.forEach((c, i) => { const X = cx + 10 + nameW + colW * (i + .5); x.textAlign = 'center'; x.fillStyle = '#fff'; x.font = F(900, 26); x.fillText(c.h, X, top + 10 + (hh - 6) / 2);
+    const RT = opt.lang === 'ar', colX = (j) => (RT ? cx + 10 + (cw - 20 - nameW) - colW * (j + .5) : cx + 10 + nameW + colW * (j + .5));
+    x.textBaseline = 'middle'; x.textAlign = RT ? 'right' : 'left'; x.fillStyle = '#fff'; x.font = F(900, 24); x.fillText(L2('CURRENCY', 'العملة'), RT ? cx + cw - 40 : cx + 40, top + 10 + (hh - 6) / 2);
+    C.forEach((c, i) => { const X = colX(i); x.textAlign = 'center'; x.fillStyle = '#fff'; x.font = F(900, 26); x.fillText(c.h, X, top + 10 + (hh - 6) / 2);
       });
     L.forEach((r, i) => {
       const y = top + hh + 14 + i * rh, m = y + rh / 2;
       if (i) { x.strokeStyle = '#e8edf5'; x.lineWidth = 2; x.beginPath(); x.moveTo(cx + 26, y); x.lineTo(cx + cw - 26, y); x.stroke(); }
       // the whole flag, 3:2, rounded corners and a thin frame
-      const f = FL[r.c], fh = Math.min(40, rh * .46), fw = fh * 1.5, fl = cx + 40;
+      const f = FL[r.c], fh = Math.min(40, rh * .46), fw = fh * 1.5, fl = RT ? cx + cw - 40 - fw : cx + 40;
       x.fillStyle = '#eef2f8'; rr(x, fl, m - fh / 2, fw, fh, 6); x.fill();
       if (f) { x.save(); rr(x, fl, m - fh / 2, fw, fh, 6); x.clip(); x.drawImage(f, fl, m - fh / 2, fw, fh); x.restore(); }
       x.strokeStyle = 'rgba(15,30,80,.18)'; x.lineWidth = 1.5; rr(x, fl, m - fh / 2, fw, fh, 6); x.stroke();
-      const fr = fw / 2, fx0 = fl + fr;
-      x.textAlign = 'left'; x.fillStyle = '#1b2f8f'; x.font = F(900, Math.min(34, rh * .4)); x.fillText(r.c, fx0 + fr + 22, m + 2);
-      C.forEach((c, j) => { const s = c.v(r); x.textAlign = 'center'; x.fillStyle = c.c; fitText(x, s, colW - 30, 700, Math.min(46, rh * .52), NUMF); x.fillText(s, cx + 10 + nameW + colW * (j + .5), m + 2); });
+      x.textAlign = RT ? 'right' : 'left'; x.fillStyle = '#1b2f8f'; x.font = F(900, Math.min(34, rh * .4)); x.fillText(r.c, RT ? fl - 22 : fl + fw + 22, m + 2);
+      C.forEach((c, j) => { const s = c.v(r); x.textAlign = 'center'; x.fillStyle = c.c; fitText(x, s, colW - 30, 700, Math.min(46, rh * .52), NUMF); x.fillText(s, colX(j), m + 2); });
     });
-    // footer pill: our services, gold dots between them (like the customer rate post)
-    const fy = top + ch + 26, SV = ['Foreign Currency Exchange', 'Mobile Wallet', 'Bank Transfer', 'Cash Pickup'], DOT = '   •   ';
-    let fz = 22; x.font = F(800, fz); const tw0 = () => SV.reduce((s, v) => s + x.measureText(v).width, 0) + x.measureText(DOT).width * (SV.length - 1);
-    while (tw0() > cw - 80 && fz > 14) { fz -= 1; x.font = F(800, fz); }
-    const tw = tw0() + 60; x.fillStyle = '#fff'; rr(x, W / 2 - tw / 2, fy, tw, 54, 27); x.fill();
-    let sx = W / 2 - tw / 2 + 30; x.textAlign = 'left'; x.textBaseline = 'middle';
-    SV.forEach((v, k) => { x.fillStyle = '#1b2f8f'; x.fillText(v, sx, fy + 28); sx += x.measureText(v).width; if (k < SV.length - 1) { x.fillStyle = '#f7c21e'; x.fillText(DOT, sx, fy + 28); sx += x.measureText(DOT).width; } });
-    const ex = [opt.valid ? 'Valid until ' + opt.valid : '', opt.company ? 'Prepared for ' + opt.company : ''].filter(Boolean).join('   •   ');
-    if (ex) { x.textAlign = 'center'; x.fillStyle = 'rgba(255,255,255,.85)'; x.font = F(700, 20); x.fillText(ex, W / 2, fy + 80); }
+    // footer pill: our services
+    const fy = top + ch + 26; servicesPill(x, W, fy, cw);
+    const ex = [opt.valid ? validTxt(opt.valid) : '', opt.company ? forTxt(opt.company) : ''].filter(Boolean).join('   •   ');
+    if (ex) { x.textAlign = 'center'; x.fillStyle = 'rgba(255,255,255,.85)'; x.font = F(700, 20); x.direction = RT ? 'rtl' : 'ltr'; x.fillText(ex, W / 2, fy + 80); x.direction = 'ltr'; }
     x.textBaseline = 'alphabetic'; contactBar(x, W, H);
   }
   async function drawOne(cv, r) {
     await flags([r.c]);
-    const W = 1080, H = 1080 + BAR, x = cv.getContext('2d'); cv.width = W; cv.height = H; bg(x, W, H); header(x, W, 'Corporate Rate', 'سعر الشركات', D.at);
-    const f = FL[r.c]; let y0 = 300;
-    if (f) { const fw = 190, fh = 130; x.save(); rr(x, W / 2 - fw / 2, y0, fw, fh, 16); x.clip(); x.drawImage(f, W / 2 - fw / 2, y0, fw, fh); x.restore(); y0 += fh + 20; }
-    x.textAlign = 'center'; x.fillStyle = '#fff'; x.font = F(900, 96); x.fillText(r.c, W / 2, y0 + 86);
-    x.fillStyle = GOLD; x.font = F(800, 30); x.fillText((NAME_AR[r.c] ? NAME_AR[r.c] + ' · ' : '') + r.name, W / 2, y0 + 136);
-    const C = cols(), bw = C.length === 2 ? 440 : 600, gap = 40, bx = (W - (bw * C.length + gap * (C.length - 1))) / 2, by = y0 + 180, bh = 230;
-    C.forEach((k, i) => { const X = bx + i * (bw + gap); x.fillStyle = '#fff'; rr(x, X, by, bw, bh, 26); x.fill();
-      x.fillStyle = k === 'buy' ? '#dcf5e5' : '#fff3c4'; rr(x, X, by, bw, 64, 26); x.fill(); x.fillRect(X, by + 40, bw, 24);
-      x.fillStyle = k === 'buy' ? GREEN : '#7a5b00'; x.font = F(900, 28); x.fillText(LBL[k][0] + '  ·  ' + LBL[k][1], X + bw / 2, by + 44);
-      x.fillStyle = k === 'buy' ? GREEN : NAVY; fitText(x, fx(r[k]), bw - 40, 700, 96, NUMF); x.fillText(fx(r[k]), X + bw / 2, by + 178); });
+    const W = 1080, H = 1080 + BAR, x = cv.getContext('2d'), RT = opt.lang === 'ar'; cv.width = W; cv.height = H; bg(x, W, H); header(x, W, 'Corporate Rate', 'سعر الشركات', D.at);
+    const f = FL[r.c], fw = 180, fh = 120; let y0 = 270;
+    x.fillStyle = 'rgba(255,255,255,.12)'; rr(x, W / 2 - fw / 2, y0, fw, fh, 14); x.fill();
+    if (f) { x.save(); rr(x, W / 2 - fw / 2, y0, fw, fh, 14); x.clip(); x.drawImage(f, W / 2 - fw / 2, y0, fw, fh); x.restore(); }
+    x.strokeStyle = 'rgba(255,255,255,.35)'; x.lineWidth = 2; rr(x, W / 2 - fw / 2, y0, fw, fh, 14); x.stroke(); y0 += fh + 10;
+    x.textAlign = 'center'; x.fillStyle = '#fff'; x.font = F(900, 84); x.fillText(r.c, W / 2, y0 + 78);
+    x.fillStyle = GOLD; x.font = F(800, 30); x.fillText(L2(r.name, NAME_AR[r.c] || r.name), W / 2, y0 + 124);
+    // two numbers, like the customer post: 1 KWD = units, and 1000 units = KWD
+    const by = y0 + 160, bh = 230, bx = 70, bw = W - 140;
+    x.fillStyle = 'rgba(255,255,255,.08)'; rr(x, bx, by, bw, bh, 26); x.fill(); x.strokeStyle = 'rgba(255,255,255,.18)'; x.lineWidth = 2; rr(x, bx, by, bw, bh, 26); x.stroke();
+    x.beginPath(); x.moveTo(W / 2, by + 30); x.lineTo(W / 2, by + bh - 30); x.stroke();
+    const B = [[L2('1 KWD =', '1 دينار كويتي ='), per(r.sell)], [L2('1000 ' + r.c + ' =', '1000 ' + (NAME_AR[r.c] || r.c) + ' ='), k1(r.sell)]];
+    B.forEach(([lb, v], i) => { const X = RT ? W / 2 + bw / 4 - i * (bw / 2) : W / 2 - bw / 4 + i * (bw / 2);
+      x.textAlign = 'center'; x.direction = RT ? 'rtl' : 'ltr'; x.fillStyle = '#c9d5f5'; fitText(x, lb, bw / 2 - 50, 800, 32); x.fillText(lb, X, by + 66); x.direction = 'ltr';
+      x.fillStyle = '#fff'; fitText(x, v, bw / 2 - 60, 700, 110, NUMF); x.fillText(v, X, by + 184); });
     footer(x, W, H, r.note || '');
   }
   async function drawQuote(cv, q) {
@@ -202,14 +216,14 @@
     const W = 1080, H = 1080 + BAR, x = cv.getContext('2d'); cv.width = W; cv.height = H; bg(x, W, H);
     const keep = opt.company; opt.company = q.company || ''; header(x, W, 'Quotation', 'عرض سعر', q.at); opt.company = keep;
     x.fillStyle = '#fff'; rr(x, 60, 270, W - 120, 560, 26); x.fill();
-    const L = [['Currency · العملة', q.c + ' · ' + (NAME_AR[q.c] || '')], [q.side === 'buy' ? 'You sell us · تبيع لنا' : 'You buy · تشتري', (+q.amt).toLocaleString('en-US') + ' ' + q.c], ['Rate · السعر', (+q.rate).toFixed(D.dec) + ' KWD']];
-    L.forEach(([a, b], i) => { const y = 340 + i * 100; x.textAlign = 'left'; x.fillStyle = '#5b6b8c'; x.font = F(800, 28); x.fillText(a, 110, y + 10);
-      x.textAlign = 'right'; x.fillStyle = NAVY; fitText(x, b, 520, 800, 40, i ? NUMF : undefined); x.fillText(b, W - 110, y + 12);
+    const RT = opt.lang === 'ar', L = [[L2('Currency', 'العملة'), q.c + ' · ' + L2(D.rows.find((r) => r.c === q.c)?.name || '', NAME_AR[q.c] || '')], [q.side === 'buy' ? L2('You sell us', 'تبيع لنا') : L2('You buy', 'تشتري'), (+q.amt).toLocaleString('en-US') + ' ' + q.c], [L2('Rate', 'السعر'), (+q.rate).toFixed(D.dec) + ' ' + L2('KWD', 'دينار')]];
+    L.forEach(([a, b], i) => { const y = 340 + i * 100; x.textAlign = RT ? 'right' : 'left'; x.fillStyle = '#5b6b8c'; x.font = F(800, 30); x.fillText(a, RT ? W - 110 : 110, y + 10);
+      x.textAlign = RT ? 'left' : 'right'; x.fillStyle = NAVY; fitText(x, b, 520, 800, 40, i ? NUMF : undefined); x.fillText(b, RT ? 110 : W - 110, y + 12);
       x.strokeStyle = '#e8edf5'; x.lineWidth = 2; x.beginPath(); x.moveTo(110, y + 50); x.lineTo(W - 110, y + 50); x.stroke(); });
     x.fillStyle = q.side === 'buy' ? '#dcf5e5' : '#fff3c4'; rr(x, 100, 650, W - 200, 140, 22); x.fill();
-    x.textAlign = 'left'; x.fillStyle = q.side === 'buy' ? GREEN : '#7a5b00'; x.font = F(900, 30); x.fillText('TOTAL · المجموع', 140, 732);
-    x.textAlign = 'right'; x.fillStyle = q.side === 'buy' ? GREEN : NAVY; const tot = (+q.kwd).toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 }) + ' KWD'; fitText(x, tot, 520, 700, 64, NUMF); x.fillText(tot, W - 140, 742);
-    const keepV = opt.valid; opt.valid = q.valid || ''; footer(x, W, H, 'Quotation ' + q.id.toUpperCase()); opt.valid = keepV;
+    x.textAlign = RT ? 'right' : 'left'; x.fillStyle = q.side === 'buy' ? GREEN : '#7a5b00'; x.font = F(900, 32); x.fillText(L2('TOTAL', 'المجموع'), RT ? W - 140 : 140, 732);
+    x.textAlign = RT ? 'left' : 'right'; x.fillStyle = q.side === 'buy' ? GREEN : NAVY; const tot = (+q.kwd).toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 }) + ' ' + L2('KWD', 'دينار'); fitText(x, tot, 520, 700, 64, NUMF); x.fillText(tot, RT ? 140 : W - 140, 742);
+    const keepV = opt.valid; opt.valid = q.valid || ''; footer(x, W, H, L2('Quotation ', 'عرض سعر ') + q.id.toUpperCase()); opt.valid = keepV;
   }
   const blob = (cv) => new Promise((ok) => cv.toBlob(ok, 'image/png'));
   const fname = (s) => 'corporate-' + s + '-' + short(D.at).replace(/[/: ]/g, '') + '.png';
@@ -219,19 +233,22 @@
       down(cv, name); } catch (e) { if (e.name !== 'AbortError') msg(e.message); }
   }
   async function down(cv, name) { try { const b = await blob(cv), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 3000); } catch (e) { msg(e.message); } }
-  const textAll = () => `Corporate Rates · أسعار الشركات\n${dDate(D.at)} ${dTime(D.at)}${opt.company ? '\nPrepared for ' + opt.company : ''}\nKWD for 1 unit\n` + act().map((r) => `${r.c}: ` + cols().map((k) => `${LBL[k][0]} ${fx(r[k])}`).join(' · ')).join('\n') + (opt.valid ? `\nValid until ${opt.valid}` : '');
+  const textAll = () => L2('Corporate Rates', 'أسعار الشركات') + `\n${dDate(D.at)} ${dTime(D.at)}` + (opt.company ? '\n' + forTxt(opt.company) : '') + '\n' + L2('1 KWD = · 1000 = KWD', '1 دينار = · 1000 = دينار') + '\n'
+    + act().map((r) => `${r.c}: ${per(r.sell)} · ${k1(r.sell)}`).join('\n') + (opt.valid ? '\n' + validTxt(opt.valid) : '') + '\n' + SERV().join(' • ');
 
   // ---------- screens ----------
   function optsHTML() {
     return `<div class="card"><div class="opts">
       <div class="fld"><label>${t('Company (optional)')}</label><input id="oCo" maxlength="80" value="${esc(opt.company)}" style="width:240px"></div>
       <div class="fld"><label>${t('Valid until')}</label><input id="oVa" maxlength="40" value="${esc(opt.valid)}" placeholder="12:00 PM" style="width:150px"></div>
+      <div class="fld"><label>${t('Post language')}</label><select id="oLg"><option value="en">English</option><option value="ar">العربية</option></select></div>
       <div class="fld" style="margin-inline-start:auto"><label>${t('Rates of')}</label><b>${short(D.at)}</b></div>
     </div></div>`;
   }
   function bindOpts(re) {
     const upd = () => { opt.company = $('oCo').value.trim(); opt.valid = $('oVa').value.trim(); localStorage.setItem('kx-corp-post', JSON.stringify(opt)); re(); };
     let tm; $('oCo').oninput = $('oVa').oninput = () => { clearTimeout(tm); tm = setTimeout(upd, 350); };
+    $('oLg').value = opt.lang; $('oLg').onchange = () => { opt.lang = $('oLg').value; upd(); };
   }
   async function showMain() {
     $('app').innerHTML = optsHTML() + `<div class="card"><div class="pic"><canvas id="cv"></canvas><div class="pacts"><b>${t('Main post')}</b>
@@ -248,7 +265,7 @@
     const cv = (c) => document.querySelector(`canvas[data-c="${c}"]`);
     const re = async () => { for (const r of L) await drawOne(cv(r.c), r); }; bindOpts(re); await re();
     if (QC && cv(QC)) { const one = cv(QC).closest('.one'); one.style.outline = '3px solid #f7c21e'; one.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
-    $('app').querySelectorAll('[data-sh]').forEach((b) => (b.onclick = () => { const r = L.find((x) => x.c === b.dataset.sh); share(cv(r.c), fname(r.c), `${r.c}: ` + cols().map((k) => `${LBL[k][0]} ${fx(r[k])}`).join(' · ')); }));
+    $('app').querySelectorAll('[data-sh]').forEach((b) => (b.onclick = () => { const r = L.find((x) => x.c === b.dataset.sh); share(cv(r.c), fname(r.c)); }));
     $('app').querySelectorAll('[data-dl]').forEach((b) => (b.onclick = () => down(cv(b.dataset.dl), fname(b.dataset.dl))));
     $('all').onclick = async () => { for (const r of L) { await down(cv(r.c), fname(r.c)); await new Promise((ok) => setTimeout(ok, 400)); } };
   }
@@ -257,6 +274,7 @@
     const L = act();
     $('app').innerHTML = `<div class="card"><div class="qf">
       <div class="fld"><label>${t('Company')}</label><input id="qCo" maxlength="80" value="${esc(opt.company)}"></div>
+      <div class="fld"><label>${t('Post language')}</label><select id="qLg"><option value="en">English</option><option value="ar">العربية</option></select></div>
       <div class="fld"><label>${t('Currency')}</label><select id="qC">${L.map((r) => `<option value="${r.c}">${r.c} · ${esc(r.name)}</option>`).join('')}</select></div>
       <div class="fld"><label>${t('Side')}</label><select id="qS"><option value="sell">${t('Customer buys (we sell)')}</option><option value="buy">${t('Customer sells (we buy)')}</option></select></div>
       <div class="fld"><label>${t('Amount')}</label><input id="qA" inputmode="decimal" placeholder="100,000"></div>
@@ -269,9 +287,10 @@
     const setRate = () => { const r = L.find((x) => x.c === $('qC').value); $('qR').value = r && r[$('qS').value] != null ? (+r[$('qS').value]).toFixed(D.dec) : ''; tot(); };
     const tot = () => { const a = num($('qA').value), r = num($('qR').value); $('qT').textContent = a && r ? (a * r).toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 }) : '—'; };
     $('qC').onchange = $('qS').onchange = setRate; $('qA').oninput = $('qR').oninput = tot; setRate();
+    let LQ = null; $('qLg').value = opt.lang; $('qLg').onchange = async () => { opt.lang = $('qLg').value; localStorage.setItem('kx-corp-post', JSON.stringify(opt)); if (LQ) await drawQuote($('qcv'), LQ); };
     $('qGo').onclick = async () => {
       try { const j = await api({ body: { act: 'quote', company: $('qCo').value.trim(), c: $('qC').value, side: $('qS').value, amt: num($('qA').value), rate: num($('qR').value), valid: $('qV').value.trim() } });
-        quotes = j.quotes; $('qPast').innerHTML = past(); const cv = $('qcv'); await drawQuote(cv, j.quote); cv.hidden = false; $('qSh').hidden = $('qDl').hidden = false; msg(t('Saved') + ' ✓', true);
+        quotes = j.quotes; $('qPast').innerHTML = past(); const cv = $('qcv'); LQ = j.quote; await drawQuote(cv, j.quote); cv.hidden = false; $('qSh').hidden = $('qDl').hidden = false; msg(t('Saved') + ' ✓', true);
         $('qSh').onclick = () => share(cv, 'quotation-' + j.quote.id + '.png'); $('qDl').onclick = () => down(cv, 'quotation-' + j.quote.id + '.png');
       } catch (e) { msg(e.message); }
     };
