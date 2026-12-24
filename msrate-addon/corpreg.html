@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Corporate Registration — MS Rate</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Cairo,Tahoma,sans-serif;color:#13234a}
+  body.cust{background:linear-gradient(160deg,#0c1d55 0%,#13307f 55%,#0c1d55 100%);min-height:100vh}
+  main{max-width:1440px;margin:0 auto;padding:26px 22px 80px}
+  .eyebrow{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:800;letter-spacing:2px;color:#a9bcdc}
+  .eyebrow::before{content:"";width:22px;height:3px;border-radius:2px;background:#f7c21e}
+  h1{font-size:28px;font-weight:800;margin:6px 0 4px;color:#fff}
+  .sub{font-size:14px;margin:0 0 16px;color:#cfdaf0}
+  .hd{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:12px;color:#fff;margin-bottom:14px}
+  .brand b{font-size:22px;font-weight:900;letter-spacing:1px}.brand b i{font-style:normal;color:#f7c21e}
+  .brand .lg{margin-inline-start:auto}
+  .card{background:#fff;border-radius:16px;box-shadow:0 10px 30px rgba(5,20,60,.25);margin-bottom:14px;overflow:hidden}
+  .sh{display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid #edf1f8;background:#fbfcff}
+  .sh .n{width:30px;height:30px;border-radius:50%;background:#0c1d55;color:#fff;font-weight:900;font-size:14px;display:grid;place-items:center;flex:none}
+  .sh h2{margin:0;font-size:16.5px;font-weight:800}.sh h2 em{font-style:normal;color:#5b6b8c;font-weight:700}
+  .sh .rt{margin-inline-start:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .sb{padding:16px 18px}
+  .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 14px}
+  .grid .w2{grid-column:span 2}.grid .w4{grid-column:1/-1}
+  .fld{display:flex;flex-direction:column;gap:4px;min-width:0}
+  .fld label{font-size:12px;font-weight:800;color:#3b4a6b}.fld label .rq{color:#dc2626}
+  input,select,textarea{height:40px;border:1.5px solid #d5ddec;border-radius:10px;font:inherit;font-weight:700;font-size:14px;padding:0 11px;background:#fff;color:#13234a;width:100%;min-width:0}
+  textarea{height:70px;padding:8px 11px;resize:vertical}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:#2563eb;box-shadow:0 0 0 3px rgba(37,99,235,.15)}
+  input[readonly]{background:#f3f6fb;color:#5b6b8c}
+  input.bad{border-color:#dc2626;background:#fff5f5}
+  input:disabled,select:disabled,textarea:disabled{background:#f6f8fc;color:#475569}
+  .kbtn{height:38px;border-radius:10px;border:0;font:inherit;font-weight:800;font-size:13.5px;padding:0 14px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+  .kbtn:disabled{opacity:.45;cursor:default}
+  .sm{height:30px;font-size:12.5px;padding:0 10px;border-radius:8px}
+  .b-gh{background:#eef2fb;color:#1d3a9a}.b-ok{background:#16a34a;color:#fff}.b-pr{background:#0c1d55;color:#fff}.b-bl{background:#1d6fd1;color:#fff}
+  .b-go{background:linear-gradient(180deg,#f7d46a,#e0a92a);color:#3d2a00}.b-wa{background:#25d366;color:#fff}.b-x{background:#fff;color:#b91c1c;border:1px solid #fecaca}
+  .b-ln{background:#fff;color:#1d3a9a;border:1px solid #d5ddec}
+  /* documents */
+  .warnbox{background:#fff7e6;border:1px solid #fcd9a0;border-inline-start:4px solid #f59e0b;border-radius:12px;padding:10px 14px;color:#9a5b00;font-size:13px;font-weight:700;margin-bottom:12px}
+  .okbox{background:#ecfdf3;border:1px solid #bbf0cf;border-inline-start:4px solid #16a34a;border-radius:12px;padding:10px 14px;color:#166534;font-size:13px;font-weight:800;margin-bottom:12px}
+  .doc{border:1px solid #e3e9f4;border-radius:14px;padding:12px 14px;margin-bottom:10px;background:#fff}
+  .doc.has{border-color:#bbf0cf;background:#fbfffc}.doc.exp{border-color:#fecaca;background:#fffafa}
+  .dt{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+  .dt b{font-size:14px;font-weight:800}.dt .rq{color:#dc2626;font-weight:900}
+  .tag{font-size:11.5px;font-weight:800;border-radius:999px;padding:2px 10px}
+  .t-rq{background:#fff3d6;color:#b45309}.t-ok{background:#dcfce7;color:#15803d}.t-ex{background:#fee2e2;color:#b91c1c}.t-op{background:#f1f5f9;color:#64748b}
+  .drow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 14px}
+  .fpick{display:flex;align-items:center;gap:10px;height:40px;border:1.5px solid #d5ddec;border-radius:10px;padding:0 6px;background:#fff;min-width:0}
+  .fpick button{height:30px}.fpick span{font-size:13px;color:#5b6b8c;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .dacts{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+  .prog{height:4px;border-radius:3px;background:#e2e8f0;overflow:hidden;margin-top:8px}.prog i{display:block;height:100%;background:#1d6fd1;width:0}
+  /* ownership */
+  .cert{border:1.5px dashed #e0b44a;background:#fffbef;border-radius:14px;padding:12px 14px;margin-bottom:12px}
+  .cert .ct{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}.cert .ct b{font-size:14px}.cert .ct small{color:#7a6a3a;font-weight:700}
+  .cert .ct .hint{margin-inline-start:auto;background:#fff3d6;color:#b45309;border-radius:999px;padding:3px 12px;font-size:12px;font-weight:800}
+  .people{width:100%;border-collapse:separate;border-spacing:0 8px}
+  .people td{padding:0 4px;vertical-align:bottom}.people td:first-child{padding-inline-start:0}
+  .pk{font-size:11.5px;font-weight:900;border-radius:999px;padding:4px 10px;white-space:nowrap;display:inline-block}
+  .k-partner{background:#e0ecff;color:#1d4ed8}.k-mgmt{background:#ede9fe;color:#6d28d9}.k-signatory{background:#e0f2fe;color:#0369a1}.k-ubo{background:#fff3d6;color:#b45309}
+  .addp{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+  .empty{text-align:center;color:#64748b;font-size:13px;font-weight:700;padding:18px}
+  /* signature */
+  .decl{background:#f7f9fd;border:1px solid #e3e9f4;border-radius:12px;padding:12px 14px;font-size:13.5px;line-height:1.7;color:#334155;margin-bottom:12px}
+  .decl label{display:flex;gap:10px;align-items:flex-start;font-weight:800;color:#13234a;margin-top:8px}.decl input{width:18px;height:18px;flex:none;margin-top:4px}
+  .pad{position:relative;border:2px dashed #b9c6e0;border-radius:14px;background:#fff;touch-action:none;height:210px;max-width:640px}
+  .pad canvas{width:100%;height:100%;display:block;cursor:crosshair}
+  .pad .ph{position:absolute;inset:0;display:grid;place-items:center;color:#a0aec0;font-weight:800;pointer-events:none}
+  .pad .ln{position:absolute;left:24px;right:24px;bottom:44px;border-bottom:1.5px solid #cbd5e1;pointer-events:none}
+  .sigimg{max-width:640px;border:1px solid #e3e9f4;border-radius:14px;background:#fff;padding:6px}
+  .sigimg img{display:block;max-width:100%;height:auto}
+  /* bar */
+  .bar{position:sticky;bottom:12px;z-index:30;display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#0e2a5c;border:1px solid rgba(255,255,255,.15);border-radius:16px;padding:10px 14px;box-shadow:0 14px 36px rgba(0,0,0,.35);color:#fff}
+  .bar .st{font-weight:800;font-size:13px;color:#c9d5f5}.bar .st b{color:#fff}
+  .bar .sp{margin-inline-start:auto;display:flex;gap:8px;flex-wrap:wrap}
+  .pill{font-size:12px;font-weight:900;border-radius:999px;padding:3px 11px;white-space:nowrap}
+  .s-draft{background:#e2e8f0;color:#334155}.s-link{background:#e0f2fe;color:#0369a1}.s-submitted{background:#fff3d6;color:#b45309}.s-authorized{background:#dcfce7;color:#15803d}.s-rejected{background:#fee2e2;color:#b91c1c}
+  /* list */
+  .tabs{display:flex;gap:6px;flex-wrap:wrap}
+  .tabs button{height:34px;border-radius:999px;border:1px solid #d5ddec;background:#fff;font:inherit;font-weight:800;font-size:13px;padding:0 14px;cursor:pointer;color:#334155}
+  .tabs button.on{background:#0c1d55;color:#fff;border-color:#0c1d55}.tabs button i{font-style:normal;opacity:.7;margin-inline-start:4px}
+  table.lst{width:100%;border-collapse:collapse;font-size:13.5px}
+  .lst th{text-align:start;font-size:12px;color:#5b6b8c;font-weight:800;padding:10px 12px;border-bottom:1px solid #e3e9f4;white-space:nowrap}
+  .lst td{padding:11px 12px;border-bottom:1px solid #eef2f7;vertical-align:middle}
+  .lst tr.r{cursor:pointer}.lst tr.r:hover td{background:#f7f9ff}
+  .lst td b{display:block;font-weight:800}.lst td small{color:#64748b;font-weight:700}
+  .linkbox{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#eef6ff;border:1px solid #cfe2ff;border-radius:12px;padding:10px 12px;margin:0 18px 14px}
+  .linkbox input{flex:1;min-width:220px;background:#fff;font-size:13px}
+  .linkbox small{width:100%;color:#3b5b8c;font-weight:700}
+  .note{background:#fee2e2;border:1px solid #fecaca;border-radius:12px;padding:10px 14px;color:#991b1b;font-weight:800;font-size:13px;margin:14px 18px 0}
+  .dlg{position:fixed;inset:0;background:rgba(5,15,45,.6);z-index:100;display:grid;place-items:center;padding:20px}
+  .dlg .box{background:#fff;border-radius:16px;max-width:980px;width:100%;max-height:90vh;overflow:auto;padding:16px}
+  .dlg .box h3{margin:0 0 10px;font-size:16px;display:flex;align-items:center;gap:10px}.dlg .box h3 button{margin-inline-start:auto}
+  .dlg img{max-width:100%;display:block;margin:0 auto 10px;border:1px solid #e3e9f4;border-radius:8px}
+  .dlg iframe{width:100%;height:72vh;border:1px solid #e3e9f4;border-radius:8px}
+  .toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#0c1d55;color:#fff;padding:10px 18px;border-radius:12px;font-weight:800;z-index:200;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+  .toast.err{background:#b91c1c}
+  .done{text-align:center;padding:40px 20px}.done .ic{font-size:54px}.done h2{margin:8px 0;font-size:22px}.done p{color:#475569;font-weight:700}
+  [dir=rtl] .fpick span{direction:rtl}
+  @media (max-width:1000px){ .grid,.drow{grid-template-columns:repeat(2,minmax(0,1fr))} }
+  @media (max-width:620px){ main{padding:18px 10px 100px} .grid,.drow{grid-template-columns:1fr} .grid .w2{grid-column:auto} h1{font-size:23px}
+    .people,.people tbody,.people tr,.people td{display:block;width:100%} .people tr{border:1px solid #e3e9f4;border-radius:12px;padding:8px;margin-bottom:8px} .people td{padding:3px 0} .lst .hm{display:none} }
+  @media print{ body,body.cust{background:#fff!important} .bar,.dacts,.addp,.noprint,.linkbox,#kx-shell-hide{display:none!important} .card{box-shadow:none;border:1px solid #ccc;break-inside:avoid} h1,.eyebrow,.sub,.brand{color:#000!important} main{padding:0} }
+</style>
+</head>
+<body>
+<main id="app"><div class="eyebrow" data-t="CORPORATE">CORPORATE</div><h1>Corporate Registration</h1><p class="sub">Loading…</p></main>
+<script>
+(() => {
+  const CUST = /^\/c\/[A-Za-z0-9]{24}\/?$/.test(location.pathname), TOK = CUST ? location.pathname.split('/')[2] : '';
+  if (CUST) document.body.classList.add('cust');
+  let AR = CUST ? (localStorage.getItem('creg-lang') || (/^ar/i.test(navigator.language || '') ? 'ar' : 'en')) === 'ar' : (localStorage.getItem('msr-lang') || '') === 'ar';
+  const T = {
+    CORPORATE: 'الشركات', 'Corporate Registration': 'تسجيل الشركات', 'CUSTOMER REGISTRATION': 'تسجيل عميل',
+    'New corporate customers are sent for supervisor authorization before they can transact.': 'الشركات الجديدة تروح للمشرف يعتمدها قبل ما تقدر تحوّل.',
+    'Please fill in your company details, upload the documents, and sign at the end. Your answers are saved as you go.': 'عبّ بيانات شركتك وارفع المستندات ووقّع في الآخر. اللي تكتبه ينحفظ أول بأول.',
+    'Corporate Information': 'بيانات الشركة', 'Corporate Documents': 'مستندات الشركة', 'Corporate Address': 'عنوان الشركة', 'Ownership Information': 'بيانات الملكية', 'Know Your Customer (KYC)': 'اعرف عميلك (KYC)', 'Declaration and Signature': 'الإقرار والتوقيع',
+    'Company Type': 'نوع الشركة', 'English Name': 'الاسم بالإنجليزي', 'Arabic Name': 'الاسم بالعربي', Mobile: 'الموبايل', Phone: 'الهاتف', Nationality: 'الجنسية', Email: 'الإيميل', 'Commercial Registration Number': 'رقم السجل التجاري', 'Entity Civil Number': 'الرقم المدني للجهة', 'Trade License Number': 'رقم الرخصة التجارية',
+    Upload: 'رفع', 'Upload Date': 'تاريخ الرفع', 'Expiry Date': 'تاريخ الانتهاء', 'Stored Filename': 'اسم الملف المحفوظ', 'Choose File': 'اختر ملف', 'No file chosen': 'ما في ملف', Scan: 'مسح', Preview: 'عرض', Print: 'طباعة', Clear: 'مسح الملفات',
+    Required: 'مطلوب', '(If any)': '(إن وجد)', Uploaded: 'مرفوع', Expired: 'منتهي', 'Expires soon': 'ينتهي قريباً',
+    'Required documents not uploaded yet': 'مستندات مطلوبة ما انرفعت', 'The supervisor cannot authorize the customer until all required documents are uploaded.': 'المشرف ما يقدر يعتمد العميل لين تنرفع كل المستندات المطلوبة.', 'All required documents are uploaded ✓': 'كل المستندات المطلوبة مرفوعة ✓',
+    'Kuwait Local Area': 'المنطقة', Block: 'القطعة', Street: 'الشارع', Building: 'المبنى', Office: 'المكتب', Choose: 'اختر',
+    'Beneficial Owner Certificate': 'شهادة المستفيد الحقيقي', '(issued by the Ministry of Commerce and Industry)': '(من وزارة التجارة والصناعة)', 'Upload the certificate copy in Corporate Documents': 'ارفع صورة الشهادة في مستندات الشركة', 'Certificate number': 'رقم الشهادة', 'Certificate issue date': 'تاريخ إصدار الشهادة',
+    '+ Partner': '+ شريك', '+ Management': '+ إدارة', '+ Authorized Signatory': '+ مفوّض بالتوقيع', '+ Beneficial Owner': '+ مستفيد حقيقي', 'Add the partners / owner, managers and authorized signatories.': 'أضف الشركاء / المالك، والمدراء، والمفوّضين بالتوقيع.',
+    'Full name': 'الاسم الكامل', 'Civil ID / Passport': 'المدني / الجواز', 'ID expiry': 'انتهاء الهوية', 'Share %': 'النسبة %', Position: 'المنصب',
+    'Business activity': 'نشاط الشركة', 'Annual turnover (KWD)': 'المبيعات السنوية (د.ك)', 'Source of funds': 'مصدر الأموال', Details: 'التفاصيل', 'Transfers per month': 'عدد التحويلات بالشهر', 'Expected monthly amount (KWD)': 'المبلغ الشهري المتوقع (د.ك)', 'Main destination countries': 'الدول اللي تحوّلون لها', 'Purpose of transfers': 'الغرض من التحويلات', 'Politically exposed person (PEP)?': 'في شخص سياسي ممثّل (PEP)؟',
+    'Business revenue': 'إيرادات النشاط', 'Capital': 'رأس المال', 'Loans / financing': 'قروض / تمويل', 'Other': 'أخرى', 'Supplier payments': 'دفعات الموردين', 'Salaries': 'رواتب', 'Rent and services': 'إيجارات وخدمات', 'Investment': 'استثمار', No: 'لا', Yes: 'نعم', 'Who, and their position': 'مين، ومنصبه',
+    declTxt: 'أقر بأن البيانات والمستندات المقدّمة صحيحة وكاملة ومحدّثة، وأن الأموال من مصادر مشروعة، وأتعهد بإبلاغ KIECO EXCHANGE بأي تغيير. وأفوّض KIECO EXCHANGE بالتحقق من هذه البيانات.',
+    'I agree': 'أوافق على الإقرار', 'Signatory name': 'اسم الموقّع', 'Sign here': 'وقّع هنا', 'Sign again': 'وقّع من جديد', 'Clear signature': 'امسح التوقيع', 'Signed': 'وقّع', 'Keep the signature': 'احفظ التوقيع',
+    Save: 'حفظ', Saved: 'انحفظ ✓', 'Saving…': 'يحفظ…', 'Not saved': 'ما انحفظ', 'Sign and submit': 'وقّع وأرسل', 'Send for authorization': 'أرسل للاعتماد', Authorize: 'اعتماد', 'Send back': 'رجّعها', 'Open again': 'افتحها من جديد', Delete: 'حذف', 'Print the form': 'اطبع النموذج',
+    'Link for the customer': 'رابط للعميل', 'New link': 'رابط جديد', 'Stop the link': 'وقّف الرابط', Copy: 'نسخ', Copied: 'انسخ ✓', WhatsApp: 'واتساب', 'The customer fills, uploads and signs from this link. It ends when they submit, or on': 'العميل يعبّي ويرفع ويوقّع من هذا الرابط. ينتهي لما يرسل، أو في',
+    '← All registrations': '← كل التسجيلات', '+ New registration': '+ تسجيل جديد', Search: 'بحث', All: 'الكل', Company: 'الشركة', Type: 'النوع', Status: 'الحالة', Created: 'أنشئ', 'Last change': 'آخر تغيير', 'No registrations yet': 'ما في تسجيلات للحين',
+    draft: 'مسودة', link: 'عند العميل', submitted: 'ينتظر الاعتماد', authorized: 'معتمد', rejected: 'مرجّع',
+    'Missing': 'ناقص', 'Sent back': 'مرجّعة', 'Reason to send back': 'سبب الإرجاع', 'Delete this registration and its files?': 'تحذف هذا التسجيل وملفاته؟', 'Clear the files of this document?': 'تمسح ملفات هذا المستند؟',
+    'Thank you': 'شكراً لك', 'Your registration was sent. KIECO EXCHANGE will contact you after checking it.': 'انرسل تسجيلك. بيتواصل معك KIECO EXCHANGE بعد ما يراجعه.', 'Link ends': 'ينتهي الرابط', 'Uploading…': 'يرفع…', 'by': 'بواسطة', 'Authorized by': 'اعتمدها',
+    'Only PDF, JPG or PNG files': 'بس ملفات PDF أو JPG أو PNG', 'The file is over 10 MB': 'الملف أكبر من 10 ميجا', 'Files': 'الملفات',
+  };
+  const EN = { declTxt: 'I confirm that the information and documents given are true, complete and up to date, that the funds are from lawful sources, and that I will tell KIECO EXCHANGE of any change. I authorize KIECO EXCHANGE to verify this information.' };
+  const t = (k) => (AR ? T[k] || EN[k] || k : EN[k] || k), esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const $ = (id) => document.getElementById(id), app = $('app');
+  const NATS = ['Kuwait', 'Saudi Arabia', 'United Arab Emirates', 'Qatar', 'Bahrain', 'Oman', 'Egypt', 'Jordan', 'Lebanon', 'Syria', 'Iraq', 'Iran', 'India', 'Pakistan', 'Bangladesh', 'Sri Lanka', 'Nepal', 'Philippines', 'Indonesia', 'China', 'Turkey', 'United Kingdom', 'United States', 'Other'];
+  const BASE = CUST ? '/api/x/creg/' + TOK : '/api/x/corpreg';
+  const api = async (q, body) => { const r = await fetch(BASE + (q || ''), body ? { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : { credentials: 'same-origin' }); const j = await r.json().catch(() => ({})); if (!r.ok) { const e = new Error(j.error || 'Error ' + r.status); e.j = j; throw e; } return j; };
+  const toast = (m, err) => { const d = document.createElement('div'); d.className = 'toast' + (err ? ' err' : ''); d.textContent = m; document.body.appendChild(d); setTimeout(() => d.remove(), err ? 5200 : 2200); };
+  const dmy = (iso) => { if (!iso) return ''; const d = new Date(Date.parse(iso) + 3 * 3600e3); return `${String(d.getUTCDate()).padStart(2, '0')}/${String(d.getUTCMonth() + 1).padStart(2, '0')}/${String(d.getUTCFullYear()).slice(2)}`; };
+  const dmyt = (iso) => { if (!iso) return ''; const d = new Date(Date.parse(iso) + 3 * 3600e3); return dmy(iso) + ' ' + String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0'); };
+  const DMY = /^(0[1-9]|[12]\d|3[01])\/(0[1-9]|1[0-2])\/\d{2}$/;
+  const dval = (s) => { if (!DMY.test(s || '')) return null; const [d, m, y] = s.split('/').map(Number); return Date.UTC(2000 + y, m - 1, d); };
+  const size = (n) => (n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB');
+  let SC = null, R = null, MISS = [], CAN = { reg: CUST, auth: false }, LIST = [], FT = '', FQ = '', dirty = false, saveT = 0, saving = false, EXP = null;
+  const ro = () => !R || (CUST ? false : !CAN.reg) || R.st === 'authorized' || (!CUST && R.st === 'submitted' && !CAN.auth && false);
+  const nm = (o) => (AR ? o.ar || o.en : o.en);
+  const docsOf = () => (SC.types.find((x) => x.k === (R.info || {}).type) || SC.types[0]).docs.map((k) => SC.doc[k]);
+  document.documentElement.dir = AR ? 'rtl' : 'ltr'; document.documentElement.lang = AR ? 'ar' : 'en';
+
+  // ---------- list (staff) ----------
+  function drawList() {
+    const cnt = (s) => LIST.filter((x) => !s || x.st === s).length;
+    const rows = LIST.filter((x) => (!FT || x.st === FT) && (!FQ || (x.name || '').toLowerCase().includes(FQ.toLowerCase())));
+    const typ = (k) => { const o = SC.types.find((x) => x.k === k); return o ? nm(o) : k; };
+    app.innerHTML = `<div class="hd"><div><div class="eyebrow">${esc(t('CORPORATE'))}</div><h1>${esc(t('Corporate Registration'))}</h1><p class="sub">${esc(t('New corporate customers are sent for supervisor authorization before they can transact.'))}</p></div>
+      ${CAN.reg ? `<button class="kbtn b-go" id="new" type="button" style="margin-bottom:16px">${esc(t('+ New registration'))}</button>` : ''}</div>
+      <div class="card"><div class="sh" style="flex-wrap:wrap"><div class="tabs">${['', 'draft', 'link', 'submitted', 'rejected', 'authorized'].map((s) => `<button type="button" data-ft="${s}" class="${FT === s ? 'on' : ''}">${esc(s ? t(s) : t('All'))}<i>${cnt(s)}</i></button>`).join('')}</div>
+      <div class="rt"><input id="q" placeholder="${esc(t('Search'))}" value="${esc(FQ)}" style="width:220px;height:36px"></div></div>
+      ${rows.length ? `<table class="lst"><tr><th>${esc(t('Company'))}</th><th class="hm">${esc(t('Type'))}</th><th>${esc(t('Status'))}</th><th class="hm">${esc(t('Created'))}</th><th class="hm">${esc(t('Last change'))}</th></tr>${rows.map((x) => `<tr class="r" data-id="${esc(x.id)}"><td><b>${esc(x.name)}</b><small>${esc(x.id)}</small></td><td class="hm">${esc(typ(x.type))}</td><td><span class="pill s-${esc(x.st)}">${esc(t(x.st))}</span></td><td class="hm"><b>${esc(dmy(x.cr))}</b><small>${esc(x.crb || '')}</small></td><td class="hm"><b>${esc(dmyt(x.at))}</b><small>${esc(x.by || '')}</small></td></tr>`).join('')}</table>` : `<div class="empty">${esc(t('No registrations yet'))}</div>`}</div>`;
+    app.querySelectorAll('[data-ft]').forEach((b) => (b.onclick = () => { FT = b.dataset.ft; drawList(); }));
+    const q = $('q'); q.oninput = () => { FQ = q.value; const p = q.selectionStart; drawList(); const n = $('q'); n.focus(); n.setSelectionRange(p, p); };
+    app.querySelectorAll('tr.r').forEach((tr) => (tr.onclick = () => openReg(tr.dataset.id)));
+    if ($('new')) $('new').onclick = async () => { try { const j = await api('', { act: 'new', info: { type: 'wll', nat: 'Kuwait' } }); R = j.r; MISS = j.missing; history.pushState({}, '', '?id=' + R.id); drawForm(); } catch (e) { toast(e.message, 1); } };
+  }
+  async function loadList() { const j = await api(''); SC = j.schema; CAN = j.can; LIST = j.list || []; drawList(); }
+  async function openReg(id) { try { const j = await api('?id=' + encodeURIComponent(id)); SC = j.schema; CAN = j.can; R = j.r; MISS = j.missing; history.pushState({}, '', '?id=' + id); drawForm(); scrollTo(0, 0); } catch (e) { toast(e.message, 1); } }
+  window.onpopstate = () => { const id = new URLSearchParams(location.search).get('id'); if (!CUST) { if (id) openReg(id); else loadList().catch((e) => toast(e.message, 1)); } };
+
+  // ---------- the form ----------
+  const F = (path, label, o = {}) => { const v = get(path) ?? ''; const req = o.req ? ' <span class="rq">*</span>' : '';
+    const dis = ro() ? ' disabled' : '';
+    let ctl;
+    if (o.sel) ctl = `<select data-p="${path}"${dis}>${o.ph ? `<option value="">${esc(t(o.ph))}</option>` : ''}${o.sel.map((x) => { const [val, lab] = Array.isArray(x) ? x : [x, x]; return `<option value="${esc(val)}"${String(v) === String(val) ? ' selected' : ''}>${esc(lab)}</option>`; }).join('')}</select>`;
+    else if (o.ta) ctl = `<textarea data-p="${path}"${dis}>${esc(v)}</textarea>`;
+    else ctl = `<input dir="auto" data-p="${path}" value="${esc(v)}"${o.date ? ' data-date="1" placeholder="DD/MM/YY" inputmode="numeric" maxlength="8"' : ''}${o.num ? ' inputmode="decimal"' : ''}${o.type ? ` type="${o.type}"` : ''}${dis}>`;
+    return `<div class="fld${o.cls ? ' ' + o.cls : ''}"><label>${esc(t(label))}${req}</label>${ctl}</div>`; };
+  function get(path) { let o = R; for (const k of path.split('.')) { if (o == null) return null; o = o[k]; } return o; }
+  function set(path, v) { if (path.startsWith('sign.') && !R.sign) R.sign = {}; const ks = path.split('.'); let o = R; ks.slice(0, -1).forEach((k) => { if (o[k] == null || typeof o[k] !== 'object') o[k] = /^\d+$/.test(k) ? [] : {}; o = o[k]; }); o[ks[ks.length - 1]] = v; }
+  const kinds = () => SC.kinds;
+  function docState(d) { const x = (R.docs || {})[d.k] || {}, n = (x.files || []).length, e = dval(x.exp), today = Date.now();
+    if (n && e != null && e < today) return 'ex'; if (n && e != null && e < today + 30 * 864e5) return 'soon'; return n ? 'ok' : d.r ? 'rq' : 'op'; }
+  function drawDocs() {
+    const ds = docsOf(), need = ds.filter((d) => d.r && !(((R.docs || {})[d.k] || {}).files || []).length);
+    return `${need.length ? `<div class="warnbox">⚠ ${esc(t('Required documents not uploaded yet'))} (${need.length}): ${need.map((d) => esc(nm(d))).join(' · ')}<br>${esc(t('The supervisor cannot authorize the customer until all required documents are uploaded.'))}</div>` : `<div class="okbox">${esc(t('All required documents are uploaded ✓'))}</div>`}
+      ${ds.map((d) => { const x = (R.docs || {})[d.k] || {}, fs = x.files || [], s = docState(d);
+        const tag = s === 'ex' ? `<span class="tag t-ex">${esc(t('Expired'))}</span>` : s === 'soon' ? `<span class="tag t-rq">${esc(t('Expires soon'))}</span>` : s === 'ok' ? `<span class="tag t-ok">✓ ${esc(t('Uploaded'))}</span>` : d.r ? `<span class="tag t-rq">${esc(t('Required'))}</span>` : `<span class="tag t-op">${esc(t('(If any)'))}</span>`;
+        const dis = ro() ? ' disabled' : '';
+        return `<div class="doc${fs.length ? ' has' : ''}${s === 'ex' ? ' exp' : ''}" data-doc="${d.k}"><div class="dt"><b>${esc(nm(d))}</b>${d.r ? '<span class="rq">*</span>' : ''}${tag}</div>
+          <div class="drow"><div class="fld"><label>${esc(t('Upload'))}</label><div class="fpick"><button type="button" class="kbtn b-ln sm" data-pick="${d.k}"${dis}>${esc(t('Choose File'))}</button><span>${fs.length ? esc(fs.length + ' · ' + size(fs.reduce((a, f) => a + f.size, 0))) : esc(t('No file chosen'))}</span></div></div>
+          ${F('docs.' + d.k + '.up', 'Upload Date', { date: 1 })}${F('docs.' + d.k + '.exp', 'Expiry Date', { date: 1, req: d.e })}
+          <div class="fld"><label>${esc(t('Stored Filename'))}</label><input readonly value="${esc(fs.map((f) => f.fn).join(', '))}" title="${esc(fs.map((f) => f.fn + ' · ' + size(f.size) + ' · ' + dmyt(f.at) + ' · ' + (f.by || '')).join('\n'))}"></div></div>
+          <div class="prog" hidden><i></i></div>
+          <div class="dacts"><button type="button" class="kbtn b-bl sm" data-scan="${d.k}"${dis}>📷 ${esc(t('Scan'))}</button><button type="button" class="kbtn b-ln sm" data-prev="${d.k}"${fs.length ? '' : ' disabled'}>👁 ${esc(t('Preview'))}</button><button type="button" class="kbtn b-ln sm" data-prt="${d.k}"${fs.length ? '' : ' disabled'}>🖨 ${esc(t('Print'))}</button><button type="button" class="kbtn b-ln sm" data-clr="${d.k}"${fs.length && !ro() ? '' : ' disabled'}>✕ ${esc(t('Clear'))}</button></div></div>`; }).join('')}`;
+  }
+  function drawPeople() {
+    const P = (R.own || {}).people || [], K = kinds(), dis = ro() ? ' disabled' : '';
+    const inp = (i, f, ph, o = {}) => `<td><div class="fld"><label>${esc(t(ph))}${o.req ? ' <span class="rq">*</span>' : ''}</label>${o.sel ? `<select data-pp="${i}.${f}"${dis}>${o.sel.map((x) => `<option${P[i][f] === x ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select>` : `<input dir="auto" data-pp="${i}.${f}" value="${esc(P[i][f] || '')}"${o.date ? ' data-date="1" placeholder="DD/MM/YY" inputmode="numeric" maxlength="8"' : ''}${dis}>`}</div></td>`;
+    return `${P.length ? `<table class="people">${P.map((p, i) => `<tr><td style="width:1%"><span class="pk k-${esc(p.kind)}">${esc(K[p.kind][AR ? 1 : 0])}</span></td>${inp(i, 'name', 'Full name', { req: 1 })}${inp(i, 'nat', 'Nationality', { sel: NATS })}${inp(i, 'cid', 'Civil ID / Passport', { req: 1 })}${inp(i, 'cidExp', 'ID expiry', { date: 1 })}${p.kind === 'partner' || p.kind === 'ubo' ? inp(i, 'share', 'Share %') : inp(i, 'pos', 'Position')}${inp(i, 'mob', 'Mobile')}<td style="width:1%">${ro() ? '' : `<button type="button" class="kbtn b-x sm" data-rmp="${i}">✕</button>`}</td></tr>`).join('')}</table>` : `<div class="empty">${esc(t('Add the partners / owner, managers and authorized signatories.'))}</div>`}
+      ${ro() ? '' : `<div class="addp"><button type="button" class="kbtn b-bl" data-addp="partner">${esc(t('+ Partner'))}</button><button type="button" class="kbtn b-bl" data-addp="mgmt">${esc(t('+ Management'))}</button><button type="button" class="kbtn b-bl" data-addp="signatory">${esc(t('+ Authorized Signatory'))}</button><button type="button" class="kbtn b-go" data-addp="ubo">${esc(t('+ Beneficial Owner'))}</button></div>`}`;
+  }
+  function drawSign() {
+    const s = R.sign, dis = ro() ? ' disabled' : '';
+    return `<div class="decl">${esc(t('declTxt'))}<label><input type="checkbox" id="agree"${s && s.png ? ' checked' : ''}${dis}> ${esc(t('I agree'))}</label></div>
+      <div class="grid" style="margin-bottom:12px">${F('sign.name', 'Signatory name', { req: 1, cls: 'w2' })}${F('sign.pos', 'Position')}</div>
+      ${s && s.png ? `<div class="sigimg"><img src="${esc(s.png)}" alt="signature"></div><div style="font-size:12.5px;color:#475569;font-weight:700;margin-top:6px">${esc(t('Signed'))} · ${esc(dmyt(s.at))}${s.by ? ' · ' + esc(t('by')) + ' ' + esc(s.by) : ''}</div>${ro() ? '' : `<div class="dacts"><button type="button" class="kbtn b-ln sm" id="resign">${esc(t('Sign again'))}</button></div>`}`
+        : ro() ? '' : `<div class="pad" id="pad"><canvas id="cv"></canvas><div class="ln"></div><div class="ph" id="ph">✍ ${esc(t('Sign here'))}</div></div><div class="dacts"><button type="button" class="kbtn b-ln sm" id="sclr">${esc(t('Clear signature'))}</button><button type="button" class="kbtn b-ok sm" id="skeep" disabled>${esc(t('Keep the signature'))}</button></div>`}`;
+  }
+  function drawForm() {
+    const i = R.info || {}, typ = SC.types.find((x) => x.k === i.type) || SC.types[0];
+    const head = CUST ? `<div class="brand"><b>KIECO <i>EXCHANGE</i></b><button type="button" class="kbtn b-ln sm lg" id="lang">${AR ? 'English' : 'عربي'}</button></div>
+        <div class="eyebrow">${esc(t('CUSTOMER REGISTRATION'))}</div><h1>${esc(t('Corporate Registration'))}</h1><p class="sub">${esc(t('Please fill in your company details, upload the documents, and sign at the end. Your answers are saved as you go.'))}${EXP ? ` · ${esc(t('Link ends'))} ${esc(dmy(EXP))}` : ''}</p>`
+      : `<div class="hd"><div><div class="eyebrow">${esc(t('CORPORATE'))}</div><h1>${esc(t('Corporate Registration'))}</h1><p class="sub">${esc(t('New corporate customers are sent for supervisor authorization before they can transact.'))}</p></div><button type="button" class="kbtn b-ln noprint" id="back" style="margin-bottom:16px">${esc(t('← All registrations'))}</button></div>`;
+    const link = !CUST && R.tok ? `${location.origin}/c/${R.tok}` : '';
+    app.innerHTML = `${head}
+      ${!CUST && R.st === 'rejected' && R.note ? `<div class="card" style="overflow:visible"><div class="note">${esc(t('Sent back'))}: ${esc(R.note)}</div><div style="height:14px"></div></div>` : ''}
+      ${link ? `<div class="card noprint"><div class="sh"><h2>🔗 ${esc(t('Link for the customer'))}</h2></div><div style="height:12px"></div><div class="linkbox"><input readonly id="lnk" value="${esc(link)}"><button type="button" class="kbtn b-pr sm" id="lcp">${esc(t('Copy'))}</button><a class="kbtn b-wa sm" id="lwa" target="_blank" rel="noopener" href="https://wa.me/${esc(String(i.mob || '').replace(/\D/g, ''))}?text=${encodeURIComponent((AR ? 'السلام عليكم، هذا رابط تسجيل شركتكم لدى KIECO EXCHANGE. عبّوا البيانات وارفعوا المستندات ووقّعوا: ' : 'Hello, this is the link to register your company with KIECO EXCHANGE. Please fill in the details, upload the documents and sign: ') + link)}">${esc(t('WhatsApp'))}</a><button type="button" class="kbtn b-x sm" id="lstop">${esc(t('Stop the link'))}</button><small>${esc(t('The customer fills, uploads and signs from this link. It ends when they submit, or on'))} ${esc(dmy(R.tokExp))}</small></div></div>` : ''}
+      <div class="card"><div class="sh"><span class="n">1</span><h2>${esc(t('Corporate Information'))}</h2></div><div class="sb"><div class="grid">
+        ${F('info.type', 'Company Type', { req: 1, sel: SC.types.map((x) => [x.k, nm(x)]) })}${F('info.en', 'English Name', { req: 1 })}${F('info.ar', 'Arabic Name')}${F('info.mob', 'Mobile', { req: 1, type: 'tel' })}
+        ${F('info.phone', 'Phone', { type: 'tel' })}${F('info.nat', 'Nationality', { sel: NATS })}${F('info.email', 'Email', { type: 'email' })}${F('info.cr', 'Commercial Registration Number', { req: 1 })}
+        ${F('info.civ', 'Entity Civil Number', { req: 1 })}${F('info.tln', 'Trade License Number', { req: 1 })}</div></div></div>
+      <div class="card"><div class="sh"><span class="n">2</span><h2>${esc(t('Corporate Documents'))} <em>· ${esc(nm(typ))}</em></h2></div><div class="sb" id="docs">${drawDocs()}</div></div>
+      <div class="card"><div class="sh"><span class="n">3</span><h2>${esc(t('Corporate Address'))}</h2></div><div class="sb"><div class="grid">
+        ${F('addr.area', 'Kuwait Local Area', { sel: SC.areas, ph: 'Choose' })}${F('addr.block', 'Block')}${F('addr.street', 'Street')}${F('addr.bldg', 'Building')}${F('addr.office', 'Office')}</div></div></div>
+      <div class="card"><div class="sh"><span class="n">4</span><h2>${esc(t('Ownership Information'))}</h2></div><div class="sb">
+        <div class="cert"><div class="ct"><b>🛡 ${esc(t('Beneficial Owner Certificate'))}</b><small>${esc(t('(issued by the Ministry of Commerce and Industry)'))}</small><span class="hint">📎 ${esc(t('Upload the certificate copy in Corporate Documents'))}</span></div>
+          <div class="grid">${F('own.cert', 'Certificate number', { req: 1 })}${F('own.certDate', 'Certificate issue date', { req: 1, date: 1 })}</div></div>
+        <div id="ppl">${drawPeople()}</div></div></div>
+      <div class="card"><div class="sh"><span class="n">5</span><h2>${esc(t('Know Your Customer (KYC)'))}</h2></div><div class="sb"><div class="grid">
+        ${F('kyc.act', 'Business activity', { req: 1, cls: 'w2' })}${F('kyc.turn', 'Annual turnover (KWD)', { num: 1 })}${F('kyc.cnt', 'Transfers per month', { num: 1 })}
+        ${F('kyc.src', 'Source of funds', { req: 1, ph: 'Choose', sel: [['revenue', t('Business revenue')], ['capital', t('Capital')], ['loans', t('Loans / financing')], ['other', t('Other')]] })}${get('kyc.src') === 'other' ? F('kyc.srcx', 'Details') : ''}
+        ${F('kyc.amt', 'Expected monthly amount (KWD)', { req: 1, num: 1 })}${F('kyc.ctry', 'Main destination countries', { req: 1 })}
+        ${F('kyc.purp', 'Purpose of transfers', { req: 1, ph: 'Choose', sel: [['suppliers', t('Supplier payments')], ['salaries', t('Salaries')], ['rent', t('Rent and services')], ['invest', t('Investment')], ['other', t('Other')]] })}${get('kyc.purp') === 'other' ? F('kyc.purpx', 'Details') : ''}
+        ${F('kyc.pep', 'Politically exposed person (PEP)?', { req: 1, ph: 'Choose', sel: [['no', t('No')], ['yes', t('Yes')]] })}${get('kyc.pep') === 'yes' ? F('kyc.pepx', 'Who, and their position', { cls: 'w2' }) : ''}</div></div></div>
+      <div class="card"><div class="sh"><span class="n">6</span><h2>${esc(t('Declaration and Signature'))}</h2></div><div class="sb" id="sgn">${drawSign()}</div></div>
+      <div class="bar noprint">${CUST ? '' : `<span class="pill s-${esc(R.st)}">${esc(t(R.st))}</span>`}<span class="st" id="sv">${esc(dirty ? t('Not saved') : t('Saved'))}</span>${MISS.length ? `<span class="st" title="${esc(MISS.join('\n'))}">⚠ ${esc(t('Missing'))}: <b>${MISS.length}</b></span>` : ''}${R.auth ? `<span class="st">✓ ${esc(t('Authorized by'))} <b>${esc(R.auth.by)}</b> · ${esc(dmyt(R.auth.at))}</span>` : ''}
+        <span class="sp">${actions()}</span></div>`;
+    wire();
+  }
+  function actions() {
+    const b = (id, cls, l, dis) => `<button type="button" class="kbtn ${cls}" id="${id}"${dis ? ' disabled' : ''}>${esc(t(l))}</button>`;
+    if (CUST) return b('save', 'b-gh', 'Save') + b('submit', 'b-go', 'Sign and submit');
+    let h = b('print', 'b-gh', 'Print the form');
+    if (CAN.reg && R.st !== 'authorized') h += b('save', 'b-gh', 'Save') + b('mklink', 'b-wa', R.tok ? 'New link' : 'Link for the customer') + (R.st !== 'submitted' ? b('submit', 'b-go', 'Send for authorization') : '');
+    if (CAN.auth && R.st !== 'authorized') h += b('rej', 'b-x', 'Send back') + b('auth', 'b-ok', 'Authorize', MISS.length);
+    if (CAN.auth && R.st === 'authorized') h += b('reopen', 'b-gh', 'Open again');
+    if (CAN.admin) h += b('del', 'b-x', 'Delete');
+    return h;
+  }
+  // ---------- saving ----------
+  const payload = () => ({ info: R.info, addr: R.addr, kyc: R.kyc, own: R.own, docs: Object.fromEntries(Object.entries(R.docs || {}).map(([k, v]) => [k, { up: v.up || '', exp: v.exp || '' }])), sign: R.sign ? { name: R.sign.name || '', pos: R.sign.pos || '', ...(R.sign._new ? { png: R.sign.png } : {}), ...(R._unsign ? { clear: true } : {}) } : undefined });
+  const mark = () => { dirty = true; const s = $('sv'); if (s) s.textContent = t('Not saved'); clearTimeout(saveT); saveT = setTimeout(save, 1500); };
+  async function save(quiet = true) {
+    if (ro() || saving) return; clearTimeout(saveT); saving = true; const s = $('sv'); if (s) s.textContent = t('Saving…');
+    try { const p = payload(); const j = await api(CUST ? '' : '?id=' + R.id, { act: 'save', id: R.id, ...p }); const keepFocus = document.activeElement && document.activeElement.dataset ? document.activeElement : null;
+      R._unsign = false; R = { ...j.r, info: R.info, addr: R.addr, kyc: R.kyc, own: R.own, docs: mergeDocs(j.r.docs) }; MISS = j.missing; dirty = false; refreshBar(); if (!quiet) toast(t('Saved')); void keepFocus; }
+    catch (e) { const s2 = $('sv'); if (s2) s2.textContent = t('Not saved'); toast(e.message, 1); } finally { saving = false; }
+  }
+  // keep what is being typed; take files from the server
+  const mergeDocs = (sd) => { const o = {}; for (const k of new Set([...Object.keys(sd || {}), ...Object.keys(R.docs || {})])) o[k] = { ...((sd || {})[k] || {}), up: ((R.docs || {})[k] || {}).up ?? (sd[k] || {}).up, exp: ((R.docs || {})[k] || {}).exp ?? (sd[k] || {}).exp }; return o; };
+  function refreshBar() { const bar = app.querySelector('.bar'); if (!bar) return; const tmp = document.createElement('div'); const dirtyNow = dirty; dirty = false;
+    bar.querySelector('#sv').textContent = dirtyNow ? t('Not saved') : t('Saved'); dirty = dirtyNow;
+    const m = bar.querySelector('.st[title]'); const html = MISS.length ? `⚠ ${esc(t('Missing'))}: <b>${MISS.length}</b>` : '';
+    if (m) { if (MISS.length) { m.innerHTML = html; m.title = MISS.join('\n'); } else m.remove(); } else if (MISS.length) { const sp = document.createElement('span'); sp.className = 'st'; sp.title = MISS.join('\n'); sp.innerHTML = html; bar.querySelector('#sv').after(sp); }
+    const a = bar.querySelector('#auth'); if (a) a.disabled = !!MISS.length; void tmp; }
+  // ---------- files ----------
+  const fid = () => { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789', b = crypto.getRandomValues(new Uint8Array(12)); return [...b].map((x) => a[x % a.length]).join(''); };
+  async function shrink(file) {
+    if (!/^image\//.test(file.type) || (file.size < 900 * 1024 && file.type !== 'image/heic')) return file;
+    const url = URL.createObjectURL(file); try { const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; });
+      const k = Math.min(1, 2000 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+      const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+      const b = await new Promise((ok) => c.toBlob(ok, 'image/jpeg', 0.82)); return new File([b], file.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' }); } finally { URL.revokeObjectURL(url); }
+  }
+  async function upFiles(doc, files) {
+    const box = app.querySelector(`.doc[data-doc="${doc}"]`), pg = box && box.querySelector('.prog'), bar = pg && pg.querySelector('i');
+    if (dirty) await save();
+    for (let f0 of files) {
+      let f = await shrink(f0).catch(() => f0);
+      if (!/^(image\/(jpeg|png|webp)|application\/pdf)$/.test(f.type)) { toast(t('Only PDF, JPG or PNG files') + ' — ' + f0.name, 1); continue; }
+      if (f.size > 10 * 1024 * 1024) { toast(t('The file is over 10 MB') + ' — ' + f0.name, 1); continue; }
+      const b64 = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = no; r.readAsDataURL(f); });
+      const PART = 700 * 1024, parts = Math.max(1, Math.ceil(b64.length / PART)), id = fid();
+      if (pg) { pg.hidden = false; bar.style.width = '3%'; }
+      try { for (let n = 0; n < parts; n++) { const j = await api(CUST ? '' : '?id=' + R.id, { act: 'file', id: R.id, doc, fid: id, fn: f.name, mime: f.type, size: f.size, part: n, parts, data: b64.slice(n * PART, (n + 1) * PART) }); if (bar) bar.style.width = Math.round(((n + 1) / parts) * 100) + '%'; if (j.r) { R = { ...j.r, info: R.info, addr: R.addr, kyc: R.kyc, own: R.own, docs: mergeDocs(j.r.docs) }; MISS = j.missing; } } }
+      catch (e) { toast(e.message, 1); }
+    }
+    if (pg) pg.hidden = true; redrawDocs();
+  }
+  function redrawDocs() { const y = scrollY; $('docs').innerHTML = drawDocs(); wireDocs(); refreshBar(); scrollTo(0, y); }
+  const furl = (f) => BASE + (CUST ? '?f=' : '?id=' + R.id + '&f=') + encodeURIComponent(f.fid);
+  function preview(doc) { const d = SC.doc[doc], fs = ((R.docs || {})[doc] || {}).files || [];
+    const w = document.createElement('div'); w.className = 'dlg'; w.innerHTML = `<div class="box"><h3>${esc(nm(d))}<button type="button" class="kbtn b-gh sm">✕</button></h3>${fs.map((f) => `<div style="font-size:12.5px;font-weight:800;color:#475569;margin:6px 0">${esc(f.fn)} · ${esc(size(f.size))} · ${esc(dmyt(f.at))}${f.by ? ' · ' + esc(f.by) : ''} ${!ro() && (!CUST || f.by === 'Customer') ? `<button type="button" class="kbtn b-x sm" data-rmf="${esc(f.fid)}">✕</button>` : ''} <a class="kbtn b-ln sm" target="_blank" rel="noopener" href="${esc(furl(f))}">↗</a></div>${/^image\//.test(f.mime) ? `<img src="${esc(furl(f))}" alt="">` : `<iframe src="${esc(furl(f))}"></iframe>`}`).join('')}</div>`;
+    document.body.appendChild(w); w.onclick = async (e) => { if (e.target === w || e.target.closest('h3 button')) return w.remove(); const rm = e.target.closest('[data-rmf]'); if (rm) { try { const j = await api(CUST ? '' : '?id=' + R.id, { act: 'rmfile', id: R.id, doc, fid: rm.dataset.rmf }); R = { ...j.r, info: R.info, addr: R.addr, kyc: R.kyc, own: R.own, docs: mergeDocs(j.r.docs) }; MISS = j.missing; w.remove(); redrawDocs(); } catch (er) { toast(er.message, 1); } } }; }
+  function printDoc(doc) { const fs = ((R.docs || {})[doc] || {}).files || [], imgs = fs.filter((f) => /^image\//.test(f.mime)), pdfs = fs.filter((f) => !/^image\//.test(f.mime));
+    pdfs.forEach((f) => window.open(furl(f), '_blank', 'noopener'));
+    if (imgs.length) { const w = window.open('', '_blank'); if (!w) return; w.document.write(`<!DOCTYPE html><title>${esc(nm(SC.doc[doc]))}</title><style>body{margin:0}img{width:100%;page-break-after:always;display:block}</style>${imgs.map((f) => `<img src="${esc(location.origin + furl(f))}">`).join('')}`); w.document.close(); w.onload = () => { w.focus(); w.print(); }; setTimeout(() => { try { w.print(); } catch (e) {} }, 1500); } }
+  // ---------- signature pad ----------
+  function wirePad() {
+    const cv = $('cv'); if (!cv) return; const pad = $('pad'), r = pad.getBoundingClientRect(), k = window.devicePixelRatio || 1;
+    cv.width = Math.round(r.width * k); cv.height = Math.round(r.height * k); const x = cv.getContext('2d'); x.scale(k, k); x.lineWidth = 2.4; x.lineCap = 'round'; x.lineJoin = 'round'; x.strokeStyle = '#0c1d55';
+    let down = false, any = false, last = null;
+    const pt = (e) => { const b = cv.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
+    cv.onpointerdown = (e) => { down = true; last = pt(e); cv.setPointerCapture(e.pointerId); $('ph').hidden = true; };
+    cv.onpointermove = (e) => { if (!down) return; const p = pt(e); x.beginPath(); x.moveTo(last[0], last[1]); x.lineTo(p[0], p[1]); x.stroke(); last = p; any = true; $('skeep').disabled = !$('agree').checked; };
+    cv.onpointerup = cv.onpointercancel = () => { down = false; };
+    $('sclr').onclick = () => { x.clearRect(0, 0, cv.width, cv.height); any = false; $('ph').hidden = false; $('skeep').disabled = true; };
+    $('agree').onchange = () => { $('skeep').disabled = !(any && $('agree').checked); };
+    $('skeep').onclick = async () => { if (!any) return; if (!(R.sign && R.sign.name) && !get('sign.name')) { toast(t('Signatory name') + ' ✱', 1); app.querySelector('[data-p="sign.name"]').focus(); return; }
+      // trim to the ink and keep a small PNG
+      const w = cv.width, h = cv.height, d = x.getImageData(0, 0, w, h).data; let x0 = w, y0 = h, x1 = 0, y1 = 0;
+      for (let yy = 0; yy < h; yy += 2) for (let xx = 0; xx < w; xx += 2) if (d[(yy * w + xx) * 4 + 3] > 20) { if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; if (yy < y0) y0 = yy; if (yy > y1) y1 = yy; }
+      const pdg = 10 * k, sx = Math.max(0, x0 - pdg), sy = Math.max(0, y0 - pdg), sw = Math.min(w, x1 + pdg) - sx, sh = Math.min(h, y1 + pdg) - sy, sc = Math.min(1, 600 / sw);
+      const o = document.createElement('canvas'); o.width = Math.round(sw * sc); o.height = Math.round(sh * sc); o.getContext('2d').drawImage(cv, sx, sy, sw, sh, 0, 0, o.width, o.height);
+      R.sign = { ...(R.sign || {}), name: get('sign.name') || '', pos: get('sign.pos') || '', png: o.toDataURL('image/png'), at: new Date().toISOString(), _new: true };
+      await save(false); R.sign && delete R.sign._new; $('sgn').innerHTML = drawSign(); wireSign(); };
+  }
+  function wireSign() { wireInputs($('sgn')); const rs = $('resign'); if (rs) rs.onclick = () => { R.sign = { name: (R.sign || {}).name, pos: (R.sign || {}).pos }; R._unsign = true; $('sgn').innerHTML = drawSign(); wireSign(); mark(); }; wirePad(); }
+  // ---------- wiring ----------
+  function fmtDate(el) { let v = el.value.replace(/\D/g, '').slice(0, 6); if (v.length > 4) v = v.slice(0, 2) + '/' + v.slice(2, 4) + '/' + v.slice(4); else if (v.length > 2) v = v.slice(0, 2) + '/' + v.slice(2); el.value = v; el.classList.toggle('bad', !!v && !DMY.test(v)); }
+  function wireInputs(root) {
+    root.querySelectorAll('[data-p]').forEach((el) => { const ev = el.tagName === 'SELECT' ? 'change' : 'input';
+      el.addEventListener(ev, () => { if (el.dataset.date) fmtDate(el); const v = el.value; if (el.dataset.date && v && !DMY.test(v)) return; set(el.dataset.p, v);
+        if (el.dataset.p === 'info.type' || /^kyc\.(src|purp|pep)$/.test(el.dataset.p)) { mark(); const y = scrollY; drawForm(); scrollTo(0, y); return; }
+        if (el.dataset.p === 'info.mob') { const a = $('lwa'); if (a) a.href = a.href.replace(/wa\.me\/\d*/, 'wa.me/' + v.replace(/\D/g, '')); }
+        mark(); }); });
+  }
+  function wireDocs() { const root = $('docs'); wireInputs(root);
+    root.querySelectorAll('[data-pick],[data-scan]').forEach((b) => (b.onclick = () => { const doc = b.dataset.pick || b.dataset.scan, i = document.createElement('input'); i.type = 'file'; i.multiple = true;
+      i.accept = b.dataset.scan ? 'image/*' : 'application/pdf,image/jpeg,image/png,image/webp'; if (b.dataset.scan) i.capture = 'environment';
+      i.onchange = () => { if (i.files.length) upFiles(doc, [...i.files]); }; i.click(); }));
+    root.querySelectorAll('[data-prev]').forEach((b) => (b.onclick = () => preview(b.dataset.prev)));
+    root.querySelectorAll('[data-prt]').forEach((b) => (b.onclick = () => printDoc(b.dataset.prt)));
+    root.querySelectorAll('[data-clr]').forEach((b) => (b.onclick = async () => { if (!confirm(t('Clear the files of this document?'))) return; try { const j = await api(CUST ? '' : '?id=' + R.id, { act: 'rmfile', id: R.id, doc: b.dataset.clr }); R = { ...j.r, info: R.info, addr: R.addr, kyc: R.kyc, own: R.own, docs: mergeDocs(j.r.docs) }; MISS = j.missing; redrawDocs(); } catch (e) { toast(e.message, 1); } }));
+  }
+  function wirePeople() { const root = $('ppl');
+    root.querySelectorAll('[data-pp]').forEach((el) => el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => { if (el.dataset.date) fmtDate(el); const [i, f] = el.dataset.pp.split('.'); if (el.dataset.date && el.value && !DMY.test(el.value)) return; R.own.people[+i][f] = el.value; mark(); }));
+    root.querySelectorAll('[data-addp]').forEach((b) => (b.onclick = () => { R.own = R.own || {}; R.own.people = [...(R.own.people || []), { kind: b.dataset.addp, nat: 'Kuwait' }]; root.innerHTML = drawPeople(); wirePeople(); mark(); const ins = root.querySelectorAll('[data-pp$=".name"]'); if (ins.length) ins[ins.length - 1].focus(); }));
+    root.querySelectorAll('[data-rmp]').forEach((b) => (b.onclick = () => { R.own.people.splice(+b.dataset.rmp, 1); root.innerHTML = drawPeople(); wirePeople(); mark(); }));
+  }
+  function wire() {
+    wireInputs(app.querySelector('.card:not(#docs)') ? app : app); wireDocs(); wirePeople(); wireSign();
+    const on = (id, fn) => { const e = $(id); if (e) e.onclick = fn; };
+    on('lang', () => { AR = !AR; localStorage.setItem('creg-lang', AR ? 'ar' : 'en'); document.documentElement.dir = AR ? 'rtl' : 'ltr'; document.documentElement.lang = AR ? 'ar' : 'en'; drawForm(); });
+    on('back', async () => { if (dirty) await save(); history.pushState({}, '', location.pathname); R = null; loadList().catch((e) => toast(e.message, 1)); });
+    on('save', () => save(false));
+    on('print', () => print());
+    on('lcp', async () => { try { await navigator.clipboard.writeText($('lnk').value); toast(t('Copied')); } catch (e) { $('lnk').select(); document.execCommand('copy'); toast(t('Copied')); } });
+    const act = async (a, extra) => { try { if (dirty) await save(); const j = await api(CUST ? '' : '?id=' + R.id, { act: a, id: R.id, ...(extra || {}) }); if (j.submitted) return doneView(); if (j.ok && a === 'del') { history.pushState({}, '', location.pathname); return loadList(); } R = j.r; MISS = j.missing; const y = scrollY; drawForm(); scrollTo(0, y); toast(t('Saved')); }
+      catch (e) { toast(e.message, 1); if (e.j && e.j.missing) { MISS = e.j.missing; refreshBar(); } } };
+    on('mklink', () => act('link'));
+    on('lstop', () => act('unlink'));
+    on('submit', () => act('submit'));
+    on('auth', () => act('auth'));
+    on('reopen', () => act('reopen'));
+    on('rej', () => { const n = prompt(t('Reason to send back')); if (n != null) act('reject', { note: n }); });
+    on('del', () => { if (confirm(t('Delete this registration and its files?'))) act('del'); });
+  }
+  function doneView() { app.innerHTML = `<div class="brand"><b>KIECO <i>EXCHANGE</i></b></div><div class="card"><div class="done"><div class="ic">✅</div><h2>${esc(t('Thank you'))}</h2><p>${esc(t('Your registration was sent. KIECO EXCHANGE will contact you after checking it.'))}</p></div></div>`; scrollTo(0, 0); }
+  window.addEventListener('beforeunload', (e) => { if (dirty) { save(); e.preventDefault(); e.returnValue = ''; } });
+
+  // ---------- start ----------
+  (async () => {
+    try {
+      if (CUST) { const j = await api(''); SC = j.schema; R = j.r; MISS = j.missing; EXP = j.exp; CAN = { reg: true }; drawForm(); return; }
+      const id = new URLSearchParams(location.search).get('id'); if (id) await openReg(id); else await loadList();
+    } catch (e) { app.innerHTML = CUST ? `<div class="brand"><b>KIECO <i>EXCHANGE</i></b></div><div class="card"><div class="done"><div class="ic">🔗</div><h2>${esc(e.message)}</h2></div></div>` : `<div class="card"><div class="empty">${esc(e.message)}</div></div>`; }
+  })();
+})();
+</script>
+<script>if (!/^\/c\//.test(location.pathname)) { const s = document.createElement('script'); s.src = '/ms.js'; document.body.appendChild(s); }</script>
+</body>
+</html>

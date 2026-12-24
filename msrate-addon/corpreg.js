@@ -1,0 +1,175 @@
+// 🏢 Corporate Registration (asked 24 Dec): a new corporate customer — company information, documents (upload or scan),
+// address, ownership, KYC, and the customer's signature. Staff fill it, or send the customer a link to fill and sign it
+// themselves; then someone with the "Authorize" right authorizes it (or sends it back) before the company can transact.
+// kv x:corp:regs:<co>          = index [{ id, name, type, st, at, by, cr }]  (newest first)
+// kv x:corp:reg:<co>:<id>      = the record (below)
+// kv x:corp:regf:<id>:<fid>:<n> = a file, base64, in parts of at most 700 KB
+// kv x:corp:regt:<token>       = "<co>:<id>"  (the customer's link; ends when submitted, authorized, or after 14 days)
+// record: { id, type, info{}, docs{ <doc>: { up, exp, files:[{ fid, fn, mime, size, parts, at, by }] } }, addr{}, own{ cert, certDate,
+//           people:[{ kind, name, nat, cid, cidExp, share, pos, mob }] }, kyc{}, sign{ png, name, pos, at, by },
+//           st: draft | link | submitted | authorized | rejected, tok, tokExp, note, log:[{ at, by, what }], at, by, cr }
+import { corpRights } from './corp.js';
+
+const kvGet = async (env, k) => (await env.DB.prepare('SELECT v FROM kv WHERE k=?').bind(k).first())?.v ?? null;
+const kvPut = (env, k, v) => env.DB.prepare('INSERT INTO kv (k, v) VALUES (?, ?) ON CONFLICT (k) DO UPDATE SET v=excluded.v').bind(k, typeof v === 'string' ? v : JSON.stringify(v)).run();
+const kvDel = (env, k) => env.DB.prepare('DELETE FROM kv WHERE k=?').bind(k).run();
+const J = (d, s = 200) => new Response(JSON.stringify(d), { status: s, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
+const P = (s, d) => { try { return JSON.parse(s) ?? d; } catch (e) { return d; } };
+const S = (v, n = 200) => String(v ?? '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n);
+const rid = (n) => { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789', b = crypto.getRandomValues(new Uint8Array(n)); return [...b].map((x) => a[x % a.length]).join(''); };
+const LINK_DAYS = 14, PART = 700 * 1024, MAX_FILE = 10 * 1024 * 1024, MAX_ALL = 60 * 1024 * 1024;
+const MIMES = /^(image\/(jpeg|png|webp)|application\/pdf)$/;
+
+// ---------- the form: company types and the documents each needs (r = required, e = expiry date required) ----------
+const D = (k, en, ar, r, e) => ({ k, en, ar, r: !!r, e: !!e });
+const DOC = {
+  aoi: D('aoi', 'Articles of Incorporation', 'عقد التأسيس', 1),
+  amend: D('amend', 'Amendments to the Articles of Incorporation', 'تعديلات عقد التأسيس'),
+  cidp: D('cidp', 'Civil ID copies — partners and general manager', 'صور البطاقات المدنية — الشركاء والمدير العام', 1, 1),
+  cido: D('cido', 'Civil ID copy — owner', 'صورة البطاقة المدنية — المالك', 1, 1),
+  cidb: D('cidb', 'Civil ID copies — board members and authorized signatories', 'صور البطاقات المدنية — أعضاء مجلس الإدارة والمفوّضين', 1, 1),
+  cidm: D('cidm', 'Civil ID / passport — local manager', 'البطاقة المدنية / الجواز — المدير المحلي', 1, 1),
+  sig: D('sig', 'Signature Authorization', 'اعتماد التوقيع', 1),
+  board: D('board', 'Board resolution — authorized signatories', 'قرار مجلس الإدارة — المفوّضون بالتوقيع', 1),
+  poa: D('poa', 'Power of attorney — local manager', 'وكالة المدير المحلي', 1),
+  reg: D('reg', 'Registration certificate of the parent company', 'شهادة تسجيل الشركة الأم', 1),
+  tl: D('tl', 'Trade License', 'الرخصة التجارية', 1, 1),
+  coc: D('coc', 'Chamber of Commerce and Industry Extract', 'مستخرج غرفة التجارة والصناعة', 1, 1),
+  ubo: D('ubo', 'Ultimate Beneficial Owner Certificate (MOCI)', 'شهادة المستفيد الحقيقي (وزارة التجارة)', 1),
+  bank: D('bank', 'Bank Statement — last 6 months', 'كشف حساب بنكي — آخر 6 أشهر', 1),
+  imp: D('imp', 'Import License', 'رخصة الاستيراد', 1, 1),
+  impx: D('impx', 'Import License', 'رخصة الاستيراد', 0, 0),
+  bal: D('bal', 'Balance Sheet — last year', 'الميزانية — آخر سنة', 1),
+  aud: D('aud', 'Audited financial statements — last year', 'البيانات المالية المدققة — آخر سنة', 1),
+  other: D('other', 'Other Documents', 'مستندات أخرى'),
+};
+export const SCHEMA = {
+  types: [
+    { k: 'wll', en: 'Limited Liability Company (W.L.L.)', ar: 'شركة ذات مسؤولية محدودة (ذ.م.م)', docs: ['aoi', 'amend', 'cidp', 'sig', 'tl', 'coc', 'ubo', 'bank', 'imp', 'bal', 'other'] },
+    { k: 'spc', en: 'Single Person Company (S.P.C.)', ar: 'شركة الشخص الواحد', docs: ['aoi', 'amend', 'cido', 'sig', 'tl', 'coc', 'ubo', 'bank', 'impx', 'bal', 'other'] },
+    { k: 'sole', en: 'Sole Proprietorship (Individual Establishment)', ar: 'مؤسسة فردية', docs: ['cido', 'sig', 'tl', 'coc', 'ubo', 'bank', 'impx', 'other'] },
+    { k: 'ksc', en: 'Shareholding Company (K.S.C.)', ar: 'شركة مساهمة (ش.م.ك)', docs: ['aoi', 'amend', 'board', 'cidb', 'tl', 'coc', 'ubo', 'bank', 'aud', 'other'] },
+    { k: 'part', en: 'Partnership Company', ar: 'شركة تضامن / توصية', docs: ['aoi', 'amend', 'cidp', 'sig', 'tl', 'coc', 'ubo', 'bank', 'impx', 'other'] },
+    { k: 'branch', en: 'Branch of a Foreign Company', ar: 'فرع شركة أجنبية', docs: ['reg', 'poa', 'cidm', 'tl', 'coc', 'ubo', 'bank', 'other'] },
+  ],
+  doc: DOC,
+  areas: ['Abdullah Al-Salem', 'Abu Halifa', 'Adailiya', 'Ahmadi', 'Al-Rai', 'Ardiya', 'Bayan', 'Bneid Al-Gar', 'Dasma', 'Dasman', 'Doha', 'Egaila', 'Fahaheel', 'Faiha', 'Farwaniya', 'Fintas', 'Hawally', 'Jabriya', 'Jahra', 'Jleeb Al-Shuyoukh', 'Kaifan', 'Khaitan', 'Khaldiya', 'Kuwait City', 'Mahboula', 'Mangaf', 'Mirqab', 'Mishref', 'Mubarak Al-Kabeer', 'Mutla', 'Qadsiya', 'Qurain', 'Rawda', 'Riggae', 'Rumaithiya', 'Sabah Al-Salem', 'Sabhan', 'Salmiya', 'Salwa', 'Sharq', 'Shuwaikh', 'Shuwaikh Industrial', 'Subhan', 'Surra', 'Wafra', 'Yarmouk', 'Other'],
+  kinds: { partner: ['Partner', 'شريك'], mgmt: ['Management', 'الإدارة'], signatory: ['Authorized Signatory', 'مفوّض بالتوقيع'], ubo: ['Beneficial Owner', 'مستفيد حقيقي'] },
+};
+const typeOf = (k) => SCHEMA.types.find((t) => t.k === k) || SCHEMA.types[0];
+const INFO = ['type', 'en', 'ar', 'mob', 'phone', 'nat', 'email', 'cr', 'civ', 'tln'];
+const ADDR = ['area', 'block', 'street', 'bldg', 'office'];
+const KYC = ['act', 'src', 'srcx', 'cnt', 'amt', 'turn', 'ctry', 'purp', 'purpx', 'pep', 'pepx'];
+const DMY = /^(0[1-9]|[12]\d|3[01])\/(0[1-9]|1[0-2])\/\d{2}$/;
+
+// what is still missing before it can be submitted / authorized
+function missing(r) {
+  const m = [], i = r.info || {}, t = typeOf(i.type);
+  [['en', 'English Name'], ['mob', 'Mobile'], ['cr', 'Commercial Registration Number'], ['civ', 'Entity Civil Number'], ['tln', 'Trade License Number']].forEach(([k, l]) => { if (!S(i[k])) m.push(l); });
+  for (const k of t.docs) { const d = DOC[k], x = (r.docs || {})[k] || {}; if (d.r && !(x.files || []).length) m.push(d.en); else if (d.e && (x.files || []).length && !DMY.test(x.exp || '')) m.push(d.en + ' — expiry date'); }
+  if (!S((r.own || {}).cert)) m.push('Beneficial Owner Certificate number'); if (!DMY.test((r.own || {}).certDate || '')) m.push('Certificate issue date');
+  if (!((r.own || {}).people || []).length) m.push('Partners / owner, managers or signatories');
+  const k = r.kyc || {}; [['act', 'Business activity'], ['src', 'Source of funds'], ['amt', 'Expected monthly amount'], ['ctry', 'Main destination countries'], ['purp', 'Purpose of transfers'], ['pep', 'Politically exposed person']].forEach(([f, l]) => { if (!S(k[f])) m.push(l); });
+  if (!(r.sign && r.sign.png)) m.push('Customer signature');
+  return m;
+}
+// a copy safe to send (no token for the customer, files without their data)
+const pub = (r, staff) => { const o = { ...r }; if (!staff) { delete o.tok; delete o.log; delete o.note2; } return o; };
+async function index(env, co, r) {
+  const L = P(await kvGet(env, `x:corp:regs:${co}`), []).filter((x) => x.id !== r.id);
+  L.unshift({ id: r.id, name: S((r.info || {}).en, 120) || S((r.info || {}).ar, 120) || '—', type: (r.info || {}).type || 'wll', st: r.st, at: r.at, by: r.by, cr: r.cr, crb: r.crb, sz: Object.values(r.docs || {}).reduce((a, d) => a + (d.files || []).reduce((s, f) => s + (f.size || 0), 0), 0) });
+  await kvPut(env, `x:corp:regs:${co}`, L.slice(0, 1000));
+}
+// take the fields a save may change (customer or staff)
+function merge(r, b) {
+  const i = { ...(r.info || {}) }; for (const k of INFO) if (b.info && k in b.info) i[k] = S(b.info[k], k === 'en' || k === 'ar' ? 160 : 80);
+  if (!SCHEMA.types.some((t) => t.k === i.type)) i.type = 'wll';
+  const a = { ...(r.addr || {}) }; for (const k of ADDR) if (b.addr && k in b.addr) a[k] = S(b.addr[k], 80);
+  const k0 = { ...(r.kyc || {}) }; for (const k of KYC) if (b.kyc && k in b.kyc) k0[k] = S(b.kyc[k], k === 'pepx' || k === 'srcx' || k === 'purpx' || k === 'act' ? 400 : 120);
+  const own = { ...(r.own || {}) };
+  if (b.own) { if ('cert' in b.own) own.cert = S(b.own.cert, 60); if ('certDate' in b.own) own.certDate = DMY.test(b.own.certDate || '') ? b.own.certDate : '';
+    if (Array.isArray(b.own.people)) own.people = b.own.people.slice(0, 40).filter((p) => p && SCHEMA.kinds[p.kind]).map((p) => ({ kind: p.kind, name: S(p.name, 120), nat: S(p.nat, 60), cid: S(p.cid, 40), cidExp: DMY.test(p.cidExp || '') ? p.cidExp : '', share: S(p.share, 8), pos: S(p.pos, 80), mob: S(p.mob, 30) })); }
+  const docs = { ...(r.docs || {}) };
+  if (b.docs) for (const [k, v] of Object.entries(b.docs)) if (DOC[k] && v) { const d = { ...(docs[k] || { files: [] }) }; if ('exp' in v) d.exp = DMY.test(v.exp || '') ? v.exp : ''; if ('up' in v) d.up = DMY.test(v.up || '') ? v.up : d.up || ''; docs[k] = d; }
+  let sign = r.sign || null;
+  if (b.sign === null) sign = null;
+  else if (b.sign && typeof b.sign.png === 'string' && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(b.sign.png) && b.sign.png.length < 400000) sign = { png: b.sign.png, name: S(b.sign.name, 120), pos: S(b.sign.pos, 80), at: new Date().toISOString(), by: b.sign.by || '' };
+  else if (b.sign && b.sign.clear) sign = { name: S(b.sign.name, 120), pos: S(b.sign.pos, 80) };
+  else if (b.sign) sign = { ...(sign || {}), name: 'name' in b.sign ? S(b.sign.name, 120) : (sign || {}).name || '', pos: 'pos' in b.sign ? S(b.sign.pos, 80) : (sign || {}).pos || '' };
+  return { ...r, info: i, addr: a, kyc: k0, own, docs, sign };
+}
+async function delFiles(env, id, f) { for (let n = 0; n < (f.parts || 0); n++) await kvDel(env, `x:corp:regf:${id}:${f.fid}:${n}`); }
+async function fileOut(env, id, f, dl) {
+  let b64 = ''; for (let n = 0; n < (f.parts || 0); n++) b64 += (await kvGet(env, `x:corp:regf:${id}:${f.fid}:${n}`)) || '';
+  const bin = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+  return new Response(bin, { headers: { 'Content-Type': f.mime, 'Content-Disposition': `${dl ? 'attachment' : 'inline'}; filename="${f.fn.replace(/[^\w.\- ]/g, '_')}"`, 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; plugin-types application/pdf", 'X-Frame-Options': 'SAMEORIGIN' } });
+}
+// upload one part of a file (the page sends files in parts of ≤ 700 KB base64)
+async function upload(env, r, b, who) {
+  const d = DOC[b.doc]; if (!d || !typeOf((r.info || {}).type).docs.includes(b.doc)) return { err: 'Unknown document' };
+  const n = +b.part, parts = +b.parts, data = String(b.data || '');
+  if (!(parts >= 1 && parts <= 20 && n >= 0 && n < parts) || !/^[A-Za-z0-9+/=]*$/.test(data) || data.length > PART) return { err: 'Bad file part' };
+  if (!MIMES.test(b.mime || '')) return { err: 'Only PDF, JPG or PNG files' };
+  const size = +b.size || 0; if (size > MAX_FILE) return { err: 'The file is over 10 MB' };
+  const all = Object.values(r.docs || {}).reduce((a, x) => a + (x.files || []).reduce((s, f) => s + (f.size || 0), 0), 0); if (all + size > MAX_ALL) return { err: 'All the files together are over 60 MB' };
+  const fid = /^[A-Za-z0-9]{12}$/.test(b.fid || '') ? b.fid : null; if (!fid) return { err: 'Bad file id' };
+  await kvPut(env, `x:corp:regf:${r.id}:${fid}:${n}`, data);
+  if (n < parts - 1) return { part: n };
+  const dd = { ...((r.docs || {})[b.doc] || { files: [] }) }; dd.files = [...(dd.files || []), { fid, fn: S(b.fn, 120) || 'file', mime: b.mime, size, parts, at: new Date().toISOString(), by: who }].slice(-12);
+  if (!dd.up) { const t = new Date(Date.now() + 3 * 3600e3); dd.up = `${String(t.getUTCDate()).padStart(2, '0')}/${String(t.getUTCMonth() + 1).padStart(2, '0')}/${String(t.getUTCFullYear()).slice(2)}`; }
+  return { r: { ...r, docs: { ...(r.docs || {}), [b.doc]: dd } }, done: true };
+}
+
+// ---------- staff: /api/x/corpreg ----------
+export const canReg = async (env, me) => { const c = await corpRights(env, me); return !!(c.reg || c.auth); };
+export async function corpRegApi(req, env, me, url) {
+  const c = await corpRights(env, me), co = me.co; if (!c.reg && !c.auth) return J({ error: 'No permission' }, 403);
+  const id = url.searchParams.get('id') || '', who = me.name || me.u || 'Staff';
+  const load = async (x) => (/^[A-Za-z0-9]{10}$/.test(x) ? P(await kvGet(env, `x:corp:reg:${co}:${x}`), null) : null);
+  if (req.method === 'GET') {
+    if (url.searchParams.get('f')) { const r = await load(id); if (!r) return J({ error: 'Not found' }, 404); const f = Object.values(r.docs || {}).flatMap((d) => d.files || []).find((x) => x.fid === url.searchParams.get('f')); if (!f) return J({ error: 'Not found' }, 404); return fileOut(env, r.id, f, url.searchParams.get('dl') === '1'); }
+    if (id) { const r = await load(id); if (!r) return J({ error: 'Not found' }, 404); return J({ r: pub(r, true), missing: missing(r), schema: SCHEMA, can: { reg: !!c.reg, auth: !!c.auth, admin: !!me.admin } }); }
+    return J({ list: P(await kvGet(env, `x:corp:regs:${co}`), []), schema: SCHEMA, can: { reg: !!c.reg, auth: !!c.auth, admin: !!me.admin } });
+  }
+  const o = req.headers.get('Origin'); if (o && o !== url.origin) return J({ error: 'Bad origin' }, 403);
+  const b = await req.json().catch(() => ({})), now = new Date().toISOString();
+  if (b.act === 'new') { if (!c.reg) return J({ error: 'No permission' }, 403); const r = merge({ id: rid(10), st: 'draft', cr: now, crb: who, at: now, by: who, docs: {}, own: { people: [] }, log: [{ at: now, by: who, what: 'created' }] }, b); await kvPut(env, `x:corp:reg:${co}:${r.id}`, r); await index(env, co, r); return J({ r: pub(r, true), missing: missing(r) }); }
+  let r = await load(b.id || id); if (!r) return J({ error: 'Not found' }, 404);
+  const locked = r.st === 'authorized';
+  const done = async (what) => { r.at = now; r.by = who; if (what) r.log = [...(r.log || []), { at: now, by: who, what }].slice(-80); await kvPut(env, `x:corp:reg:${co}:${r.id}`, r); await index(env, co, r); return J({ r: pub(r, true), missing: missing(r) }); };
+  if (b.act === 'save') { if (!c.reg) return J({ error: 'No permission' }, 403); if (locked) return J({ error: 'Authorized — it cannot be changed' }, 409); if (b.sign && b.sign.png) b.sign.by = who; r = merge(r, b); return done(''); }
+  if (b.act === 'file') { if (!c.reg) return J({ error: 'No permission' }, 403); if (locked) return J({ error: 'Authorized — it cannot be changed' }, 409); const u = await upload(env, r, b, who); if (u.err) return J({ error: u.err }, 400); if (!u.done) return J({ part: u.part }); r = u.r; return done('file ' + b.doc); }
+  if (b.act === 'rmfile') { if (!c.reg) return J({ error: 'No permission' }, 403); if (locked) return J({ error: 'Authorized — it cannot be changed' }, 409); const d = (r.docs || {})[b.doc]; if (!d) return J({ error: 'Not found' }, 404); for (const f of (d.files || []).filter((x) => !b.fid || x.fid === b.fid)) await delFiles(env, r.id, f); r.docs[b.doc] = { ...d, files: (d.files || []).filter((x) => b.fid && x.fid !== b.fid) }; return done('removed ' + b.doc); }
+  if (b.act === 'link') { if (!c.reg) return J({ error: 'No permission' }, 403); if (locked) return J({ error: 'Already authorized' }, 409); if (r.tok) await kvDel(env, `x:corp:regt:${r.tok}`); r.tok = rid(24); r.tokExp = new Date(Date.now() + LINK_DAYS * 864e5).toISOString(); r.st = 'link'; await kvPut(env, `x:corp:regt:${r.tok}`, `${co}:${r.id}`); return done('link sent to the customer'); }
+  if (b.act === 'unlink') { if (!c.reg) return J({ error: 'No permission' }, 403); if (r.tok) await kvDel(env, `x:corp:regt:${r.tok}`); r.tok = null; r.tokExp = null; if (r.st === 'link') r.st = 'draft'; return done('link stopped'); }
+  if (b.act === 'submit') { if (!c.reg) return J({ error: 'No permission' }, 403); const m = missing(r); if (m.length) return J({ error: 'Missing: ' + m.join(' · '), missing: m }, 400); if (r.tok) await kvDel(env, `x:corp:regt:${r.tok}`); r.tok = null; r.st = 'submitted'; return done('sent for authorization'); }
+  if (b.act === 'auth' || b.act === 'reject') { if (!c.auth) return J({ error: 'Only who has the Authorize right' }, 403);
+    if (b.act === 'auth') { const m = missing(r); if (m.length) return J({ error: 'Missing: ' + m.join(' · '), missing: m }, 400); r.st = 'authorized'; r.auth = { at: now, by: who }; if (r.tok) await kvDel(env, `x:corp:regt:${r.tok}`); r.tok = null; return done('authorized'); }
+    r.st = 'rejected'; r.note = S(b.note, 400); return done('sent back: ' + r.note); }
+  if (b.act === 'reopen') { if (!c.auth) return J({ error: 'Only who has the Authorize right' }, 403); r.st = 'draft'; r.auth = null; return done('opened again'); }
+  if (b.act === 'del') { if (!me.admin) return J({ error: 'Only the admin deletes' }, 403); for (const d of Object.values(r.docs || {})) for (const f of d.files || []) await delFiles(env, r.id, f); if (r.tok) await kvDel(env, `x:corp:regt:${r.tok}`); await kvDel(env, `x:corp:reg:${co}:${r.id}`); await kvPut(env, `x:corp:regs:${co}`, P(await kvGet(env, `x:corp:regs:${co}`), []).filter((x) => x.id !== r.id)); return J({ ok: true }); }
+  return J({ error: 'Unknown action' }, 400);
+}
+
+// ---------- the customer's link: /c/<token> page, /api/x/creg/<token> ----------
+async function byTok(env, tok) {
+  if (!/^[A-Za-z0-9]{24}$/.test(tok)) return null; const v = await kvGet(env, `x:corp:regt:${tok}`); if (!v) return null;
+  const [co, id] = v.split(':'), r = P(await kvGet(env, `x:corp:reg:${co}:${id}`), null);
+  if (!r || r.tok !== tok || Date.parse(r.tokExp) < Date.now()) return null; return { co, r };
+}
+export async function cregApi(req, env, url, tok) {
+  const x = await byTok(env, tok); if (!x) return J({ error: 'This link has ended. Please ask KIECO EXCHANGE for a new one.' }, 404);
+  let { co, r } = x; const now = new Date().toISOString(), who = 'Customer';
+  if (req.method === 'GET') {
+    if (url.searchParams.get('f')) { const f = Object.values(r.docs || {}).flatMap((d) => d.files || []).find((y) => y.fid === url.searchParams.get('f')); return f ? fileOut(env, r.id, f, false) : J({ error: 'Not found' }, 404); }
+    return J({ r: pub(r, false), missing: missing(r), schema: SCHEMA, exp: r.tokExp });
+  }
+  const o = req.headers.get('Origin'); if (o && o !== url.origin) return J({ error: 'Bad origin' }, 403);
+  const b = await req.json().catch(() => ({}));
+  const done = async (what) => { r.at = now; r.by = who; if (what) r.log = [...(r.log || []), { at: now, by: who, what }].slice(-80); await kvPut(env, `x:corp:reg:${co}:${r.id}`, r); await index(env, co, r); return J({ r: pub(r, false), missing: missing(r) }); };
+  if (b.act === 'save') { if (b.sign && b.sign.png) b.sign.by = who; r = merge(r, b); return done(''); }
+  if (b.act === 'file') { const u = await upload(env, r, b, who); if (u.err) return J({ error: u.err }, 400); if (!u.done) return J({ part: u.part }); r = u.r; return done('customer uploaded ' + b.doc); }
+  if (b.act === 'rmfile') { const d = (r.docs || {})[b.doc]; if (!d) return J({ error: 'Not found' }, 404); const mine = (d.files || []).filter((f) => f.by === who && (!b.fid || f.fid === b.fid)); for (const f of mine) await delFiles(env, r.id, f); r.docs[b.doc] = { ...d, files: (d.files || []).filter((f) => !mine.includes(f)) }; return done(''); }
+  if (b.act === 'submit') { const m = missing(r); if (m.length) return J({ error: 'Missing: ' + m.join(' · '), missing: m }, 400); await kvDel(env, `x:corp:regt:${tok}`); r.tok = null; r.st = 'submitted'; await done('customer signed and submitted'); return J({ ok: true, submitted: true }); }
+  return J({ error: 'Unknown action' }, 400);
+}

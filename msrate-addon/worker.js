@@ -24,6 +24,8 @@ import HEALTH_PAGE from './health.html';
 import CORP_COST from './corpcost.html';
 import CORP_LIST from './corplist.html';
 import CORP_POSTS from './corpposts.html';
+import CORP_REG from './corpreg.html';
+import { corpRegApi, cregApi } from './corpreg.js';
 import { corpApi, canCost as corpCost, canSee as corpSee, canPost as corpPost, corpRights, corpPages } from './corp.js';
 import CORP_ROLES_JS from './corp-roles.userscript';
 import CORP_PIC_JS from './corp-pic.userscript';
@@ -52,12 +54,12 @@ const PATCHES = [
   ["competitors: 'comps', cbk: 'cbk',", "competitors: 'comps', ratehist: 'comps', ccperf: 'inbox', cbk: 'cbk',"],
   ["p.id === 'ccdash' ? (m.perms || []).includes('customers.dash')", "(p.id === 'ccdash' || p.id === 'ccperf') ? (m.perms || []).includes('customers.dash') : p.id === 'health' ? false"],
   ["['Overview', ['dash', 'rcalc']]", "['Overview', ['dash', 'rcalc', 'health']]"],
-  ["['Market', ['competitors', 'cbk', 'world', 'egypt', 'posts']]", "['Market', ['competitors', 'ratehist', 'cbk', 'world', 'egypt', 'posts']], ['Corporate', ['corpcost', 'corplist', 'corpposts']]"],
+  ["['Market', ['competitors', 'cbk', 'world', 'egypt', 'posts']]", "['Market', ['competitors', 'ratehist', 'cbk', 'world', 'egypt', 'posts']], ['Corporate', ['corpcost', 'corplist', 'corpposts', 'corpreg']]"],
   // 🏢 23 Dec: Corporate — rate cost and rate list (Pricing), posts (Market)
-  ["{ id: 'smart', href: 'smart.html'", "{ id: 'corpcost', href: 'corpcost.html', en: 'Corporate Cost Rate', short: 'Corp. cost', ic: '<rect x=\"4\" y=\"3\" width=\"16\" height=\"18\" rx=\"2\"/><path d=\"M9 7h2M13 7h2M9 11h2M13 11h2M9 15h2M13 15h2\"/>' },\n    { id: 'corplist', href: 'corplist.html', en: 'Corporate Internal List', short: 'Corp. list', ic: '<path d=\"M3 21h18M5 21V7l7-4 7 4v14\"/><path d=\"M9 21v-6h6v6\"/>' },\n    { id: 'corpposts', href: 'corpposts.html', en: 'Corporate Rate Post', short: 'Corp. posts', ic: '<rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"3\"/><path d=\"M7 9h10M7 13h6\"/>' },\n    { id: 'smart', href: 'smart.html'"],
+  ["{ id: 'smart', href: 'smart.html'", "{ id: 'corpreg', href: 'corpreg.html', en: 'Corporate Registration', short: 'Corp. register', ic: '<path d=\"M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z\"/><path d=\"M14 3v6h6M8 13h8M8 17h5\"/>' },\n    { id: 'corpcost', href: 'corpcost.html', en: 'Corporate Cost Rate', short: 'Corp. cost', ic: '<rect x=\"4\" y=\"3\" width=\"16\" height=\"18\" rx=\"2\"/><path d=\"M9 7h2M13 7h2M9 11h2M13 11h2M9 15h2M13 15h2\"/>' },\n    { id: 'corplist', href: 'corplist.html', en: 'Corporate Internal List', short: 'Corp. list', ic: '<path d=\"M3 21h18M5 21V7l7-4 7 4v14\"/><path d=\"M9 21v-6h6v6\"/>' },\n    { id: 'corpposts', href: 'corpposts.html', en: 'Corporate Rate Post', short: 'Corp. posts', ic: '<rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"3\"/><path d=\"M7 9h10M7 13h6\"/>' },\n    { id: 'smart', href: 'smart.html'"],
   ["    Reports: '<path d=\"M4 20V10M10 20V4M16 20v-7M21 20H3\"/>',", "    Corporate: '<rect x=\"4\" y=\"3\" width=\"16\" height=\"18\" rx=\"2\"/><path d=\"M9 7h2M13 7h2M9 11h2M13 11h2M10 21v-4h4v4\"/>',\n    Reports: '<path d=\"M4 20V10M10 20V4M16 20v-7M21 20H3\"/>',"],
   ["['Customers', ['customers', 'ccdash', 'ccsetup']]", "['Customers', ['customers', 'ccdash', 'ccperf', 'ccsetup']]"],
-  ["'Competitors rate': 'أسعار المنافسين',", "'Competitors rate': 'أسعار المنافسين', 'Corporate': 'الشركات', 'Corporate Cost Rate': 'تكلفة أسعار الشركات', 'Corp. cost': 'تكلفة الشركات', 'Corporate Internal List': 'قائمة أسعار الشركات', 'Corp. list': 'قائمة الشركات', 'Corporate Rate Post': 'صور أسعار الشركات', 'Corp. posts': 'صور الشركات', 'Rate history': 'سجل الأسعار', 'Customer care performance': 'أداء خدمة العملاء', 'CC performance': 'أداء خدمة العملاء', 'System health': 'صحة السيستم', 'Health': 'صحة السيستم',"],
+  ["'Competitors rate': 'أسعار المنافسين',", "'Competitors rate': 'أسعار المنافسين', 'Corporate': 'الشركات', 'Corporate Cost Rate': 'تكلفة أسعار الشركات', 'Corp. cost': 'تكلفة الشركات', 'Corporate Internal List': 'قائمة أسعار الشركات', 'Corp. list': 'قائمة الشركات', 'Corporate Rate Post': 'صور أسعار الشركات', 'Corp. posts': 'صور الشركات', 'Corporate Registration': 'تسجيل الشركات', 'Corp. register': 'تسجيل الشركات', 'Rate history': 'سجل الأسعار', 'Customer care performance': 'أداء خدمة العملاء', 'CC performance': 'أداء خدمة العملاء', 'System health': 'صحة السيستم', 'Health': 'صحة السيستم',"],
   ["'Staff incentive': 'حوافز الموظفين',", "'Staff incentive': 'حوافز الموظفين', 'Staff list': 'قائمة الموظفين', 'Team today': 'الفريق اليوم', 'Daily schedule': 'جدول الدوام', 'View schedule': 'عرض الجدول', 'Staff report': 'تقرير الموظفين', 'Leave plan 2027': 'خطة الإجازات 2027',"],
 ];
 function patchMs(src) {
@@ -357,6 +359,18 @@ export default {
         if (!(corpPg[1] === 'corpcost' ? corpCost(me) : corpPg[1] === 'corpposts' ? corpPost(me) : corpSee(me))) return Response.redirect(url.origin + '/', 302);
         return await htmlPage(req, corpPg[1] === 'corpcost' ? CORP_COST : corpPg[1] === 'corplist' ? CORP_LIST : CORP_POSTS);
       }
+      // 🏢 Corporate Registration (staff) and the customer's own link (/c/<token>, no sign-in)
+      if (path === '/corpreg' || path === '/corpreg.html') {
+        const me = await whoAmI(req);
+        if (!me) return Response.redirect(url.origin + '/?next=corpreg.html', 302);
+        const c = env.DB ? await corpRights(env, me) : {}; if (!c.reg && !c.auth) return Response.redirect(url.origin + '/', 302);
+        return await htmlPage(req, CORP_REG);
+      }
+      if (path === '/api/x/corpreg') {
+        const me = await whoAmI(req); if (!me) return json({ error: 'Sign in again' }, 401);
+        if (!env.DB) return json({ error: 'Database not linked' }, 500);
+        return await corpRegApi(req, env, me, url);
+      }
       if (path === '/api/x/corp') {
         const me = await whoAmI(req); if (!me) return json({ error: 'Sign in again' }, 401);
         if (!env.DB) return json({ error: 'Database not linked' }, 500);
@@ -406,6 +420,9 @@ export default {
         if (!env.DB) return json({ error: 'Database not linked' }, 500);
         return await adminApi(env, req, url, me, sa[1] || '');
       }
+      const cg = url.pathname.match(/^\/c\/([A-Za-z0-9]{24})\/?$/), cga = url.pathname.match(/^\/api\/x\/creg\/([A-Za-z0-9]{24})$/);
+      if (cg) return new Response(CORP_REG, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer', 'X-Robots-Tag': 'noindex' } });
+      if (cga) return env.DB ? await cregApi(req, env, url, cga[1]) : json({ error: 'Database not linked' }, 500);
       const sl = url.pathname.match(/^\/(?:sched|s)\/([A-Za-z0-9]{18}|[A-Za-z0-9]{20})\/?$/);
       const lg = url.pathname.match(/^\/api\/x\/sched-logo\/([A-Za-z0-9]{18}|[A-Za-z0-9]{20})$/);
       const cd = url.pathname.match(/^\/api\/x\/sched-card\/([A-Za-z0-9]{20})$/);
@@ -473,7 +490,7 @@ export default {
       const j = await r.clone().json().catch(() => null);
       if (j && j.me) {
         const add = await corpPages(env, String(j.co || '1001'), String(j.me.role || ''), j.me.pages || [], j.me.perms || []).catch(() => []);
-        j.me.pages = [...new Set([...(Array.isArray(j.me.pages) ? j.me.pages : []).filter((p) => !/^corp(cost|list|posts)$/.test(p)), ...add])];
+        j.me.pages = [...new Set([...(Array.isArray(j.me.pages) ? j.me.pages : []).filter((p) => !/^corp(cost|list|posts|reg)$/.test(p)), ...add])];
         rh.delete('Content-Length'); rh.delete('ETag'); rh.delete('Content-Encoding'); rh.set('Cache-Control', 'no-store');
         return new Response(JSON.stringify(j), { status: 200, headers: rh });
       }

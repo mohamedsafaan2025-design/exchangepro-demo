@@ -46,7 +46,8 @@
   const CARDS = [
     { k: 'cost', ic: '💲', en: 'Corporate Cost Rate', ar: 'Corporate Cost Rate', d: ['Corporate cost from Inter bank and CBK', 'تكلفة الشركات من الإنتر بنك و CBK'], subs: [] },
     { k: 'see', ic: '📋', en: 'Corporate Internal List', ar: 'Corporate Internal List', d: ['The corporate price list', 'قائمة أسعار الشركات'], subs: [['edit', 'Edit rates', 'تعديل الأسعار', 'Change prices, Update all, order, add currency', 'يغيّر الأسعار و Update all والترتيب وإضافة عملة']] },
-    { k: 'post', ic: '🖼', en: 'Corporate Rate Post', ar: 'Corporate Rate Post', d: ['Corporate rate pictures for customers', 'صور أسعار الشركات للعملاء'], subs: [['quote', 'Quotations', 'عروض الأسعار', 'Make a quotation for a company', 'يسوي عرض سعر لشركة']] }];
+    { k: 'post', ic: '🖼', en: 'Corporate Rate Post', ar: 'Corporate Rate Post', d: ['Corporate rate pictures for customers', 'صور أسعار الشركات للعملاء'], subs: [['quote', 'Quotations', 'عروض الأسعار', 'Make a quotation for a company', 'يسوي عرض سعر لشركة']] },
+    { k: 'reg', ic: '📝', en: 'Corporate Registration', ar: 'Corporate Registration', d: ['Register new corporate customers, send them the link', 'تسجيل الشركات الجديدة وإرسال الرابط لها'], subs: [['auth', 'Authorize', 'الاعتماد', 'Authorize new companies or send them back', 'يعتمد الشركات الجديدة أو يرجّعها']] }];
   const RN = { manager: 'مدير', staff: 'موظف', viewer: 'مشاهد' };
   const css2 = `.kxcs{margin:18px 0 4px;font-family:inherit}.kxcs .lb{display:flex;align-items:center;gap:10px;font-size:12px;font-weight:800;letter-spacing:1.2px;color:#64748b;margin:0 0 12px}
     .kxcs .lb i{font-style:normal;background:#eef2fb;color:#1d3a9a;border-radius:999px;padding:2px 9px;font-size:11px;letter-spacing:0}.kxcs .lb::after{content:"";flex:1;height:1px;background:#e5eaf3}
@@ -89,7 +90,7 @@
       const q = await fetch('/api/x/corp?roles=1', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ set: D.set }) });
       const j = await q.json().catch(() => ({})); if (!q.ok) throw new Error(j.error || q.status); }
     function paint(sec, role) {
-      const s0 = D.set[role.id] || {}, r = { cost: !!s0.cost, see: !!s0.see, edit: !!s0.edit, post: 'post' in s0 ? !!s0.post : !!s0.see, quote: !!s0.quote };
+      const s0 = D.set[role.id] || {}, r = { cost: !!s0.cost, see: !!s0.see, edit: !!s0.edit, post: 'post' in s0 ? !!s0.post : !!s0.see, quote: !!s0.quote, reg: !!s0.reg, auth: !!s0.auth };
       const n = CARDS.filter((c) => r[c.k]).length;
       sec.innerHTML = `<div class="lb">${AR ? 'الشركات' : 'CORPORATE'} <i>${n}/${CARDS.length}</i></div>${CARDS.map((c) => { const on = c.subs.filter(([k]) => r[k]).length;
         return `<div class="cd"><div class="top"><span class="ico">${c.ic}</span><div class="tt"><b>${AR ? c.ar : c.en}</b><small>${c.d[AR ? 1 : 0]}</small></div>
@@ -98,7 +99,7 @@
       const set = async (nr) => { const er = sec.querySelector('.er'); try { busy = true; await save(role, nr); paint(sec, role); filter(); } catch (e) { er.hidden = false; er.textContent = e.message; } finally { busy = false; } };
       sec.querySelectorAll('[data-o]').forEach((b) => (b.onclick = () => { OPEN[b.dataset.o] = !OPEN[b.dataset.o]; paint(sec, role); filter(); }));
       sec.querySelectorAll('.sw').forEach((b) => (b.onclick = () => { const k = b.dataset.k, nr = { ...r, [k]: !r[k] };
-        if (k === 'see' && !nr.see) nr.edit = false; if (k === 'post' && !nr.post) nr.quote = false; if (k === 'edit' && nr.edit) nr.see = true; if (k === 'quote' && nr.quote) nr.post = true; set(nr); }));
+        if (k === 'see' && !nr.see) nr.edit = false; if (k === 'post' && !nr.post) nr.quote = false; if (k === 'edit' && nr.edit) nr.see = true; if (k === 'quote' && nr.quote) nr.post = true; if (k === 'reg' && !nr.reg) nr.auth = false; if (k === 'auth' && nr.auth) nr.reg = true; set(nr); }));
     }
     function tick() {
       if (busy) return; const old = document.getElementById('kx-corp-sec'), inp = findInput(), card = inp && cardOf(inp), role = card && roleOf(card);
