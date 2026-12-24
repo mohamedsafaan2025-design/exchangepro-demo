@@ -270,9 +270,10 @@
   }
   async function drawOne(cv, r) {
     await flags([r.c]);
-    const W = 1080, H = 1080 + BAR, x = cv.getContext('2d'), RT = opt.lang === 'ar'; cv.width = W; cv.height = H; bg(x, W, H);
+    // height fits the content: services and the contact bar come right under the price card (no empty space)
+    const top = opt.company ? 296 : 250, W = 1080, H = top + 500 + 46 + 80 + (opt.valid ? 30 : 0) + BAR, x = cv.getContext('2d'), RT = opt.lang === 'ar'; cv.width = W; cv.height = H; bg(x, W, H);
     header(x, W, 'Corporate Rate', 'سعر الشركات', D.at); disclaimer(x, W, 224);
-    const top = opt.company ? 296 : 250, fw = 150, fh = 100, y0 = top + 48, nm = L2(r.name.toUpperCase(), NAME_AR[r.c] || r.name);
+    const fw = 150, fh = 100, y0 = top + 48, nm = L2(r.name.toUpperCase(), NAME_AR[r.c] || r.name);
     x.font = F(900, 80); const cwid = x.measureText(r.c).width; sp(x, RT ? 0 : 3); x.font = F(700, 24); const nwid = x.measureText(nm).width; sp(x, 0);
     const gw = fw + 30 + Math.max(cwid, nwid), gx = W / 2 - gw / 2, fx0 = RT ? gx + gw - fw : gx, tx = RT ? fx0 - 30 : fx0 + fw + 30;
     x.save(); x.shadowColor = 'rgba(0,0,0,.4)'; x.shadowBlur = 24; x.shadowOffsetY = 8; x.fillStyle = '#fff'; rr(x, fx0 - 5, y0 - 5, fw + 10, fh + 10, 14); x.fill(); x.restore();
