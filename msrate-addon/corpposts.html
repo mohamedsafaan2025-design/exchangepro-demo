@@ -236,7 +236,7 @@
     const items = [[L2('Fast Transfer', 'تحويل سريع'), L2('Money sent in minutes', 'فلوسك توصل بدقائق')], [L2('Competitive Rates', 'أسعار منافسة'), L2('Best value for your money', 'أفضل قيمة لفلوسك')], [L2('Safe & Trusted', 'آمن وموثوق'), L2('Licensed and secure', 'مرخّص وآمن')]];
     items.forEach(([h, s], k) => { const i = RT ? 2 - k : k, X = P + k * (w + g);
       x.fillStyle = L ? '#fff' : 'rgba(255,255,255,.07)'; rr(x, X, y, w, WHY_H, 18); x.fill(); x.strokeStyle = L ? 'rgba(14,31,91,.14)' : 'rgba(247,194,30,.45)'; x.lineWidth = 1.5; rr(x, X, y, w, WHY_H, 18); x.stroke();
-      const cx = X + w / 2; x.fillStyle = L ? INK : th.acc; x.beginPath(); x.arc(cx, y + 40, 26, 0, 7); x.fill(); whyIcon(x, i, cx, y + 40);
+      const cx = X + w / 2; if (L) { x.fillStyle = INK; x.beginPath(); x.arc(cx, y + 40, 26, 0, 7); x.fill(); } else { x.fillStyle = 'rgba(255,255,255,.12)'; x.beginPath(); x.arc(cx, y + 40, 26, 0, 7); x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 2; x.beginPath(); x.arc(cx, y + 40, 26, 0, 7); x.stroke(); } whyIcon(x, i, cx, y + 40);
       x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.direction = RT ? 'rtl' : 'ltr'; x.fillStyle = th.fg; fitText(x, items[i][0], w - 24, 900, 24); x.fillText(items[i][0], cx, y + 94);
       x.fillStyle = th.soft; fitText(x, items[i][1], w - 24, 700, 16); x.fillText(items[i][1], cx, y + 115); x.direction = 'ltr'; });
   }
