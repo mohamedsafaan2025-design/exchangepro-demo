@@ -57,7 +57,7 @@
   .lrw input[type=checkbox]{width:19px;height:19px;accent-color:#16a34a;cursor:pointer;margin:0}
   .lrw .cn{display:flex;align-items:center;gap:9px;min-width:0}.lrw .cn img,.lrw .cn canvas{width:30px;height:30px;border-radius:50%;object-fit:cover;flex:none;box-shadow:0 0 0 1px #e5eaf3}
   .lrw .cn b{font-size:14px;font-weight:800}.lrw .cn small{display:block;font-size:11px;color:#7b88a6;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .lrw .vv{height:38px;border:1.5px solid #e2e8f3;border-radius:9px;display:flex;align-items:center;justify-content:center;font:700 17px Oswald,Cairo,sans-serif;color:#1d3a9a;background:#f8faff}
+  .lrw .vv{width:100%;min-width:0;text-align:center;padding:0 4px;height:38px;border:1.5px solid #e2e8f3;border-radius:9px;display:flex;align-items:center;justify-content:center;font:700 17px Oswald,Cairo,sans-serif;color:#1d3a9a;background:#f8faff}
   .lrw.mn{grid-template-columns:30px 1fr auto}.lrw.mn .ic{font-size:20px}
   .rgt{display:flex;flex-direction:column;gap:12px;min-width:0}
   .rgt .card{margin:0;align-self:center;max-width:100%}.rgt .opts{padding:9px 12px;gap:8px;flex-wrap:nowrap}.rgt .fld{gap:2px;min-width:0}
@@ -89,7 +89,7 @@
   const AR = (localStorage.getItem('msr-lang') || '') === 'ar';
   if (AR) document.documentElement.dir = 'rtl';
   const T = { 'CORPORATE': 'الشركات', 'Corporate Rate Post': 'صور أسعار الشركات', subTxt: 'صور أسعار الشركات للعملاء: صورة فيها كل العملات، أو صورة لكل عملة، أو عرض سعر لشركة.',
-    'Main post': 'الصورة الرئيسية', Posts: 'الصور', Currencies: 'العملات', 'Main Post (all rates)': 'الصورة الرئيسية (كل الأسعار)', 'Share selected to WhatsApp': 'شارك المختار واتساب', 'Select all': 'اختر الكل', 'Clear all': 'امسح الكل', 'Download this post': 'نزّل هذي الصورة', 'Download all posts (ZIP)': 'نزّل كل الصور (ZIP)', WhatsApp: 'واتساب', 'Tick ✓ the posts you want to share or download. Click a row to see its post.': 'علّم ✓ على الصور اللي تبي تشاركها أو تنزّلها. اضغط على أي سطر عشان تشوف صورته.', 'Tick at least one post': 'علّم على صورة وحدة على الأقل', 'PER 1000': 'لكل 1000', 'Making pictures…': 'جاري تجهيز الصور…', 'Each currency': 'كل عملة', Quotation: 'عرض سعر', 'Company (optional)': 'اسم الشركة (اختياري)', 'Valid until': 'صالح لين', Show: 'يطلع', 'Buy and sell': 'شراء وبيع',
+    'Main post': 'الصورة الرئيسية', Posts: 'الصور', Currencies: 'العملات', 'Main Post (all rates)': 'الصورة الرئيسية (كل الأسعار)', 'Share selected to WhatsApp': 'شارك المختار واتساب', 'Select all': 'اختر الكل', 'Clear all': 'امسح الكل', 'Download this post': 'نزّل هذي الصورة', 'Download all posts (ZIP)': 'نزّل كل الصور (ZIP)', WhatsApp: 'واتساب', 'Tick ✓ the posts you want to share or download. Click a row to see its post.': 'علّم ✓ على الصور اللي تبي تشاركها أو تنزّلها. اضغط على أي سطر عشان تشوف صورته.', 'Tick at least one post': 'علّم على صورة وحدة على الأقل', 'PER 1000': 'لكل 1000', 'Type in either box and the other is calculated. Changes are for these posts only.': 'اكتب في أي خانة والثانية تنحسب. التعديل للصور بس.', 'Making pictures…': 'جاري تجهيز الصور…', 'Each currency': 'كل عملة', Quotation: 'عرض سعر', 'Company (optional)': 'اسم الشركة (اختياري)', 'Valid until': 'صالح لين', Show: 'يطلع', 'Buy and sell': 'شراء وبيع',
     'Sell only': 'بيع بس', 'Buy only': 'شراء بس', Share: 'مشاركة', Download: 'تنزيل', 'Download all': 'تنزيل الكل', 'Copy text': 'نسخ النص', Copied: 'انتسخ', Currency: 'العملة', 'Customer buys (we sell)': 'العميل يشتري (نبيع)',
     'Customer sells (we buy)': 'العميل يبيع (نشتري)', Amount: 'المبلغ', Rate: 'السعر', Total: 'المجموع', 'Save and make picture': 'احفظ وسوّ الصورة', 'Past quotations': 'عروض الأسعار السابقة', Date: 'التاريخ', Company: 'الشركة',
     By: 'عند', 'No quotations yet': 'ما فيه عروض لين الحين', 'Could not load': 'ما قدرنا نحمّل', 'No corporate rates yet. Open Corporate Cost Rate and save the USD rate first.': 'ما فيه أسعار شركات لين الحين. افتح تكلفة أسعار الشركات واحفظ سعر الدولار أول.',
@@ -372,11 +372,11 @@
     const L = act(), keys = ['main', ...L.map((r) => r.c)];
     if (!keys.includes(SEL)) SEL = 'main';
     $('app').innerHTML = `<div class="studio">
-      <div class="card lst"><h2>${t('Currencies')}</h2><p class="hint">${t('Tick ✓ the posts you want to share or download. Click a row to see its post.')}</p>
+      <div class="card lst"><h2>${t('Currencies')}</h2><p class="hint">${t('Tick ✓ the posts you want to share or download. Click a row to see its post.')} ${t('Type in either box and the other is calculated. Changes are for these posts only.')}</p>
         <div class="lbtns"><button class="kbtn b-wa" id="shSel">🟢 ${t('Share selected to WhatsApp')}</button><button class="kbtn b-gh" id="selA">✓ ${t('Select all')}</button><button class="kbtn b-gh" id="clrA">✕ ${t('Clear all')}</button></div>
         <div class="lhd"><span></span><span>${t('CURRENCY')}</span><span>1 KWD =</span><span>${t('PER 1000')}</span></div>
         <div class="lrw mn" data-k="main"><input type="checkbox" data-ck="main"><div class="cn"><span class="ic">📋</span><b>${t('Main Post (all rates)')}</b></div><button class="kbtn b-gh" id="cp" style="height:32px;font-size:12px">📋 ${t('Copy text')}</button></div>
-        ${L.map((r) => `<div class="lrw" data-k="${r.c}"><input type="checkbox" data-ck="${r.c}"><div class="cn">${flagEl(r.c)}<div style="min-width:0"><b>${esc(r.c)}</b><small>${esc(opt.lang === 'ar' ? NAME_AR[r.c] || r.name : r.name)}</small></div></div><div class="vv">${per(r.sell)}</div><div class="vv">${k1(r.sell)}</div></div>`).join('')}
+        ${L.map((r) => `<div class="lrw" data-k="${r.c}"><input type="checkbox" data-ck="${r.c}"><div class="cn">${flagEl(r.c)}<div style="min-width:0"><b>${esc(r.c)}</b><small>${esc(opt.lang === 'ar' ? NAME_AR[r.c] || r.name : r.name)}</small></div></div><input class="vv" data-pe="${r.c}" inputmode="decimal" value="${per(r.sell)}"><input class="vv" data-k1="${r.c}" inputmode="decimal" value="${k1(r.sell)}"></div>`).join('')}
         <small style="display:block;color:#64748b;font-weight:700;margin:6px 2px">${t('Only active currencies are in the pictures.')} · ${t('Rates of')} ${short(D.at)}</small>
       </div>
       <div class="rgt">
@@ -391,6 +391,15 @@
     if (QC && SEL === QC) { const e = document.querySelector(`.lrw[data-k="${QC}"]`); if (e) e.scrollIntoView({ block: 'center' }); }
     document.querySelectorAll('.lrw').forEach((e) => (e.onclick = (ev) => { if (ev.target.closest('input,button')) return; SEL = e.dataset.k; re(); }));
     document.querySelectorAll('[data-ck]').forEach((e) => (e.onchange = () => { e.checked ? CHK.add(e.dataset.ck) : CHK.delete(e.dataset.ck); }));
+    // type in either box: the other one and the picture follow (for these posts only; the saved list does not change)
+    let tm2; document.querySelectorAll('[data-pe],[data-k1]').forEach((el) => {
+      el.onfocus = () => { el.select(); const k = el.dataset.pe || el.dataset.k1; if (SEL !== k) { SEL = k; re(); } };
+      el.oninput = () => { const k = el.dataset.pe || el.dataset.k1, r = L.find((x) => x.c === k), v = num(el.value); if (!r || !(v > 0)) return;
+        r.sell = 'pe' in el.dataset ? 1 / v : v / 1000;
+        const o = document.querySelector('pe' in el.dataset ? `[data-k1="${k}"]` : `[data-pe="${k}"]`); o.value = 'pe' in el.dataset ? k1(r.sell) : per(r.sell);
+        clearTimeout(tm2); tm2 = setTimeout(re, 250); };
+      el.onblur = () => { const r = L.find((x) => x.c === (el.dataset.pe || el.dataset.k1)); if (r) el.value = 'pe' in el.dataset ? per(r.sell) : k1(r.sell); };
+    });
     $('selA').onclick = () => { keys.forEach((k) => CHK.add(k)); paintSel(); }; $('clrA').onclick = () => { CHK.clear(); paintSel(); };
     $('shSel').onclick = () => shareFiles(keys.filter((k) => CHK.has(k)));
     $('sh').onclick = () => share($('cv'), keyName(SEL)); $('dl').onclick = () => down($('cv'), keyName(SEL));
