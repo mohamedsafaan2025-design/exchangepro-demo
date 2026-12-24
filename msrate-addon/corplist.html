@@ -129,7 +129,7 @@
       <div class="tw"><table class="rl"><thead><tr><th>${t('CURRENCY')}</th><th>1 KWD =<u style="background:#a78bfa"></u></th><th>1000 = KWD<u style="background:#38bdf8"></u></th>
         ${C ? `<th>${t('COST')}<select id="cb"${edit ? ' disabled' : ''}><option value="ib"${D.base !== 'cbk' ? ' selected' : ''}>${t('Inter bank')}</option><option value="cbk"${D.base === 'cbk' ? ' selected' : ''}>CBK</option></select></th><th>${t('PROFIT')}<u style="background:#22c55e"></u></th><th>${t('PROFIT KD')}<select id="pk">${[10000, 20000, 30000, 40000, 50000].map((v) => `<option value="${v}"${v === PK ? ' selected' : ''}>${gr(v, 0)} KD</option>`).join('')}</select></th>` : ''}<th>${t('ACTION')}</th></tr></thead>
       <tbody>${D.rows.map((r) => { const ed = edit === 'all' || edit === r.c, p1 = pf1m(r), pk = pfKd(r); return `<tr class="${r.on ? '' : 'off'}" data-c="${r.c}">
-        <td class="cu"><div class="cur">${FLAG[r.c] ? `<img src="https://flagcdn.com/w80/${FLAG[r.c]}.png" alt="">` : ''}<div><b>${esc(r.c)}</b>${D.at ? `<span class="age">🕓 ${ago(D.at)}</span>` : ''}<small>${esc(r.name)}</small>${r.note && !ed ? `<span class="note">${esc(r.note)}</span>` : ''}</div></div>${ed ? `<input class="n" data-f="note" maxlength="120" placeholder="${t('Note')}" value="${esc(r.note)}">` : ''}</td>
+        <td class="cu"><div class="cur">${FLAG[r.c] ? `<img src="https://flagcdn.com/w80/${FLAG[r.c]}.png" alt="">` : ''}<div><b>${esc(r.c)}</b>${D.at ? `<span class="age">🕓 ${ago(D.at)}</span>` : ''}<small>${esc(r.name)}</small></div></div></td>
         <td data-l="1 KWD =">${ed ? `<input data-f="per" inputmode="decimal" value="${r.sellHand ? per(r.sell) : ''}" placeholder="${per(r.sell)}">` : `<span class="v s">${per(r.sell)}</span>${r.sellHand ? `<span class="hand">✋ ${t('by hand')}</span>` : ''}`}</td>
         <td data-l="1000 = KWD">${ed ? `<input data-f="k1" inputmode="decimal" value="${r.sellHand ? k1(r.sell) : ''}" placeholder="${k1(r.sell)}">` : `<span class="v">${k1(r.sell)}</span>${arrow(r.c, 'sell', r.sell)}`}</td>
         ${C ? `<td data-l="${t('COST')}"><div class="cs">${fx(r.cost)}<small>1,000 = ${r.cost != null ? gr(r.cost * 1000, 4) : '—'} KWD</small></div></td>
@@ -158,7 +158,7 @@
       const pv = num(pi.value), kv = num(ki.value), was = r.sellHand ? [per(r.sell), k1(r.sell)] : ['', ''];
       // a box left as it was keeps the price; a typed box sets it; both empty = from cost + margin
       const sell = pi.value.trim() !== was[0] && pv > 0 ? 1 / pv : ki.value.trim() !== was[1] && kv > 0 ? kv / 1000 : !pi.value.trim() && !ki.value.trim() ? null : r.sell;
-      return { c: tr.dataset.c, sell: sell != null ? +sell.toFixed(8) : null, note: tr.querySelector('[data-f=note]').value };
+      return { c: tr.dataset.c, sell: sell != null ? +sell.toFixed(8) : null, note: (D.rows.find((x) => x.c === tr.dataset.c) || {}).note || '' };
     });
     try { const j = await api({ body: { act: 'list', cur, sure } }); if (j.ask) { if (confirm(j.ask)) return save(which, true); return; } D = { ...j, prev: D.prev }; edit = null; draw(); msg(t('Saved') + ' ✓', true); } catch (e) { msg(e.message); }
   }
