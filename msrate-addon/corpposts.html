@@ -288,7 +288,7 @@
       x.textAlign = 'center'; x.direction = RT ? 'rtl' : 'ltr'; x.fillStyle = INK; fitText(x, lb, bw / 2 - 60, 900, 30); x.fillText(lb, X, by + 70); x.direction = 'ltr';
       x.fillStyle = i ? '#1d3faa' : INK; fitText(x, v, bw / 2 - 70, 700, 104, NUMF); x.fillText(v, X, by + 180);
       sp(x, RT ? 0 : 1); x.fillStyle = '#4a5878'; x.font = F(800, 18); x.fillText(sub, X, by + 222); sp(x, 0); });
-    changeNote(x, W, by + bh + 38); footer(x, W, H, r.note || '');
+    changeNote(x, W, by + bh + 38); footer(x, W, H, '');
   }
   async function drawQuote(cv, q) {
     await flags([q.c]);
