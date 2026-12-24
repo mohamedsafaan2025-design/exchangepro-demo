@@ -41,5 +41,66 @@
         box.querySelectorAll('td small').forEach((s) => s.remove()); } catch (e) { m.className = 'msg er'; m.textContent = e.message; }
     };
   }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(go, 400)); else setTimeout(go, 400);
+  // ---------- Users & roles: a "Corporate" section inside the role editor, like Pricing (toggles save at once) ----------
+  const DESC = { see: ['Open the list and posts', 'يفتح القائمة والصور', 'Corporate Internal List and Corporate Rate Post', 'Corporate Internal List و Corporate Rate Post'],
+    cost: ['Corporate Cost Rate', 'تكلفة أسعار الشركات', 'See and change the corporate costs (Inter bank and CBK)', 'يشوف ويعدّل تكلفة الشركات (إنتر بنك و CBK)'],
+    edit: ['Edit the list', 'يعدّل القائمة', 'Change the corporate prices, Update all, order', 'يغيّر أسعار الشركات و Update all والترتيب'],
+    quote: ['Quotations', 'عروض الأسعار', 'Make a quotation for a company', 'يسوي عرض سعر لشركة'] };
+  const RN = { manager: 'مدير', staff: 'موظف', viewer: 'مشاهد' };
+  const css2 = `.kxcs{margin:18px 0 6px;font-family:inherit}.kxcs .lb{display:flex;align-items:center;gap:10px;font-size:12px;font-weight:800;letter-spacing:1.2px;color:#64748b;margin:0 2px 10px}
+    .kxcs .lb i{font-style:normal;background:#eef2fb;color:#1d3a9a;border-radius:999px;padding:2px 9px;font-size:11px;letter-spacing:0}.kxcs .lb::after{content:"";flex:1;height:1px;background:#e5eaf3}
+    .kxcs .cd{border:1px solid #e5eaf3;border-radius:14px;background:#fff;overflow:hidden}
+    .kxcs .top{display:flex;align-items:center;gap:12px;padding:14px 16px;background:#f8faff;cursor:pointer}
+    .kxcs .ico{width:38px;height:38px;border-radius:10px;border:1px solid #e5eaf3;background:#fff;display:flex;align-items:center;justify-content:center;font-size:19px;flex:none}
+    .kxcs .tt b{display:block;font-size:15px;color:#13234a}.kxcs .tt small{color:#64748b;font-size:12.5px;font-weight:600}
+    .kxcs .end{margin-inline-start:auto;display:flex;align-items:center;gap:10px}.kxcs .bd{background:#eef2fb;color:#1d3a9a;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:800}
+    .kxcs .sw{position:relative;width:44px;height:24px;border-radius:999px;background:#d5ddec;border:0;cursor:pointer;flex:none;transition:background .15s}.kxcs .sw::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:inset-inline-start .15s}
+    .kxcs .sw.on{background:#2563eb}.kxcs .sw.on::after{inset-inline-start:23px}
+    .kxcs .ch{border:0;background:none;color:#64748b;cursor:pointer;font-size:12px}.kxcs .ls{border-top:1px solid #eef2f7}.kxcs .ls[hidden]{display:none}
+    .kxcs .ra{display:flex;justify-content:flex-end;padding:8px 18px 0}.kxcs .ra button{border:0;background:none;color:#2563eb;font-weight:800;font-size:12.5px;cursor:pointer}
+    .kxcs .rw{display:flex;align-items:center;gap:12px;padding:12px 18px 12px 62px;border-bottom:1px solid #f1f4f9}.kxcs .rw:last-child{border-bottom:0}[dir=rtl] .kxcs .rw{padding:12px 62px 12px 18px}
+    .kxcs .rw b{display:block;font-size:14px;color:#13234a}.kxcs .rw small{color:#64748b;font-size:12.5px;font-weight:600}.kxcs .rw .sw{margin-inline-start:auto}
+    .kxcs .er{color:#b91c1c;font-weight:800;font-size:12.5px;padding:6px 18px}`;
+  async function inPanel(D) {
+    const st = document.createElement('style'); st.textContent = css2; document.head.appendChild(st);
+    let open = false, lastRole = null, busy = false;
+    const findInput = () => [...document.querySelectorAll('input')].find((i) => /search rights|ابحث في الصلاحيات/i.test(i.placeholder || ''));
+    const roleOf = (inp) => { let c = inp; for (let k = 0; k < 8 && c; k++) { c = c.parentElement; if (c && /\d+\s*(of|من)\s*\d+/.test(c.textContent || '')) break; }
+      if (!c) return null; const els = [...c.querySelectorAll('h1,h2,h3,h4,b,strong,div,span')].slice(0, 80);
+      for (const e of els) { if (e.children.length) continue; const s = (e.textContent || '').trim().toLowerCase(); const r = D.roles.find((x) => x.name.toLowerCase() === s || x.id.toLowerCase() === s || RN[x.id.toLowerCase()] === s || RN[x.name.toLowerCase()] === s); if (r) return r; }
+      return null; };
+    const where = (inp) => { let row = inp; while (row.parentElement && row.parentElement.children.length < 3) row = row.parentElement; return row.parentElement; };
+    async function save(role, r) { D.set = { ...D.set, [role.id]: r };
+      const q = await fetch('/api/x/corp?roles=1', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ set: D.set }) });
+      const j = await q.json().catch(() => ({})); if (!q.ok) throw new Error(j.error || q.status); }
+    function paint(sec, role) {
+      const r = { see: false, cost: false, edit: false, quote: false, ...(D.set[role.id] || {}) }, n = D.rights.filter((k) => r[k]).length, all = n === D.rights.length;
+      sec.innerHTML = `<div class="lb">${AR ? 'الشركات' : 'CORPORATE'} <i>${n}/${D.rights.length}</i></div>
+        <div class="cd"><div class="top" data-tg><span class="ico">🏢</span><div class="tt"><b>${AR ? 'صفحات الشركات' : 'Corporate pages'}</b><small>${AR ? 'تكلفة الشركات، القائمة الداخلية، صور الأسعار وعروض الأسعار' : 'Cost rate, internal list, rate posts and quotations'}</small></div>
+          <div class="end"><span class="bd">${n}/${D.rights.length}</span><button type="button" class="sw${r.see ? ' on' : ''}" data-k="see" aria-label="on"></button><button type="button" class="ch">${open ? '▴' : '▾'}</button></div></div>
+          <div class="ls"${open ? '' : ' hidden'}><div class="ra"><button type="button" data-all>${all ? (AR ? 'شيل الكل' : 'Clear all') : (AR ? 'اختر الكل' : 'Select all')}</button></div>
+          ${D.rights.map((k) => `<div class="rw"><div><b>${DESC[k][AR ? 1 : 0]}</b><small>${DESC[k][AR ? 3 : 2]}</small></div><button type="button" class="sw${r[k] ? ' on' : ''}" data-k="${k}"></button></div>`).join('')}</div><div class="er" hidden></div></div>`;
+      const set = async (nr) => { const er = sec.querySelector('.er'); try { busy = true; await save(role, nr); paint(sec, role); } catch (e) { er.hidden = false; er.textContent = e.message; } finally { busy = false; } };
+      sec.querySelector('[data-tg]').onclick = (e) => { if (e.target.closest('.sw')) return; open = !open; paint(sec, role); };
+      sec.querySelectorAll('.sw').forEach((b) => (b.onclick = (e) => { e.stopPropagation(); const k = b.dataset.k, nr = { ...r, [k]: !r[k] };
+        if (k === 'see' && !nr.see) D.rights.forEach((x) => (nr[x] = false)); if (k !== 'see' && nr[k]) nr.see = true; set(nr); }));
+      const sa = sec.querySelector('[data-all]'); if (sa) sa.onclick = () => set(Object.fromEntries(D.rights.map((k) => [k, !all])));
+    }
+    function tick() {
+      if (busy) return; const inp = findInput(); const old = document.getElementById('kx-corp-sec');
+      if (!inp) { if (old) old.remove(); lastRole = null; return; }
+      const role = roleOf(inp); if (!role) { if (old) old.remove(); lastRole = null; return; }
+      const box = where(inp); if (!box) return;
+      if (old && old.parentElement === box && lastRole === role.id) return;
+      if (old) old.remove(); const sec = document.createElement('div'); sec.className = 'kxcs'; sec.id = 'kx-corp-sec'; if (AR) sec.dir = 'rtl';
+      box.appendChild(sec); lastRole = role.id; paint(sec, role);
+    }
+    let tm; new MutationObserver((ms) => { if (ms.every((m) => m.target.closest && m.target.closest('#kx-corp-sec'))) return; clearTimeout(tm); tm = setTimeout(tick, 250); }).observe(document.body, { childList: true, subtree: true });
+    tick(); setTimeout(tick, 1500);
+  }
+  async function start() {
+    if (/users/.test(location.pathname)) { const r = await fetch('/api/x/corp?v=roles', { credentials: 'same-origin' }); if (!r.ok) return; const D = await r.json(); if (D.roles) inPanel(D); return; }
+    go();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(start, 400)); else setTimeout(start, 400);
 })();
