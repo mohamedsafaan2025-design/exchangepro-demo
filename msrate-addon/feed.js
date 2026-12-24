@@ -31,15 +31,18 @@ export async function feedIn(req, env, me) {
 
 // the comp-rates answer with Al Muzaini filled in from the office computer (only while what it sent is fresh)
 export async function compRates(env, r) {
-  const raw = await kvGet(env, 'x:feed:MUZAINI'); if (!raw) return null;
-  let f; try { f = JSON.parse(raw); } catch (e) { return null; }
-  if (!f || !f.rates || Date.now() - Date.parse(f.at) > FRESH) return null;
   let j; try { j = await r.clone().json(); } catch (e) { return null; }
-  if (!j || typeof j.rates !== 'object') return null;
-  j.rates.MUZAINI = { ...f.rates };
-  if (!Array.isArray(j.ok)) j.ok = [];
-  if (!j.ok.includes('MUZAINI')) j.ok.push('MUZAINI');
-  j.muzAt = f.at;
+  if (!j || typeof j.rates !== 'object' || !j.rates) return null;
+  const raw = await kvGet(env, 'x:feed:MUZAINI'); let f = null; try { f = JSON.parse(raw || 'null'); } catch (e) {}
+  if (f && f.rates && Date.now() - Date.parse(f.at) <= FRESH) {
+    j.rates.MUZAINI = { ...f.rates };
+    if (!Array.isArray(j.ok)) j.ok = [];
+    if (!j.ok.includes('MUZAINI')) j.ok.push('MUZAINI');
+    j.muzAt = f.at;
+  }
+  // a company that FAILED (not read now) keeps its old rates in the answer; drop them, so the best rate and the
+  // "where others give more" count come from the companies read now (its column shows — until it reads again)
+  if (Array.isArray(j.ok) && j.ok.length) { j.failedOut = []; for (const k of Object.keys(j.rates)) if (!j.ok.includes(k)) { delete j.rates[k]; j.failedOut.push(k); } }
   return j;
 }
 
