@@ -105,7 +105,6 @@
   }
   async function start() {
     const r = await fetch('/api/x/corp?v=roles', { credentials: 'same-origin' }); if (r.ok) { const D = await r.json(); if (D.roles) inPanel(D); }
-    if (!/users/.test(location.pathname) && !document.getElementById('kx-corp-sec')) go();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(start, 400)); else setTimeout(start, 400);
 })();
