@@ -142,6 +142,13 @@ export async function corpApi(req, env, me, url) {
     await env.DB.batch([kvPut(env, `x:corp:${co}`, cfg), await snap(env, co, cfg, m, me, 'cost')]);
     return J(view(cfg, m, me));
   }
+  if (b.act === 'base') {
+    // which cost the corporate list uses: inter bank or CBK (profit and the default prices follow it)
+    if (!canCost(me)) return J({ error: 'Only who may open Rate Cost calculation can change it' }, 403);
+    cfg.base = b.base === 'cbk' ? 'cbk' : 'ib'; cfg.at = at; cfg.by = me.name || me.u;
+    await env.DB.batch([kvPut(env, `x:corp:${co}`, cfg), await snap(env, co, cfg, m, me, 'base')]);
+    return J(view(cfg, m, me));
+  }
   if (b.act === 'list') {
     if (!canEdit(me) && !canCost(me)) return J({ error: 'No permission to edit the corporate list' }, 403);
     const by = new Map((Array.isArray(b.cur) ? b.cur : []).map((x) => [String(x.c || '').toUpperCase(), x]));
