@@ -131,19 +131,20 @@
     'Full name': 'الاسم الكامل', 'Civil ID / Passport': 'المدني / الجواز', 'ID expiry': 'انتهاء الهوية', 'Share %': 'النسبة %', Position: 'المنصب',
     'Business activity': 'نشاط الشركة', 'Annual turnover (KWD)': 'المبيعات السنوية (د.ك)', 'Source of funds': 'مصدر الأموال', Details: 'التفاصيل', 'Transfers per month': 'عدد التحويلات بالشهر', 'Expected monthly amount (KWD)': 'المبلغ الشهري المتوقع (د.ك)', 'Main destination countries': 'الدول اللي تحوّلون لها', 'Purpose of transfers': 'الغرض من التحويلات', 'Politically exposed person (PEP)?': 'في شخص سياسي ممثّل (PEP)؟',
     'Business revenue': 'إيرادات النشاط', 'Capital': 'رأس المال', 'Loans / financing': 'قروض / تمويل', 'Other': 'أخرى', 'Supplier payments': 'دفعات الموردين', 'Salaries': 'رواتب', 'Rent and services': 'إيجارات وخدمات', 'Investment': 'استثمار', No: 'لا', Yes: 'نعم', 'Who, and their position': 'مين، ومنصبه',
-    declTxt: 'أقر بأن البيانات والمستندات المقدّمة صحيحة وكاملة ومحدّثة، وأن الأموال من مصادر مشروعة، وأتعهد بإبلاغ KIECO EXCHANGE بأي تغيير. وأفوّض KIECO EXCHANGE بالتحقق من هذه البيانات.',
+    declTxt: 'أقر بأن البيانات والمستندات المقدّمة صحيحة وكاملة ومحدّثة، وأن الأموال من مصادر مشروعة، وأتعهد بإبلاغ {b} بأي تغيير. وأفوّض {b} بالتحقق من هذه البيانات.',
     'I agree': 'أوافق على الإقرار', 'Signatory name': 'اسم الموقّع', 'Sign here': 'وقّع هنا', 'Sign again': 'وقّع من جديد', 'Clear signature': 'امسح التوقيع', 'Signed': 'وقّع', 'Keep the signature': 'احفظ التوقيع',
     Save: 'حفظ', Saved: 'انحفظ ✓', 'Saving…': 'يحفظ…', 'Not saved': 'ما انحفظ', 'Sign and submit': 'وقّع وأرسل', 'Send for authorization': 'أرسل للاعتماد', Authorize: 'اعتماد', 'Send back': 'رجّعها', 'Open again': 'افتحها من جديد', Delete: 'حذف', 'Print the form': 'اطبع النموذج',
     'Link for the customer': 'رابط للعميل', 'New link': 'رابط جديد', 'Stop the link': 'وقّف الرابط', Copy: 'نسخ', Copied: 'انسخ ✓', WhatsApp: 'واتساب', 'The customer fills, uploads and signs from this link. It ends when they submit, or on': 'العميل يعبّي ويرفع ويوقّع من هذا الرابط. ينتهي لما يرسل، أو في',
     '← All registrations': '← كل التسجيلات', '+ New registration': '+ تسجيل جديد', Search: 'بحث', All: 'الكل', Company: 'الشركة', Type: 'النوع', Status: 'الحالة', Created: 'أنشئ', 'Last change': 'آخر تغيير', 'No registrations yet': 'ما في تسجيلات للحين',
     draft: 'مسودة', link: 'عند العميل', submitted: 'ينتظر الاعتماد', authorized: 'معتمد', rejected: 'مرجّع',
     'Missing': 'ناقص', 'Sent back': 'مرجّعة', 'Reason to send back': 'سبب الإرجاع', 'Delete this registration and its files?': 'تحذف هذا التسجيل وملفاته؟', 'Clear the files of this document?': 'تمسح ملفات هذا المستند؟',
-    'Thank you': 'شكراً لك', 'Your registration was sent. KIECO EXCHANGE will contact you after checking it.': 'انرسل تسجيلك. بيتواصل معك KIECO EXCHANGE بعد ما يراجعه.', 'Link ends': 'ينتهي الرابط', 'Uploading…': 'يرفع…', 'by': 'بواسطة', 'Authorized by': 'اعتمدها',
+    'Thank you': 'شكراً لك', doneTxt: 'انرسل تسجيلك. بيتواصل معك {b} بعد ما يراجعه.', 'Link ends': 'ينتهي الرابط', 'Uploading…': 'يرفع…', 'by': 'بواسطة', 'Authorized by': 'اعتمدها',
     'Only PDF, JPG or PNG files': 'بس ملفات PDF أو JPG أو PNG', 'The file is over 10 MB': 'الملف أكبر من 10 ميجا', 'Files': 'الملفات',
   };
-  const EN = { declTxt: 'I confirm that the information and documents given are true, complete and up to date, that the funds are from lawful sources, and that I will tell KIECO EXCHANGE of any change. I authorize KIECO EXCHANGE to verify this information.' };
-  const t = (k) => (AR ? T[k] || EN[k] || k : EN[k] || k), esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const $ = (id) => document.getElementById(id), app = $('app');
+  const EN = { doneTxt: 'Your registration was sent. {b} will contact you after checking it.', declTxt: 'I confirm that the information and documents given are true, complete and up to date, that the funds are from lawful sources, and that I will tell {b} of any change. I authorize {b} to verify this information.' };
+  const t = (k) => String(AR ? T[k] || EN[k] || k : EN[k] || k).replace(/\{b\}/g, () => BRAND), esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const $ = (id) => document.getElementById(id), app = $('app'), mt = (n) => (document.querySelector(`meta[name="${n}"]`) || {}).content || '';
+  let BRAND = mt('kx-brand') || 'KIECO Exchange';
   const NATS = ['Kuwait', 'Saudi Arabia', 'United Arab Emirates', 'Qatar', 'Bahrain', 'Oman', 'Egypt', 'Jordan', 'Lebanon', 'Syria', 'Iraq', 'Iran', 'India', 'Pakistan', 'Bangladesh', 'Sri Lanka', 'Nepal', 'Philippines', 'Indonesia', 'China', 'Turkey', 'United Kingdom', 'United States', 'Other'];
   const BASE = CUST ? '/api/x/creg/' + TOK : '/api/x/corpreg';
   const api = async (q, body) => { const r = await fetch(BASE + (q || ''), body ? { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : { credentials: 'same-origin' }); const j = await r.json().catch(() => ({})); if (!r.ok) { const e = new Error(j.error || 'Error ' + r.status); e.j = j; throw e; } return j; };
@@ -155,6 +156,7 @@
   const size = (n) => (n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB');
   let SC = null, R = null, MISS = [], CAN = { reg: CUST, auth: false }, LIST = [], FT = '', FQ = '', dirty = false, saveT = 0, saving = false, EXP = null;
   const ro = () => !R || (CUST ? false : !CAN.reg) || R.st === 'authorized' || (!CUST && R.st === 'submitted' && !CAN.auth && false);
+  const brandH = () => { const w = BRAND.trim().split(/\s+/); return `<b>${esc(w[0])}${w.length > 1 ? ' <i>' + esc(w.slice(1).join(' ')) + '</i>' : ''}</b>`; };
   const nm = (o) => (AR ? o.ar || o.en : o.en);
   const docsOf = () => (SC.types.find((x) => x.k === (R.info || {}).type) || SC.types[0]).docs.map((k) => SC.doc[k]);
   document.documentElement.dir = AR ? 'rtl' : 'ltr'; document.documentElement.lang = AR ? 'ar' : 'en';
@@ -174,8 +176,8 @@
     app.querySelectorAll('tr.r').forEach((tr) => (tr.onclick = () => openReg(tr.dataset.id)));
     if ($('new')) $('new').onclick = async () => { try { const j = await api('', { act: 'new', info: { type: 'wll', nat: 'Kuwait' } }); R = j.r; MISS = j.missing; history.pushState({}, '', '?id=' + R.id); drawForm(); } catch (e) { toast(e.message, 1); } };
   }
-  async function loadList() { const j = await api(''); SC = j.schema; CAN = j.can; LIST = j.list || []; drawList(); }
-  async function openReg(id) { try { const j = await api('?id=' + encodeURIComponent(id)); SC = j.schema; CAN = j.can; R = j.r; MISS = j.missing; history.pushState({}, '', '?id=' + id); drawForm(); scrollTo(0, 0); } catch (e) { toast(e.message, 1); } }
+  async function loadList() { const j = await api(''); if (j.brand) BRAND = j.brand; SC = j.schema; CAN = j.can; LIST = j.list || []; drawList(); }
+  async function openReg(id) { try { const j = await api('?id=' + encodeURIComponent(id)); if (j.brand) BRAND = j.brand; SC = j.schema; CAN = j.can; R = j.r; MISS = j.missing; history.pushState({}, '', '?id=' + id); drawForm(); scrollTo(0, 0); } catch (e) { toast(e.message, 1); } }
   window.onpopstate = () => { const id = new URLSearchParams(location.search).get('id'); if (!CUST) { if (id) openReg(id); else loadList().catch((e) => toast(e.message, 1)); } };
 
   // ---------- the form ----------
@@ -219,13 +221,13 @@
   }
   function drawForm() {
     const i = R.info || {}, typ = SC.types.find((x) => x.k === i.type) || SC.types[0];
-    const head = CUST ? `<div class="brand"><b>KIECO <i>EXCHANGE</i></b><button type="button" class="kbtn b-ln sm lg" id="lang">${AR ? 'English' : 'عربي'}</button></div>
+    const head = CUST ? `<div class="brand">${brandH()}<button type="button" class="kbtn b-ln sm lg" id="lang">${AR ? 'English' : 'عربي'}</button></div>
         <div class="eyebrow">${esc(t('CUSTOMER REGISTRATION'))}</div><h1>${esc(t('Corporate Registration'))}</h1><p class="sub">${esc(t('Please fill in your company details, upload the documents, and sign at the end. Your answers are saved as you go.'))}${EXP ? ` · ${esc(t('Link ends'))} ${esc(dmy(EXP))}` : ''}</p>`
       : `<div class="hd"><div><div class="eyebrow">${esc(t('CORPORATE'))}</div><h1>${esc(t('Corporate Registration'))}</h1><p class="sub">${esc(t('New corporate customers are sent for supervisor authorization before they can transact.'))}</p></div><button type="button" class="kbtn b-ln noprint" id="back" style="margin-bottom:16px">${esc(t('← All registrations'))}</button></div>`;
     const link = !CUST && R.tok ? `${location.origin}/c/${R.tok}` : '';
     app.innerHTML = `${head}
       ${!CUST && R.st === 'rejected' && R.note ? `<div class="card" style="overflow:visible"><div class="note">${esc(t('Sent back'))}: ${esc(R.note)}</div><div style="height:14px"></div></div>` : ''}
-      ${link ? `<div class="card noprint"><div class="sh"><h2>🔗 ${esc(t('Link for the customer'))}</h2></div><div style="height:12px"></div><div class="linkbox"><input readonly id="lnk" value="${esc(link)}"><button type="button" class="kbtn b-pr sm" id="lcp">${esc(t('Copy'))}</button><a class="kbtn b-wa sm" id="lwa" target="_blank" rel="noopener" href="https://wa.me/${esc(String(i.mob || '').replace(/\D/g, ''))}?text=${encodeURIComponent((AR ? 'السلام عليكم، هذا رابط تسجيل شركتكم لدى KIECO EXCHANGE. عبّوا البيانات وارفعوا المستندات ووقّعوا: ' : 'Hello, this is the link to register your company with KIECO EXCHANGE. Please fill in the details, upload the documents and sign: ') + link)}">${esc(t('WhatsApp'))}</a><button type="button" class="kbtn b-x sm" id="lstop">${esc(t('Stop the link'))}</button><small>${esc(t('The customer fills, uploads and signs from this link. It ends when they submit, or on'))} ${esc(dmy(R.tokExp))}</small></div></div>` : ''}
+      ${link ? `<div class="card noprint"><div class="sh"><h2>🔗 ${esc(t('Link for the customer'))}</h2></div><div style="height:12px"></div><div class="linkbox"><input readonly id="lnk" value="${esc(link)}"><button type="button" class="kbtn b-pr sm" id="lcp">${esc(t('Copy'))}</button><a class="kbtn b-wa sm" id="lwa" target="_blank" rel="noopener" href="https://wa.me/${esc(String(i.mob || '').replace(/\D/g, ''))}?text=${encodeURIComponent((AR ? 'السلام عليكم، هذا رابط تسجيل شركتكم لدى ' + BRAND + '. عبّوا البيانات وارفعوا المستندات ووقّعوا: ' : 'Hello, this is the link to register your company with ' + BRAND + '. Please fill in the details, upload the documents and sign: ') + link)}">${esc(t('WhatsApp'))}</a><button type="button" class="kbtn b-x sm" id="lstop">${esc(t('Stop the link'))}</button><small>${esc(t('The customer fills, uploads and signs from this link. It ends when they submit, or on'))} ${esc(dmy(R.tokExp))}</small></div></div>` : ''}
       <div class="card"><div class="sh"><span class="n">1</span><h2>${esc(t('Corporate Information'))}</h2></div><div class="sb"><div class="grid">
         ${F('info.type', 'Company Type', { req: 1, sel: SC.types.map((x) => [x.k, nm(x)]) })}${F('info.en', 'English Name', { req: 1 })}${F('info.ar', 'Arabic Name')}${F('info.mob', 'Mobile', { req: 1, type: 'tel' })}
         ${F('info.phone', 'Phone', { type: 'tel' })}${F('info.nat', 'Nationality', { sel: NATS })}${F('info.email', 'Email', { type: 'email' })}${F('info.cr', 'Commercial Registration Number', { req: 1 })}
@@ -367,7 +369,7 @@
     on('rej', () => { const n = prompt(t('Reason to send back')); if (n != null) act('reject', { note: n }); });
     on('del', () => { if (confirm(t('Delete this registration and its files?'))) act('del'); });
   }
-  function doneView() { app.innerHTML = `<div class="brand"><b>KIECO <i>EXCHANGE</i></b></div><div class="card"><div class="done"><div class="ic">✅</div><h2>${esc(t('Thank you'))}</h2><p>${esc(t('Your registration was sent. KIECO EXCHANGE will contact you after checking it.'))}</p></div></div>`; scrollTo(0, 0); }
+  function doneView() { app.innerHTML = `<div class="brand">${brandH()}</div><div class="card"><div class="done"><div class="ic">✅</div><h2>${esc(t('Thank you'))}</h2><p>${esc(t('doneTxt'))}</p></div></div>`; scrollTo(0, 0); }
   window.addEventListener('beforeunload', (e) => { if (dirty) { save(); e.preventDefault(); e.returnValue = ''; } });
 
   // ---------- start ----------
@@ -375,7 +377,7 @@
     try {
       if (CUST) { const j = await api(''); SC = j.schema; R = j.r; MISS = j.missing; EXP = j.exp; CAN = { reg: true }; drawForm(); return; }
       const id = new URLSearchParams(location.search).get('id'); if (id) await openReg(id); else await loadList();
-    } catch (e) { app.innerHTML = CUST ? `<div class="brand"><b>KIECO <i>EXCHANGE</i></b></div><div class="card"><div class="done"><div class="ic">🔗</div><h2>${esc(e.message)}</h2></div></div>` : `<div class="card"><div class="empty">${esc(e.message)}</div></div>`; }
+    } catch (e) { app.innerHTML = CUST ? `<div class="brand">${brandH()}</div><div class="card"><div class="done"><div class="ic">🔗</div><h2>${esc(e.message)}</h2></div></div>` : `<div class="card"><div class="empty">${esc(e.message)}</div></div>`; }
   })();
 })();
 </script>

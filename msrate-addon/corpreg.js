@@ -128,7 +128,7 @@ export async function corpRegApi(req, env, me, url) {
   const load = async (x) => (/^[A-Za-z0-9]{10}$/.test(x) ? P(await kvGet(env, `x:corp:reg:${co}:${x}`), null) : null);
   if (req.method === 'GET') {
     if (url.searchParams.get('f')) { const r = await load(id); if (!r) return J({ error: 'Not found' }, 404); const f = Object.values(r.docs || {}).flatMap((d) => d.files || []).find((x) => x.fid === url.searchParams.get('f')); if (!f) return J({ error: 'Not found' }, 404); return fileOut(env, r.id, f, url.searchParams.get('dl') === '1'); }
-    if (id) { const r = await load(id); if (!r) return J({ error: 'Not found' }, 404); return J({ r: pub(r, true), missing: missing(r), schema: SCHEMA, can: { reg: !!c.reg, auth: !!c.auth, admin: !!me.admin } }); }
+    if (id) { const r = await load(id); if (!r) return J({ error: 'Not found' }, 404); return J({ r: pub(r, true), missing: missing(r), schema: SCHEMA, brand: (await brandOf(env, co)).name, can: { reg: !!c.reg, auth: !!c.auth, admin: !!me.admin } }); }
     return J({ list: P(await kvGet(env, `x:corp:regs:${co}`), []), schema: SCHEMA, can: { reg: !!c.reg, auth: !!c.auth, admin: !!me.admin } });
   }
   const o = req.headers.get('Origin'); if (o && o !== url.origin) return J({ error: 'Bad origin' }, 403);
@@ -172,4 +172,26 @@ export async function cregApi(req, env, url, tok) {
   if (b.act === 'rmfile') { const d = (r.docs || {})[b.doc]; if (!d) return J({ error: 'Not found' }, 404); const mine = (d.files || []).filter((f) => f.by === who && (!b.fid || f.fid === b.fid)); for (const f of mine) await delFiles(env, r.id, f); r.docs[b.doc] = { ...d, files: (d.files || []).filter((f) => !mine.includes(f)) }; return done(''); }
   if (b.act === 'submit') { const m = missing(r); if (m.length) return J({ error: 'Missing: ' + m.join(' · '), missing: m }, 400); await kvDel(env, `x:corp:regt:${tok}`); r.tok = null; r.st = 'submitted'; await done('customer signed and submitted'); return J({ ok: true, submitted: true }); }
   return J({ error: 'Unknown action' }, 400);
+}
+
+// 🏷 the customer's link page: the company's own name and logo for the WhatsApp preview (Settings → brand)
+const escH = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const bookYear = () => new Date(Date.now() + 3 * 3600e3 + 31 * 864e5).getUTCFullYear();   // December already says next year
+export async function brandOf(env, co) { let b = {}; try { b = JSON.parse((await kvGet(env, `co:${co}:brand`)) || '{}') || {}; } catch (e) {} return { name: String(b.name || '').slice(0, 60) || 'KIECO Exchange', logo: /^data:image\/(png|jpe?g|webp);base64,/.test(b.logo || '') ? b.logo : '' }; }
+export async function cregPage(env, tok, page, origin) {
+  let co = ''; try { const v = /^[A-Za-z0-9]{24}$/.test(tok) ? await kvGet(env, `x:corp:regt:${tok}`) : null; if (v) co = v.split(':')[0]; } catch (e) {}
+  const b = co ? await brandOf(env, co) : { name: 'KIECO Exchange', logo: '' };
+  const title = `${b.name} – Corporate Booklet ${bookYear()}`;
+  const img = b.logo ? `${origin}/api/x/creg-logo/${tok}` : `${origin}/ms-logo.png`;
+  const meta = `<title>${escH(title)}</title>
+<meta property="og:type" content="website"><meta property="og:title" content="${escH(title)}"><meta property="og:description" content="${escH('👉 Fill in your company details, upload the documents and sign')}">
+<meta property="og:image" content="${escH(img)}"><meta property="og:image:width" content="256"><meta property="og:image:height" content="256"><meta name="twitter:card" content="summary">
+<meta name="kx-brand" content="${escH(b.name)}"><meta name="kx-book" content="${escH(title)}">`;
+  return page.replace('<title>Corporate Registration — MS Rate</title>', meta);
+}
+export async function cregLogo(env, tok) {
+  const v = /^[A-Za-z0-9]{24}$/.test(tok) ? await kvGet(env, `x:corp:regt:${tok}`) : null; if (!v) return new Response('', { status: 404 });
+  const b = await brandOf(env, v.split(':')[0]), m = /^data:(image\/(?:png|jpe?g|webp));base64,(.+)$/.exec(b.logo || '');
+  if (!m) return new Response('', { status: 404 });
+  return new Response(Uint8Array.from(atob(m[2]), (c) => c.charCodeAt(0)), { headers: { 'Content-Type': m[1], 'Cache-Control': 'public, max-age=86400' } });
 }
