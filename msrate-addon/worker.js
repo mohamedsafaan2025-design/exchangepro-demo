@@ -479,7 +479,8 @@ export default {
       }
     }
     // 🏢 Settings: the admin gets a "Corporate" card (rights of each role)
-    if (/^\/settings(\.html)?$/.test(path) && req.method === 'GET' && r.status === 200 && /text\/html/.test(r.headers.get('Content-Type') || '')) {
+    // also on Users & roles, next to the system's own role editor
+    if (/^\/(settings|users)(\.html)?$/.test(path) && req.method === 'GET' && r.status === 200 && /text\/html/.test(r.headers.get('Content-Type') || '')) {
       const me = await whoAmI(req).catch(() => null);
       if (me && me.admin) {
         let html = await r.text(); const m = /<script nonce="([^"]+)"/.exec(html), nonce = m ? ` nonce="${m[1]}"` : '';
