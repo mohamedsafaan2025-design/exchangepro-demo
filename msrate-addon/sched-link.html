@@ -238,6 +238,8 @@
   .lmeta{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 0;padding-inline-start:30px} .lmeta:empty{display:none} .lmeta span{font-size:11.5px;font-weight:800;border-radius:7px;padding:1px 8px;background:#f1f5f9;color:#475569}
   .lmeta .bk{background:#e7f8ee;color:#15803d} .lmeta .hl{background:#fef3c7;color:#92400e} .lmeta .sp{background:#eef2ff;color:#3730a3} .lmeta .er{background:#fee2e2;color:#b91c1c}
   .lnt{margin:9px 0 0;width:100%;height:36px;border:1px dashed #cbd5e1;border-radius:9px;padding:0 10px;font:inherit;font-size:13px;font-weight:700;color:#13234a;background:#fbfcfe}
+  .lnob{margin-top:10px;background:#f1f5f9;border:1px dashed #94a3b8;border-radius:12px;padding:10px 12px;font-weight:900;color:#334155;font-size:14px}.lnob small{display:block;font-weight:700;color:#64748b;font-size:12px;margin-top:2px}
+  .lemp.lno{background:#fafbfd} .ltot .nol{color:#475569} .lnobtn{margin-inline-start:6px;color:#475569;border-color:#cbd5e1}
   .ladd{margin-top:9px;border:1px dashed #b9c6de;background:#f8fafd;color:#1d3a9a;border-radius:10px;font:inherit;font-weight:800;font-size:12.5px;padding:6px 12px;cursor:pointer}
   .lwn{margin-top:9px;background:#fef3c7;color:#92400e;border-radius:10px;padding:8px 10px;font-size:12.5px;font-weight:800;line-height:1.5} .lwn:empty{display:none} .lwn small{display:block;font-weight:700;color:#a16207}
   @media (max-width:520px){ #vLp.card{padding:14px 12px} .lemp{padding:11px 10px} .lemps{grid-template-columns:1fr} }
@@ -915,12 +917,12 @@
   // the office checks and approves it, then it locks here (only the office can change it after that).
   Object.assign(T, { '📅 Daily schedule': '📅 جدول الدوام', '🌴 Leave plan 2027': '🌴 خطة الإجازات 2027', lpT: 'خطة الإجازات السنوية · {y}', lpSub: 'اكتب لكل موظف إجازته من – إلى (DD/MM/YY). الإجازات اللي تتداخل في الفرع تطلع بالأصفر. لما تخلص اضغط حفظ، وتوصل للإدارة تعتمدها.',
     lpProg: '{a} من {b} خطّطوا · {d} يوم', lpProg2: '{n} ما خطّطوا · {o} تداخل', All: 'الكل', 'Not planned': 'ما خطّط', Overlap: 'تداخل', lpMonths: '✈ كم موظف مسافر كل شهر · الإجازة اللي بين شهرين تنحسب في الشهرين',
-    overlap: 'تداخل', staff: 'موظف', from: 'من', FROM: 'من', TO: 'إلى', days: 'يوم', Back: 'يرجع', inside: 'داخلها', 'Second period': 'فترة ثانية', 'Note (optional)': 'ملاحظة (اختياري)',
+    overlap: 'تداخل', staff: 'موظف', from: 'من', FROM: 'من', TO: 'إلى', days: 'يوم', Back: 'يرجع', inside: 'داخلها', 'Second period': 'فترة ثانية', 'No leave this year': 'ما يبي إجازة هالسنة', 'No leave': 'بدون إجازة', 'Plan a leave instead': 'رجّع وخطّط له إجازة', noLeaveSub: 'اختار الموظف ما ياخذ إجازة هالسنة.', 'Note (optional)': 'ملاحظة (اختياري)',
     lpOv: '⚠ تتداخل مع {n} · {f} – {t} · {d} يوم', lpLeft: 'يبقى {a} من {b} موظفين في الدوام هذي الأيام', Share: 'مشاركة', Save: 'حفظ', lpSaved: 'انحفظت الخطة ✓ ووصلت للإدارة', lpBad: 'فيه تاريخ غلط أو ناقص (بالأحمر). اكتبه DD/MM/YY', dfmt: 'اكتب التاريخ DD/MM/YY (مثال 05/03/27)', dmon: 'الشهر لازم من 01 إلى 12', dday: 'شهر {m} فيه {n} يوم بس', dyr: 'بداية الإجازة لازم تكون في {y}', dyrTo: 'نهاية الإجازة لازم بين 01/01/{a} و 31/01/{b}', dend: 'تاريخ النهاية قبل البداية', dlong: 'الفترة الوحدة لازم ما تزيد عن 120 يوم', lpEnd: 'تاريخ النهاية قبل البداية',
     lpWait: '⏳ انحفظت {t} · تنتظر اعتماد الإدارة. تقدر تعدّلها لين تنعتمد.', lpOk: '✅ اعتمدتها الإدارة ({b} · {t}). ما تقدر تعدّل الحين، التعديل من الإدارة بس.', lpNone: 'ما انحفظت لسا', planned: 'خطّطوا', 'not saved': 'ما انحفظ', 'Not planned yet': 'ما خطّط', lpWho: 'المسافرين في {m}', nobody: 'ما أحد', 'this branch': 'هذا الفرع', 'public holiday': 'عطلة رسمية', '1 away': 'واحد مسافر', '2+ away': 'اثنين أو أكثر', Saved: 'انحفظت' });
   Object.assign(EN2, { lpT: 'Annual leave plan · {y}', lpSub: 'Write each employee\'s leave From – To (DD/MM/YY). Leaves on the same days in the branch show in yellow. When done press Save; it goes to the office for approval.',
     lpProg: '{a} of {b} planned · {d} days', lpProg2: '{n} not planned · {o} overlap', lpMonths: '✈ Staff travelling each month · a leave across two months counts in both',
-    lpOv: '⚠ Overlaps with {n} · {f} – {t} · {d} days', lpLeft: '{a} of {b} staff left at work in those days', lpSaved: 'Plan saved ✓ — sent to the office', lpBad: 'A date is wrong or missing (in red). Write it DD/MM/YY', dfmt: 'Write the date DD/MM/YY (e.g. 05/03/27)', dmon: 'The month must be 01 to 12', dday: 'Month {m} has only {n} days', dyr: 'The leave must start in {y}', dyrTo: 'The leave must end between 01/01/{a} and 31/01/{b}', dend: 'The end date is before the start', dlong: 'One period can be at most 120 days', lpEnd: 'The end date is before the start',
+    noLeaveSub: 'The employee chose not to take leave this year.', lpOv: '⚠ Overlaps with {n} · {f} – {t} · {d} days', lpLeft: '{a} of {b} staff left at work in those days', lpSaved: 'Plan saved ✓ — sent to the office', lpBad: 'A date is wrong or missing (in red). Write it DD/MM/YY', dfmt: 'Write the date DD/MM/YY (e.g. 05/03/27)', dmon: 'The month must be 01 to 12', dday: 'Month {m} has only {n} days', dyr: 'The leave must start in {y}', dyrTo: 'The leave must end between 01/01/{a} and 31/01/{b}', dend: 'The end date is before the start', dlong: 'One period can be at most 120 days', lpEnd: 'The end date is before the start',
     lpWait: '⏳ Saved {t} · waiting for the office to approve. You can change it until then.', lpOk: '✅ Approved by the office ({b} · {t}). It is locked now; only the office can change it.', lpNone: 'Not saved yet', lpWho: 'Away in {m}' });
   const f$ = (k, o) => t(k).replace(/\{(\w+)\}/g, (m, x) => (o[x] ?? ''));
   const MN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], MNA = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
@@ -964,7 +966,7 @@
     return { n, cross, ov, who, f, e };
   }
   function lpTop() {
-    const planned = LP.staff.filter((s) => lpValid(s.id).length), dd = LP.staff.reduce((a, s) => a + lpValid(s.id).reduce((b, x) => b + nDays(x.f, x.e), 0), 0);
+    const planned = LP.staff.filter((s) => lpValid(s.id).length || LR[s.id].no), dd = LP.staff.reduce((a, s) => a + lpValid(s.id).reduce((b, x) => b + nDays(x.f, x.e), 0), 0);
     const ovN = LP.staff.filter((s) => lpOverlaps(s.id).length).length, pc = LP.staff.length ? Math.round(planned.length / LP.staff.length * 100) : 0;
     return { planned: planned.length, dd, ovN, pc };
   }
@@ -989,7 +991,7 @@
         <div class="k"><span><s style="background:#dbeafe"></s>${esc(t('1 away'))}</span><span><s style="background:#fbbf24"></s>${esc(t('2+ away'))}</span><span><s style="background:#fff;box-shadow:inset 0 -3px 0 #f59e0b"></s>${esc(t('public holiday'))}</span></div>
         <div class="who">${m.who.length ? m.who.map((w) => `<span><b>${esc(w[0])}</b> · ${dmy(w[1])} – ${dmy(w[2])}</span>`).join('') : `<span>${esc(t('nobody'))}</span>`}</div></div>`;
     }
-    const list = LP.staff.filter((s) => LF === 'all' || (LF === 'np' ? !lpValid(s.id).length : lpOverlaps(s.id).length));
+    const list = LP.staff.filter((s) => LF === 'all' || (LF === 'np' ? !lpValid(s.id).length && !LR[s.id].no : lpOverlaps(s.id).length));
     h += `<div class="lemps">${list.map((s) => lpCard(s, lock)).join('')}</div><div class="lsaved" id="lpAt">${LP.at ? esc(t('Saved')) + ' ' + esc(fmtAt(LP.at)) + (LP.by ? ' · ' + esc(LP.by) : '') : esc(t('lpNone'))}</div>`;
     $('vLp').innerHTML = h;
     lpRefresh();
@@ -1003,9 +1005,13 @@
         <label class="ldt" data-dt="${s.id}:${i}:1"><small>${esc(t('TO'))}</small><input inputmode="numeric" maxlength="8" placeholder="DD/MM/YY" value="${esc(p[1])}" data-lpd="${s.id}:${i}:1"${lock ? ' disabled' : ''}>${lock ? '' : `<button type="button" class="pk" data-pk="${s.id}:${i}:1" aria-label="calendar">📅</button>`}</label>
         ${lock || (i === 0 && ps.length === 1) ? '<span></span>' : `<button type="button" class="lx" data-lx="${s.id}:${i}" aria-label="remove">✕</button>`}</div>
         <div class="lmeta" data-lmeta="${s.id}:${i}"></div>`).join('');
+    if (r.no) return `<div class="lemp lno" data-le="${s.id}"><div class="leh"><div><div class="len">${esc(title(s.name))}</div><div class="les"><span class="cd">#${esc(s.code || '')}</span>${s.job ? ` · <span class="jb">${esc(s.job)}</span>` : ''}</div></div><div class="ltot" data-ltot="${s.id}"></div></div>
+      <div class="ltl" data-ltl="${s.id}" hidden></div><div class="lnob">🚫 ${esc(t('No leave this year'))}<small>${esc(t('noLeaveSub'))}</small></div>
+      ${lock ? (r.n ? `<div class="lmeta"><span>📝 ${esc(r.n)}</span></div>` : '') : `<input class="lnt" maxlength="80" placeholder="📝 ${esc(t('Note (optional)'))}" value="${esc(r.n || '')}" data-lpn="${s.id}"><button type="button" class="ladd" data-lno="${s.id}">↩ ${esc(t('Plan a leave instead'))}</button>`}
+      <div class="lwn" data-lwn="${s.id}"></div></div>`;
     return `<div class="lemp" data-le="${s.id}"><div class="leh"><div><div class="len">${esc(title(s.name))}</div><div class="les"><span class="cd">#${esc(s.code || '')}</span>${s.job ? ` · <span class="jb">${esc(s.job)}</span>` : ''}</div></div><div class="ltot" data-ltot="${s.id}"></div></div>
       <div class="ltl" data-ltl="${s.id}"></div>${rowsH}
-      ${lock ? (r.n ? `<div class="lmeta"><span>📝 ${esc(r.n)}</span></div>` : '') : `<input class="lnt" maxlength="80" placeholder="📝 ${esc(t('Note (optional)'))}" value="${esc(r.n || '')}" data-lpn="${s.id}">${ps.length < 3 ? `<button type="button" class="ladd" data-ladd="${s.id}">+ ${esc(t('Second period'))}</button>` : ''}`}
+      ${lock ? (r.n ? `<div class="lmeta"><span>📝 ${esc(r.n)}</span></div>` : '') : `<input class="lnt" maxlength="80" placeholder="📝 ${esc(t('Note (optional)'))}" value="${esc(r.n || '')}" data-lpn="${s.id}">${ps.length < 3 ? `<button type="button" class="ladd" data-ladd="${s.id}">+ ${esc(t('Second period'))}</button>` : ''}${!lpValid(s.id).length ? `<button type="button" class="ladd lnobtn" data-lno="${s.id}">🚫 ${esc(t('No leave this year'))}</button>` : ''}`}
       <div class="lwn" data-lwn="${s.id}"></div></div>`;
   }
   // the numbers, tags and warnings under each card (the inputs stay as they are while typing)
@@ -1015,7 +1021,7 @@
       const card = document.querySelector(`[data-le="${s.id}"]`); if (!card) continue;
       const ps = lpPer(s.id), ok = ps.filter((x) => x.ok), tot = ok.reduce((a, x) => a + nDays(x.f, x.e), 0), ov = lpOverlaps(s.id);
       const months = [...new Set(ok.flatMap((x) => mSplit(x.f, x.e).map((m) => mName(m[0]))))];
-      card.querySelector('[data-ltot]').innerHTML = tot ? `<b>${tot} ${esc(t('days'))}</b><small>${esc(ok.length === 1 && months.length > 1 ? months.join(' → ') : months.join(' · '))}</small>` : `<b class="np">${esc(t('Not planned yet'))}</b>`;
+      card.querySelector('[data-ltot]').innerHTML = LR[s.id].no ? `<b class="nol">${esc(t('No leave'))}</b>` : tot ? `<b>${tot} ${esc(t('days'))}</b><small>${esc(ok.length === 1 && months.length > 1 ? months.join(' → ') : months.join(' · '))}</small>` : `<b class="np">${esc(t('Not planned yet'))}</b>`;
       card.querySelector('[data-ltl]').innerHTML = ok.map((x) => { const l = Math.max(0, (Date.parse(x.f) - y0) / yl * 100), w = Math.max(1, nDays(x.f, x.e) * 864e5 / yl * 100), o = ov.some((v) => v.f <= x.e && v.e >= x.f); return `<i class="${o ? 'o' : ''}" style="inset-inline-start:${l.toFixed(1)}%;width:${Math.min(w, 100 - l).toFixed(1)}%"></i>`; }).join('');
       ps.forEach((x, i) => {
         const el = card.querySelector(`[data-lmeta="${s.id}:${i}"]`); if (!el) return;
@@ -1039,7 +1045,7 @@
   async function loadLp() {
     try {
       LP = await api('?lp=1'); LR = {}; LDIRTY = false;
-      for (const s of LP.staff) { const r = LP.rows[s.id] || {}; LR[s.id] = { p: (r.p || []).map((x) => [dmy(x[0]), dmy(x[1])]), n: r.n || '' }; }
+      for (const s of LP.staff) { const r = LP.rows[s.id] || {}; LR[s.id] = { p: (r.p || []).map((x) => [dmy(x[0]), dmy(x[1])]), n: r.n || '', no: !!r.no }; }
       drawLp();
     } catch (e) { $('vLp').innerHTML = `<div class="muted">${esc(e.message)}</div>`; }
   }
@@ -1059,6 +1065,7 @@
     const b = ev.target.closest('button'); if (!b) return;
     if (b.dataset.lf) { LF = b.dataset.lf; drawLp(); }
     else if (b.dataset.lm != null) { const m = +b.dataset.lm; LM = LM === m ? -1 : m; drawLp(); }
+    else if (b.dataset.lno) { const r = LR[b.dataset.lno]; r.no = !r.no; r.p = r.no ? [] : [['', '']]; lpTyped(); drawLp(); }
     else if (b.dataset.ladd) { LR[b.dataset.ladd].p.push(['', '']); lpTyped(); drawLp(); }
     else if (b.dataset.lx) { const [id, i] = b.dataset.lx.split(':'); LR[id].p.splice(+i, 1); lpTyped(); drawLp(); }
     else if (b.dataset.pk) {
@@ -1070,14 +1077,14 @@
   $('lpSave').onclick = async () => {
     const bad = LP.staff.some((s) => lpPer(s.id).some((x) => (x.a || x.b) && !x.ok));
     if (bad) { LTRY = true; lpRefresh(); toast(t('lpBad')); const el = document.querySelector('.ldt.bad'); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
-    const out = {}; for (const s of LP.staff) out[s.id] = { p: lpValid(s.id).map((x) => [x.f, x.e]), n: (LR[s.id].n || '').trim() };
+    const out = {}; for (const s of LP.staff) out[s.id] = { p: LR[s.id].no ? [] : lpValid(s.id).map((x) => [x.f, x.e]), n: (LR[s.id].n || '').trim(), no: !!LR[s.id].no };
     $('lpSave').disabled = true;
     try { const j = await api('?lp=1', { method: 'POST', body: JSON.stringify({ rows: out }) }); toast(t('lpSaved')); LP.at = j.at; await loadLp(); }
     catch (e) { toast(e.message); $('lpSave').disabled = false; if (/approved|اعتمد/i.test(e.message)) loadLp(); }
   };
   $('lpShare').onclick = () => {
     const L = [`🌴 ${f$('lpT', { y: LP.year })} — ${BR.name || ''}`, ''];
-    for (const s of LP.staff) { const ok = lpValid(s.id); L.push(`#${s.code || ''} ${title(s.name)}: ${ok.length ? ok.map((x) => `${dmy(x.f)} – ${dmy(x.e)} (${nDays(x.f, x.e)}${AR ? ' يوم' : 'd'})`).join(' , ') : t('Not planned yet')}`); }
+    for (const s of LP.staff) { const ok = lpValid(s.id); L.push(`#${s.code || ''} ${title(s.name)}: ${LR[s.id].no ? t('No leave this year') : ok.length ? ok.map((x) => `${dmy(x.f)} – ${dmy(x.e)} (${nDays(x.f, x.e)}${AR ? ' يوم' : 'd'})`).join(' , ') : t('Not planned yet')}`); }
     open('https://wa.me/?text=' + encodeURIComponent(L.join('\n')), '_blank');
   };
   $('lpTabs').addEventListener('click', (ev) => {

@@ -69,6 +69,7 @@
   .stats{display:flex;flex-wrap:wrap;gap:10px;padding:14px 18px;background:#f7f9fd}
   .st{background:#fff;border:1px solid #e1e7f2;border-radius:12px;padding:8px 14px;min-width:96px}
   .st{cursor:pointer;transition:border-color .15s,box-shadow .15s} .st:hover{border-color:#9fb3e6} .st.on{border-color:#1d3a9a;box-shadow:0 0 0 2px #1d3a9a inset;background:#eef3ff}
+  .nol{color:#475569;font-weight:800;background:#f1f5f9;border-radius:8px;padding:2px 8px}
   .st b{display:block;font-size:22px;font-weight:900;color:#1d3a9a;line-height:1.15} .st span{font-size:12px;font-weight:700;color:#5b6b8c}
   .st.ok b{color:#15803d} .st.w b{color:#b45309} .st.m{border-color:#93c5fd;background:#eff6ff}
   .fc .brs{padding:0 18px 14px;background:#f7f9fd}
@@ -121,7 +122,7 @@
 (function () {
   const AR = (localStorage.getItem('msr-lang') || '') === 'ar';
   const T = { TEAM: 'الفريق', 'Leave plan 2027': '🌴 خطة الإجازات 2027', sub: 'كل مسؤول فرع يكتب الخطة من لينكه ويحفظها. راجعها واعتمدها: تنقفل على لينكه وما يعدّلها إلا الأدمن.', Excel: 'Excel', Print: 'طباعة', Branches: 'الفروع', brHint: 'اضغط على الفرع عشان تراجع خطته أو تعتمدها أو تعدّلها', mTitle: '✈ كم موظف مسافر كل شهر — حسب الفرع', mHint: 'الإجازة اللي بين شهرين تنحسب في الشهرين · ↪ = مكمّلة من الشهر اللي قبله', '1 staff': 'موظف واحد', 'overlap in branch': 'تداخل في الفرع', cont: '↪ مكمّلة من الشهر اللي قبله', crossT: '↪ إجازات بين شهرين', ovT: '⚠ تداخلات في نفس الفرع', 'Loading…': 'جاري التحميل…',
-    Staff: 'الموظفين', 'Branches sent': 'فروع أرسلت', Approved: 'معتمدة', 'Staff planned': 'خطّطوا', 'Not planned': 'ما خطّطوا', Overlaps: 'تداخلات', 'Not sent': 'ما أرسل', Waiting: 'بانتظار الاعتماد', travelling: 'مسافر', YEAR: 'السنة', leaves: 'إجازة', staff: 'موظف', Employee: 'الموظف', Branch: 'الفرع', 'From – To': 'من – إلى', Split: 'التقسيم', Days: 'الأيام', none: 'ما فيه', Approve: '✓ اعتماد', 'Open for the manager': 'افتح للمدير يعدّل', Edit: '✎ تعديل', Save: 'حفظ', Cancel: 'إلغاء', Periods: 'الفترات', Total: 'المجموع', Note: 'ملاحظة', 'Not planned yet': 'ما خطّط', 'Second period': 'فترة ثانية', Close: 'إغلاق',
+    Staff: 'الموظفين', 'Branches sent': 'فروع أرسلت', Approved: 'معتمدة', 'Staff planned': 'خطّطوا', 'Not planned': 'ما خطّطوا', 'No leave': 'بدون إجازة', 'No leave this year': 'ما يبي إجازة هالسنة', Overlaps: 'تداخلات', 'Not sent': 'ما أرسل', Waiting: 'بانتظار الاعتماد', travelling: 'مسافر', YEAR: 'السنة', leaves: 'إجازة', staff: 'موظف', Employee: 'الموظف', Branch: 'الفرع', 'From – To': 'من – إلى', Split: 'التقسيم', Days: 'الأيام', none: 'ما فيه', Approve: '✓ اعتماد', 'Open for the manager': 'افتح للمدير يعدّل', Edit: '✎ تعديل', Save: 'حفظ', Cancel: 'إلغاء', Periods: 'الفترات', Total: 'المجموع', Note: 'ملاحظة', 'Not planned yet': 'ما خطّط', 'Second period': 'فترة ثانية', Close: 'إغلاق',
     sentBy: 'أرسلها {b} · {t}', okBy: 'اعتمدها {b} · {t}', editBy: 'آخر تعديل من الأدمن: {b} · {t}', qOk: 'تعتمد خطة {b}؟ بتنقفل على المدير وما يعدّلها إلا الأدمن.', qOpen: 'تفتح خطة {b} للمدير عشان يعدّلها؟ (بتحتاج اعتماد من جديد)', okDone: 'اعتمدت ✓', openDone: 'انفتحت للمدير', saved: 'انحفظ ✓', bad: 'فيه تاريخ غلط (بالأحمر). اكتبه DD/MM/YY', onlyAdmin: 'الاعتماد والتعديل للأدمن بس', ovWith: 'تتداخل مع {n} · {f} – {t}', From: 'من', To: 'إلى', dfmt: 'اكتب التاريخ DD/MM/YY (مثال 05/03/27)', dmon: 'الشهر لازم من 01 إلى 12', dday: 'شهر {m} فيه {n} يوم بس', dyr: 'بداية الإجازة لازم تكون في {y}', dyrTo: 'نهاية الإجازة لازم بين 01/01/{a} و 31/01/{b}', dend: 'تاريخ النهاية قبل البداية', dlong: 'الفترة الوحدة لازم ما تزيد عن 120 يوم', 'All branches': 'كل الفروع', 'All months': 'كل الشهور', 'All jobs': 'كل الوظائف', 'Search name or ID': 'ابحث بالاسم أو الـ ID', travIn: 'المسافرين في {m}', daysIn: 'أيام {m}', 'Leave days': 'أيام الإجازات', 'Staff and their leave': 'الموظفين وإجازاتهم', Status: 'الحالة' };
   const EN = { sentBy: 'Sent by {b} · {t}', okBy: 'Approved by {b} · {t}', editBy: 'Last changed by the admin: {b} · {t}', qOk: 'Approve the plan of {b}? It locks on the manager\'s link; only the admin can change it.', qOpen: 'Open the plan of {b} again for the manager? (It needs approving again.)', okDone: 'Approved ✓', openDone: 'Opened for the manager', saved: 'Saved ✓', bad: 'A date is wrong (in red). Write it DD/MM/YY', onlyAdmin: 'Only the admin can approve or change it', ovWith: 'Overlaps with {n} · {f} – {t}', dfmt: 'Write the date DD/MM/YY (e.g. 05/03/27)', dmon: 'The month must be 01 to 12', dday: 'Month {m} has only {n} days', dyr: 'The leave must start in {y}', dyrTo: 'The leave must end between 01/01/{a} and 31/01/{b}', dend: 'The end date is before the start', dlong: 'One period can be at most 120 days', travIn: 'Travelling in {m}', daysIn: 'Days in {m}' };
   Object.assign(T, { 'Remind managers': 'تذكير المدراء', 'Not sent': 'ما أرسل', Started: 'بدأ', 'Sent · waiting for you': 'أرسل · ينتظرك', Approved: 'معتمد', 'no Branch In charge': 'ما فيه مدير فرع', Sent: 'انرسل', Send: 'إرسال', 'no phone': 'ما فيه رقم', of: 'من', 'not finished': 'ما خلّصوا', 'All branches sent their plan': 'كل الفروع أرسلت خطتها', 'Send next': 'أرسل التالي', 'All sent': 'انرسل للكل' });
@@ -159,6 +160,7 @@
   let J = null, SEL = '', EDIT = null, FM = -1, FJ = '', FQ = '', FK = '';
   // each employee's periods (from the plan of their own branch)
   const per = (e) => { const p = (J.plans[e.br] || {}).rows || {}; return ((p[e.id] || {}).p || []).filter((x) => x && x[0] && x[1]); };
+  const noLv = (e) => !!(((J.plans[e.br] || {}).rows || {})[e.id] || {}).no;
   const noteOf = (e) => (((J.plans[e.br] || {}).rows || {})[e.id] || {}).n || '';
   const stOf = (b) => { const p = J.plans[b]; return !p || !Object.keys(p.rows || {}).length ? 'ns' : p.ok ? 'ok' : 'wt'; };
   const stTx = (s) => ({ ns: t('Not sent'), wt: '⏳ ' + t('Waiting'), ok: '✅ ' + t('Approved') }[s]);
@@ -178,7 +180,7 @@
   const SENT = new Set();
   function remRows() {
     return J.branches.map((b) => {
-      const st = J.staff.filter((e) => e.br === b.id), done = st.filter((e) => per(e).length).length, s = stOf(b.id);
+      const st = J.staff.filter((e) => e.br === b.id), done = st.filter((e) => per(e).length || noLv(e)).length, s = stOf(b.id);
       const k = s === 'ok' ? 'ok' : s === 'ns' ? 'ns' : done < st.length ? 'part' : 'wt';
       return { b, k, done, n: st.length, m: ((J.mgrs || {})[b.id] || [])[0] || null };
     });
@@ -226,14 +228,14 @@
   const scope = () => J.staff.filter((e) => (!SEL || e.br === SEL) && (!FJ || e.job === FJ) && qOk(e));
   // 🔎 a number tile filters the names below (click it again to show everyone)
   const ovSet = () => new Set(J.branches.flatMap((b) => overlapsOf(b.id).filter((o) => FM < 0 || inMonth([o.f, o.e], FM)).flatMap((o) => [o.a.id, o.b.id])));
-  const kOk = (e, ov) => !FK || (FK === 'sent' ? stOf(e.br) !== 'ns' : FK === 'ok' ? stOf(e.br) === 'ok' : FK === 'pl' || FK === 'days' ? per(e).length > 0 : FK === 'np' ? !per(e).length : FK === 'ov' ? ov.has(e.id) : true);
+  const kOk = (e, ov) => !FK || (FK === 'sent' ? stOf(e.br) !== 'ns' : FK === 'ok' ? stOf(e.br) === 'ok' : FK === 'pl' || FK === 'days' ? per(e).length > 0 : FK === 'np' ? !per(e).length && !noLv(e) : FK === 'no' ? noLv(e) : FK === 'ov' ? ov.has(e.id) : true);
   const shown = () => { const ov = FK === 'ov' ? ovSet() : null; return scope().filter((e) => (FM < 0 || per(e).some((p) => inMonth(p, FM))) && kOk(e, ov)); };
   function draw() {
     const sc = scope(), sh = shown(), brIn = J.branches.filter((b) => !SEL || b.id === SEL);
-    const planned = sc.filter((e) => per(e).length).length, sent = brIn.filter((b) => stOf(b.id) !== 'ns').length, ok = brIn.filter((b) => stOf(b.id) === 'ok').length;
+    const noN = sc.filter((e) => noLv(e)).length, planned = sc.filter((e) => per(e).length).length, sent = brIn.filter((b) => stOf(b.id) !== 'ns').length, ok = brIn.filter((b) => stOf(b.id) === 'ok').length;
     const ids = new Set(sc.map((e) => e.id)), ovAll = brIn.reduce((a, b) => a + overlapsOf(b.id).filter((o) => ids.has(o.a.id) || ids.has(o.b.id)).filter((o) => FM < 0 || inMonth([o.f, o.e], FM)).length, 0);
     const dd = sc.reduce((a, e) => a + per(e).reduce((s, p) => s + (FM < 0 ? nDays(p[0], p[1]) : daysIn(p, FM)), 0), 0);
-    $('kpis').innerHTML = [[t('Staff'), sc.length, '', ''], ...(FM >= 0 ? [[f$('travIn', { m: mName(FM) }), sh.length, 'm', '']] : []), [t('Branches sent'), `${sent}/${brIn.length}`, '', 'sent'], [t('Approved'), `${ok}/${brIn.length}`, 'ok', 'ok'], [t('Staff planned'), planned, '', 'pl'], [t('Not planned'), sc.length - planned, sc.length - planned ? 'w' : '', 'np'], [FM >= 0 ? f$('daysIn', { m: mName(FM) }) : t('Leave days'), dd, '', 'days'], [t('Overlaps'), ovAll, ovAll ? 'w' : '', 'ov']].map(([l, v, c, k], i) => `<div class="st ${c}${(k ? FK === k : !FK && i === 0) ? ' on' : ''}" data-fk="${k}" role="button" tabindex="0"><b>${v}</b><span>${esc(l)}</span></div>`).join('');
+    $('kpis').innerHTML = [[t('Staff'), sc.length, '', ''], ...(FM >= 0 ? [[f$('travIn', { m: mName(FM) }), sh.length, 'm', '']] : []), [t('Branches sent'), `${sent}/${brIn.length}`, '', 'sent'], [t('Approved'), `${ok}/${brIn.length}`, 'ok', 'ok'], [t('Staff planned'), planned, '', 'pl'], [t('Not planned'), sc.length - planned - noN, sc.length - planned - noN ? 'w' : '', 'np'], [t('No leave'), noN, '', 'no'], [FM >= 0 ? f$('daysIn', { m: mName(FM) }) : t('Leave days'), dd, '', 'days'], [t('Overlaps'), ovAll, ovAll ? 'w' : '', 'ov']].map(([l, v, c, k], i) => `<div class="st ${c}${(k ? FK === k : !FK && i === 0) ? ' on' : ''}" data-fk="${k}" role="button" tabindex="0"><b>${v}</b><span>${esc(l)}</span></div>`).join('');
     $('fBr').innerHTML = `<option value="">${esc(t('All branches'))}</option>` + J.branches.map((b) => `<option value="${esc(b.id)}">${esc(b.name)} — ${esc(stTx(stOf(b.id)))}</option>`).join(''); $('fBr').value = SEL;
     $('brs').innerHTML = J.branches.map((b) => { const s = stOf(b.id); return `<button type="button" class="brc${SEL === b.id ? ' on' : ''}" data-br="${esc(b.id)}">${esc(b.name)}<i class="${s}">${esc(stTx(s))}</i></button>`; }).join('');
     drawList(sh);
@@ -259,14 +261,14 @@
   function drawList(sh) {
     const bn = Object.fromEntries(J.branches.map((b) => [b.id, b.name])), ovIds = new Set(J.branches.flatMap((b) => overlapsOf(b.id).flatMap((o) => [o.a.id, o.b.id])));
     $('lstT').textContent = FM >= 0 ? f$('travIn', { m: mName(FM) + ' ' + J.year }) : t('Staff and their leave');
-    const KN = { sent: 'Branches sent', ok: 'Approved', pl: 'Staff planned', np: 'Not planned', days: 'Leave days', ov: 'Overlaps' };
+    const KN = { sent: 'Branches sent', ok: 'Approved', pl: 'Staff planned', np: 'Not planned', no: 'No leave', days: 'Leave days', ov: 'Overlaps' };
     if (FK) $('lstT').textContent += ' · ' + t(KN[FK]);
     $('lstN').textContent = sh.length + ' ' + t('staff');
     if (!sh.length) { $('lst').innerHTML = `<div class="empty">${esc(t('none'))}</div>`; return; }
     const rows = [...sh].sort((a, b) => (bn[a.br] || '').localeCompare(bn[b.br] || '') || (+a.code || 0) - (+b.code || 0));
     $('lst').innerHTML = `<table class="lt"><tr><th>${esc(t('Employee'))}</th><th>${esc(t('Branch'))}</th><th>${esc(t('From – To'))}</th><th>${esc(FM >= 0 ? f$('daysIn', { m: mName(FM) }) : t('Days'))}</th><th>${esc(t('Status'))}</th></tr>${rows.map((e) => {
       const ps = per(e).filter((p) => FM < 0 || inMonth(p, FM)), d = ps.reduce((a, p) => a + (FM < 0 ? nDays(p[0], p[1]) : daysIn(p, FM)), 0), s = stOf(e.br);
-      return `<tr class="${ovIds.has(e.id) ? 'warn' : ''}"><td class="nm"><b>${esc(title(e.name))}</b><span><span class="cd">#${esc(e.code || '')}</span>${e.job ? ` · <span class="jb">${esc(e.job)}</span>` : ''}</span></td><td>${esc(bn[e.br] || '')}</td><td>${ps.length ? ps.map((p) => { const sp = mSplit(p[0], p[1]); return `<div class="pp">${dmy(p[0])} – ${dmy(p[1])} <span class="tag" style="background:#f1f5f9;color:#475569">${nDays(p[0], p[1])}${AR ? ' يوم' : 'd'}</span>${sp.length > 1 ? ` <span class="tag sp">↪ ${sp.map((m) => `${esc(mName(m[0]))} ${m[1]}`).join(' + ')}</span>` : ''}</div>`; }).join('') : `<span class="np">${esc(t('Not planned yet'))}</span>`}${noteOf(e) ? `<div style="color:#64748b;font-size:12px">📝 ${esc(noteOf(e))}</div>` : ''}</td><td class="dd">${d || '–'}</td><td><span class="st2 ${s}">${esc(stTx(s))}</span></td></tr>`;
+      return `<tr class="${ovIds.has(e.id) ? 'warn' : ''}"><td class="nm"><b>${esc(title(e.name))}</b><span><span class="cd">#${esc(e.code || '')}</span>${e.job ? ` · <span class="jb">${esc(e.job)}</span>` : ''}</span></td><td>${esc(bn[e.br] || '')}</td><td>${ps.length ? ps.map((p) => { const sp = mSplit(p[0], p[1]); return `<div class="pp">${dmy(p[0])} – ${dmy(p[1])} <span class="tag" style="background:#f1f5f9;color:#475569">${nDays(p[0], p[1])}${AR ? ' يوم' : 'd'}</span>${sp.length > 1 ? ` <span class="tag sp">↪ ${sp.map((m) => `${esc(mName(m[0]))} ${m[1]}`).join(' + ')}</span>` : ''}</div>`; }).join('') : (noLv(e) ? `<span class="nol">🚫 ${esc(t('No leave this year'))}</span>` : `<span class="np">${esc(t('Not planned yet'))}</span>`)}${noteOf(e) ? `<div style="color:#64748b;font-size:12px">📝 ${esc(noteOf(e))}</div>` : ''}</td><td class="dd">${d || '–'}</td><td><span class="st2 ${s}">${esc(stTx(s))}</span></td></tr>`;
     }).join('')}</table>`;
   }
   // 🏢 one branch: check, approve, open again for the manager, or change it (admin only)
@@ -283,7 +285,7 @@
       const ps = ed ? EDIT.rows[e.id].p : per(e).map((x) => [dmy(x[0]), dmy(x[1])]), ok = (ed ? ps.map((x) => { const c = chk(x); return c.msg ? ['', ''] : [c.f, c.e]; }) : per(e)).filter((x) => x[0] && x[1] && x[0] <= x[1]);
       const tot = ok.reduce((a, x) => a + nDays(x[0], x[1]), 0), my = ov.filter((o) => o.a.id === e.id || o.b.id === e.id);
       const perH = ed ? ps.map((x, i) => { const c = chk(x); return `<div class="pp"><input data-ed="${e.id}:${i}:0" value="${esc(x[0])}" placeholder="DD/MM/YY" maxlength="8" inputmode="numeric" class="${c.ba ? 'bad' : ''}"> → <input data-ed="${e.id}:${i}:1" value="${esc(x[1])}" placeholder="DD/MM/YY" maxlength="8" inputmode="numeric" class="${c.bb ? 'bad' : ''}"><button class="x" type="button" data-rm="${e.id}:${i}">✕</button><span class="wl" data-msg="${e.id}:${i}">${c.msg ? '⚠ ' + esc(c.msg) : ''}</span></div>`; }).join('') + (ps.length < 3 ? `<button class="add" type="button" data-add="${e.id}">+ ${esc(t('Second period'))}</button>` : '')
-        : ok.length ? ok.map((x) => { const sp = mSplit(x[0], x[1]); return `<div class="pp">${dmy(x[0])} – ${dmy(x[1])} <span class="tag" style="background:#f1f5f9;color:#475569">${nDays(x[0], x[1])}${AR ? ' يوم' : 'd'}</span>${sp.length > 1 ? `<span class="tag sp">↪ ${sp.map((m) => `${esc(mName(m[0]))} ${m[1]}`).join(' + ')}</span>` : ''}</div>`; }).join('') : `<span class="np">${esc(t('Not planned yet'))}</span>`;
+        : ok.length ? ok.map((x) => { const sp = mSplit(x[0], x[1]); return `<div class="pp">${dmy(x[0])} – ${dmy(x[1])} <span class="tag" style="background:#f1f5f9;color:#475569">${nDays(x[0], x[1])}${AR ? ' يوم' : 'd'}</span>${sp.length > 1 ? `<span class="tag sp">↪ ${sp.map((m) => `${esc(mName(m[0]))} ${m[1]}`).join(' + ')}</span>` : ''}</div>`; }).join('') : (noLv(e) ? `<span class="nol">🚫 ${esc(t('No leave this year'))}</span>` : `<span class="np">${esc(t('Not planned yet'))}</span>`);
       h += `<div class="er${my.length ? ' warn' : ''}"><div class="nm"><b>${esc(title(e.name))}</b><span><span class="cd">#${esc(e.code || '')}</span>${e.job ? ` · <span class="jb">${esc(e.job)}</span>` : ''}</span></div><div class="tot">${tot ? tot + (AR ? ' يوم' : ' d') : '–'}</div><div class="ps">${perH}${my.map((o) => `<div class="wl">⚠ ${esc(f$('ovWith', { n: title((o.a.id === e.id ? o.b : o.a).name), f: dmy(o.f), t: dmy(o.e) }))}</div>`).join('')}</div><div class="nt">${ed ? `<input data-en="${e.id}" value="${esc(EDIT.rows[e.id].n)}" maxlength="80">` : esc(noteOf(e))}</div></div>`;
     }
     const meta = [p.at && p.by ? f$('sentBy', { b: p.by, t: fmtAt(p.at) }) : '', p.ok ? f$('okBy', { b: p.ok.by, t: fmtAt(p.ok.at) }) : '', (p.edits || []).length ? f$('editBy', { b: p.edits[p.edits.length - 1].by, t: fmtAt(p.edits[p.edits.length - 1].at) }) : ''].filter(Boolean);
@@ -307,12 +309,12 @@
       const act = a.dataset.a;
       if (act === 'close') { EDIT = null; SEL = ''; $('fBr').value = ''; return draw(); }
       if (act === 'cancel') { EDIT = null; return drawPanel(); }
-      if (act === 'edit') { EDIT = { br: SEL, rows: {} }; for (const e of J.staff.filter((x) => x.br === SEL)) EDIT.rows[e.id] = { p: per(e).map((x) => [dmy(x[0]), dmy(x[1])]), n: noteOf(e) }; return drawPanel(); }
+      if (act === 'edit') { EDIT = { br: SEL, rows: {} }; for (const e of J.staff.filter((x) => x.br === SEL)) EDIT.rows[e.id] = { p: per(e).map((x) => [dmy(x[0]), dmy(x[1])]), n: noteOf(e), no: noLv(e) }; return drawPanel(); }
       if (act === 'approve') { if (!confirm(f$('qOk', { b: b.name }))) return; await post({ act: 'approve', br: SEL }); toast(t('okDone')); return load(); }
       if (act === 'reopen') { if (!confirm(f$('qOpen', { b: b.name }))) return; await post({ act: 'reopen', br: SEL }); toast(t('openDone')); return load(); }
       if (act === 'save') {
         const rows = {}; let bad = false;
-        for (const [id, r] of Object.entries(EDIT.rows)) { const p = []; for (const x of r.p) { if (!x[0] && !x[1]) continue; const c = chk(x); if (c.msg) bad = c.msg; else p.push([c.f, c.e]); } rows[id] = { p, n: (r.n || '').trim() }; }
+        for (const [id, r] of Object.entries(EDIT.rows)) { const p = []; for (const x of r.p) { if (!x[0] && !x[1]) continue; const c = chk(x); if (c.msg) bad = c.msg; else p.push([c.f, c.e]); } rows[id] = { p, n: (r.n || '').trim(), no: !!r.no && !p.length }; }
         if (bad) { drawPanel(); return toast(t('bad') + ' — ' + bad); }
         await post({ act: 'save', br: SEL, rows }); EDIT = null; toast(t('saved')); return load();
       }
@@ -333,7 +335,7 @@
   $('bXls').onclick = () => {
     const bn = Object.fromEntries(J.branches.map((b) => [b.id, b.name])), q = (s) => `"${String(s ?? '').replace(/"/g, '""')}"`;
     const L = [['Branch', 'ID', 'Employee', 'Job', 'From', 'To', 'Days', 'Months', 'Note', 'Status'].map(q).join(',')];
-    for (const e of J.staff) { const ps = per(e); if (!ps.length) L.push([bn[e.br], e.code, title(e.name), e.job, '', '', '', '', noteOf(e), stTx(stOf(e.br))].map(q).join(','));
+    for (const e of J.staff) { const ps = per(e); if (!ps.length) L.push([bn[e.br], e.code, title(e.name), e.job, noLv(e) ? 'No leave this year' : '', '', '', '', noteOf(e), stTx(stOf(e.br))].map(q).join(','));
       for (const p of ps) L.push([bn[e.br], e.code, title(e.name), e.job, dmy(p[0]), dmy(p[1]), nDays(p[0], p[1]), mSplit(p[0], p[1]).map((m) => `${MN[m[0]]} ${m[1]}`).join(' + '), noteOf(e), stTx(stOf(e.br))].map(q).join(',')); }
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + L.join('\r\n')], { type: 'text/csv;charset=utf-8' })); a.download = `leave-plan-${J.year}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 3000);
   };

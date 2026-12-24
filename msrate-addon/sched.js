@@ -862,7 +862,7 @@ export async function adminApi(env, req, url, me, act) {
       for (const r of RQ) if (r.st === 'adm') out.push({ kind: 'req', id: r.id, e: r.e, name: nmOf(r.e), br: r.br, k: r.k, d1: r.d1, d2: r.d2, days: r.days, n: r.n || '', at: r.at, mgr: r.mgr || null });
       for (const c of CV) if (c.st === 'adm') out.push({ kind: 'conv', id: c.id, e: c.e, name: nmOf(c.e), br: c.br, k: c.k, h: c.h, days: c.days, n: c.n || '', at: c.at, mgr: c.mgr || null });
       for (const s of SW) if (s.st === 'mgr') out.push({ kind: 'swap', id: s.id, e: s.a, name: nmOf(s.a), with: nmOf(s.b), br: s.br, d1: s.d, at: s.at, peer: s.peer || null });
-      for (const [br, x] of Object.entries(LP)) if (Object.keys(x.rows || {}).length && !x.ok) out.push({ kind: 'lp', br, name: bn[br] || br, n: Object.values(x.rows).filter((y) => (y.p || []).length).length, staff: emps.filter((e) => e.br === br).length, at: Date.parse(x.at || '') || 0, by: x.by || '' });
+      for (const [br, x] of Object.entries(LP)) if (Object.keys(x.rows || {}).length && !x.ok) out.push({ kind: 'lp', br, name: bn[br] || br, n: Object.values(x.rows).filter((y) => (y.p || []).length || y.no).length, staff: emps.filter((e) => e.br === br).length, at: Date.parse(x.at || '') || 0, by: x.by || '' });
       return out.sort((a, b) => (a.at || 0) - (b.at || 0));
     };
     if (v === 'approvals') {
@@ -1459,11 +1459,12 @@ function lpClean(r, year) {
   const p = (Array.isArray(r && r.p) ? r.p : []).slice(0, 3)
     .filter((x) => Array.isArray(x) && realDay(x[0]) && realDay(x[1]) && x[0] <= x[1] && x[0].slice(0, 4) === String(year) && x[1] <= `${year + 1}-01-31` && x[1] <= addDays(x[0], 119))
     .map((x) => [x[0], x[1]]).sort((a, b) => (a[0] < b[0] ? -1 : 1));
-  return { p, n: String((r && r.n) || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 80) };
+  // no: the employee chose not to take leave this year (only when no period is written)
+  return { p, n: String((r && r.n) || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 80), ...(!p.length && r && r.no ? { no: true } : {}) };
 }
 function lpMerge(old, sent, ids, year) {
   const rows = { ...(old || {}) };
-  for (const [id, r] of Object.entries(sent || {})) { if (!ids.has(id)) continue; const c = lpClean(r, year); if (c.p.length || c.n) rows[id] = c; else delete rows[id]; }
+  for (const [id, r] of Object.entries(sent || {})) { if (!ids.has(id)) continue; const c = lpClean(r, year); if (c.p.length || c.n || c.no) rows[id] = c; else delete rows[id]; }
   return rows;
 }
 function lpHol(hol, year) { const o = {}; for (const [d, n] of Object.entries(hol)) if (d.startsWith(String(year)) || d.startsWith(String(year + 1) + '-01')) o[d] = n; return o; }
