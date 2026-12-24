@@ -483,7 +483,7 @@ export default {
     if (/^\/(settings|users)(\.html)?$/.test(path) && req.method === 'GET' && r.status === 200 && /text\/html/.test(r.headers.get('Content-Type') || '')) {
       const me = await whoAmI(req).catch(() => null);
       if (me && me.admin) {
-        let html = await r.text(); const m = /<script nonce="([^"]+)"/.exec(html), nonce = m ? ` nonce="${m[1]}"` : '';
+        let html = await r.text(); const m = /<script\b[^>]*\snonce="([^"]+)"/.exec(html) || /\snonce="([^"]+)"/.exec(html), nonce = m ? ` nonce="${m[1]}"` : '';
         const tag = `<script${nonce}>${CORP_ROLES_JS.replace(/<\/script/gi, '<\\/script')}</script>`;
         html = html.includes('</body>') ? html.replace('</body>', () => tag + '</body>') : html + tag;
         rh.delete('Content-Length'); rh.delete('ETag'); rh.delete('Content-Encoding'); rh.set('Cache-Control', 'no-store');

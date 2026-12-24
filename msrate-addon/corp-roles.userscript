@@ -64,14 +64,20 @@
   async function inPanel(D) {
     const st = document.createElement('style'); st.textContent = css2; document.head.appendChild(st);
     const OPEN = {}; let lastRole = null, busy = false;
-    const leaves = (root) => [...root.querySelectorAll('*')].filter((e) => !e.children.length);
+    // elements by their own text (an element may also hold an icon or a badge)
+    const own = (e) => [...e.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join('').trim();
+    const leaves = (root) => [...root.querySelectorAll('*')].filter((e) => own(e));
     const findInput = () => [...document.querySelectorAll('input')].find((i) => /search rights|ابحث في الصلاحيات/i.test(i.placeholder || ''));
     // the role card: the part of the page with the search box and the Duplicate / Delete role buttons
-    const cardOf = (inp) => { let c = inp; for (let k = 0; k < 14 && c.parentElement; k++) { c = c.parentElement; if ([...c.querySelectorAll('button')].some((b) => /duplicate|delete role|تكرار|حذف الدور/i.test(b.textContent || ''))) return c; } return null; };
-    const roleOf = (card) => { for (const e of leaves(card).slice(0, 120)) { const s = (e.textContent || '').trim().toLowerCase(); if (!s) continue;
-      const r = D.roles.find((x) => x.name.toLowerCase() === s || x.id.toLowerCase() === s || RN[x.id.toLowerCase()] === s || RN[x.name.toLowerCase()] === s); if (r) return r; } return null; };
+    const cardOf = (inp) => { let c = inp; for (let k = 0; k < 14 && c.parentElement; k++) { c = c.parentElement; if ([...c.querySelectorAll('button')].some((b) => /duplicate|delete role|تكرار|حذف الدور/i.test(b.textContent || ''))) return c; } c = inp; for (let k = 0; k < 14 && c.parentElement; k++) { c = c.parentElement; if (/\d+\s*(of|من)\s*\d+/.test(c.textContent || '')) return c; } return null; };
+    const roleOf = (card) => { for (const e of leaves(card).slice(0, 160)) { const s = own(e).toLowerCase(); if (!s) continue;
+      const r = D.roles.find((x) => x.name.toLowerCase() === s || x.id.toLowerCase() === s || RN[x.id.toLowerCase()] === s || RN[x.name.toLowerCase()] === s); if (r) return r; }
+      // by the line "1 user · 37 of 52 rights": the role name sits just above it
+      const ln = leaves(card).find((e) => /\d+\s*(of|من)\s*\d+/.test(own(e))); if (ln) { const nm = (ln.previousElementSibling ? ln.previousElementSibling.textContent : '').trim().toLowerCase().replace(/\s*✎.*$/, '');
+        const r = D.roles.find((x) => nm && (nm.startsWith(x.name.toLowerCase()) || nm === RN[x.id.toLowerCase()])); if (r) return r; }
+      return null; };
     // where the sections are: after the last section the system shows (label like PRICING / MARKET)
-    const where = (card, inp) => { const lab = leaves(card).find((e) => /^(pricing|overview|market|التسعير|نظرة عامة|السوق)$/i.test((e.textContent || '').trim()));
+    const where = (card, inp) => { const lab = leaves(card).find((e) => /^(pricing|overview|market|التسعير|نظرة عامة|السوق)$/i.test(own(e)));
       if (lab) { let row = lab; while (row.parentElement && row.parentElement !== card && !/\d+\s*\/\s*\d+/.test(row.textContent || '')) row = row.parentElement;
         const p = row.parentElement; if (p && p !== card) { const flat = [...p.children].filter((x) => /^(pricing|overview|market|التسعير|نظرة عامة|السوق)/i.test((x.textContent || '').trim())).length > 1; return flat ? p : p.parentElement || p; } }
       let b = inp; while (b.parentElement && b.parentElement !== card) b = b.parentElement; return b.parentElement === card ? card : b; };
