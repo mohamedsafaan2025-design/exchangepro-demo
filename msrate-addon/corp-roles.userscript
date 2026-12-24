@@ -69,7 +69,8 @@
     const leaves = (root) => [...root.querySelectorAll('*')].filter((e) => own(e));
     const findInput = () => [...document.querySelectorAll('input')].find((i) => /search rights|ابحث في الصلاحيات/i.test(i.placeholder || ''));
     // the role card: the part of the page with the search box and the Duplicate / Delete role buttons
-    const cardOf = (inp) => { let c = inp; for (let k = 0; k < 14 && c.parentElement; k++) { c = c.parentElement; if ([...c.querySelectorAll('button')].some((b) => /duplicate|delete role|تكرار|حذف الدور/i.test(b.textContent || ''))) return c; } c = inp; for (let k = 0; k < 14 && c.parentElement; k++) { c = c.parentElement; if (/\d+\s*(of|من)\s*\d+/.test(c.textContent || '')) return c; } return null; };
+    const notList = (c) => !/new role|دور جديد/i.test(c.textContent || '');
+    const cardOf = (inp) => { let c = inp; for (let k = 0; k < 14 && c.parentElement; k++) { c = c.parentElement; if (!notList(c)) break; if ([...c.querySelectorAll('button')].some((b) => /duplicate|delete role|تكرار|حذف الدور/i.test(b.textContent || ''))) return c; } c = inp; let best = null; for (let k = 0; k < 14 && c.parentElement; k++) { c = c.parentElement; if (!notList(c)) break; if (/\d+\s*(of|من)\s*\d+|all rights|كل الصلاحيات/i.test(c.textContent || '')) best = c; } return best; };
     const roleOf = (card) => { for (const e of leaves(card).slice(0, 160)) { const s = own(e).toLowerCase(); if (!s) continue;
       const r = D.roles.find((x) => x.name.toLowerCase() === s || x.id.toLowerCase() === s || RN[x.id.toLowerCase()] === s || RN[x.name.toLowerCase()] === s); if (r) return r; }
       // by the line "1 user · 37 of 52 rights": the role name sits just above it
@@ -98,7 +99,7 @@
     }
     function tick() {
       if (busy) return; const old = document.getElementById('kx-corp-sec'), inp = findInput(), card = inp && cardOf(inp), role = card && roleOf(card);
-      if (!role) { if (old) old.remove(); lastRole = null; return; }
+      if (!role || /^admin$/i.test(role.id) || /^admin$/i.test(role.name)) { if (old) old.remove(); lastRole = null; return; }
       const box = where(card, inp); if (!box) return;
       if (old && old.parentElement === box && lastRole === role.id) return;
       if (old) old.remove(); const sec = document.createElement('div'); sec.className = 'kxcs'; sec.id = 'kx-corp-sec'; if (AR) sec.dir = 'rtl';
