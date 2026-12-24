@@ -220,6 +220,26 @@
     }
     x.restore();
   }
+  // "why KIECO" row: three boxes with white icons (fast, competitive rates, safe)
+  function whyIcon(x, i, cx, cy) {
+    x.save(); x.strokeStyle = '#fff'; x.fillStyle = '#fff'; x.lineWidth = 3; x.lineCap = 'round'; x.lineJoin = 'round';
+    if (i === 0) { x.beginPath(); x.moveTo(cx + 4, cy - 17); x.lineTo(cx - 9, cy + 2); x.lineTo(cx, cy + 2); x.lineTo(cx - 4, cy + 17); x.lineTo(cx + 9, cy - 2); x.lineTo(cx, cy - 2); x.closePath(); x.fill(); } // lightning
+    else if (i === 1) { x.beginPath(); x.moveTo(cx - 14, cy + 12); x.lineTo(cx + 14, cy + 12); x.stroke(); [[-9, 4], [0, -3], [9, -10]].forEach(([dx, h]) => { x.beginPath(); x.moveTo(cx + dx, cy + 8); x.lineTo(cx + dx, cy + h); x.stroke(); });
+      x.beginPath(); x.moveTo(cx - 12, cy - 4); x.lineTo(cx - 2, cy - 12); x.lineTo(cx + 12, cy - 16); x.stroke(); } // rising bars
+    else { x.beginPath(); x.moveTo(cx, cy - 16); x.lineTo(cx + 13, cy - 10); x.lineTo(cx + 13, cy); x.quadraticCurveTo(cx + 12, cy + 12, cx, cy + 17); x.quadraticCurveTo(cx - 12, cy + 12, cx - 13, cy); x.lineTo(cx - 13, cy - 10); x.closePath(); x.stroke();
+      x.beginPath(); x.moveTo(cx - 6, cy); x.lineTo(cx - 1, cy + 5); x.lineTo(cx + 7, cy - 5); x.stroke(); } // shield + tick
+    x.restore();
+  }
+  const WHY_H = 124;
+  function whyRow(x, W, y) {
+    const th = TH(), L = opt.theme === 'light', RT = opt.lang === 'ar', P = 64, g = 18, w = (W - 2 * P - 2 * g) / 3;
+    const items = [[L2('Fast Transfer', 'تحويل سريع'), L2('Money sent in minutes', 'فلوسك توصل بدقائق')], [L2('Competitive Rates', 'أسعار منافسة'), L2('Best value for your money', 'أفضل قيمة لفلوسك')], [L2('Safe & Trusted', 'آمن وموثوق'), L2('Licensed and secure', 'مرخّص وآمن')]];
+    items.forEach(([h, s], k) => { const i = RT ? 2 - k : k, X = P + k * (w + g);
+      x.fillStyle = L ? '#fff' : 'rgba(255,255,255,.07)'; rr(x, X, y, w, WHY_H, 18); x.fill(); x.strokeStyle = L ? 'rgba(14,31,91,.14)' : 'rgba(247,194,30,.45)'; x.lineWidth = 1.5; rr(x, X, y, w, WHY_H, 18); x.stroke();
+      const cx = X + w / 2; x.fillStyle = L ? INK : th.acc; x.beginPath(); x.arc(cx, y + 40, 26, 0, 7); x.fill(); whyIcon(x, i, cx, y + 40);
+      x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.direction = RT ? 'rtl' : 'ltr'; x.fillStyle = th.fg; fitText(x, items[i][0], w - 24, 900, 24); x.fillText(items[i][0], cx, y + 94);
+      x.fillStyle = th.soft; fitText(x, items[i][1], w - 24, 700, 16); x.fillText(items[i][1], cx, y + 115); x.direction = 'ltr'; });
+  }
   function contactBar(x, W, H) {
     const th = TH(), y = H - BAR; x.fillStyle = th.bar; x.fillRect(0, y, W, BAR); x.fillStyle = GOLD; x.fillRect(0, y, W, 4);
     const cw = W / CONTACT.length; x.textBaseline = 'middle';
@@ -271,7 +291,7 @@
   async function drawOne(cv, r) {
     await flags([r.c]);
     // height fits the content: services and the contact bar come right under the price card (no empty space)
-    const top = opt.company ? 296 : 250, W = 1080, H = top + 500 + 46 + 80 + (opt.valid ? 30 : 0) + BAR, x = cv.getContext('2d'), RT = opt.lang === 'ar'; cv.width = W; cv.height = H; bg(x, W, H);
+    const top = opt.company ? 296 : 250, W = 1080, H = top + 500 + 30 + WHY_H + 46 + 80 + (opt.valid ? 30 : 0) + BAR, x = cv.getContext('2d'), RT = opt.lang === 'ar'; cv.width = W; cv.height = H; bg(x, W, H);
     header(x, W, 'Corporate Rate', 'سعر الشركات', D.at); disclaimer(x, W, 224);
     const fw = 150, fh = 100, y0 = top + 48, nm = L2(r.name.toUpperCase(), NAME_AR[r.c] || r.name);
     x.font = F(900, 80); const cwid = x.measureText(r.c).width; sp(x, RT ? 0 : 3); x.font = F(700, 24); const nwid = x.measureText(nm).width; sp(x, 0);
@@ -289,7 +309,7 @@
       x.textAlign = 'center'; x.direction = RT ? 'rtl' : 'ltr'; x.fillStyle = INK; fitText(x, lb, bw / 2 - 60, 900, 30); x.fillText(lb, X, by + 70); x.direction = 'ltr';
       x.fillStyle = i ? '#1d3faa' : INK; fitText(x, v, bw / 2 - 70, 700, 104, NUMF); x.fillText(v, X, by + 180);
       sp(x, RT ? 0 : 1); x.fillStyle = '#4a5878'; x.font = F(800, 18); x.fillText(sub, X, by + 222); sp(x, 0); });
-    changeNote(x, W, by + bh + 38); footer(x, W, H, '');
+    changeNote(x, W, by + bh + 38); whyRow(x, W, by + bh + 66); footer(x, W, H, '');
   }
   async function drawQuote(cv, q) {
     await flags([q.c]);
