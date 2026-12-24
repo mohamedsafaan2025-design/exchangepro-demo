@@ -24,7 +24,7 @@ import HEALTH_PAGE from './health.html';
 import CORP_COST from './corpcost.html';
 import CORP_LIST from './corplist.html';
 import CORP_POSTS from './corpposts.html';
-import { corpApi, canCost as corpCost, canSee as corpSee, corpRights, corpPages } from './corp.js';
+import { corpApi, canCost as corpCost, canSee as corpSee, canPost as corpPost, corpRights, corpPages } from './corp.js';
 import CORP_ROLES_JS from './corp-roles.userscript';
 import CORP_PIC_JS from './corp-pic.userscript';
 import { feedIn, feedSetup, feedStatus, compRates, tryRead, feedNeed, feedLog } from './feed.js';
@@ -354,7 +354,7 @@ export default {
         const me = await whoAmI(req);
         if (!me) return Response.redirect(url.origin + '/?next=' + corpPg[1] + '.html', 302);
         if (env.DB) me.kxc = await corpRights(env, me);
-        if (!(corpPg[1] === 'corpcost' ? corpCost(me) : corpSee(me))) return Response.redirect(url.origin + '/', 302);
+        if (!(corpPg[1] === 'corpcost' ? corpCost(me) : corpPg[1] === 'corpposts' ? corpPost(me) : corpSee(me))) return Response.redirect(url.origin + '/', 302);
         return await htmlPage(req, corpPg[1] === 'corpcost' ? CORP_COST : corpPg[1] === 'corplist' ? CORP_LIST : CORP_POSTS);
       }
       if (path === '/api/x/corp') {

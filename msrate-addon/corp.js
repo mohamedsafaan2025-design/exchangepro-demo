@@ -21,22 +21,24 @@ const DEF = ['USD', 'EUR', 'GBP', 'CAD', 'AED', 'SAR', 'QAR', 'OMR', 'BHD'];
 // live quotes the system reads (world cache, Yahoo names)
 const LIVE = { EUR: 'EURUSD=X', GBP: 'GBPUSD=X', AUD: 'AUDUSD=X', NZD: 'NZDUSD=X' };
 
-// 🔐 rights per role (Settings → Corporate): kv x:corp:roles:<co> = { <role id>: { see, cost, edit, quote } }.
+// 🔐 rights per role (Users & roles → Corporate): kv x:corp:roles:<co> = { <role id>: { cost, see, edit, post, quote } }.
+//    see = Corporate Internal List, post = Corporate Rate Post (a set saved before 'post' existed: post follows see).
 //    A role not set there keeps the old rule (Rate Cost page → cost; Rate list → list and posts; Rate list edit → edit).
-export const RIGHTS = ['see', 'cost', 'edit', 'quote'];
+export const RIGHTS = ['cost', 'see', 'edit', 'post', 'quote'];
 export async function corpRights(env, me) {
-  if (me.admin) return { see: true, cost: true, edit: true, quote: true };
+  if (me.admin) return { see: true, cost: true, edit: true, post: true, quote: true };
   const set = P(await kvGet(env, `x:corp:roles:${me.co}`), {}), r = set[me.role];
-  if (r) { const o = Object.fromEntries(RIGHTS.map((k) => [k, !!r[k]])); if (o.cost || o.edit || o.quote) o.see = true; return o; }
+  if (r) { const o = Object.fromEntries(RIGHTS.map((k) => [k, !!r[k]])); if (!('post' in r)) o.post = !!r.see; if (o.cost || o.edit) o.see = true; if (o.quote) o.post = true; return o; }
   const cost = me.pages.includes('cost'), see = cost || me.pages.includes('ratelist');
-  return { see, cost, edit: me.perms.includes('ratelist.edit'), quote: see };
+  return { see, cost, edit: me.perms.includes('ratelist.edit'), post: see, quote: see };
 }
 // the menu pages a role may open (added to /api/me so the menu shows them)
 export async function corpPages(env, co, role, pages, perms) {
   const r = await corpRights(env, { admin: role === 'admin', co, role, pages: pages || [], perms: perms || [] });
-  return [r.cost && 'corpcost', r.see && 'corplist', r.see && 'corpposts'].filter(Boolean);
+  return [r.cost && 'corpcost', r.see && 'corplist', r.post && 'corpposts'].filter(Boolean);
 }
 export const canCost = (me) => (me.kxc ? me.kxc.cost : me.admin || me.pages.includes('cost'));
+export const canPost = (me) => (me.kxc ? me.kxc.post || me.kxc.see : me.admin || me.pages.includes('ratelist') || me.pages.includes('cost'));
 export const canSee = (me) => (me.kxc ? me.kxc.see : me.admin || me.pages.includes('ratelist') || me.pages.includes('cost'));
 const canEdit = (me) => (me.kxc ? me.kxc.edit : me.admin || me.perms.includes('ratelist.edit'));
 const canQuote = (me) => (me.kxc ? me.kxc.quote : canSee(me));
@@ -107,7 +109,7 @@ export async function corpApi(req, env, me, url) {
     const set = P(await kvGet(env, `x:corp:roles:${co}`), {});
     return J({ roles, set, rights: RIGHTS });
   }
-  if (!canSee(me)) return J({ error: 'No permission' }, 403);
+  if (!canSee(me) && !canPost(me)) return J({ error: 'No permission' }, 403);
   const m = await market(env, co);
   if (req.method === 'GET') {
     const v = url.searchParams.get('v');
