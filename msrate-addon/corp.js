@@ -62,11 +62,11 @@ function rowsOf(cfg, m) {
   const base = cfg.base === 'cbk' ? 'cbk' : 'ib';
   return (cfg.cur || []).map((x) => {
     const now = ibrNow(m, x.c), ibr = x.c === 'USD' ? 1 : num(x.ibr) || now.v;
-    const ib = toKwd(x.c, num(cfg.usdIb), ibr), cbk = toKwd(x.c, num(cfg.usdCbk) || m.F.USD || null, ibr), b = base === 'cbk' ? cbk : ib;
+    const ib = toKwd(x.c, num(cfg.usdIb), ibr), cbk = toKwd(x.c, num(cfg.usdCbk) || m.F.USD || null, x.c === 'USD' ? 1 : num(x.ibrC) || ibr), b = base === 'cbk' ? cbk : ib;
     const ms = num(x.ms) || 0, mb = num(x.mb) || 0;
     const sellC = b != null ? b + ms / 1000 : null, buyC = b != null ? b - mb / 1000 : null;
     const sell = num(x.sell) || sellC, buy = num(x.buy) || buyC;
-    return { c: x.c, name: m.N[x.c] || x.c, direct: DIRECT.has(x.c), ibr: r6(ibr), ibrNow: r6(now.v), ibrSrc: x.c === 'USD' ? 'fixed' : num(x.ibr) ? 'saved' : now.src, nowSrc: now.src,
+    return { c: x.c, name: m.N[x.c] || x.c, direct: DIRECT.has(x.c), ibr: r6(ibr), ibrC: num(x.ibrC) ? r6(num(x.ibrC)) : null, ibrNow: r6(now.v), ibrSrc: x.c === 'USD' ? 'fixed' : num(x.ibr) ? 'saved' : now.src, nowSrc: now.src,
       ib: r6(ib), cbk: r6(cbk), cost: r6(b), cbkOwn: m.F[x.c] || null, ms, mb, sellCost: r6(sellC), buyCost: r6(buyC), sell: r6(sell), buy: r6(buy),
       sellHand: !!num(x.sell), buyHand: !!num(x.buy), on: x.on !== false, note: String(x.note || '').slice(0, 120),
       // profit for 100,000 units of the currency, against the rate the prices come from (inter bank or CBK)
@@ -130,10 +130,12 @@ export async function corpApi(req, env, me, url) {
     const old = new Map(cfg.cur.map((x) => [x.c, x])), seen = new Set(), cur = [];
     for (const x of Array.isArray(b.cur) ? b.cur.slice(0, 40) : []) {
       const c = String(x.c || '').toUpperCase(); if (!/^[A-Z]{3}$/.test(c) || seen.has(c)) continue; seen.add(c);
-      const o = old.get(c) || {}, ibr = c === 'USD' ? null : num(x.ibr);
+      // ibrC: the CBK half's own cross rate when it was changed by hand (else the CBK half uses the same IBR)
+      const o = old.get(c) || {}, ibr = c === 'USD' ? null : num(x.ibr), ibrC = c === 'USD' ? null : num(x.ibrC);
       if (ibr != null && !(ibr > 0)) return J({ error: c + ': IBR must be more than 0' }, 400);
+      if (ibrC != null && !(ibrC > 0)) return J({ error: c + ': CBK cross rate must be more than 0' }, 400);
       const ms = num(x.ms) || 0, mb = num(x.mb) || 0; if (Math.abs(ms) > 500 || Math.abs(mb) > 500) return J({ error: c + ': margin looks too big (it is in fils for 1 unit)' }, 400);
-      cur.push({ c, ibr, ms, mb, on: o.on !== false, note: o.note || '', sell: o.sell ?? null, buy: o.buy ?? null });
+      cur.push({ c, ibr, ibrC, ms, mb, on: o.on !== false, note: o.note || '', sell: o.sell ?? null, buy: o.buy ?? null });
     }
     if (!cur.length) return J({ error: 'Add at least one currency' }, 400);
     Object.assign(cfg, { usdIb, usdCbk, base, dec: [3, 4, 5, 6].includes(+b.dec) ? +b.dec : 6, cur, at, by: me.name || me.u });

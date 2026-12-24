@@ -226,13 +226,13 @@
     rows.forEach((r, i) => {
       const tr = document.querySelector(`tr[data-i="${i}"]`); if (!tr) return;
       const ibr = r.c === 'USD' ? 1 : r.ibr || r.ibrNow;
-      const ib = toK(r.c, u, ibr), cb = toK(r.c, uc, ibr), b = base === 'cbk' ? cb : ib;
+      const ib = toK(r.c, u, ibr), cb = toK(r.c, uc, r.c === 'USD' ? 1 : r.ibrC || ibr), b = base === 'cbk' ? cb : ib;
       const sell = b != null ? b + (r.ms || 0) / 1000 : null, buy = b != null ? b - (r.mb || 0) / 1000 : null;
       const S = (k, v) => { const e = tr.querySelector(`[data-o=${k}]`); if (e) e.textContent = v; }, I = (k, v) => { const e = tr.querySelector(`[data-${k}]`); if (e && e !== document.activeElement) e.value = v; };
       S('ib', fx(ib, Math.max(dec, ib != null && ib < 0.1 ? 7 : dec))); I('co', ib != null ? (+ib).toFixed(Math.max(dec, ib < 0.1 ? 7 : dec)) : ''); I('kd', ib && u ? (u / ib).toFixed(u / ib < 10 ? 5 : 3) : ''); tr.querySelector('[data-o=ib1k]').textContent = fx(ib != null ? ib * 1000 : null, 4);
       // units of the currency for 1 US dollar, each half with its own USD rate
-      const kd = (v, us) => { if (!v || !us) return '—'; const n = us / v; return n.toLocaleString('en-US', { minimumFractionDigits: n < 10 ? 5 : 3, maximumFractionDigits: n < 10 ? 5 : 3 }); }; S('ibkd', kd(ib, u)); tr.querySelector('[data-o=cbkd]').textContent = kd(cb, uc);
-      tr.querySelector('[data-o=cbk]').textContent = fx(cb, Math.max(dec, cb != null && cb < 0.1 ? 7 : dec)); tr.querySelector('[data-o=cbk1k]').textContent = fx(cb != null ? cb * 1000 : null, 4);
+      const kd = (v, us) => { if (!v || !us) return '—'; const n = us / v; return n.toLocaleString('en-US', { minimumFractionDigits: n < 10 ? 5 : 3, maximumFractionDigits: n < 10 ? 5 : 3 }); }; S('ibkd', kd(ib, u)); S('cbkd', kd(cb, uc)); I('ckd', cb && uc ? (uc / cb).toFixed(uc / cb < 10 ? 5 : 3) : ''); I('cco', cb != null ? (+cb).toFixed(Math.max(dec, cb < 0.1 ? 7 : dec)) : '');
+      S('cbk', fx(cb, Math.max(dec, cb != null && cb < 0.1 ? 7 : dec))); tr.querySelector('[data-o=cbk1k]').textContent = fx(cb != null ? cb * 1000 : null, 4);
     });
   }
   function draw() {
@@ -249,7 +249,7 @@
       <tbody>${rows.map((r, i) => `<tr data-i="${i}">
         <td class="l" data-l=""><div class="cur">${FLAG[r.c] ? `<img src="https://flagcdn.com/w80/${FLAG[r.c]}.png" alt="">` : ''}<div><b>${esc(r.c)}</b><small>${esc(r.name)}</small></div></div></td>
         <td data-l="${t('Inter bank')} · $ / FC">${ALL && r.c !== 'USD' ? `<input class="cin" data-kd="${i}" inputmode="decimal">` : `<span class="vk" data-o="ibkd"></span>`}</td><td data-l="${t('Inter bank')} · ${t('COST')}">${ALL && r.c !== 'USD' ? `<input class="cin pu" data-co="${i}" inputmode="decimal">` : `<span class="v pu" data-o="ib"></span>`}</td><td data-l="${t('Inter bank')} · ${t('COST PER 1,000')}"><span class="vk" data-o="ib1k"></span></td>
-        <td class="cb1 cbs" data-l="CBK · $ / FC"><span class="vk" data-o="cbkd"></span></td><td class="cb1" data-l="CBK · ${t('COST')}"><span class="v" data-o="cbk"></span></td><td class="cb2" data-l="CBK · ${t('COST PER 1,000')}"><span class="vk" data-o="cbk1k"></span></td>
+        <td class="cb1 cbs" data-l="CBK · $ / FC">${ALL && r.c !== 'USD' ? `<input class="cin" data-ckd="${i}" inputmode="decimal">` : `<span class="vk" data-o="cbkd"></span>`}</td><td class="cb1" data-l="CBK · ${t('COST')}">${ALL && r.c !== 'USD' ? `<input class="cin" data-cco="${i}" inputmode="decimal">` : `<span class="v" data-o="cbk"></span>`}</td><td class="cb2" data-l="CBK · ${t('COST PER 1,000')}"><span class="vk" data-o="cbk1k"></span></td>
         <td class="del"><div class="acts2"><button class="sw ${r.on !== false ? 'on' : ''}" data-on="${i}" title="${t('Active in the list')}"></button><button class="ed" data-ed="${i}" title="${t('Edit')}">✎</button><button class="po" data-po="${esc(r.c)}" title="${t('Corporate post')}">📣</button>${r.c === 'USD' ? '' : `<button class="dl" data-del="${i}" title="${t('Remove')}">🗑</button>`}</div></td></tr>`).join('')}</tbody></table></div></div>
       <div class="kfoot">
       <div class="help">${AR ? T.helpTxt : 'The page has two halves: inter-bank rates and the CBK rate, each with its own USD rate. IBR = the currency against the US dollar (EUR and GBP: dollars for 1; the others: units for 1 dollar). Cost = USD × IBR; cost per 1,000 = cost × 1,000. ✎ changes the IBR and the margins (fils for 1 unit). The list prices (we buy / we sell) come from the half you choose.'}</div></div></div>`;
@@ -261,6 +261,12 @@
         const r = rows[+(el.dataset.co ?? el.dataset.kd)], u = num($('uIb').value), v = num(el.value);
         const cost = v > 0 ? ('co' in el.dataset ? v : u ? u / v : null) : null; // $ / FC box: units for 1 USD → KWD cost = USD rate ÷ units
         r.ibr = cost && u ? +(DIRECT.has(r.c) ? cost / u : u / cost).toFixed(8) : null; r.ibrSrc = r.ibr ? 'saved' : r.nowSrc; calc();
+      }));
+      // CBK half: its own boxes; a change here keeps its own cross rate (ibrC) and leaves the inter-bank half alone
+      document.querySelectorAll('[data-cco],[data-ckd]').forEach((el) => el.addEventListener('input', () => {
+        const r = rows[+(el.dataset.cco ?? el.dataset.ckd)], uc = num($('uCbk').value) || D.cbkUsd, v = num(el.value);
+        const cost = v > 0 ? ('cco' in el.dataset ? v : uc ? uc / v : null) : null;
+        r.ibrC = cost && uc ? +(DIRECT.has(r.c) ? cost / uc : uc / cost).toFixed(8) : null; calc();
       }));
     }
     if (ALL) $('save').onclick = save; else $('hist').onclick = hist;
@@ -276,7 +282,7 @@
       keep(); const u = D.usdIb, uc = D.usdCbk || D.cbkUsd, dec = D.dec || 6, f = (v) => (v == null ? '—' : (+v).toFixed(Math.max(dec, v < 0.1 ? 7 : dec)));
       const g = (v, d) => (v == null ? '—' : (+v).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d })), kd = (v, us) => (v && us ? g(us / v, us / v < 10 ? 5 : 3) : '—');
       if (!u) return msg(t('Type the USD inter-bank rate first'));
-      const list = rows.filter((r) => r.on !== false).map((r) => { const ibr = r.c === 'USD' ? 1 : r.ibr || r.ibrNow, a = toK(r.c, u, ibr), b = toK(r.c, uc, ibr);
+      const list = rows.filter((r) => r.on !== false).map((r) => { const ibr = r.c === 'USD' ? 1 : r.ibr || r.ibrNow, a = toK(r.c, u, ibr), b = toK(r.c, uc, r.c === 'USD' ? 1 : r.ibrC || ibr);
         return { c: r.c, name: r.name, vals: [kd(a, u), f(a), g(a != null ? a * 1000 : null, 4), kd(b, uc), f(b), g(b != null ? b * 1000 : null, 4)] }; });
       const sv = 'KWD for 1,000 units', CL = [{ h: '$ / FC', s: 'units for 1 USD' }, { h: 'COST', s: 'KWD for 1 unit', ink: '#7c3aed', big: 1 }, { h: 'COST / 1,000', s: sv }];
       window.KXPIC.open({ title: t('Corporate Cost Rate'), date: dayLong(), red: AR ? 'للاستخدام الداخلي · لا تشارك' : 'Internal · Don\u2019t share', split: 3,
@@ -344,7 +350,7 @@
   async function save() {
     keep(); const b = $('save'); if (b) b.disabled = true;
     try {
-      D = await api({ body: { act: 'cost', usdIb: D.usdIb, usdCbk: D.usdCbk, base: D.base, dec: D.dec, cur: rows.map((r) => ({ c: r.c, ibr: r.c === 'USD' ? null : r.ibrSrc === 'saved' ? r.ibr : num((r.ibrNow != null ? r.ibrNow : '')), ms: r.ms, mb: r.mb })) } });
+      D = await api({ body: { act: 'cost', usdIb: D.usdIb, usdCbk: D.usdCbk, base: D.base, dec: D.dec, cur: rows.map((r) => ({ c: r.c, ibr: r.c === 'USD' ? null : r.ibrSrc === 'saved' ? r.ibr : num((r.ibrNow != null ? r.ibrNow : '')), ibrC: r.c === 'USD' ? null : r.ibrC || null, ms: r.ms, mb: r.mb })) } });
       rows = D.rows; ALL = false; draw(); msg(t('Saved') + ' ✓', true);
     } catch (e) { msg(e.message); if (b) b.disabled = false; }
   }
