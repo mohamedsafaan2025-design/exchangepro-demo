@@ -69,7 +69,7 @@
       if (!c) return null; const els = [...c.querySelectorAll('h1,h2,h3,h4,b,strong,div,span')].slice(0, 80);
       for (const e of els) { if (e.children.length) continue; const s = (e.textContent || '').trim().toLowerCase(); const r = D.roles.find((x) => x.name.toLowerCase() === s || x.id.toLowerCase() === s || RN[x.id.toLowerCase()] === s || RN[x.name.toLowerCase()] === s); if (r) return r; }
       return null; };
-    const where = (inp) => { let row = inp; while (row.parentElement && row.parentElement.children.length < 3) row = row.parentElement; return row.parentElement; };
+    const where = (inp) => { let b = inp; while (b.parentElement && !/\d+\s*(of|من)\s*\d+/.test(b.parentElement.textContent || '')) b = b.parentElement; return b; };
     async function save(role, r) { D.set = { ...D.set, [role.id]: r };
       const q = await fetch('/api/x/corp?roles=1', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ set: D.set }) });
       const j = await q.json().catch(() => ({})); if (!q.ok) throw new Error(j.error || q.status); }
@@ -95,12 +95,16 @@
       if (old) old.remove(); const sec = document.createElement('div'); sec.className = 'kxcs'; sec.id = 'kx-corp-sec'; if (AR) sec.dir = 'rtl';
       box.appendChild(sec); lastRole = role.id; paint(sec, role);
     }
+    document.addEventListener('input', (e) => { const i = e.target; if (!i.placeholder || !/search rights|ابحث في الصلاحيات/i.test(i.placeholder)) return; const s = document.getElementById('kx-corp-sec'); if (!s) return;
+      const q = i.value.trim().toLowerCase(); s.hidden = !!q && !/corp|شرك|cost|تكلف|quot|عرض|list|قائم|post|صور/.test(q) && !s.textContent.toLowerCase().includes(q); }, true);
     let tm; new MutationObserver((ms) => { if (ms.every((m) => m.target.closest && m.target.closest('#kx-corp-sec'))) return; clearTimeout(tm); tm = setTimeout(tick, 250); }).observe(document.body, { childList: true, subtree: true });
     tick(); setTimeout(tick, 1500);
+    // if the role editor could not be found, show the Corporate table at the end of the page so the rights can still be set
+    setTimeout(() => { if (!document.getElementById('kx-corp-sec') && !document.getElementById('kx-corp-roles')) go(); }, 4000);
   }
   async function start() {
-    if (/users/.test(location.pathname)) { const r = await fetch('/api/x/corp?v=roles', { credentials: 'same-origin' }); if (!r.ok) return; const D = await r.json(); if (D.roles) inPanel(D); return; }
-    go();
+    const r = await fetch('/api/x/corp?v=roles', { credentials: 'same-origin' }); if (r.ok) { const D = await r.json(); if (D.roles) inPanel(D); }
+    if (!/users/.test(location.pathname)) go();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(start, 400)); else setTimeout(start, 400);
 })();
