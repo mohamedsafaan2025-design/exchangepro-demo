@@ -60,7 +60,7 @@
     .kxcs .ch{border:0;background:none;color:#64748b;cursor:pointer;font-size:11px;width:18px}.kxcs .ls{border-top:1px solid #eef2f7;background:#fff}
     .kxcs .rw{display:flex;align-items:center;gap:12px;padding:13px 18px 13px 70px;border-bottom:1px solid #f1f4f9}.kxcs .rw:last-child{border-bottom:0}[dir=rtl] .kxcs .rw{padding:13px 70px 13px 18px}
     .kxcs .rw b{display:block;font-size:14px;color:#13234a}.kxcs .rw small{color:#64748b;font-size:12.5px;font-weight:600}.kxcs .rw .sw{margin-inline-start:auto}
-    .kxcs .er{color:#b91c1c;font-weight:800;font-size:12.5px;padding:0 4px 8px}`;
+    .kxcs mark.kxm{background:#fde047;color:inherit;border-radius:3px;padding:0 1px}.kxcs .er{color:#b91c1c;font-weight:800;font-size:12.5px;padding:0 4px 8px}`;
   async function inPanel(D) {
     const st = document.createElement('style'); st.textContent = css2; document.head.appendChild(st);
     const OPEN = {}; let lastRole = null, busy = false;
@@ -71,14 +71,17 @@
     // the role card: the part of the page with the search box and the Duplicate / Delete role buttons
     const notList = (c) => !/new role|دور جديد/i.test(c.textContent || '');
     const cardOf = (inp) => { let c = inp; for (let k = 0; k < 14 && c.parentElement; k++) { c = c.parentElement; if (!notList(c)) break; if ([...c.querySelectorAll('button')].some((b) => /duplicate|delete role|تكرار|حذف الدور/i.test(b.textContent || ''))) return c; } c = inp; let best = null; for (let k = 0; k < 14 && c.parentElement; k++) { c = c.parentElement; if (!notList(c)) break; if (/\d+\s*(of|من)\s*\d+|all rights|كل الصلاحيات/i.test(c.textContent || '')) best = c; } return best; };
-    const roleOf = (card) => { for (const e of leaves(card).slice(0, 160)) { const s = own(e).toLowerCase(); if (!s) continue;
+    const match = (s) => D.roles.find((x) => x.name.toLowerCase() === s || x.id.toLowerCase() === s || RN[x.id.toLowerCase()] === s || RN[x.name.toLowerCase()] === s);
+    const roleOf = (card) => { for (const i of card.querySelectorAll('input:not([placeholder])')) { const r = match((i.value || '').trim().toLowerCase()); if (r) return r; }
+      for (const i of card.querySelectorAll('input')) { const r = match((i.value || '').trim().toLowerCase()); if (r) return r; }
+      for (const e of leaves(card).slice(0, 160)) { const s = own(e).toLowerCase(); if (!s) continue;
       const r = D.roles.find((x) => x.name.toLowerCase() === s || x.id.toLowerCase() === s || RN[x.id.toLowerCase()] === s || RN[x.name.toLowerCase()] === s); if (r) return r; }
       // by the line "1 user · 37 of 52 rights": the role name sits just above it
       const ln = leaves(card).find((e) => /\d+\s*(of|من)\s*\d+/.test(own(e))); if (ln) { const nm = (ln.previousElementSibling ? ln.previousElementSibling.textContent : '').trim().toLowerCase().replace(/\s*✎.*$/, '');
         const r = D.roles.find((x) => nm && (nm.startsWith(x.name.toLowerCase()) || nm === RN[x.id.toLowerCase()])); if (r) return r; }
       return null; };
     // where the sections are: after the last section the system shows (label like PRICING / MARKET)
-    const where = (card, inp) => { const lab = leaves(card).find((e) => /^(pricing|overview|market|التسعير|نظرة عامة|السوق)$/i.test(own(e)));
+    const where = (card, inp) => { const rs = document.getElementById('rSecs'); if (rs && card.contains(rs)) return rs; const lab = leaves(card).find((e) => /^(pricing|overview|market|التسعير|نظرة عامة|السوق)$/i.test(own(e)));
       if (lab) { let row = lab; while (row.parentElement && row.parentElement !== card && !/\d+\s*\/\s*\d+/.test(row.textContent || '')) row = row.parentElement;
         const p = row.parentElement; if (p && p !== card) { const flat = [...p.children].filter((x) => /^(pricing|overview|market|التسعير|نظرة عامة|السوق)/i.test((x.textContent || '').trim())).length > 1; return flat ? p : p.parentElement || p; } }
       let b = inp; while (b.parentElement && b.parentElement !== card) b = b.parentElement; return b.parentElement === card ? card : b; };
@@ -91,9 +94,9 @@
       sec.innerHTML = `<div class="lb">${AR ? 'الشركات' : 'CORPORATE'} <i>${n}/${CARDS.length}</i></div>${CARDS.map((c) => { const on = c.subs.filter(([k]) => r[k]).length;
         return `<div class="cd"><div class="top"><span class="ico">${c.ic}</span><div class="tt"><b>${AR ? c.ar : c.en}</b><small>${c.d[AR ? 1 : 0]}</small></div>
           <div class="end">${c.subs.length ? `<span class="bd">${on}/${c.subs.length}</span>` : ''}<button type="button" class="sw${r[c.k] ? ' on' : ''}" data-k="${c.k}"></button>${c.subs.length ? `<button type="button" class="ch" data-o="${c.k}">${OPEN[c.k] ? '▴' : '▾'}</button>` : ''}</div></div>
-          ${c.subs.length && OPEN[c.k] ? `<div class="ls">${c.subs.map(([k, en, ar, de, da]) => `<div class="rw"><div><b>${AR ? ar : en}</b><small>${AR ? da : de}</small></div><button type="button" class="sw${r[k] ? ' on' : ''}" data-k="${k}"></button></div>`).join('')}</div>` : ''}</div>`; }).join('')}<div class="er" hidden></div>`;
-      const set = async (nr) => { const er = sec.querySelector('.er'); try { busy = true; await save(role, nr); paint(sec, role); } catch (e) { er.hidden = false; er.textContent = e.message; } finally { busy = false; } };
-      sec.querySelectorAll('[data-o]').forEach((b) => (b.onclick = () => { OPEN[b.dataset.o] = !OPEN[b.dataset.o]; paint(sec, role); }));
+          ${c.subs.length && (OPEN[c.k] || (findInput() && findInput().value.trim())) ? `<div class="ls">${c.subs.map(([k, en, ar, de, da]) => `<div class="rw"><div><b>${AR ? ar : en}</b><small>${AR ? da : de}</small></div><button type="button" class="sw${r[k] ? ' on' : ''}" data-k="${k}"></button></div>`).join('')}</div>` : ''}</div>`; }).join('')}<div class="er" hidden></div>`;
+      const set = async (nr) => { const er = sec.querySelector('.er'); try { busy = true; await save(role, nr); paint(sec, role); filter(); } catch (e) { er.hidden = false; er.textContent = e.message; } finally { busy = false; } };
+      sec.querySelectorAll('[data-o]').forEach((b) => (b.onclick = () => { OPEN[b.dataset.o] = !OPEN[b.dataset.o]; paint(sec, role); filter(); }));
       sec.querySelectorAll('.sw').forEach((b) => (b.onclick = () => { const k = b.dataset.k, nr = { ...r, [k]: !r[k] };
         if (k === 'see' && !nr.see) nr.edit = false; if (k === 'post' && !nr.post) nr.quote = false; if (k === 'edit' && nr.edit) nr.see = true; if (k === 'quote' && nr.quote) nr.post = true; set(nr); }));
     }
@@ -108,10 +111,22 @@
       const box = where(card, inp); if (!box) return;
       if (old && old.parentElement === box && lastRole === role.id) return;
       if (old) old.remove(); const sec = document.createElement('div'); sec.className = 'kxcs'; sec.id = 'kx-corp-sec'; if (AR) sec.dir = 'rtl';
-      box.appendChild(sec); lastRole = role.id; paint(sec, role); const tb = document.getElementById('kx-corp-roles'); if (tb) tb.remove();
+      box.appendChild(sec); lastRole = role.id; paint(sec, role); filter(); const tb = document.getElementById('kx-corp-roles'); if (tb) tb.remove();
     }
-    document.addEventListener('input', (e) => { const i = e.target; if (!i.placeholder || !/search rights|ابحث في الصلاحيات/i.test(i.placeholder)) return; const s = document.getElementById('kx-corp-sec'); if (!s) return;
-      const q = i.value.trim().toLowerCase(); s.hidden = !!q && !/corp|شرك|cost|تكلف|quot|عرض|list|قائم|post|صور/.test(q) && !s.textContent.toLowerCase().includes(q); }, true);
+    // follow the system's search box: show only matching rights, with the match marked in yellow
+    const filter = () => { const s = document.getElementById('kx-corp-sec'), i = findInput(); if (!s || !i) return; const q = i.value.trim().toLowerCase();
+      s.querySelectorAll('mark.kxm').forEach((m) => m.replaceWith(m.textContent)); s.normalize();
+      if (!q) { s.hidden = false; s.querySelectorAll('.cd,.rw').forEach((e) => (e.hidden = false)); return; }
+      let any = false;
+      s.querySelectorAll('.cd').forEach((cd) => { const top = cd.querySelector('.top'), hitTop = top.textContent.toLowerCase().includes(q); let hitSub = false;
+        cd.querySelectorAll('.rw').forEach((rw) => { const h = rw.textContent.toLowerCase().includes(q); rw.hidden = !h && !hitTop; hitSub = hitSub || h; });
+        cd.hidden = !hitTop && !hitSub; any = any || !cd.hidden; });
+      s.hidden = !any; if (!any) return;
+      const walk = document.createTreeWalker(s, NodeFilter.SHOW_TEXT); const ns = []; while (walk.nextNode()) ns.push(walk.currentNode);
+      ns.forEach((n) => { const tx = n.textContent, lo = tx.toLowerCase(); if (!lo.includes(q) || n.parentElement.closest('.lb,.bd')) return; const f = document.createDocumentFragment(); let k = 0, j;
+        while ((j = lo.indexOf(q, k)) >= 0) { f.append(tx.slice(k, j)); const m = document.createElement('mark'); m.className = 'kxm'; m.textContent = tx.slice(j, j + q.length); f.append(m); k = j + q.length; }
+        f.append(tx.slice(k)); n.replaceWith(f); }); };
+    document.addEventListener('input', (e) => { const i = e.target; if (i.placeholder && /search rights|ابحث في الصلاحيات/i.test(i.placeholder)) setTimeout(() => { const o = document.getElementById('kx-corp-sec'); if (o) o.remove(); lastRole = null; tick(); }, 60); }, true);
     let tm; new MutationObserver((ms) => { if (ms.every((m) => m.target.closest && m.target.closest('#kx-corp-sec'))) return; clearTimeout(tm); tm = setTimeout(tick, 200); }).observe(document.body, { childList: true, subtree: true });
     tick(); setTimeout(tick, 1500);
   }
