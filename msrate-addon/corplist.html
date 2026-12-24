@@ -139,7 +139,7 @@
       ${edit && edit !== 'all' ? `<div class="foot">${t('Empty = from cost + margin')}</div>` : ''}</div>`;
     const on = (id, f) => { const e = $(id); if (e) e.onclick = f; };
     on('hist', hist); on('all', () => { edit = 'all'; draw(); }); on('ord', order); on('add', add); on('wa', wa);
-    const cb = $('cb'); if (cb) cb.onchange = async () => { try { D = await api({ body: { act: 'base', base: cb.value } }); draw(); msg(t('Saved') + ' ✓', true); } catch (e) { msg(e.message); draw(); } };
+    const cb = $('cb'); if (cb) cb.onchange = async () => { try { D = await api({ body: { act: 'base', base: cb.value } }); draw(); } catch (e) { msg(e.message); draw(); } };
     const pk = $('pk'); if (pk) pk.onchange = () => { PK = +pk.value; localStorage.setItem('kx-corp-pk', PK); draw(); };
     const pw = $('pw'); if (pw) pw.onchange = () => { PW = pw.checked; localStorage.setItem('kx-corp-pw', PW ? '1' : '0'); };
     $('app').onclick = async (e) => {
