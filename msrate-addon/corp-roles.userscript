@@ -97,8 +97,13 @@
       sec.querySelectorAll('.sw').forEach((b) => (b.onclick = () => { const k = b.dataset.k, nr = { ...r, [k]: !r[k] };
         if (k === 'see' && !nr.see) nr.edit = false; if (k === 'post' && !nr.post) nr.quote = false; if (k === 'edit' && nr.edit) nr.see = true; if (k === 'quote' && nr.quote) nr.post = true; set(nr); }));
     }
+    // add #kxdbg to the page address to see, on the page, what the Corporate section found (for fixing its place)
+    const dbg = (o) => { if (!/kxdbg/.test(location.hash + location.search)) return; let d = document.getElementById('kx-dbg'); if (!d) { d = document.createElement('pre'); d.id = 'kx-dbg'; d.style.cssText = 'position:fixed;bottom:60px;left:10px;z-index:99999;background:#111;color:#0f0;font:12px monospace;padding:10px;border-radius:8px;max-width:90vw;white-space:pre-wrap'; document.body.appendChild(d); } d.textContent = o; };
+    const desc = (e) => e ? e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + (e.className && typeof e.className === 'string' ? '.' + e.className.trim().split(/\s+/).join('.') : '') + ' [' + e.children.length + ' children]' : '—';
     function tick() {
       if (busy) return; const old = document.getElementById('kx-corp-sec'), inp = findInput(), card = inp && cardOf(inp), role = card && roleOf(card);
+      if (inp) { const lab = card && leaves(card).find((e) => /^(pricing|overview|market|التسعير|نظرة عامة|السوق)$/i.test(own(e))); const bx = card && where(card, inp);
+        dbg(['input: ' + desc(inp), 'card: ' + desc(card), 'role: ' + (role ? role.id + ' / ' + role.name : '—'), 'label: ' + desc(lab) + (lab ? ' → parent ' + desc(lab.parentElement) + ' → ' + desc(lab.parentElement && lab.parentElement.parentElement) + ' → ' + desc(lab.parentElement && lab.parentElement.parentElement && lab.parentElement.parentElement.parentElement) : ''), 'box: ' + desc(bx), 'roles: ' + D.roles.map((r) => r.id + '=' + r.name).join(', '), 'leaves: ' + (card ? leaves(card).slice(0, 12).map((e) => own(e).slice(0, 20)).join(' | ') : '—')].join('\n')); }
       if (!role || /^admin$/i.test(role.id) || /^admin$/i.test(role.name)) { if (old) old.remove(); lastRole = null; return; }
       const box = where(card, inp); if (!box) return;
       if (old && old.parentElement === box && lastRole === role.id) return;
