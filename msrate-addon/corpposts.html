@@ -73,6 +73,8 @@
   .qst{display:inline-block;border-radius:999px;padding:3px 10px;font-weight:800;font-size:12px;white-space:nowrap}.q-sent{background:#e8eefc;color:#1d3a9a}.q-accepted{background:#dcfce7;color:#166534}.q-rejected{background:#fee2e2;color:#991b1b}.q-expired{background:#f1f5f9;color:#64748b}
   .qleft{display:block;color:#64748b;font-size:11.5px;margin-top:3px}.qbt{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}.qbt .kbtn{padding:5px 10px;font-size:12px;min-height:0}
   .qhint{display:block;font-size:11.5px;font-weight:800;color:#166534;margin-top:3px;min-height:14px}.qhint.no{color:#b45309}.qsum{font-size:13px;color:#334155}
+  .rk{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;padding:12px 16px}.rk div{background:#f8fafd;border:1px solid #e2e8f0;border-radius:12px;padding:10px 12px}.rk span{display:block;font-size:12px;font-weight:800;color:#64748b}.rk b{font-size:20px;color:#0c1d55}
+  .rh{margin:12px 16px 6px;font-size:14px;color:#0c1d55}
 </style>
 </head>
 <body>
@@ -94,6 +96,7 @@
   const T = { 'CORPORATE': 'الشركات', 'Corporate Rate Post': 'صور أسعار الشركات', subTxt: 'صور أسعار الشركات للعملاء: صورة فيها كل العملات، أو صورة لكل عملة، أو عرض سعر لشركة.',
     'Main post': 'الصورة الرئيسية', Posts: 'الصور', Currencies: 'العملات', 'Main Post (all rates)': 'الصورة الرئيسية (كل الأسعار)', 'Share selected to WhatsApp': 'شارك المختار واتساب', 'Select all': 'اختر الكل', 'Clear all': 'امسح الكل', 'Download this post': 'نزّل هذي الصورة', 'Download all posts (ZIP)': 'نزّل كل الصور (ZIP)', WhatsApp: 'واتساب', 'Tick ✓ the posts you want to share or download. Click a row to see its post.': 'علّم ✓ على الصور اللي تبي تشاركها أو تنزّلها. اضغط على أي سطر عشان تشوف صورته.', 'Tick at least one post': 'علّم على صورة وحدة على الأقل', 'PER 1000': 'لكل 1000', 'Type in either box and the other is calculated. Changes are for these posts only.': 'اكتب في أي خانة والثانية تنحسب. التعديل للصور بس.', 'Making pictures…': 'جاري تجهيز الصور…', 'Each currency': 'كل عملة', Quotation: 'عرض سعر', 'Company (optional)': 'اسم الشركة (اختياري)', 'Valid until': 'صالح لين', Show: 'يطلع', 'Buy and sell': 'شراء وبيع',
     'Sell only': 'بيع بس', 'Buy only': 'شراء بس', Share: 'مشاركة', Download: 'تنزيل', 'Download all': 'تنزيل الكل', 'Copy text': 'نسخ النص', Copied: 'انتسخ', Currency: 'العملة', 'Customer buys (we sell)': 'العميل يشتري (نبيع)',
+    'Monthly report': 'التقرير الشهري', Quotes: 'العروض', 'Accepted KWD': 'المقبول بالدينار', 'Profit KWD': 'الربح بالدينار', 'By company': 'حسب الشركة', 'By currency': 'حسب العملة', 'special price': 'سعر خاص', fils: 'فلس', 'High risk': 'مخاطر عالية',
     'Pick or type': 'اختار أو اكتب', 'Rate locked for': 'السعر ثابت لمدة', '15 min': '15 دقيقة', '30 min': '30 دقيقة', '1 hour': 'ساعة', '2 hours': 'ساعتين', '4 hours': '4 ساعات', 'Until end of day': 'لين نهاية اليوم', 'All companies': 'كل الشركات', quotes: 'عرض', accepted: 'مقبول', Status: 'الحالة', 'Sent · rate locked': 'انرسل · السعر ثابت', Accepted: 'انقبل', Rejected: 'انرفض', Expired: 'انتهى', 'ends in': 'ينتهي بعد', 'New quote at the current rate': 'عرض جديد بالسعر الحالي', 'Same quote at the current rate — check and save': 'نفس العرض بالسعر الحالي — راجعه واحفظ', 'Registered company': 'شركة مسجّلة', 'Not registered': 'غير مسجّلة في Corporate Registration',
     'Customer sells (we buy)': 'العميل يبيع (نشتري)', Amount: 'المبلغ', Rate: 'السعر', Total: 'المجموع', 'Save and make picture': 'احفظ وسوّ الصورة', 'Past quotations': 'عروض الأسعار السابقة', Date: 'التاريخ', Company: 'الشركة',
     By: 'عند', 'No quotations yet': 'ما فيه عروض لين الحين', 'Could not load': 'ما قدرنا نحمّل', 'No corporate rates yet. Open Corporate Cost Rate and save the USD rate first.': 'ما فيه أسعار شركات لين الحين. افتح تكلفة أسعار الشركات واحفظ سعر الدولار أول.',
@@ -119,12 +122,18 @@
   const opt = { company: S.company || '', valid: S.valid || '', show: S.show || 'both', lang: S.lang || (AR ? 'ar' : 'en'), theme: S.theme || 'royal' };
   const L2 = (en, ar) => (opt.lang === 'ar' ? ar : en); // picture language follows the Post language choice
   const QC = (new URLSearchParams(location.search).get('c') || '').toUpperCase();
-  let D = null, view = 'main', LOGO = null, FL = {}, quotes = null;
+  let CANC = false, D = null, view = 'main', LOGO = null, FL = {}, quotes = null;
   const fx = (v) => (v == null ? '—' : (+v).toFixed(D.dec));
   const g3 = (v) => (+v).toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
   const per = (v) => (v ? g3(1 / v) : '—'), k1 = (v) => (v ? g3(v * 1000) : '—'); // units for 1 KWD, KWD for 1,000 units
   const SERV = () => L2(['Foreign Currency Exchange', 'Mobile Wallet', 'Bank Transfer', 'Cash Pickup'], ['صرف العملات الأجنبية', 'المحفظة الإلكترونية', 'التحويل البنكي', 'الاستلام النقدي']);
-  const act = () => D.rows.filter((r) => r.on && (r.sell != null || r.buy != null));
+  const raw = () => D.rows.filter((r) => r.on && (r.sell != null || r.buy != null));
+  // 💲 a registered company with a special price: sell lower / buy higher by d fils (Corporate Registration)
+  let COSG = [];
+  const coOf = (name) => { const v = String(name || '').trim().toLowerCase(); return v ? COSG.find((c) => c.name.toLowerCase() === v) : null; };
+  const r6 = (v) => Math.round(v * 1e8) / 1e8;
+  const withCo = (rows, name) => { const c = coOf(name); if (!c || !c.d) return rows; return rows.map((r) => ({ ...r, sell: r.sell != null ? r6(r.sell - c.d / 1000) : null, buy: r.buy != null ? r6(r.buy + c.d / 1000) : null })); };
+  const act = () => withCo(raw(), opt.company);
   const img = (src) => new Promise((ok) => { if (!src) return ok(null); const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
   // EUR: the EU (SEPA) flag is drawn here, so it never depends on the flag site
   function euFlag() { const c = document.createElement('canvas'); c.width = 240; c.height = 160; const x = c.getContext('2d'); x.fillStyle = '#003399'; x.fillRect(0, 0, 240, 160); x.fillStyle = '#ffcc00';
@@ -435,9 +444,9 @@
   // minutes left until 23:59 Kuwait time when 'until end of day' is picked
   const endMins = (m) => { if (m > 0) return m; const k = new Date(Date.now() + 3 * 3600e3); return Math.max(5, 24 * 60 - 1 - (k.getUTCHours() * 60 + k.getUTCMinutes())); };
   async function showQuote() {
-    let COS = []; { const j0 = await api({ q: '?v=quotes' }).catch(() => ({ quotes: [] })); quotes = j0.quotes || []; COS = j0.cos || []; }
+    let COS = []; { const j0 = await api({ q: '?v=quotes' }).catch(() => ({ quotes: [] })); quotes = j0.quotes || []; COS = COSG = j0.cos || []; CANC = !!j0.canCost; }
     let QF = '', RE = '';
-    const L = act();
+    const L = raw();
     $('app').innerHTML = `<div class="card"><div class="qf">
       <div class="fld"><label>${t('Company')}</label><input id="qCo" maxlength="80" list="qCos" value="${esc(opt.company)}" placeholder="${t('Pick or type')}" autocomplete="off"><datalist id="qCos">${COS.map((c) => `<option value="${esc(c.name)}">`).join('')}</datalist><small class="qhint" id="qCoH"></small></div>
       <div class="fld"><label>${t('Design')}</label><select id="qTh">${Object.entries(THEMES).map(([k, v]) => `<option value="${k}">${t(v.name)}</option>`).join('')}</select></div>
@@ -449,7 +458,7 @@
       <div class="fld"><label>${t('Rate locked for')}</label><select id="qM">${[[15, '15 min'], [30, '30 min'], [60, '1 hour'], [120, '2 hours'], [240, '4 hours'], [-1, 'Until end of day']].map(([v, l]) => `<option value="${v}">${t(l)}</option>`).join('')}</select></div>
     </div><div class="tot">${t('Total')}: <b id="qT">—</b> KWD</div>
     <div class="pic"><canvas id="qcv" hidden></canvas><div class="pacts" style="flex-direction:row;flex-wrap:wrap"><button class="kbtn b-ok" id="qGo">🧾 ${t('Save and make picture')}</button><button class="kbtn b-gh" id="qSh" hidden>📤 ${t('Share')}</button><button class="kbtn b-gh" id="qDl" hidden>⬇ ${t('Download')}</button></div></div></div>
-    <div class="card" id="qPast">${past()}</div>`;
+    <div class="card" id="qPast">${past()}</div><div class="card" id="qRep"></div>`;
     const left = (q) => { const m = Math.round((Date.parse(q.until) - Date.now()) / 6e4); return m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${Math.max(0, m)} min`; };
     const ST = { sent: ['⏱', 'Sent · rate locked'], accepted: ['✓', 'Accepted'], rejected: ['✕', 'Rejected'], expired: ['⌛', 'Expired'] };
     function past() {
@@ -460,17 +469,34 @@
       ${L.length ? `<div class="tw"><table><thead><tr><th>${t('Date')}</th><th>${t('Company')}</th><th>${t('Currency')}</th><th>${t('Side')}</th><th>${t('Amount')}</th><th>${t('Rate')}</th><th>${t('Total')}</th><th>${t('Status')}</th><th>${t('By')}</th></tr></thead><tbody>${L.map((q) => { const st = q.st || 'sent';
         return `<tr><td>${short(q.at)}</td><td>${q.cid ? '🏢 ' : ''}${esc(q.company)}</td><td><b>${q.c}</b></td><td>${q.side === 'buy' ? t('Customer sells (we buy)') : t('Customer buys (we sell)')}</td><td>${(+q.amt).toLocaleString('en-US')}</td><td>${(+q.rate).toFixed(D.dec)}</td><td><b>${(+q.kwd).toLocaleString('en-US', { minimumFractionDigits: 3 })}</b></td>
         <td><span class="qst q-${st}">${ST[st][0]} ${t(ST[st][1])}</span>${st === 'sent' && q.until ? `<small class="qleft">${t('ends in')} ${left(q)}</small><div class="qbt"><button class="kbtn b-ok sm" data-qs="${q.id}:accepted">✓ ${t('Accepted')}</button><button class="kbtn b-ln sm" data-qs="${q.id}:rejected">✕ ${t('Rejected')}</button></div>` : ''}${st === 'expired' || st === 'rejected' ? `<div class="qbt"><button class="kbtn b-bl sm" data-qre="${q.id}">↻ ${t('New quote at the current rate')}</button></div>` : ''}${q.stBy && (st === 'accepted' || st === 'rejected') ? `<small class="qleft">${esc(q.stBy)} · ${short(q.stAt)}</small>` : ''}</td><td>${esc(q.by)}</td></tr>`; }).join('')}</tbody></table></div>` : `<div class="none">${t('No quotations yet')}</div>`}`; }
-    const wirePast = () => {
+    // 📊 monthly report of the accepted quotes: per company and per currency (profit for who sees the cost)
+    let RM = ''; const monthOf = (q) => { const d = new Date(Date.parse(q.at) + 3 * 3600e3); return d.toISOString().slice(0, 7); };
+    const kw = (v) => (+v || 0).toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+    const mName = (m) => { const [y, mo] = m.split('-'); return new Date(Date.UTC(+y, +mo - 1, 1)).toLocaleString(opt.lang === 'ar' || AR ? 'ar' : 'en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' }); };
+    const profit = (q) => (q.cost != null ? (q.side === 'buy' ? q.cost - q.rate : q.rate - q.cost) * q.amt : null);
+    function report() {
+      const months = [...new Set(quotes.map(monthOf))].sort().reverse(); if (!months.length) return `<div class="bar"><b>📊 ${t('Monthly report')}</b></div><div class="none">${t('No quotations yet')}</div>`;
+      if (!months.includes(RM)) RM = months[0];
+      const Q = quotes.filter((q) => monthOf(q) === RM), A = Q.filter((q) => q.st === 'accepted');
+      const grp = (key) => { const m = {}; for (const q of Q) { const k = key(q) || '—', o = (m[k] = m[k] || { n: 0, a: 0, kwd: 0, p: 0, pk: false }); o.n++; if (q.st === 'accepted') { o.a++; o.kwd += +q.kwd || 0; const p = profit(q); if (p != null) { o.p += p; o.pk = true; } } } return Object.entries(m).sort((x, y) => y[1].kwd - x[1].kwd || y[1].n - x[1].n); };
+      const tbl = (head, rows) => `<div class="tw"><table><thead><tr><th>${head}</th><th>${t('Quotes')}</th><th>${t('Accepted')}</th><th>${t('Accepted KWD')}</th>${CANC ? `<th>${t('Profit KWD')}</th>` : ''}</tr></thead><tbody>${rows.map(([k, o]) => `<tr><td><b>${esc(k)}</b></td><td>${o.n}</td><td>${o.a}${o.n ? ` <small class="qleft" style="display:inline">(${Math.round(o.a / o.n * 100)}%)</small>` : ''}</td><td><b>${kw(o.kwd)}</b></td>${CANC ? `<td>${o.pk ? kw(o.p) : '—'}</td>` : ''}</tr>`).join('')}</tbody></table></div>`;
+      const tk = A.reduce((s, q) => s + (+q.kwd || 0), 0), tp = A.reduce((s, q) => s + (profit(q) || 0), 0);
+      return `<div class="bar" style="flex-wrap:wrap;gap:10px"><b>📊 ${t('Monthly report')}</b><select id="qRM" style="height:34px;border-radius:9px;border:1px solid #cbd5e1;padding:0 8px;font:inherit">${months.map((m) => `<option value="${m}"${m === RM ? ' selected' : ''}>${esc(mName(m))}</option>`).join('')}</select></div>
+        <div class="rk"><div><span>${t('Quotes')}</span><b>${Q.length}</b></div><div><span>${t('Accepted')}</span><b>${A.length}</b></div><div><span>${t('Accepted KWD')}</span><b>${kw(tk)}</b></div>${CANC ? `<div><span>${t('Profit KWD')}</span><b>${kw(tp)}</b></div>` : ''}</div>
+        <h4 class="rh">🏢 ${t('By company')}</h4>${tbl(t('Company'), grp((q) => q.company))}<h4 class="rh">💱 ${t('By currency')}</h4>${tbl(t('Currency'), grp((q) => q.c))}`;
+    }
+    const wireRep = () => { $('qRep').innerHTML = report(); const s = $('qRM'); if (s) s.onchange = () => { RM = s.value; wireRep(); }; };
+    const wirePast = () => { wireRep();
       const f = $('qF'); if (f) f.onchange = () => { QF = f.value; $('qPast').innerHTML = past(); wirePast(); };
       $('qPast').querySelectorAll('[data-qs]').forEach((b) => (b.onclick = async () => { const [id, st] = b.dataset.qs.split(':'); try { const j = await api({ body: { act: 'qst', id, st } }); quotes = j.quotes; $('qPast').innerHTML = past(); wirePast(); msg(t('Saved') + ' ✓', true); } catch (e) { msg(e.message); } }));
       $('qPast').querySelectorAll('[data-qre]').forEach((b) => (b.onclick = () => { const q = quotes.find((x) => x.id === b.dataset.qre); if (!q) return; RE = q.id;
         $('qCo').value = q.company || ''; $('qC').value = q.c; $('qS').value = q.side; $('qA').value = (+q.amt).toLocaleString('en-US'); setRate(); coHint(); scrollTo({ top: 0, behavior: 'smooth' }); msg(t('Same quote at the current rate — check and save'), true); }));
     };
-    const setRate = () => { const r = L.find((x) => x.c === $('qC').value); $('qR').value = r && r[$('qS').value] != null ? (+r[$('qS').value]).toFixed(D.dec) : ''; tot(); };
+    const setRate = () => { const r = withCo(L, $('qCo').value).find((x) => x.c === $('qC').value); $('qR').value = r && r[$('qS').value] != null ? (+r[$('qS').value]).toFixed(D.dec) : ''; tot(); };
     const tot = () => { const a = num($('qA').value), r = num($('qR').value); $('qT').textContent = a && r ? (a * r).toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 }) : '—'; };
     $('qC').onchange = $('qS').onchange = setRate; $('qA').oninput = $('qR').oninput = tot; setRate();
-    const coHint = () => { const v = $('qCo').value.trim().toLowerCase(), ok = COS.some((c) => c.name.toLowerCase() === v); $('qCoH').textContent = !v ? '' : ok ? '🏢 ' + t('Registered company') : t('Not registered'); $('qCoH').className = 'qhint' + (v && !ok ? ' no' : ''); };
-    $('qCo').oninput = coHint; coHint(); $('qM').value = String(opt.qm || 60); $('qM').onchange = () => { opt.qm = +$('qM').value; localStorage.setItem('kx-corp-post', JSON.stringify(opt)); }; wirePast();
+    const coHint = () => { const v = $('qCo').value.trim().toLowerCase(), c0 = coOf(v), ok = !!c0; $('qCoH').textContent = !v ? '' : ok ? '🏢 ' + t('Registered company') + (c0.d ? ` · 💲 ${t('special price')} ${c0.d} ${t('fils')}` : '') + (c0.risk === 'high' ? ' · 🔴 ' + t('High risk') : '') : t('Not registered'); $('qCoH').className = 'qhint' + (v && !ok ? ' no' : ''); };
+    $('qCo').oninput = () => { coHint(); setRate(); }; coHint(); $('qM').value = String(opt.qm || 60); $('qM').onchange = () => { opt.qm = +$('qM').value; localStorage.setItem('kx-corp-post', JSON.stringify(opt)); }; wirePast();
     let LQ = null; const qre = async () => { localStorage.setItem('kx-corp-post', JSON.stringify(opt)); if (LQ) await drawQuote($('qcv'), LQ); };
     $('qLg').value = opt.lang; $('qLg').onchange = () => { opt.lang = $('qLg').value; qre(); }; $('qTh').value = opt.theme; $('qTh').onchange = () => { opt.theme = $('qTh').value; qre(); };
     $('qGo').onclick = async () => {
@@ -484,7 +510,7 @@
     (view === 'quote' ? showQuote : showMain)().catch((e) => msg(e.message)); };
   $('tabs').onclick = (e) => { const b = e.target.closest('[data-v]'); if (!b) return; view = b.dataset.v; document.querySelectorAll('#tabs button').forEach((x) => x.classList.toggle('on', x === b)); show(); };
   Promise.all([api(), api({ q: '?v=logo' }).catch(() => ({})), document.fonts && document.fonts.load ? Promise.all([document.fonts.load('900 40px Cairo'), document.fonts.load('700 40px Oswald')]).catch(() => 0) : 0])
-    .then(async ([j, lg]) => { D = j; LOGO = await img(lg.logo); if (j.canQuote === false) { const q = document.querySelector('#tabs [data-v=quote]'); if (q) q.remove(); if (view === 'quote') view = 'main'; } show(); }).catch((e) => { $('app').innerHTML = ''; msg(t('Could not load') + ': ' + e.message); });
+    .then(async ([j, lg]) => { D = j; LOGO = await img(lg.logo); try { const j0 = await api({ q: '?v=quotes' }); COSG = j0.cos || []; CANC = !!j0.canCost; } catch (e) {} if (j.canQuote === false) { const q = document.querySelector('#tabs [data-v=quote]'); if (q) q.remove(); if (view === 'quote') view = 'main'; } show(); }).catch((e) => { $('app').innerHTML = ''; msg(t('Could not load') + ': ' + e.message); });
 })();
 </script>
 <script src="/ms.js"></script>

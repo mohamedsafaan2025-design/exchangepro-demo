@@ -81,7 +81,22 @@ function missing(r) {
   return m;
 }
 // a copy safe to send (no token for the customer, files without their data)
-const pub = (r, staff) => { const o = { ...r }; if (!staff) { delete o.tok; delete o.log; delete o.note2; } return o; };
+// ⚖ risk: points from the answers → low (0–1) · medium (2–3) · high (4+). High needs two different people to authorize.
+const HIGH_RISK = /\b(iran|north korea|dprk|myanmar|burma|syria|yemen|afghanistan|sudan|south sudan|libya|somalia|iraq|lebanon|venezuela|cuba|russia|belarus|haiti|mali|nigeria|congo)\b/i;
+export function riskOf(r) {
+  const k = r.kyc || {}, i = r.info || {}, why = []; let n = 0;
+  const add = (p, w) => { n += p; why.push(w); };
+  if (k.pep === 'yes') add(3, 'Politically exposed person');
+  const amt = +String(k.amt || '').replace(/[^\d.]/g, '') || 0; if (amt >= 50000) add(2, 'Monthly amount 50,000 KWD or more'); else if (amt >= 10000) add(1, 'Monthly amount 10,000 KWD or more');
+  const hc = String(k.ctry || '').match(HIGH_RISK); if (hc) add(3, 'High-risk country: ' + hc[0]);
+  if (k.src === 'other' || k.src === 'loans') add(1, 'Source of funds: ' + (k.src === 'loans' ? 'loans' : 'other'));
+  if (k.purp === 'other' || k.purp === 'invest') add(1, 'Purpose: ' + (k.purp === 'invest' ? 'investment' : 'other'));
+  if (i.type === 'branch') add(1, 'Branch of a foreign company');
+  if (i.nat && i.nat !== 'Kuwait') add(1, 'Foreign company');
+  if (((r.own || {}).people || []).some((p) => p.nat && HIGH_RISK.test(p.nat))) add(2, 'Owner or manager from a high-risk country');
+  return { n, lv: n >= 4 ? 'high' : n >= 2 ? 'medium' : 'low', why };
+}
+const pub = (r, staff) => { const o = { ...r }; if (staff) o.risk = riskOf(r); if (!staff) { delete o.tok; delete o.log; delete o.note2; } return o; };
 // documents with an expiry date: [[doc, 'YYYY-MM-DD'], …] (DD/MM/YY → ISO)
 const isoOf = (d) => (DMY.test(d || '') ? `20${d.slice(6, 8)}-${d.slice(3, 5)}-${d.slice(0, 2)}` : '');
 export const expsOf = (r) => Object.entries(r.docs || {}).filter(([k, d]) => (d.files || []).length && isoOf(d.exp) && typeOf((r.info || {}).type).docs.includes(k)).map(([k, d]) => [k, isoOf(d.exp)]).sort((a, b) => (a[1] < b[1] ? -1 : 1));
@@ -93,7 +108,7 @@ export async function corpExpiring(env, co, days = 30) {
 }
 async function index(env, co, r) {
   const L = P(await kvGet(env, `x:corp:regs:${co}`), []).filter((x) => x.id !== r.id);
-  L.unshift({ id: r.id, name: S((r.info || {}).en, 120) || S((r.info || {}).ar, 120) || '—', type: (r.info || {}).type || 'wll', st: r.st, exps: expsOf(r), renew: r.rtok && Date.parse(r.rExp) > Date.now() ? { doc: r.rdoc, exp: r.rExp } : r.renewed && !r.renewed.seen ? { doc: r.renewed.doc, done: r.renewed.at } : null, at: r.at, by: r.by, cr: r.cr, crb: r.crb, sz: Object.values(r.docs || {}).reduce((a, d) => a + (d.files || []).reduce((s, f) => s + (f.size || 0), 0), 0) });
+  L.unshift({ id: r.id, name: S((r.info || {}).en, 120) || S((r.info || {}).ar, 120) || '—', type: (r.info || {}).type || 'wll', st: r.st, risk: riskOf(r).lv, auth1: r.auth1 ? r.auth1.by : '', exps: expsOf(r), renew: r.rtok && Date.parse(r.rExp) > Date.now() ? { doc: r.rdoc, exp: r.rExp } : r.renewed && !r.renewed.seen ? { doc: r.renewed.doc, done: r.renewed.at } : null, at: r.at, by: r.by, cr: r.cr, crb: r.crb, sz: Object.values(r.docs || {}).reduce((a, d) => a + (d.files || []).reduce((s, f) => s + (f.size || 0), 0), 0) });
   await kvPut(env, `x:corp:regs:${co}`, L.slice(0, 1000));
 }
 // take the fields a save may change (customer or staff)
@@ -147,7 +162,7 @@ export async function corpRegApi(req, env, me, url) {
   const load = async (x) => (/^[A-Za-z0-9]{10}$/.test(x) ? P(await kvGet(env, `x:corp:reg:${co}:${x}`), null) : null);
   if (req.method === 'GET') {
     if (url.searchParams.get('f')) { const r = await load(id); if (!r) return J({ error: 'Not found' }, 404); const f = Object.values(r.docs || {}).flatMap((d) => d.files || []).find((x) => x.fid === url.searchParams.get('f')); if (!f) return J({ error: 'Not found' }, 404); return fileOut(env, r.id, f, url.searchParams.get('dl') === '1'); }
-    if (id) { const r = await load(id); if (!r) return J({ error: 'Not found' }, 404); return J({ r: pub(r, true), missing: missing(r), schema: SCHEMA, brand: (await brandOf(env, co)).name, can: { reg: !!c.reg, auth: !!c.auth, admin: !!me.admin } }); }
+    if (id) { const r = await load(id); if (!r) return J({ error: 'Not found' }, 404); return J({ r: pub(r, true), missing: missing(r), schema: SCHEMA, brand: (await brandOf(env, co)).name, cm: (P(await kvGet(env, `x:corp:cm:${co}`), {})[r.id] || {}).d || 0, can: { reg: !!c.reg, auth: !!c.auth, admin: !!me.admin, price: !!(c.cost || c.edit) } }); }
     let L = P(await kvGet(env, `x:corp:regs:${co}`), []);
     const old = L.filter((x) => !('exps' in x)).slice(0, 40); for (const x of old) { const r0 = await load(x.id); if (r0) await index(env, co, r0); }
     if (old.length) L = P(await kvGet(env, `x:corp:regs:${co}`), []);
@@ -166,9 +181,11 @@ export async function corpRegApi(req, env, me, url) {
   if (b.act === 'unlink') { if (!c.reg) return J({ error: 'No permission' }, 403); if (r.tok) await kvDel(env, `x:corp:regt:${r.tok}`); r.tok = null; r.tokExp = null; if (r.st === 'link') r.st = 'draft'; return done('link stopped'); }
   if (b.act === 'submit') { if (!c.reg) return J({ error: 'No permission' }, 403); const m = missing(r); if (m.length) return J({ error: 'Missing: ' + m.join(' · '), missing: m }, 400); if (r.tok) await kvDel(env, `x:corp:regt:${r.tok}`); r.tok = null; r.st = 'submitted'; return done('sent for authorization'); }
   if (b.act === 'auth' || b.act === 'reject') { if (!c.auth) return J({ error: 'Only who has the Authorize right' }, 403);
-    if (b.act === 'auth') { const m = missing(r); if (m.length) return J({ error: 'Missing: ' + m.join(' · '), missing: m }, 400); r.st = 'authorized'; r.auth = { at: now, by: who }; if (r.tok) await kvDel(env, `x:corp:regt:${r.tok}`); r.tok = null; return done('authorized'); }
-    r.st = 'rejected'; r.note = S(b.note, 400); return done('sent back: ' + r.note); }
-  if (b.act === 'reopen') { if (!c.auth) return J({ error: 'Only who has the Authorize right' }, 403); r.st = 'draft'; r.auth = null; return done('opened again'); }
+    if (b.act === 'auth') { const m = missing(r); if (m.length) return J({ error: 'Missing: ' + m.join(' · '), missing: m }, 400);
+      if (riskOf(r).lv === 'high') { if (!r.auth1) { r.auth1 = { at: now, by: who }; return done('first authorization (high risk)'); } if (r.auth1.by === who) return J({ error: 'High risk: a second, different person must authorize' }, 409); }
+      r.st = 'authorized'; r.auth = { at: now, by: who }; if (r.tok) await kvDel(env, `x:corp:regt:${r.tok}`); r.tok = null; return done('authorized'); }
+    r.st = 'rejected'; r.auth1 = null; r.note = S(b.note, 400); return done('sent back: ' + r.note); }
+  if (b.act === 'reopen') { if (!c.auth) return J({ error: 'Only who has the Authorize right' }, 403); r.st = 'draft'; r.auth = null; r.auth1 = null; return done('opened again'); }
   // 🔄 a link for the customer to upload one renewed document (the company stays authorized)
   if (b.act === 'renew') { if (!c.reg) return J({ error: 'No permission' }, 403); if (r.st !== 'authorized') return J({ error: 'Only for authorized companies' }, 409);
     if (!typeOf((r.info || {}).type).docs.includes(b.doc)) return J({ error: 'Unknown document' }, 400);
@@ -176,6 +193,10 @@ export async function corpRegApi(req, env, me, url) {
     await kvPut(env, `x:corp:regt:${r.rtok}`, `${co}:${r.id}`); return done('renewal link for ' + ((DOC[b.doc] || {}).en || b.doc)); }
   if (b.act === 'unrenew') { if (!c.reg) return J({ error: 'No permission' }, 403); if (r.rtok) await kvDel(env, `x:corp:regt:${r.rtok}`); r.rtok = null; r.rdoc = null; return done('renewal link stopped'); }
   if (b.act === 'seen') { if (r.renewed) r.renewed.seen = { at: now, by: who }; return done('checked the renewed document'); }
+  // 💲 a better price for this company: d fils per KWD off the margin (sell lower, buy higher); kept in x:corp:cm:<co>
+  if (b.act === 'margin') { if (!(c.cost || c.edit)) return J({ error: 'Only who may change corporate prices' }, 403);
+    const d = Math.max(-20, Math.min(20, Math.round((+b.d || 0) * 10) / 10)), k = `x:corp:cm:${co}`, M = P(await kvGet(env, k), {});
+    if (d) M[r.id] = { d, at: now, by: who }; else delete M[r.id]; await kvPut(env, k, M); r.cm = d || 0; return done(d ? `special price: ${d} fils` : 'special price removed'); }
   if (b.act === 'del') { if (!me.admin) return J({ error: 'Only the admin deletes' }, 403); for (const d of Object.values(r.docs || {})) for (const f of d.files || []) await delFiles(env, r.id, f); if (r.tok) await kvDel(env, `x:corp:regt:${r.tok}`); await kvDel(env, `x:corp:reg:${co}:${r.id}`); await kvPut(env, `x:corp:regs:${co}`, P(await kvGet(env, `x:corp:regs:${co}`), []).filter((x) => x.id !== r.id)); return J({ ok: true }); }
   return J({ error: 'Unknown action' }, 400);
 }

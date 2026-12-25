@@ -18,7 +18,7 @@ const qState = (q) => (q.st === 'accepted' || q.st === 'rejected' ? q.st : q.unt
 const qOut = (L) => L.map((q) => ({ ...q, st: qState(q) }));
 const kwTime = (iso) => { const d = new Date(Date.parse(iso) + 3 * 3600e3), p = (n) => String(n).padStart(2, '0'); return `${p(d.getUTCDate())}/${p(d.getUTCMonth() + 1)}/${String(d.getUTCFullYear()).slice(2)} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`; };
 // the authorized companies (Corporate Registration) to pick in a quotation
-const corpCos = async (env, co) => P(await kvGet(env, `x:corp:regs:${co}`), []).filter((x) => x.st === 'authorized').map((x) => ({ id: x.id, name: x.name })).sort((a, b) => a.name.localeCompare(b.name));
+const corpCos = async (env, co) => { const M = P(await kvGet(env, `x:corp:cm:${co}`), {}); return P(await kvGet(env, `x:corp:regs:${co}`), []).filter((x) => x.st === 'authorized').map((x) => ({ id: x.id, name: x.name, d: (M[x.id] || {}).d || 0, risk: x.risk || '' })).sort((a, b) => a.name.localeCompare(b.name)); };
 const num = (v) => { const n = typeof v === 'number' ? v : parseFloat(String(v ?? '').replace(/,/g, '')); return isFinite(n) ? n : null; };
 
 // currencies quoted as "US dollars for 1 unit" (EUR 1.0695); every other one as "units for 1 US dollar" (CAD 1.4334)
@@ -120,7 +120,7 @@ export async function corpApi(req, env, me, url) {
   if (req.method === 'GET') {
     const v = url.searchParams.get('v');
     if (v === 'hist') { const h = P(await kvGet(env, `x:corp:h:${co}`), []); return J({ hist: canCost(me) ? h : h.map((s) => ({ at: s.at, by: s.by, what: s.what, rows: s.rows.map((r) => ({ c: r.c, buy: r.buy, sell: r.sell, on: r.on })) })) }); }
-    if (v === 'quotes') return J({ quotes: qOut(P(await kvGet(env, `x:corp:q:${co}`), [])), cos: await corpCos(env, co) });
+    if (v === 'quotes') { const Q = qOut(P(await kvGet(env, `x:corp:q:${co}`), [])); return J({ quotes: canCost(me) ? Q : Q.map(({ cost, ...q }) => q), cos: await corpCos(env, co), canCost: canCost(me) }); }
     if (v === 'logo') return J({ logo: m.logo });
     const cfg0 = await load(env, co), out = view(cfg0, m, me), h = P(await kvGet(env, `x:corp:h:${co}`), []);
     // the prices before the last save, for the ▲ ▼ marks
@@ -187,11 +187,12 @@ export async function corpApi(req, env, me, url) {
     const c = String(b.c || '').toUpperCase(), amt = num(b.amt), side = b.side === 'buy' ? 'buy' : 'sell';
     const r = rowsOf(cfg, m).find((x) => x.c === c); if (!r) return J({ error: 'Pick a currency' }, 400);
     if (!(amt > 0 && amt < 1e10)) return J({ error: 'Type the amount' }, 400);
-    const rate = num(b.rate) || r[side]; if (!(rate > 0)) return J({ error: 'No rate for ' + c }, 400);
+    const cos0 = await corpCos(env, co), pk0 = cos0.find((x) => x.id === b.cid) || cos0.find((x) => x.name.toLowerCase() === String(b.company || '').trim().toLowerCase()), adj = pk0 && pk0.d ? (side === 'sell' ? -1 : 1) * pk0.d / 1000 : 0;
+    const rate = num(b.rate) || (r[side] != null ? r6(r[side] + adj) : null); if (!(rate > 0)) return J({ error: 'No rate for ' + c }, 400);
     const k = `x:corp:q:${co}`, list = P(await kvGet(env, k), []);
     const mins = Math.min(24 * 60, Math.max(5, Math.round(+b.mins || 60))), until = new Date(Date.now() + mins * 6e4).toISOString();
     const cos = await corpCos(env, co), pick = cos.find((x) => x.id === b.cid) || cos.find((x) => x.name.toLowerCase() === String(b.company || '').trim().toLowerCase());
-    const qt = { id: 'q' + Date.now().toString(36), at, by: me.name || me.u, company: pick ? pick.name : String(b.company || '').slice(0, 80), cid: pick ? pick.id : '', c, side, amt, rate, kwd: Math.round(amt * rate * 1000) / 1000, until, valid: kwTime(until), st: 'sent', re: String(b.re || '').slice(0, 20) };
+    const qt = { id: 'q' + Date.now().toString(36), at, by: me.name || me.u, company: pick ? pick.name : String(b.company || '').slice(0, 80), cid: pick ? pick.id : '', c, side, amt, rate, kwd: Math.round(amt * rate * 1000) / 1000, cost: r.cost, list: r[side], until, valid: kwTime(until), st: 'sent', re: String(b.re || '').slice(0, 20) };
     list.unshift(qt); await kvPut(env, k, list.slice(0, 300)).run();
     return J({ ok: true, quote: { ...qt, st: qState(qt) }, quotes: qOut(list.slice(0, 300)) });
   }

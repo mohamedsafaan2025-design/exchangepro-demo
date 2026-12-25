@@ -111,6 +111,9 @@
   .rc{border:1px solid #e2e8f0;border-radius:14px;padding:12px;margin-bottom:10px;background:#fff} .rch{display:flex;align-items:center;gap:8px;margin-bottom:8px} .rch .no{width:24px;height:24px;border-radius:50%;background:#e8eefc;color:#1d3a9a;font-weight:900;display:grid;place-items:center;font-size:12px} .rch .x{margin-inline-start:auto;border:0;background:#fee2e2;color:#b91c1c;border-radius:8px;width:30px;height:30px;cursor:pointer}
   .rcg{display:grid;grid-template-columns:2fr 1.3fr 1.2fr 1.5fr;gap:10px;align-items:start} @media(max-width:760px){.rcg{grid-template-columns:1fr 1fr}.rcg .fld:first-child{grid-column:1/-1}}
   .sgc .si{display:flex;align-items:center;gap:10px} .sgc img{max-height:44px;max-width:150px;display:block} .sgc .lk{border:0;background:none;color:#1d3a9a;font:inherit;font-size:12px;font-weight:800;cursor:pointer;padding:2px 0}
+  .risk{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:12px 14px;margin:14px 0;border-radius:12px;border:1px solid}.risk b{font-size:15px}.risk span{font-weight:800;font-size:12.5px;opacity:.8}.risk small{flex-basis:100%;font-size:12.5px;font-weight:700}.risk em{flex-basis:100%;font-style:normal;font-weight:800;font-size:12.5px}
+  .r-low{background:#f0fdf4;border-color:#bbf7d0;color:#166534}.r-medium{background:#fff7ed;border-color:#fed7aa;color:#9a3412}.r-high{background:#fef2f2;border-color:#fecaca;color:#991b1b}.rk-medium{background:#fff7ed;color:#9a3412}.rk-high{background:#fef2f2;color:#991b1b}
+  .cmb{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:14px 0;font-weight:700;color:#334155}.cmb b{color:#0c1d55;font-size:15px}.cmb input{width:80px;height:36px;border:1px solid #cbd5e1;border-radius:9px;text-align:center;font:inherit;font-weight:900}.cmb small{flex-basis:100%;color:#64748b;font-size:12px}
   .pdlg{border:0;border-radius:16px;padding:16px;width:min(560px,94vw)} .pdlg::backdrop{background:rgba(12,29,85,.45)} .pdh{margin-bottom:10px;font-size:15px}
 </style>
 </head>
@@ -144,10 +147,10 @@
     draft: 'مسودة', link: 'عند العميل', submitted: 'ينتظر الاعتماد', authorized: 'معتمد', rejected: 'مرجّع',
     'Missing': 'ناقص', 'Sent back': 'مرجّعة', 'Reason to send back': 'سبب الإرجاع', 'Delete this registration and its files?': 'تحذف هذا التسجيل وملفاته؟', 'Clear the files of this document?': 'تمسح ملفات هذا المستند؟',
     'Thank you': 'شكراً لك', doneTxt: 'انرسل تسجيلك. بيتواصل معك {b} بعد ما يراجعه.', 'Link ends': 'ينتهي الرابط', 'Uploading…': 'يرفع…', 'by': 'بواسطة', 'Authorized by': 'اعتمدها',
-    'Only PDF, JPG or PNG files': 'بس ملفات PDF أو JPG أو PNG', 'Authorization Letter': 'كتاب التفويض', exp: '⚠ تنتهي قريباً', 'Renewal link': 'رابط التجديد', 'Stop the link': 'وقّف الرابط', Checked: 'تم التحقق', 'Old expiry': 'الانتهاء القديم', 'DOCUMENT RENEWAL': 'تجديد مستند', Send: 'إرسال', 'Renewed — check': 'تجدّد — راجعه', 'Renewal link sent': 'انرسل رابط تجديد', inDays: 'باقي {n} يوم', rnTxt: 'ارفع المستند الجديد لشركة {c} واكتب تاريخ الانتهاء الجديد.', rnDone: 'العميل رفع {d} الجديد · {t}', 'Name of Authorized Representative': 'اسم المفوّض', 'Civil ID No.': 'رقم البطاقة المدنية', Signature: 'التوقيع', Sign: 'وقّع', 'Add representative': 'إضافة مفوّض', 'Authorized Representative': 'المفوّض', 'Corporate KYC (PDF)': 'Corporate KYC (PDF)', Cancel: 'إلغاء',
+    'Only PDF, JPG or PNG files': 'بس ملفات PDF أو JPG أو PNG', 'Authorization Letter': 'كتاب التفويض', 'Low risk': 'مخاطر منخفضة', 'Medium risk': 'مخاطر متوسطة', 'High risk': 'مخاطر عالية', points: 'نقاط', 'Nothing raises the risk.': 'ما فيه شي يرفع المخاطر.', 'High risk needs two different people to authorize.': 'المخاطر العالية تحتاج اعتماد من شخصين مختلفين.', auth1By: 'اعتمدها {w} · {t} — تحتاج اعتماد ثاني من شخص غيره', auth2By: 'اعتمدها {w} ثم {v}', 'Authorize (1 of 2)': 'اعتماد (1 من 2)', 'Authorize (2 of 2)': 'اعتماد (2 من 2)', 'Special price': 'سعر خاص', 'Better than the list by': 'أحسن من القائمة بـ', 'fils for each 1 KWD': 'فلس لكل 1 دينار', cmHint: 'نبيع لهالشركة أرخص ونشتري منها أغلى بهالفرق. يطلع في عروض الأسعار والصور اللي باسمها. 0 = نفس القائمة.', exp: '⚠ تنتهي قريباً', 'Renewal link': 'رابط التجديد', 'Stop the link': 'وقّف الرابط', Checked: 'تم التحقق', 'Old expiry': 'الانتهاء القديم', 'DOCUMENT RENEWAL': 'تجديد مستند', Send: 'إرسال', 'Renewed — check': 'تجدّد — راجعه', 'Renewal link sent': 'انرسل رابط تجديد', inDays: 'باقي {n} يوم', rnTxt: 'ارفع المستند الجديد لشركة {c} واكتب تاريخ الانتهاء الجديد.', rnDone: 'العميل رفع {d} الجديد · {t}', 'Name of Authorized Representative': 'اسم المفوّض', 'Civil ID No.': 'رقم البطاقة المدنية', Signature: 'التوقيع', Sign: 'وقّع', 'Add representative': 'إضافة مفوّض', 'Authorized Representative': 'المفوّض', 'Corporate KYC (PDF)': 'Corporate KYC (PDF)', Cancel: 'إلغاء',
     letTxt: 'نفوّض الأشخاص المذكورين أدناه بإجراء المعاملات والتحويلات نيابة عن {c} لدى {b}.', letTxt2: 'جميع المعاملات التي يجريها المفوّضون أعلاه تعتبر صحيحة وملزمة قانونياً لشركتنا.', letTxt3: 'مرفق صور البطاقات المدنية للمفوّضين (قسم المستندات).', 'The file is over 10 MB': 'الملف أكبر من 10 ميجا', 'Files': 'الملفات',
   };
-  const EN = { exp: '⚠ Expiring', inDays: '{n} days left', rnTxt: 'Please upload the new document for {c} and type the new expiry date.', rnDone: 'The customer uploaded the renewed {d} · {t}', letTxt: 'We hereby authorize the below-mentioned representative(s) to conduct transactions and remittances on behalf of {c} through {b}.', letTxt2: 'All transactions carried out by the above-authorized representative(s) shall be considered valid and legally binding on our company.', letTxt3: 'Copies of the Civil ID(s) are enclosed (Documents section).', doneTxt: 'Your registration was sent. {b} will contact you after checking it.', declTxt: 'I confirm that the information and documents given are true, complete and up to date, that the funds are from lawful sources, and that I will tell {b} of any change. I authorize {b} to verify this information.' };
+  const EN = { auth1By: 'First authorization by {w} · {t} — a second, different person must authorize', auth2By: 'Authorized by {w}, then {v}', cmHint: 'We sell to this company cheaper and buy from it higher by this difference. Used in its quotations and pictures. 0 = the list price.', exp: '⚠ Expiring', inDays: '{n} days left', rnTxt: 'Please upload the new document for {c} and type the new expiry date.', rnDone: 'The customer uploaded the renewed {d} · {t}', letTxt: 'We hereby authorize the below-mentioned representative(s) to conduct transactions and remittances on behalf of {c} through {b}.', letTxt2: 'All transactions carried out by the above-authorized representative(s) shall be considered valid and legally binding on our company.', letTxt3: 'Copies of the Civil ID(s) are enclosed (Documents section).', doneTxt: 'Your registration was sent. {b} will contact you after checking it.', declTxt: 'I confirm that the information and documents given are true, complete and up to date, that the funds are from lawful sources, and that I will tell {b} of any change. I authorize {b} to verify this information.' };
   const t = (k) => String(AR ? T[k] || EN[k] || k : EN[k] || k).replace(/\{b\}/g, () => BRAND), esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const $ = (id) => document.getElementById(id), app = $('app'), mt = (n) => (document.querySelector(`meta[name="${n}"]`) || {}).content || '';
   let BRAND = mt('kx-brand') || 'KIECO Exchange';
@@ -160,7 +163,7 @@
   const DMY = /^(0[1-9]|[12]\d|3[01])\/(0[1-9]|1[0-2])\/\d{2}$/;
   const dval = (s) => { if (!DMY.test(s || '')) return null; const [d, m, y] = s.split('/').map(Number); return Date.UTC(2000 + y, m - 1, d); };
   const size = (n) => (n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB');
-  let SC = null, R = null, MISS = [], CAN = { reg: CUST, auth: false }, LIST = [], FT = '', FQ = '', dirty = false, saveT = 0, saving = false, again = false, EXP = null, RNW = null;
+  let SC = null, R = null, MISS = [], CAN = { reg: CUST, auth: false }, LIST = [], FT = '', FQ = '', dirty = false, saveT = 0, saving = false, again = false, CM = 0, EXP = null, RNW = null;
   const ro = () => !R || (CUST ? false : !CAN.reg) || (R.st === 'authorized' && !RNW) || (!CUST && R.st === 'submitted' && !CAN.auth && false);
   const brandH = () => { const w = BRAND.trim().split(/\s+/); return `<b>${esc(w[0])}${w.length > 1 ? ' <i>' + esc(w.slice(1).join(' ')) + '</i>' : ''}</b>`; };
   const nm = (o) => (AR ? o.ar || o.en : o.en);
@@ -179,14 +182,14 @@
       ${CAN.reg ? `<button class="kbtn b-go" id="new" type="button" style="margin-bottom:16px">${esc(t('+ New registration'))}</button>` : ''}</div>
       <div class="card"><div class="sh" style="flex-wrap:wrap"><div class="tabs">${['', 'draft', 'link', 'submitted', 'rejected', 'authorized', 'exp'].map((s) => `<button type="button" data-ft="${s}" class="${FT === s ? 'on' : ''}">${esc(s ? t(s) : t('All'))}<i>${cnt(s)}</i></button>`).join('')}</div>
       <div class="rt"><input id="q" placeholder="${esc(t('Search'))}" value="${esc(FQ)}" style="width:220px;height:36px"></div></div>
-      ${rows.length ? `<table class="lst"><tr><th>${esc(t('Company'))}</th><th class="hm">${esc(t('Type'))}</th><th>${esc(t('Status'))}</th><th class="hm">${esc(t('Created'))}</th><th class="hm">${esc(t('Last change'))}</th></tr>${rows.map((x) => `<tr class="r" data-id="${esc(x.id)}"><td><b>${esc(x.name)}</b><small>${esc(x.id)}</small>${expTag(x)}${x.renew ? `<span class="tag t-ok">🔄 ${esc(x.renew.done ? t('Renewed — check') : t('Renewal link sent'))}</span>` : ''}</td><td class="hm">${esc(typ(x.type))}</td><td><span class="pill s-${esc(x.st)}">${esc(t(x.st))}</span></td><td class="hm"><b>${esc(dmy(x.cr))}</b><small>${esc(x.crb || '')}</small></td><td class="hm"><b>${esc(dmyt(x.at))}</b><small>${esc(x.by || '')}</small></td></tr>`).join('')}</table>` : `<div class="empty">${esc(t('No registrations yet'))}</div>`}</div>`;
+      ${rows.length ? `<table class="lst"><tr><th>${esc(t('Company'))}</th><th class="hm">${esc(t('Type'))}</th><th>${esc(t('Status'))}</th><th class="hm">${esc(t('Created'))}</th><th class="hm">${esc(t('Last change'))}</th></tr>${rows.map((x) => `<tr class="r" data-id="${esc(x.id)}"><td><b>${esc(x.name)}</b><small>${esc(x.id)}</small>${x.risk && x.risk !== 'low' ? `<span class="tag rk-${esc(x.risk)}">${RK[x.risk][0]} ${esc(t(RK[x.risk][1]))}${x.auth1 && x.st !== 'authorized' ? ' · 1/2' : ''}</span>` : ''}${expTag(x)}${x.renew ? `<span class="tag t-ok">🔄 ${esc(x.renew.done ? t('Renewed — check') : t('Renewal link sent'))}</span>` : ''}</td><td class="hm">${esc(typ(x.type))}</td><td><span class="pill s-${esc(x.st)}">${esc(t(x.st))}</span></td><td class="hm"><b>${esc(dmy(x.cr))}</b><small>${esc(x.crb || '')}</small></td><td class="hm"><b>${esc(dmyt(x.at))}</b><small>${esc(x.by || '')}</small></td></tr>`).join('')}</table>` : `<div class="empty">${esc(t('No registrations yet'))}</div>`}</div>`;
     app.querySelectorAll('[data-ft]').forEach((b) => (b.onclick = () => { FT = b.dataset.ft; drawList(); }));
     const q = $('q'); q.oninput = () => { FQ = q.value; const p = q.selectionStart; drawList(); const n = $('q'); n.focus(); n.setSelectionRange(p, p); };
     app.querySelectorAll('tr.r').forEach((tr) => (tr.onclick = () => openReg(tr.dataset.id)));
     if ($('new')) $('new').onclick = async () => { try { const j = await api('', { act: 'new', info: { type: 'wll', nat: 'Kuwait' } }); R = j.r; MISS = j.missing; history.pushState({}, '', '?id=' + R.id); drawForm(); } catch (e) { toast(e.message, 1); } };
   }
   async function loadList() { const j = await api(''); if (j.brand) BRAND = j.brand; SC = j.schema; CAN = j.can; LIST = j.list || []; drawList(); }
-  async function openReg(id) { try { const j = await api('?id=' + encodeURIComponent(id)); if (j.brand) BRAND = j.brand; SC = j.schema; CAN = j.can; R = j.r; MISS = j.missing; history.pushState({}, '', '?id=' + id); drawForm(); scrollTo(0, 0); } catch (e) { toast(e.message, 1); } }
+  async function openReg(id) { try { const j = await api('?id=' + encodeURIComponent(id)); if (j.brand) BRAND = j.brand; SC = j.schema; CAN = j.can; R = j.r; CM = j.cm || 0; MISS = j.missing; history.pushState({}, '', '?id=' + id); drawForm(); scrollTo(0, 0); } catch (e) { toast(e.message, 1); } }
   window.onpopstate = () => { const id = new URLSearchParams(location.search).get('id'); if (!CUST) { if (id) openReg(id); else loadList().catch((e) => toast(e.message, 1)); } };
 
   // ---------- the form ----------
@@ -228,6 +231,16 @@
       ${s && s.png ? `<div class="sigimg"><img src="${esc(s.png)}" alt="signature"></div><div style="font-size:12.5px;color:#475569;font-weight:700;margin-top:6px">${esc(t('Signed'))} · ${esc(dmyt(s.at))}${s.by ? ' · ' + esc(t('by')) + ' ' + esc(s.by) : ''}</div>${ro() ? '' : `<div class="dacts"><button type="button" class="kbtn b-ln sm" id="resign">${esc(t('Sign again'))}</button></div>`}`
         : ro() ? '' : `<div class="pad" id="pad"><canvas id="cv"></canvas><div class="ln"></div><div class="ph" id="ph">✍ ${esc(t('Sign here'))}</div></div><div class="dacts"><button type="button" class="kbtn b-ln sm" id="sclr">${esc(t('Clear signature'))}</button><button type="button" class="kbtn b-ok sm" id="skeep" disabled>${esc(t('Keep the signature'))}</button></div>`}`;
   }
+  const RK = { low: ['🟢', 'Low risk'], medium: ['🟠', 'Medium risk'], high: ['🔴', 'High risk'] };
+  function riskBox() {
+    if (CUST || !R.risk) return ''; const k = R.risk;
+    return `<div class="card noprint"><div class="risk r-${k.lv}"><b>${RK[k.lv][0]} ${esc(t(RK[k.lv][1]))}</b><span>${k.n} ${esc(t('points'))}</span>${k.why.length ? `<small>${k.why.map((w) => esc(w)).join(' · ')}</small>` : `<small>${esc(t('Nothing raises the risk.'))}</small>`}
+      ${k.lv === 'high' ? `<em>${R.auth1 && R.st === 'authorized' && R.auth ? '✓ ' + esc(f$('auth2By', { w: R.auth1.by, v: R.auth.by })) : R.auth1 ? esc(f$('auth1By', { w: R.auth1.by, t: dmyt(R.auth1.at) })) : esc(t('High risk needs two different people to authorize.'))}</em>` : ''}</div></div>`;
+  }
+  function priceBox() {
+    if (CUST || R.st !== 'authorized' || !(CAN.price || CM)) return '';
+    return `<div class="card noprint"><div class="cmb"><b>💲 ${esc(t('Special price'))}</b><span>${esc(t('Better than the list by'))}</span><input id="cmV" inputmode="decimal" value="${CM || ''}" placeholder="0"${CAN.price ? '' : ' disabled'}><span>${esc(t('fils for each 1 KWD'))}</span>${CAN.price ? `<button type="button" class="kbtn b-ok sm" id="cmS">${esc(t('Save'))}</button>` : ''}<small>${esc(t('cmHint'))}</small></div></div>`;
+  }
   function renewBox() {
     if (CUST) return '';
     const L = R.rtok && Date.parse(R.rExp) > Date.now() ? `${location.origin}/c/${R.rtok}` : '', dn = (k) => (SC.doc[k] ? nm(SC.doc[k]) : k), mob = String((R.info || {}).mob || '').replace(/\D/g, '');
@@ -255,7 +268,7 @@
     app.innerHTML = `${head}
       ${!CUST && R.st === 'rejected' && R.note ? `<div class="card" style="overflow:visible"><div class="note">${esc(t('Sent back'))}: ${esc(R.note)}</div><div style="height:14px"></div></div>` : ''}
       ${link ? `<div class="card noprint"><div class="sh"><h2>🔗 ${esc(t('Link for the customer'))}</h2></div><div style="height:12px"></div><div class="linkbox"><input readonly id="lnk" value="${esc(link)}"><button type="button" class="kbtn b-pr sm" id="lcp">${esc(t('Copy'))}</button><a class="kbtn b-wa sm" id="lwa" target="_blank" rel="noopener" href="https://wa.me/${esc(String(i.mob || '').replace(/\D/g, ''))}?text=${encodeURIComponent((AR ? 'السلام عليكم، هذا رابط تسجيل شركتكم لدى ' + BRAND + '. عبّوا البيانات وارفعوا المستندات ووقّعوا: ' : 'Hello, this is the link to register your company with ' + BRAND + '. Please fill in the details, upload the documents and sign: ') + link)}">${esc(t('WhatsApp'))}</a><button type="button" class="kbtn b-x sm" id="lstop">${esc(t('Stop the link'))}</button><small>${esc(t('The customer fills, uploads and signs from this link. It ends when they submit, or on'))} ${esc(dmy(R.tokExp))}</small></div></div>` : ''}
-      ${renewBox()}
+      ${renewBox()}${riskBox()}${priceBox()}
       <div class="card"><div class="sh"><span class="n">1</span><h2>${esc(t('Corporate Information'))}</h2></div><div class="sb"><div class="grid">
         ${F('info.type', 'Company Type', { req: 1, sel: SC.types.map((x) => [x.k, nm(x)]) })}${F('info.en', 'English Name', { req: 1 })}${F('info.ar', 'Arabic Name')}${F('info.mob', 'Mobile', { req: 1, type: 'tel' })}
         ${F('info.phone', 'Phone', { type: 'tel' })}${F('info.nat', 'Nationality', { sel: NATS })}${F('info.email', 'Email', { type: 'email' })}${F('info.cr', 'Commercial Registration Number', { req: 1 })}
@@ -284,7 +297,7 @@
     if (CUST) return b('save', 'b-gh', 'Save') + b('submit', 'b-go', RNW ? 'Send' : 'Sign and submit');
     let h = b('print', 'b-gh', 'Print the form') + (R.st === 'submitted' || R.st === 'authorized' || !MISS.length ? b('kyc', 'b-bl', 'Corporate KYC (PDF)') : '');
     if (CAN.reg && R.st !== 'authorized') h += b('save', 'b-gh', 'Save') + b('mklink', 'b-wa', R.tok ? 'New link' : 'Link for the customer') + (R.st !== 'submitted' ? b('submit', 'b-go', 'Send for authorization') : '');
-    if (CAN.auth && R.st !== 'authorized') h += b('rej', 'b-x', 'Send back') + b('auth', 'b-ok', 'Authorize', MISS.length);
+    if (CAN.auth && R.st !== 'authorized') h += b('rej', 'b-x', 'Send back') + b('auth', 'b-ok', R.risk && R.risk.lv === 'high' ? (R.auth1 ? 'Authorize (2 of 2)' : 'Authorize (1 of 2)') : 'Authorize', MISS.length);
     if (CAN.auth && R.st === 'authorized') h += b('reopen', 'b-gh', 'Open again');
     if (CAN.admin) h += b('del', 'b-x', 'Delete');
     return h;
@@ -417,6 +430,7 @@
       <h2>4 · Ownership Information</h2><table class="kv">${row('Beneficial Owner Certificate No.', o.cert)}${row('Certificate issue date', o.certDate)}</table>
       <table class="ls"><tr><th>Role</th><th>Name</th><th>Nationality</th><th>Civil ID</th><th>Share %</th><th>Position</th></tr>${(o.people || []).map((p) => `<tr><td>${e(kinds[p.kind] || p.kind)}</td><td>${e(p.name)}</td><td>${e(p.nat)}</td><td>${e(p.cid)}</td><td>${e(p.share)}</td><td>${e(p.pos)}</td></tr>`).join('') || '<tr><td colspan="6">—</td></tr>'}</table>
       <h2>5 · KYC / AML</h2><table class="kv">${grp('kyc', k)}</table>
+      ${R.risk ? `<table class="kv">${row('Risk level', RK[R.risk.lv][1] + ' (' + R.risk.n + ' points)')}${R.risk.why.length ? row('Why', R.risk.why.join(' · ')) : ''}${R.auth1 ? row('First authorization', R.auth1.by + ' · ' + dmyt(R.auth1.at)) : ''}${R.auth ? row('Authorized by', R.auth.by + ' · ' + dmyt(R.auth.at)) : ''}</table>` : ''}
       <h2>6 · Declaration and Signature</h2><p>${esc(EN.declTxt.replace(/\{b\}/g, BRAND))}</p>
       <table class="kv">${row('Signatory name', s.name)}${row('Position', s.pos)}${row('Signed', s.at ? dmyt(s.at) : '')}<tr><th>Signature</th><td>${s.png ? `<img class="sg" src="${esc(s.png)}">` : '—'}</td></tr></table>
       <div class="page let">
@@ -485,6 +499,7 @@
       catch (e) { toast(e.message, 1); if (e.j && e.j.missing) { MISS = e.j.missing; refreshBar(); } } };
     on('mklink', () => act('link'));
     app.querySelectorAll('[data-renew]').forEach((b) => (b.onclick = () => act('renew', { doc: b.dataset.renew })));
+    on('cmS', async () => { try { const j = await api('?id=' + R.id, { act: 'margin', id: R.id, d: +$('cmV').value || 0 }); CM = +$('cmV').value || 0; R = j.r; toast(t('Saved')); } catch (e) { toast(e.message, 1); } });
     on('rstop', () => act('unrenew')); on('rseen', () => act('seen'));
     on('rcp', () => { navigator.clipboard.writeText($('rlnk').value).then(() => toast(t('Copied'))); });
     on('lstop', () => act('unlink'));
