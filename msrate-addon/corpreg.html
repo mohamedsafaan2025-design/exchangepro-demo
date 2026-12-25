@@ -110,7 +110,7 @@
   .letter{background:#f8fafd;border:1px solid #e2e8f0;border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.7;margin-bottom:12px}.letter.sm{font-size:12.5px;color:#475569;margin-top:12px}.letter p{margin:0 0 4px}
   .rc{border:1px solid #e2e8f0;border-radius:14px;padding:12px;margin-bottom:10px;background:#fff} .rch{display:flex;align-items:center;gap:8px;margin-bottom:8px} .rch .no{width:24px;height:24px;border-radius:50%;background:#e8eefc;color:#1d3a9a;font-weight:900;display:grid;place-items:center;font-size:12px} .rch .x{margin-inline-start:auto;border:0;background:#fee2e2;color:#b91c1c;border-radius:8px;width:30px;height:30px;cursor:pointer}
   .rcg{display:grid;grid-template-columns:2fr 1.3fr 1.2fr 1.5fr;gap:10px;align-items:start} @media(max-width:760px){.rcg{grid-template-columns:1fr 1fr}.rcg .fld:first-child{grid-column:1/-1}}
-  .sgc .si{display:flex;align-items:center;gap:10px} .rt{width:100%;border-collapse:collapse} .rt th{font-size:12px;color:#475569;text-align:start;padding:6px;border-bottom:1px solid #e2e8f0} .rt td{padding:6px;border-bottom:1px solid #eef2f7;vertical-align:middle} .rt input{width:100%;border:1px solid #cbd5e1;border-radius:9px;padding:8px 10px;font:inherit} .rt .x{border:0;background:#fee2e2;color:#b91c1c;border-radius:8px;width:30px;height:30px;cursor:pointer} .rt .no{font-weight:900;color:#64748b;text-align:center} .sgc img{max-height:44px;max-width:150px;display:block} .sgc .lk{border:0;background:none;color:#1d3a9a;font:inherit;font-size:12px;font-weight:800;cursor:pointer;padding:2px 0}
+  .sgc .si{display:flex;align-items:center;gap:10px} .sgc img{max-height:44px;max-width:150px;display:block} .sgc .lk{border:0;background:none;color:#1d3a9a;font:inherit;font-size:12px;font-weight:800;cursor:pointer;padding:2px 0}
   .pdlg{border:0;border-radius:16px;padding:16px;width:min(560px,94vw)} .pdlg::backdrop{background:rgba(12,29,85,.45)} .pdh{margin-bottom:10px;font-size:15px}
 </style>
 </head>
@@ -144,10 +144,10 @@
     draft: 'مسودة', link: 'عند العميل', submitted: 'ينتظر الاعتماد', authorized: 'معتمد', rejected: 'مرجّع',
     'Missing': 'ناقص', 'Sent back': 'مرجّعة', 'Reason to send back': 'سبب الإرجاع', 'Delete this registration and its files?': 'تحذف هذا التسجيل وملفاته؟', 'Clear the files of this document?': 'تمسح ملفات هذا المستند؟',
     'Thank you': 'شكراً لك', doneTxt: 'انرسل تسجيلك. بيتواصل معك {b} بعد ما يراجعه.', 'Link ends': 'ينتهي الرابط', 'Uploading…': 'يرفع…', 'by': 'بواسطة', 'Authorized by': 'اعتمدها',
-    'Only PDF, JPG or PNG files': 'بس ملفات PDF أو JPG أو PNG', 'Authorization Letter': 'كتاب التفويض', 'Name of Authorized Representative': 'اسم المفوّض', 'Civil ID No.': 'رقم البطاقة المدنية', Signature: 'التوقيع', Sign: 'وقّع', 'Add representative': 'إضافة مفوّض', 'Authorized Representative': 'المفوّض', 'Corporate KYC (PDF)': 'Corporate KYC (PDF)', Cancel: 'إلغاء',
+    'Only PDF, JPG or PNG files': 'بس ملفات PDF أو JPG أو PNG', 'Authorization Letter': 'كتاب التفويض', exp: '⚠ تنتهي قريباً', 'Renewal link': 'رابط التجديد', 'Stop the link': 'وقّف الرابط', Checked: 'تم التحقق', 'Old expiry': 'الانتهاء القديم', 'DOCUMENT RENEWAL': 'تجديد مستند', Send: 'إرسال', 'Renewed — check': 'تجدّد — راجعه', 'Renewal link sent': 'انرسل رابط تجديد', inDays: 'باقي {n} يوم', rnTxt: 'ارفع المستند الجديد لشركة {c} واكتب تاريخ الانتهاء الجديد.', rnDone: 'العميل رفع {d} الجديد · {t}', 'Name of Authorized Representative': 'اسم المفوّض', 'Civil ID No.': 'رقم البطاقة المدنية', Signature: 'التوقيع', Sign: 'وقّع', 'Add representative': 'إضافة مفوّض', 'Authorized Representative': 'المفوّض', 'Corporate KYC (PDF)': 'Corporate KYC (PDF)', Cancel: 'إلغاء',
     letTxt: 'نفوّض الأشخاص المذكورين أدناه بإجراء المعاملات والتحويلات نيابة عن {c} لدى {b}.', letTxt2: 'جميع المعاملات التي يجريها المفوّضون أعلاه تعتبر صحيحة وملزمة قانونياً لشركتنا.', letTxt3: 'مرفق صور البطاقات المدنية للمفوّضين (قسم المستندات).', 'The file is over 10 MB': 'الملف أكبر من 10 ميجا', 'Files': 'الملفات',
   };
-  const EN = { letTxt: 'We hereby authorize the below-mentioned representative(s) to conduct transactions and remittances on behalf of {c} through {b}.', letTxt2: 'All transactions carried out by the above-authorized representative(s) shall be considered valid and legally binding on our company.', letTxt3: 'Copies of the Civil ID(s) are enclosed (Documents section).', doneTxt: 'Your registration was sent. {b} will contact you after checking it.', declTxt: 'I confirm that the information and documents given are true, complete and up to date, that the funds are from lawful sources, and that I will tell {b} of any change. I authorize {b} to verify this information.' };
+  const EN = { exp: '⚠ Expiring', inDays: '{n} days left', rnTxt: 'Please upload the new document for {c} and type the new expiry date.', rnDone: 'The customer uploaded the renewed {d} · {t}', letTxt: 'We hereby authorize the below-mentioned representative(s) to conduct transactions and remittances on behalf of {c} through {b}.', letTxt2: 'All transactions carried out by the above-authorized representative(s) shall be considered valid and legally binding on our company.', letTxt3: 'Copies of the Civil ID(s) are enclosed (Documents section).', doneTxt: 'Your registration was sent. {b} will contact you after checking it.', declTxt: 'I confirm that the information and documents given are true, complete and up to date, that the funds are from lawful sources, and that I will tell {b} of any change. I authorize {b} to verify this information.' };
   const t = (k) => String(AR ? T[k] || EN[k] || k : EN[k] || k).replace(/\{b\}/g, () => BRAND), esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const $ = (id) => document.getElementById(id), app = $('app'), mt = (n) => (document.querySelector(`meta[name="${n}"]`) || {}).content || '';
   let BRAND = mt('kx-brand') || 'KIECO Exchange';
@@ -160,23 +160,26 @@
   const DMY = /^(0[1-9]|[12]\d|3[01])\/(0[1-9]|1[0-2])\/\d{2}$/;
   const dval = (s) => { if (!DMY.test(s || '')) return null; const [d, m, y] = s.split('/').map(Number); return Date.UTC(2000 + y, m - 1, d); };
   const size = (n) => (n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB');
-  let SC = null, R = null, MISS = [], CAN = { reg: CUST, auth: false }, LIST = [], FT = '', FQ = '', dirty = false, saveT = 0, saving = false, EXP = null;
-  const ro = () => !R || (CUST ? false : !CAN.reg) || R.st === 'authorized' || (!CUST && R.st === 'submitted' && !CAN.auth && false);
+  let SC = null, R = null, MISS = [], CAN = { reg: CUST, auth: false }, LIST = [], FT = '', FQ = '', dirty = false, saveT = 0, saving = false, again = false, EXP = null, RNW = null;
+  const ro = () => !R || (CUST ? false : !CAN.reg) || (R.st === 'authorized' && !RNW) || (!CUST && R.st === 'submitted' && !CAN.auth && false);
   const brandH = () => { const w = BRAND.trim().split(/\s+/); return `<b>${esc(w[0])}${w.length > 1 ? ' <i>' + esc(w.slice(1).join(' ')) + '</i>' : ''}</b>`; };
   const nm = (o) => (AR ? o.ar || o.en : o.en);
-  const docsOf = () => { const ks = (SC.types.find((x) => x.k === (R.info || {}).type) || SC.types[0]).docs; return [...ks, ...Object.keys(R.docs || {}).filter((k) => !ks.includes(k) && SC.doc[k] && (R.docs[k].files || []).length)].map((k) => SC.doc[k]); };
+  const docsOf = () => { if (RNW) return [SC.doc[RNW.doc]]; const ks = (SC.types.find((x) => x.k === (R.info || {}).type) || SC.types[0]).docs; return [...ks, ...Object.keys(R.docs || {}).filter((k) => !ks.includes(k) && SC.doc[k] && (R.docs[k].files || []).length)].map((k) => SC.doc[k]); };
   document.documentElement.dir = AR ? 'rtl' : 'ltr'; document.documentElement.lang = AR ? 'ar' : 'en';
 
   // ---------- list (staff) ----------
   function drawList() {
-    const cnt = (s) => LIST.filter((x) => !s || x.st === s).length;
-    const rows = LIST.filter((x) => (!FT || x.st === FT) && (!FQ || (x.name || '').toLowerCase().includes(FQ.toLowerCase())));
+    const today = Date.now(), soon = (x) => x.st === 'authorized' && (x.exps || []).some((e) => Date.parse(e[1]) < today + 30 * 864e5);
+    const cnt = (s) => LIST.filter((x) => (s === 'exp' ? soon(x) : !s || x.st === s)).length;
+    const expTag = (x) => { if (x.st !== 'authorized') return ''; const e = (x.exps || [])[0]; if (!e) return ''; const d = Math.ceil((Date.parse(e[1]) - today) / 864e5); const dn = SC.doc[e[0]] ? nm(SC.doc[e[0]]) : e[0];
+      return d < 0 ? `<span class="tag t-ex">⛔ ${esc(dn)} · ${esc(t('Expired'))}</span>` : d <= 30 ? `<span class="tag t-rq">⚠ ${esc(dn)} · ${esc(f$('inDays', { n: d }))}</span>` : ''; };
+    const rows = LIST.filter((x) => (!FT || (FT === 'exp' ? soon(x) : x.st === FT)) && (!FQ || (x.name || '').toLowerCase().includes(FQ.toLowerCase())));
     const typ = (k) => { const o = SC.types.find((x) => x.k === k); return o ? nm(o) : k; };
     app.innerHTML = `<div class="hd"><div><div class="eyebrow">${esc(t('CORPORATE'))}</div><h1>${esc(t('Corporate Registration'))}</h1><p class="sub">${esc(t('New corporate customers are sent for supervisor authorization before they can transact.'))}</p></div>
       ${CAN.reg ? `<button class="kbtn b-go" id="new" type="button" style="margin-bottom:16px">${esc(t('+ New registration'))}</button>` : ''}</div>
-      <div class="card"><div class="sh" style="flex-wrap:wrap"><div class="tabs">${['', 'draft', 'link', 'submitted', 'rejected', 'authorized'].map((s) => `<button type="button" data-ft="${s}" class="${FT === s ? 'on' : ''}">${esc(s ? t(s) : t('All'))}<i>${cnt(s)}</i></button>`).join('')}</div>
+      <div class="card"><div class="sh" style="flex-wrap:wrap"><div class="tabs">${['', 'draft', 'link', 'submitted', 'rejected', 'authorized', 'exp'].map((s) => `<button type="button" data-ft="${s}" class="${FT === s ? 'on' : ''}">${esc(s ? t(s) : t('All'))}<i>${cnt(s)}</i></button>`).join('')}</div>
       <div class="rt"><input id="q" placeholder="${esc(t('Search'))}" value="${esc(FQ)}" style="width:220px;height:36px"></div></div>
-      ${rows.length ? `<table class="lst"><tr><th>${esc(t('Company'))}</th><th class="hm">${esc(t('Type'))}</th><th>${esc(t('Status'))}</th><th class="hm">${esc(t('Created'))}</th><th class="hm">${esc(t('Last change'))}</th></tr>${rows.map((x) => `<tr class="r" data-id="${esc(x.id)}"><td><b>${esc(x.name)}</b><small>${esc(x.id)}</small></td><td class="hm">${esc(typ(x.type))}</td><td><span class="pill s-${esc(x.st)}">${esc(t(x.st))}</span></td><td class="hm"><b>${esc(dmy(x.cr))}</b><small>${esc(x.crb || '')}</small></td><td class="hm"><b>${esc(dmyt(x.at))}</b><small>${esc(x.by || '')}</small></td></tr>`).join('')}</table>` : `<div class="empty">${esc(t('No registrations yet'))}</div>`}</div>`;
+      ${rows.length ? `<table class="lst"><tr><th>${esc(t('Company'))}</th><th class="hm">${esc(t('Type'))}</th><th>${esc(t('Status'))}</th><th class="hm">${esc(t('Created'))}</th><th class="hm">${esc(t('Last change'))}</th></tr>${rows.map((x) => `<tr class="r" data-id="${esc(x.id)}"><td><b>${esc(x.name)}</b><small>${esc(x.id)}</small>${expTag(x)}${x.renew ? `<span class="tag t-ok">🔄 ${esc(x.renew.done ? t('Renewed — check') : t('Renewal link sent'))}</span>` : ''}</td><td class="hm">${esc(typ(x.type))}</td><td><span class="pill s-${esc(x.st)}">${esc(t(x.st))}</span></td><td class="hm"><b>${esc(dmy(x.cr))}</b><small>${esc(x.crb || '')}</small></td><td class="hm"><b>${esc(dmyt(x.at))}</b><small>${esc(x.by || '')}</small></td></tr>`).join('')}</table>` : `<div class="empty">${esc(t('No registrations yet'))}</div>`}</div>`;
     app.querySelectorAll('[data-ft]').forEach((b) => (b.onclick = () => { FT = b.dataset.ft; drawList(); }));
     const q = $('q'); q.oninput = () => { FQ = q.value; const p = q.selectionStart; drawList(); const n = $('q'); n.focus(); n.setSelectionRange(p, p); };
     app.querySelectorAll('tr.r').forEach((tr) => (tr.onclick = () => openReg(tr.dataset.id)));
@@ -210,7 +213,7 @@
           ${F('docs.' + d.k + '.up', 'Upload Date', { date: 1 })}${F('docs.' + d.k + '.exp', 'Expiry Date', { date: 1, req: d.e })}
           <div class="fld"><label>${esc(t('Stored Filename'))}</label><input readonly value="${esc(fs.map((f) => f.fn).join(', '))}" title="${esc(fs.map((f) => f.fn + ' · ' + size(f.size) + ' · ' + dmyt(f.at) + ' · ' + (f.by || '')).join('\n'))}"></div></div>
           <div class="prog" hidden><i></i></div>
-          <div class="dacts"><button type="button" class="kbtn b-bl sm" data-scan="${d.k}"${dis}>📷 ${esc(t('Scan'))}</button><button type="button" class="kbtn b-ln sm" data-prev="${d.k}"${fs.length ? '' : ' disabled'}>👁 ${esc(t('Preview'))}</button><button type="button" class="kbtn b-ln sm" data-prt="${d.k}"${fs.length ? '' : ' disabled'}>🖨 ${esc(t('Print'))}</button><button type="button" class="kbtn b-ln sm" data-clr="${d.k}"${fs.length && !ro() ? '' : ' disabled'}>✕ ${esc(t('Clear'))}</button></div></div>`; }).join('')}`;
+          <div class="dacts">${!CUST && CAN.reg && R.st === 'authorized' && (d.e || x.exp) ? `<button type="button" class="kbtn ${s === 'ex' || s === 'soon' ? 'b-go' : 'b-ln'} sm" data-renew="${d.k}">🔄 ${esc(t('Renewal link'))}</button>` : ''}<button type="button" class="kbtn b-bl sm" data-scan="${d.k}"${dis}>📷 ${esc(t('Scan'))}</button><button type="button" class="kbtn b-ln sm" data-prev="${d.k}"${fs.length ? '' : ' disabled'}>👁 ${esc(t('Preview'))}</button><button type="button" class="kbtn b-ln sm" data-prt="${d.k}"${fs.length ? '' : ' disabled'}>🖨 ${esc(t('Print'))}</button><button type="button" class="kbtn b-ln sm" data-clr="${d.k}"${fs.length && !ro() ? '' : ' disabled'}>✕ ${esc(t('Clear'))}</button></div></div>`; }).join('')}`;
   }
   function drawPeople() {
     const P = (R.own || {}).people || [], K = kinds(), dis = ro() ? ' disabled' : '';
@@ -225,7 +228,25 @@
       ${s && s.png ? `<div class="sigimg"><img src="${esc(s.png)}" alt="signature"></div><div style="font-size:12.5px;color:#475569;font-weight:700;margin-top:6px">${esc(t('Signed'))} · ${esc(dmyt(s.at))}${s.by ? ' · ' + esc(t('by')) + ' ' + esc(s.by) : ''}</div>${ro() ? '' : `<div class="dacts"><button type="button" class="kbtn b-ln sm" id="resign">${esc(t('Sign again'))}</button></div>`}`
         : ro() ? '' : `<div class="pad" id="pad"><canvas id="cv"></canvas><div class="ln"></div><div class="ph" id="ph">✍ ${esc(t('Sign here'))}</div></div><div class="dacts"><button type="button" class="kbtn b-ln sm" id="sclr">${esc(t('Clear signature'))}</button><button type="button" class="kbtn b-ok sm" id="skeep" disabled>${esc(t('Keep the signature'))}</button></div>`}`;
   }
+  function renewBox() {
+    if (CUST) return '';
+    const L = R.rtok && Date.parse(R.rExp) > Date.now() ? `${location.origin}/c/${R.rtok}` : '', dn = (k) => (SC.doc[k] ? nm(SC.doc[k]) : k), mob = String((R.info || {}).mob || '').replace(/\D/g, '');
+    if (L) { const msg = (AR ? `مرحباً، هذا رابط لرفع ${dn(R.rdoc)} الجديد لشركتكم: ` : `Hello, please upload the renewed ${dn(R.rdoc)} for your company here: `) + L;
+      return `<div class="card noprint"><div class="sh"><h2>🔄 ${esc(t('Renewal link'))} · ${esc(dn(R.rdoc))}</h2></div><div style="height:12px"></div><div class="linkbox"><input readonly id="rlnk" value="${esc(L)}"><button type="button" class="kbtn b-pr sm" id="rcp">${esc(t('Copy'))}</button><a class="kbtn b-wa sm" target="_blank" rel="noopener" href="https://wa.me/${esc(mob)}?text=${encodeURIComponent(msg)}">WhatsApp</a><button type="button" class="kbtn b-ln sm" id="rstop">${esc(t('Stop the link'))}</button></div><div style="margin:8px 0 14px;font-size:12.5px;font-weight:700;color:#475569">${esc(t('Link ends'))} ${esc(dmy(R.rExp))}</div></div>`; }
+    if (R.renewed && !R.renewed.seen) return `<div class="card noprint"><div class="okbox" style="margin:14px 0">✅ ${esc(f$('rnDone', { d: dn(R.renewed.doc), t: dmyt(R.renewed.at) }))}${R.renewed.old ? ` · ${esc(t('Old expiry'))} ${esc(R.renewed.old)} → ${esc(((R.docs || {})[R.renewed.doc] || {}).exp || '')}` : ''} <button type="button" class="kbtn b-ok sm" id="rseen" style="margin-inline-start:8px">✓ ${esc(t('Checked'))}</button></div></div>`;
+    return '';
+  }
+  function drawRenew() {
+    const d = SC.doc[RNW.doc];
+    app.innerHTML = `<div class="brand">${brandH()}<button type="button" class="kbtn b-ln sm lg" id="lang">${AR ? 'English' : 'عربي'}</button></div>
+      <div class="eyebrow">${esc(t('DOCUMENT RENEWAL'))}</div><h1>${esc(nm(d))}</h1>
+      <p class="sub">${esc(f$('rnTxt', { c: (R.info || {}).en || (R.info || {}).ar || '' }))}${RNW.old ? ` · ${esc(t('Old expiry'))} <b>${esc(RNW.old)}</b>` : ''}${EXP ? ` · ${esc(t('Link ends'))} ${esc(dmy(EXP))}` : ''}</p>
+      <div class="card"><div class="sb" id="docs">${drawDocs()}</div></div>
+      <div class="bar noprint"><span class="st" id="sv">${esc(dirty ? t('Not saved') : t('Saved'))}</span>${MISS.length ? `<span class="st" title="${esc(MISS.join('\n'))}">⚠ ${esc(t('Missing'))}: <b>${MISS.length}</b></span>` : ''}<span class="sp">${actions()}</span></div>`;
+    wire();
+  }
   function drawForm() {
+    if (RNW) return drawRenew();
     const i = R.info || {}, typ = SC.types.find((x) => x.k === i.type) || SC.types[0];
     const head = CUST ? `<div class="brand">${brandH()}<button type="button" class="kbtn b-ln sm lg" id="lang">${AR ? 'English' : 'عربي'}</button></div>
         <div class="eyebrow">${esc(t('CUSTOMER REGISTRATION'))}</div><h1>${esc(t('Corporate Registration'))}</h1><p class="sub">${esc(t('Please fill in your company details, upload the documents, and sign at the end. Your answers are saved as you go.'))}${EXP ? ` · ${esc(t('Link ends'))} ${esc(dmy(EXP))}` : ''}</p>`
@@ -234,6 +255,7 @@
     app.innerHTML = `${head}
       ${!CUST && R.st === 'rejected' && R.note ? `<div class="card" style="overflow:visible"><div class="note">${esc(t('Sent back'))}: ${esc(R.note)}</div><div style="height:14px"></div></div>` : ''}
       ${link ? `<div class="card noprint"><div class="sh"><h2>🔗 ${esc(t('Link for the customer'))}</h2></div><div style="height:12px"></div><div class="linkbox"><input readonly id="lnk" value="${esc(link)}"><button type="button" class="kbtn b-pr sm" id="lcp">${esc(t('Copy'))}</button><a class="kbtn b-wa sm" id="lwa" target="_blank" rel="noopener" href="https://wa.me/${esc(String(i.mob || '').replace(/\D/g, ''))}?text=${encodeURIComponent((AR ? 'السلام عليكم، هذا رابط تسجيل شركتكم لدى ' + BRAND + '. عبّوا البيانات وارفعوا المستندات ووقّعوا: ' : 'Hello, this is the link to register your company with ' + BRAND + '. Please fill in the details, upload the documents and sign: ') + link)}">${esc(t('WhatsApp'))}</a><button type="button" class="kbtn b-x sm" id="lstop">${esc(t('Stop the link'))}</button><small>${esc(t('The customer fills, uploads and signs from this link. It ends when they submit, or on'))} ${esc(dmy(R.tokExp))}</small></div></div>` : ''}
+      ${renewBox()}
       <div class="card"><div class="sh"><span class="n">1</span><h2>${esc(t('Corporate Information'))}</h2></div><div class="sb"><div class="grid">
         ${F('info.type', 'Company Type', { req: 1, sel: SC.types.map((x) => [x.k, nm(x)]) })}${F('info.en', 'English Name', { req: 1 })}${F('info.ar', 'Arabic Name')}${F('info.mob', 'Mobile', { req: 1, type: 'tel' })}
         ${F('info.phone', 'Phone', { type: 'tel' })}${F('info.nat', 'Nationality', { sel: NATS })}${F('info.email', 'Email', { type: 'email' })}${F('info.cr', 'Commercial Registration Number', { req: 1 })}
@@ -259,7 +281,7 @@
   }
   function actions() {
     const b = (id, cls, l, dis) => `<button type="button" class="kbtn ${cls}" id="${id}"${dis ? ' disabled' : ''}>${esc(t(l))}</button>`;
-    if (CUST) return b('save', 'b-gh', 'Save') + b('submit', 'b-go', 'Sign and submit');
+    if (CUST) return b('save', 'b-gh', 'Save') + b('submit', 'b-go', RNW ? 'Send' : 'Sign and submit');
     let h = b('print', 'b-gh', 'Print the form') + (R.st === 'submitted' || R.st === 'authorized' || !MISS.length ? b('kyc', 'b-bl', 'Corporate KYC (PDF)') : '');
     if (CAN.reg && R.st !== 'authorized') h += b('save', 'b-gh', 'Save') + b('mklink', 'b-wa', R.tok ? 'New link' : 'Link for the customer') + (R.st !== 'submitted' ? b('submit', 'b-go', 'Send for authorization') : '');
     if (CAN.auth && R.st !== 'authorized') h += b('rej', 'b-x', 'Send back') + b('auth', 'b-ok', 'Authorize', MISS.length);
@@ -271,11 +293,13 @@
   const payload = () => ({ reps: (R.reps || []).map((x) => ({ name: x.name || '', cid: x.cid || '', mob: x.mob || '', ...(x._new ? { sig: x.sig } : x._unsig ? { sig: null } : {}) })), info: R.info, addr: R.addr, kyc: R.kyc, own: R.own, docs: Object.fromEntries(Object.entries(R.docs || {}).map(([k, v]) => [k, { up: v.up || '', exp: v.exp || '' }])), sign: R.sign ? { name: R.sign.name || '', pos: R.sign.pos || '', ...(R.sign._new ? { png: R.sign.png } : {}), ...(R._unsign ? { clear: true } : {}) } : undefined });
   const mark = () => { dirty = true; const s = $('sv'); if (s) s.textContent = t('Not saved'); clearTimeout(saveT); saveT = setTimeout(save, 1500); };
   async function save(quiet = true) {
-    if (ro() || saving) return; clearTimeout(saveT); saving = true; const s = $('sv'); if (s) s.textContent = t('Saving…');
+    if (ro()) return; if (saving) { again = true; return; } clearTimeout(saveT); saving = true; const s = $('sv'); if (s) s.textContent = t('Saving…');
     try { const p = payload(); const j = await api(CUST ? '' : '?id=' + R.id, { act: 'save', id: R.id, ...p }); const keepFocus = document.activeElement && document.activeElement.dataset ? document.activeElement : null;
-      R._unsign = false; R = { ...j.r, info: R.info, addr: R.addr, kyc: R.kyc, own: R.own, docs: mergeDocs(j.r.docs) }; MISS = j.missing; dirty = false; refreshBar(); if (!quiet) toast(t('Saved')); void keepFocus; }
-    catch (e) { const s2 = $('sv'); if (s2) s2.textContent = t('Not saved'); toast(e.message, 1); } finally { saving = false; }
+      R._unsign = false; R = { ...j.r, info: R.info, addr: R.addr, kyc: R.kyc, own: R.own, docs: mergeDocs(j.r.docs), reps: mergeReps(j.r.reps) }; MISS = j.missing; dirty = false; refreshBar(); if (!quiet) toast(t('Saved')); void keepFocus; }
+    catch (e) { const s2 = $('sv'); if (s2) s2.textContent = t('Not saved'); toast(e.message, 1); } finally { saving = false; if (again) { again = false; save(quiet); } }
   }
+  // keep the representatives being typed; a signature stays marked new until the server has it
+  const mergeReps = (sr) => (R.reps || []).map((x, i) => { const s = (sr || [])[i] || {}, o = { ...x }; if (x._new && s.sig === x.sig) delete o._new; if (!o.sig && s.sig && s.name === x.name) o.sig = s.sig; return o; });
   // keep what is being typed; take files from the server
   const mergeDocs = (sd) => { const o = {}; for (const k of new Set([...Object.keys(sd || {}), ...Object.keys(R.docs || {})])) o[k] = { ...((sd || {})[k] || {}), up: ((R.docs || {})[k] || {}).up ?? (sd[k] || {}).up, exp: ((R.docs || {})[k] || {}).exp ?? (sd[k] || {}).exp }; return o; };
   function refreshBar() { const bar = app.querySelector('.bar'); if (!bar) return; const tmp = document.createElement('div'); const dirtyNow = dirty; dirty = false;
@@ -302,7 +326,7 @@
       const b64 = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = no; r.readAsDataURL(f); });
       const PART = 700 * 1024, parts = Math.max(1, Math.ceil(b64.length / PART)), id = fid();
       if (pg) { pg.hidden = false; bar.style.width = '3%'; }
-      try { for (let n = 0; n < parts; n++) { const j = await api(CUST ? '' : '?id=' + R.id, { act: 'file', id: R.id, doc, fid: id, fn: f.name, mime: f.type, size: f.size, part: n, parts, data: b64.slice(n * PART, (n + 1) * PART) }); if (bar) bar.style.width = Math.round(((n + 1) / parts) * 100) + '%'; if (j.r) { R = { ...j.r, info: R.info, addr: R.addr, kyc: R.kyc, own: R.own, docs: mergeDocs(j.r.docs) }; MISS = j.missing; } } }
+      try { for (let n = 0; n < parts; n++) { const j = await api(CUST ? '' : '?id=' + R.id, { act: 'file', id: R.id, doc, fid: id, fn: f.name, mime: f.type, size: f.size, part: n, parts, data: b64.slice(n * PART, (n + 1) * PART) }); if (bar) bar.style.width = Math.round(((n + 1) / parts) * 100) + '%'; if (j.r) { R = { ...j.r, info: R.info, addr: R.addr, kyc: R.kyc, own: R.own, docs: mergeDocs(j.r.docs), reps: mergeReps(j.r.reps) }; MISS = j.missing; } } }
       catch (e) { toast(e.message, 1); }
     }
     if (pg) pg.hidden = true; redrawDocs();
@@ -311,7 +335,7 @@
   const furl = (f) => BASE + (CUST ? '?f=' : '?id=' + R.id + '&f=') + encodeURIComponent(f.fid);
   function preview(doc) { const d = SC.doc[doc], fs = ((R.docs || {})[doc] || {}).files || [];
     const w = document.createElement('div'); w.className = 'dlg'; w.innerHTML = `<div class="box"><h3>${esc(nm(d))}<button type="button" class="kbtn b-gh sm">✕</button></h3>${fs.map((f) => `<div style="font-size:12.5px;font-weight:800;color:#475569;margin:6px 0">${esc(f.fn)} · ${esc(size(f.size))} · ${esc(dmyt(f.at))}${f.by ? ' · ' + esc(f.by) : ''} ${!ro() && (!CUST || f.by === 'Customer') ? `<button type="button" class="kbtn b-x sm" data-rmf="${esc(f.fid)}">✕</button>` : ''} <a class="kbtn b-ln sm" target="_blank" rel="noopener" href="${esc(furl(f))}">↗</a></div>${/^image\//.test(f.mime) ? `<img src="${esc(furl(f))}" alt="">` : `<iframe src="${esc(furl(f))}"></iframe>`}`).join('')}</div>`;
-    document.body.appendChild(w); w.onclick = async (e) => { if (e.target === w || e.target.closest('h3 button')) return w.remove(); const rm = e.target.closest('[data-rmf]'); if (rm) { try { const j = await api(CUST ? '' : '?id=' + R.id, { act: 'rmfile', id: R.id, doc, fid: rm.dataset.rmf }); R = { ...j.r, info: R.info, addr: R.addr, kyc: R.kyc, own: R.own, docs: mergeDocs(j.r.docs) }; MISS = j.missing; w.remove(); redrawDocs(); } catch (er) { toast(er.message, 1); } } }; }
+    document.body.appendChild(w); w.onclick = async (e) => { if (e.target === w || e.target.closest('h3 button')) return w.remove(); const rm = e.target.closest('[data-rmf]'); if (rm) { try { const j = await api(CUST ? '' : '?id=' + R.id, { act: 'rmfile', id: R.id, doc, fid: rm.dataset.rmf }); R = { ...j.r, info: R.info, addr: R.addr, kyc: R.kyc, own: R.own, docs: mergeDocs(j.r.docs), reps: mergeReps(j.r.reps) }; MISS = j.missing; w.remove(); redrawDocs(); } catch (er) { toast(er.message, 1); } } }; }
   function printDoc(doc) { const fs = ((R.docs || {})[doc] || {}).files || [], imgs = fs.filter((f) => /^image\//.test(f.mime)), pdfs = fs.filter((f) => !/^image\//.test(f.mime));
     pdfs.forEach((f) => window.open(furl(f), '_blank', 'noopener'));
     if (imgs.length) { const w = window.open('', '_blank'); if (!w) return; w.document.write(`<!DOCTYPE html><title>${esc(nm(SC.doc[doc]))}</title><style>body{margin:0}img{width:100%;page-break-after:always;display:block}</style>${imgs.map((f) => `<img src="${esc(location.origin + furl(f))}">`).join('')}`); w.document.close(); w.onload = () => { w.focus(); w.print(); }; setTimeout(() => { try { w.print(); } catch (e) {} }, 1500); } }
@@ -336,7 +360,7 @@
     root.querySelectorAll('[data-rrm]').forEach((b) => (b.onclick = () => { R.reps.splice(+b.dataset.rrm, 1); mark(); root.innerHTML = drawReps(); wireReps(); }));
     const a = $('radd'); if (a) a.onclick = () => { R.reps.push({}); mark(); root.innerHTML = drawReps(); wireReps(); };
     root.querySelectorAll('[data-rsg]').forEach((b) => (b.onclick = async () => { const x = R.reps[+b.dataset.rsg]; if (!(x.name || '').trim()) return toast(t('Name of Authorized Representative') + ' ✱', 1);
-      const png = await padDialog(x.name); if (!png) return; x.sig = png; x._new = true; delete x._unsig; await save(false); R.reps.forEach((y) => delete y._new); root.innerHTML = drawReps(); wireReps(); }));
+      const png = await padDialog(x.name); if (!png) return; x.sig = png; x._new = true; delete x._unsig; await save(false); root.innerHTML = drawReps(); wireReps(); }));
   }
   // a signature pad in a dialog → trimmed PNG (or null)
   function padDialog(who) {
@@ -442,7 +466,7 @@
       i.onchange = () => { if (i.files.length) upFiles(doc, [...i.files]); }; i.click(); }));
     root.querySelectorAll('[data-prev]').forEach((b) => (b.onclick = () => preview(b.dataset.prev)));
     root.querySelectorAll('[data-prt]').forEach((b) => (b.onclick = () => printDoc(b.dataset.prt)));
-    root.querySelectorAll('[data-clr]').forEach((b) => (b.onclick = async () => { if (!confirm(t('Clear the files of this document?'))) return; try { const j = await api(CUST ? '' : '?id=' + R.id, { act: 'rmfile', id: R.id, doc: b.dataset.clr }); R = { ...j.r, info: R.info, addr: R.addr, kyc: R.kyc, own: R.own, docs: mergeDocs(j.r.docs) }; MISS = j.missing; redrawDocs(); } catch (e) { toast(e.message, 1); } }));
+    root.querySelectorAll('[data-clr]').forEach((b) => (b.onclick = async () => { if (!confirm(t('Clear the files of this document?'))) return; try { const j = await api(CUST ? '' : '?id=' + R.id, { act: 'rmfile', id: R.id, doc: b.dataset.clr }); R = { ...j.r, info: R.info, addr: R.addr, kyc: R.kyc, own: R.own, docs: mergeDocs(j.r.docs), reps: mergeReps(j.r.reps) }; MISS = j.missing; redrawDocs(); } catch (e) { toast(e.message, 1); } }));
   }
   function wirePeople() { const root = $('ppl');
     root.querySelectorAll('[data-pp]').forEach((el) => el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => { if (el.dataset.date) fmtDate(el); const [i, f] = el.dataset.pp.split('.'); if (el.dataset.date && el.value && !DMY.test(el.value)) return; R.own.people[+i][f] = el.value; mark(); }));
@@ -450,7 +474,7 @@
     root.querySelectorAll('[data-rmp]').forEach((b) => (b.onclick = () => { R.own.people.splice(+b.dataset.rmp, 1); root.innerHTML = drawPeople(); wirePeople(); mark(); }));
   }
   function wire() {
-    wireInputs(app.querySelector('.card:not(#docs)') ? app : app); wireDocs(); wirePeople(); wireReps(); wireSign();
+    wireInputs(app.querySelector('.card:not(#docs)') ? app : app); wireDocs(); if (!RNW) { wirePeople(); wireReps(); wireSign(); }
     const on = (id, fn) => { const e = $(id); if (e) e.onclick = fn; };
     on('lang', () => { AR = !AR; localStorage.setItem('creg-lang', AR ? 'ar' : 'en'); document.documentElement.dir = AR ? 'rtl' : 'ltr'; document.documentElement.lang = AR ? 'ar' : 'en'; drawForm(); });
     on('back', async () => { if (dirty) await save(); history.pushState({}, '', location.pathname); R = null; loadList().catch((e) => toast(e.message, 1)); });
@@ -460,6 +484,9 @@
     const act = async (a, extra) => { try { if (dirty) await save(); const j = await api(CUST ? '' : '?id=' + R.id, { act: a, id: R.id, ...(extra || {}) }); if (j.submitted) return doneView(); if (j.ok && a === 'del') { history.pushState({}, '', location.pathname); return loadList(); } R = j.r; MISS = j.missing; const y = scrollY; drawForm(); scrollTo(0, y); toast(t('Saved')); }
       catch (e) { toast(e.message, 1); if (e.j && e.j.missing) { MISS = e.j.missing; refreshBar(); } } };
     on('mklink', () => act('link'));
+    app.querySelectorAll('[data-renew]').forEach((b) => (b.onclick = () => act('renew', { doc: b.dataset.renew })));
+    on('rstop', () => act('unrenew')); on('rseen', () => act('seen'));
+    on('rcp', () => { navigator.clipboard.writeText($('rlnk').value).then(() => toast(t('Copied'))); });
     on('lstop', () => act('unlink'));
     on('submit', () => act('submit'));
     on('auth', () => act('auth'));
@@ -473,7 +500,7 @@
   // ---------- start ----------
   (async () => {
     try {
-      if (CUST) { const j = await api(''); SC = j.schema; R = j.r; MISS = j.missing; EXP = j.exp; CAN = { reg: true }; drawForm(); return; }
+      if (CUST) { const j = await api(''); SC = j.schema; R = j.r; MISS = j.missing; EXP = j.exp; RNW = j.renew || null; CAN = { reg: true }; drawForm(); return; }
       const id = new URLSearchParams(location.search).get('id'); if (id) await openReg(id); else await loadList();
     } catch (e) { app.innerHTML = CUST ? `<div class="brand">${brandH()}</div><div class="card"><div class="done"><div class="ic">🔗</div><h2>${esc(e.message)}</h2></div></div>` : `<div class="card"><div class="empty">${esc(e.message)}</div></div>`; }
   })();

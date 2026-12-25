@@ -13,6 +13,12 @@ const kvGet = async (env, k) => (await env.DB.prepare('SELECT v FROM kv WHERE k=
 const kvPut = (env, k, v) => env.DB.prepare('INSERT INTO kv (k, v) VALUES (?, ?) ON CONFLICT (k) DO UPDATE SET v=excluded.v').bind(k, typeof v === 'string' ? v : JSON.stringify(v));
 const J = (d, s = 200) => new Response(JSON.stringify(d), { status: s, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
 const P = (s, d) => { try { return JSON.parse(s) ?? d; } catch (e) { return d; } };
+// 🧾 a quote is sent → accepted / rejected by staff; while sent its rate is locked until `until`, then it reads as expired
+const qState = (q) => (q.st === 'accepted' || q.st === 'rejected' ? q.st : q.until && Date.parse(q.until) < Date.now() ? 'expired' : 'sent');
+const qOut = (L) => L.map((q) => ({ ...q, st: qState(q) }));
+const kwTime = (iso) => { const d = new Date(Date.parse(iso) + 3 * 3600e3), p = (n) => String(n).padStart(2, '0'); return `${p(d.getUTCDate())}/${p(d.getUTCMonth() + 1)}/${String(d.getUTCFullYear()).slice(2)} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`; };
+// the authorized companies (Corporate Registration) to pick in a quotation
+const corpCos = async (env, co) => P(await kvGet(env, `x:corp:regs:${co}`), []).filter((x) => x.st === 'authorized').map((x) => ({ id: x.id, name: x.name })).sort((a, b) => a.name.localeCompare(b.name));
 const num = (v) => { const n = typeof v === 'number' ? v : parseFloat(String(v ?? '').replace(/,/g, '')); return isFinite(n) ? n : null; };
 
 // currencies quoted as "US dollars for 1 unit" (EUR 1.0695); every other one as "units for 1 US dollar" (CAD 1.4334)
@@ -114,7 +120,7 @@ export async function corpApi(req, env, me, url) {
   if (req.method === 'GET') {
     const v = url.searchParams.get('v');
     if (v === 'hist') { const h = P(await kvGet(env, `x:corp:h:${co}`), []); return J({ hist: canCost(me) ? h : h.map((s) => ({ at: s.at, by: s.by, what: s.what, rows: s.rows.map((r) => ({ c: r.c, buy: r.buy, sell: r.sell, on: r.on })) })) }); }
-    if (v === 'quotes') return J({ quotes: P(await kvGet(env, `x:corp:q:${co}`), []) });
+    if (v === 'quotes') return J({ quotes: qOut(P(await kvGet(env, `x:corp:q:${co}`), [])), cos: await corpCos(env, co) });
     if (v === 'logo') return J({ logo: m.logo });
     const cfg0 = await load(env, co), out = view(cfg0, m, me), h = P(await kvGet(env, `x:corp:h:${co}`), []);
     // the prices before the last save, for the ▲ ▼ marks
@@ -183,9 +189,20 @@ export async function corpApi(req, env, me, url) {
     if (!(amt > 0 && amt < 1e10)) return J({ error: 'Type the amount' }, 400);
     const rate = num(b.rate) || r[side]; if (!(rate > 0)) return J({ error: 'No rate for ' + c }, 400);
     const k = `x:corp:q:${co}`, list = P(await kvGet(env, k), []);
-    const qt = { id: 'q' + Date.now().toString(36), at, by: me.name || me.u, company: String(b.company || '').slice(0, 80), c, side, amt, rate, kwd: Math.round(amt * rate * 1000) / 1000, valid: String(b.valid || '').slice(0, 40) };
+    const mins = Math.min(24 * 60, Math.max(5, Math.round(+b.mins || 60))), until = new Date(Date.now() + mins * 6e4).toISOString();
+    const cos = await corpCos(env, co), pick = cos.find((x) => x.id === b.cid) || cos.find((x) => x.name.toLowerCase() === String(b.company || '').trim().toLowerCase());
+    const qt = { id: 'q' + Date.now().toString(36), at, by: me.name || me.u, company: pick ? pick.name : String(b.company || '').slice(0, 80), cid: pick ? pick.id : '', c, side, amt, rate, kwd: Math.round(amt * rate * 1000) / 1000, until, valid: kwTime(until), st: 'sent', re: String(b.re || '').slice(0, 20) };
     list.unshift(qt); await kvPut(env, k, list.slice(0, 300)).run();
-    return J({ ok: true, quote: qt, quotes: list.slice(0, 300) });
+    return J({ ok: true, quote: { ...qt, st: qState(qt) }, quotes: qOut(list.slice(0, 300)) });
+  }
+  // ✓ the customer accepted / ✕ rejected (an expired quote can't be accepted: make a new one at the current rate)
+  if (b.act === 'qst') {
+    if (!canQuote(me)) return J({ error: 'No permission to make quotations' }, 403);
+    const k = `x:corp:q:${co}`, list = P(await kvGet(env, k), []), q = list.find((x) => x.id === b.id); if (!q) return J({ error: 'Not found' }, 404);
+    const st = ['accepted', 'rejected', 'sent'].includes(b.st) ? b.st : ''; if (!st) return J({ error: 'Bad status' }, 400);
+    if (st === 'accepted' && qState(q) === 'expired') return J({ error: 'This quote has expired. Make a new one at the current rate.' }, 409);
+    q.st = st; q.stAt = at; q.stBy = me.name || me.u; await kvPut(env, k, list).run();
+    return J({ ok: true, quotes: qOut(list) });
   }
   return J({ error: 'Unknown action' }, 400);
 }

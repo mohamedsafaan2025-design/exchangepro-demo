@@ -70,6 +70,9 @@
   .prvT{text-align:center;color:#cfdaf0;font-weight:800;font-size:13px}
   @media (max-width:980px){.studio{grid-template-columns:1fr}}
   @media (max-width:700px){main{padding:18px 10px 100px}h1{font-size:23px}.opts,.pic,.grid,.qf{padding:12px}.pacts{min-width:0;width:100%}}
+  .qst{display:inline-block;border-radius:999px;padding:3px 10px;font-weight:800;font-size:12px;white-space:nowrap}.q-sent{background:#e8eefc;color:#1d3a9a}.q-accepted{background:#dcfce7;color:#166534}.q-rejected{background:#fee2e2;color:#991b1b}.q-expired{background:#f1f5f9;color:#64748b}
+  .qleft{display:block;color:#64748b;font-size:11.5px;margin-top:3px}.qbt{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}.qbt .kbtn{padding:5px 10px;font-size:12px;min-height:0}
+  .qhint{display:block;font-size:11.5px;font-weight:800;color:#166534;margin-top:3px;min-height:14px}.qhint.no{color:#b45309}.qsum{font-size:13px;color:#334155}
 </style>
 </head>
 <body>
@@ -91,6 +94,7 @@
   const T = { 'CORPORATE': 'الشركات', 'Corporate Rate Post': 'صور أسعار الشركات', subTxt: 'صور أسعار الشركات للعملاء: صورة فيها كل العملات، أو صورة لكل عملة، أو عرض سعر لشركة.',
     'Main post': 'الصورة الرئيسية', Posts: 'الصور', Currencies: 'العملات', 'Main Post (all rates)': 'الصورة الرئيسية (كل الأسعار)', 'Share selected to WhatsApp': 'شارك المختار واتساب', 'Select all': 'اختر الكل', 'Clear all': 'امسح الكل', 'Download this post': 'نزّل هذي الصورة', 'Download all posts (ZIP)': 'نزّل كل الصور (ZIP)', WhatsApp: 'واتساب', 'Tick ✓ the posts you want to share or download. Click a row to see its post.': 'علّم ✓ على الصور اللي تبي تشاركها أو تنزّلها. اضغط على أي سطر عشان تشوف صورته.', 'Tick at least one post': 'علّم على صورة وحدة على الأقل', 'PER 1000': 'لكل 1000', 'Type in either box and the other is calculated. Changes are for these posts only.': 'اكتب في أي خانة والثانية تنحسب. التعديل للصور بس.', 'Making pictures…': 'جاري تجهيز الصور…', 'Each currency': 'كل عملة', Quotation: 'عرض سعر', 'Company (optional)': 'اسم الشركة (اختياري)', 'Valid until': 'صالح لين', Show: 'يطلع', 'Buy and sell': 'شراء وبيع',
     'Sell only': 'بيع بس', 'Buy only': 'شراء بس', Share: 'مشاركة', Download: 'تنزيل', 'Download all': 'تنزيل الكل', 'Copy text': 'نسخ النص', Copied: 'انتسخ', Currency: 'العملة', 'Customer buys (we sell)': 'العميل يشتري (نبيع)',
+    'Pick or type': 'اختار أو اكتب', 'Rate locked for': 'السعر ثابت لمدة', '15 min': '15 دقيقة', '30 min': '30 دقيقة', '1 hour': 'ساعة', '2 hours': 'ساعتين', '4 hours': '4 ساعات', 'Until end of day': 'لين نهاية اليوم', 'All companies': 'كل الشركات', quotes: 'عرض', accepted: 'مقبول', Status: 'الحالة', 'Sent · rate locked': 'انرسل · السعر ثابت', Accepted: 'انقبل', Rejected: 'انرفض', Expired: 'انتهى', 'ends in': 'ينتهي بعد', 'New quote at the current rate': 'عرض جديد بالسعر الحالي', 'Same quote at the current rate — check and save': 'نفس العرض بالسعر الحالي — راجعه واحفظ', 'Registered company': 'شركة مسجّلة', 'Not registered': 'غير مسجّلة في Corporate Registration',
     'Customer sells (we buy)': 'العميل يبيع (نشتري)', Amount: 'المبلغ', Rate: 'السعر', Total: 'المجموع', 'Save and make picture': 'احفظ وسوّ الصورة', 'Past quotations': 'عروض الأسعار السابقة', Date: 'التاريخ', Company: 'الشركة',
     By: 'عند', 'No quotations yet': 'ما فيه عروض لين الحين', 'Could not load': 'ما قدرنا نحمّل', 'No corporate rates yet. Open Corporate Cost Rate and save the USD rate first.': 'ما فيه أسعار شركات لين الحين. افتح تكلفة أسعار الشركات واحفظ سعر الدولار أول.',
     'Rates of': 'أسعار يوم', 'Post language': 'لغة الصورة', Design: 'التصميم', 'Navy & Gold': 'كحلي وذهبي', 'Royal Blue': 'أزرق ملكي', 'White & Blue': 'أبيض وأزرق', 'Saved': 'انحفظ', Side: 'العملية', 'Only active currencies are in the pictures.': 'الصور فيها العملات النشطة بس.' };
@@ -428,30 +432,50 @@
       const a = document.createElement('a'); a.href = URL.createObjectURL(zip(out)); a.download = 'corporate-posts-' + short(D.at).replace(/[/: ]/g, '') + '.zip'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); } catch (e) { msg(e.message); } };
     $('cp').onclick = () => navigator.clipboard.writeText(textAll()).then(() => msg(t('Copied') + ' ✓', true));
   }
+  // minutes left until 23:59 Kuwait time when 'until end of day' is picked
+  const endMins = (m) => { if (m > 0) return m; const k = new Date(Date.now() + 3 * 3600e3); return Math.max(5, 24 * 60 - 1 - (k.getUTCHours() * 60 + k.getUTCMinutes())); };
   async function showQuote() {
-    if (!quotes) quotes = (await api({ q: '?v=quotes' }).catch(() => ({ quotes: [] }))).quotes || [];
+    let COS = []; { const j0 = await api({ q: '?v=quotes' }).catch(() => ({ quotes: [] })); quotes = j0.quotes || []; COS = j0.cos || []; }
+    let QF = '', RE = '';
     const L = act();
     $('app').innerHTML = `<div class="card"><div class="qf">
-      <div class="fld"><label>${t('Company')}</label><input id="qCo" maxlength="80" value="${esc(opt.company)}"></div>
+      <div class="fld"><label>${t('Company')}</label><input id="qCo" maxlength="80" list="qCos" value="${esc(opt.company)}" placeholder="${t('Pick or type')}" autocomplete="off"><datalist id="qCos">${COS.map((c) => `<option value="${esc(c.name)}">`).join('')}</datalist><small class="qhint" id="qCoH"></small></div>
       <div class="fld"><label>${t('Design')}</label><select id="qTh">${Object.entries(THEMES).map(([k, v]) => `<option value="${k}">${t(v.name)}</option>`).join('')}</select></div>
       <div class="fld"><label>${t('Post language')}</label><select id="qLg"><option value="en">English</option><option value="ar">العربية</option></select></div>
       <div class="fld"><label>${t('Currency')}</label><select id="qC">${L.map((r) => `<option value="${r.c}">${r.c} · ${esc(r.name)}</option>`).join('')}</select></div>
       <div class="fld"><label>${t('Side')}</label><select id="qS"><option value="sell">${t('Customer buys (we sell)')}</option><option value="buy">${t('Customer sells (we buy)')}</option></select></div>
       <div class="fld"><label>${t('Amount')}</label><input id="qA" inputmode="decimal" placeholder="100,000"></div>
       <div class="fld"><label>${t('Rate')}</label><input id="qR" inputmode="decimal"></div>
-      <div class="fld"><label>${t('Valid until')}</label><input id="qV" maxlength="40" value="${esc(opt.valid)}" placeholder="12:00 PM"></div>
+      <div class="fld"><label>${t('Rate locked for')}</label><select id="qM">${[[15, '15 min'], [30, '30 min'], [60, '1 hour'], [120, '2 hours'], [240, '4 hours'], [-1, 'Until end of day']].map(([v, l]) => `<option value="${v}">${t(l)}</option>`).join('')}</select></div>
     </div><div class="tot">${t('Total')}: <b id="qT">—</b> KWD</div>
     <div class="pic"><canvas id="qcv" hidden></canvas><div class="pacts" style="flex-direction:row;flex-wrap:wrap"><button class="kbtn b-ok" id="qGo">🧾 ${t('Save and make picture')}</button><button class="kbtn b-gh" id="qSh" hidden>📤 ${t('Share')}</button><button class="kbtn b-gh" id="qDl" hidden>⬇ ${t('Download')}</button></div></div></div>
     <div class="card" id="qPast">${past()}</div>`;
-    function past() { return `<div class="bar"><b>${t('Past quotations')}</b></div>${quotes.length ? `<div class="tw"><table><thead><tr><th>${t('Date')}</th><th>${t('Company')}</th><th>${t('Currency')}</th><th>${t('Side')}</th><th>${t('Amount')}</th><th>${t('Rate')}</th><th>${t('Total')}</th><th>${t('By')}</th></tr></thead><tbody>${quotes.map((q) => `<tr><td>${short(q.at)}</td><td>${esc(q.company)}</td><td><b>${q.c}</b></td><td>${q.side === 'buy' ? t('Customer sells (we buy)') : t('Customer buys (we sell)')}</td><td>${(+q.amt).toLocaleString('en-US')}</td><td>${(+q.rate).toFixed(D.dec)}</td><td><b>${(+q.kwd).toLocaleString('en-US', { minimumFractionDigits: 3 })}</b></td><td>${esc(q.by)}</td></tr>`).join('')}</tbody></table></div>` : `<div class="none">${t('No quotations yet')}</div>`}`; }
+    const left = (q) => { const m = Math.round((Date.parse(q.until) - Date.now()) / 6e4); return m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${Math.max(0, m)} min`; };
+    const ST = { sent: ['⏱', 'Sent · rate locked'], accepted: ['✓', 'Accepted'], rejected: ['✕', 'Rejected'], expired: ['⌛', 'Expired'] };
+    function past() {
+      const names = [...new Set(quotes.map((q) => q.company).filter(Boolean))].sort(), L = quotes.filter((q) => !QF || q.company === QF);
+      const acc = L.filter((q) => q.st === 'accepted'), sum = acc.reduce((s, q) => s + (+q.kwd || 0), 0);
+      return `<div class="bar" style="flex-wrap:wrap;gap:10px"><b>${t('Past quotations')}</b><select id="qF" style="height:34px;border-radius:9px;border:1px solid #cbd5e1;padding:0 8px;font:inherit"><option value="">${t('All companies')}</option>${names.map((n) => `<option${n === QF ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>
+        ${QF ? `<span class="qsum">${L.length} ${t('quotes')} · ${acc.length} ${t('accepted')} · <b>${sum.toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 })}</b> KWD</span>` : ''}</div>
+      ${L.length ? `<div class="tw"><table><thead><tr><th>${t('Date')}</th><th>${t('Company')}</th><th>${t('Currency')}</th><th>${t('Side')}</th><th>${t('Amount')}</th><th>${t('Rate')}</th><th>${t('Total')}</th><th>${t('Status')}</th><th>${t('By')}</th></tr></thead><tbody>${L.map((q) => { const st = q.st || 'sent';
+        return `<tr><td>${short(q.at)}</td><td>${q.cid ? '🏢 ' : ''}${esc(q.company)}</td><td><b>${q.c}</b></td><td>${q.side === 'buy' ? t('Customer sells (we buy)') : t('Customer buys (we sell)')}</td><td>${(+q.amt).toLocaleString('en-US')}</td><td>${(+q.rate).toFixed(D.dec)}</td><td><b>${(+q.kwd).toLocaleString('en-US', { minimumFractionDigits: 3 })}</b></td>
+        <td><span class="qst q-${st}">${ST[st][0]} ${t(ST[st][1])}</span>${st === 'sent' && q.until ? `<small class="qleft">${t('ends in')} ${left(q)}</small><div class="qbt"><button class="kbtn b-ok sm" data-qs="${q.id}:accepted">✓ ${t('Accepted')}</button><button class="kbtn b-ln sm" data-qs="${q.id}:rejected">✕ ${t('Rejected')}</button></div>` : ''}${st === 'expired' || st === 'rejected' ? `<div class="qbt"><button class="kbtn b-bl sm" data-qre="${q.id}">↻ ${t('New quote at the current rate')}</button></div>` : ''}${q.stBy && (st === 'accepted' || st === 'rejected') ? `<small class="qleft">${esc(q.stBy)} · ${short(q.stAt)}</small>` : ''}</td><td>${esc(q.by)}</td></tr>`; }).join('')}</tbody></table></div>` : `<div class="none">${t('No quotations yet')}</div>`}`; }
+    const wirePast = () => {
+      const f = $('qF'); if (f) f.onchange = () => { QF = f.value; $('qPast').innerHTML = past(); wirePast(); };
+      $('qPast').querySelectorAll('[data-qs]').forEach((b) => (b.onclick = async () => { const [id, st] = b.dataset.qs.split(':'); try { const j = await api({ body: { act: 'qst', id, st } }); quotes = j.quotes; $('qPast').innerHTML = past(); wirePast(); msg(t('Saved') + ' ✓', true); } catch (e) { msg(e.message); } }));
+      $('qPast').querySelectorAll('[data-qre]').forEach((b) => (b.onclick = () => { const q = quotes.find((x) => x.id === b.dataset.qre); if (!q) return; RE = q.id;
+        $('qCo').value = q.company || ''; $('qC').value = q.c; $('qS').value = q.side; $('qA').value = (+q.amt).toLocaleString('en-US'); setRate(); coHint(); scrollTo({ top: 0, behavior: 'smooth' }); msg(t('Same quote at the current rate — check and save'), true); }));
+    };
     const setRate = () => { const r = L.find((x) => x.c === $('qC').value); $('qR').value = r && r[$('qS').value] != null ? (+r[$('qS').value]).toFixed(D.dec) : ''; tot(); };
     const tot = () => { const a = num($('qA').value), r = num($('qR').value); $('qT').textContent = a && r ? (a * r).toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 }) : '—'; };
     $('qC').onchange = $('qS').onchange = setRate; $('qA').oninput = $('qR').oninput = tot; setRate();
+    const coHint = () => { const v = $('qCo').value.trim().toLowerCase(), ok = COS.some((c) => c.name.toLowerCase() === v); $('qCoH').textContent = !v ? '' : ok ? '🏢 ' + t('Registered company') : t('Not registered'); $('qCoH').className = 'qhint' + (v && !ok ? ' no' : ''); };
+    $('qCo').oninput = coHint; coHint(); $('qM').value = String(opt.qm || 60); $('qM').onchange = () => { opt.qm = +$('qM').value; localStorage.setItem('kx-corp-post', JSON.stringify(opt)); }; wirePast();
     let LQ = null; const qre = async () => { localStorage.setItem('kx-corp-post', JSON.stringify(opt)); if (LQ) await drawQuote($('qcv'), LQ); };
     $('qLg').value = opt.lang; $('qLg').onchange = () => { opt.lang = $('qLg').value; qre(); }; $('qTh').value = opt.theme; $('qTh').onchange = () => { opt.theme = $('qTh').value; qre(); };
     $('qGo').onclick = async () => {
-      try { const j = await api({ body: { act: 'quote', company: $('qCo').value.trim(), c: $('qC').value, side: $('qS').value, amt: num($('qA').value), rate: num($('qR').value), valid: $('qV').value.trim() } });
-        quotes = j.quotes; $('qPast').innerHTML = past(); const cv = $('qcv'); LQ = j.quote; await drawQuote(cv, j.quote); cv.hidden = false; $('qSh').hidden = $('qDl').hidden = false; msg(t('Saved') + ' ✓', true);
+      try { const j = await api({ body: { act: 'quote', company: $('qCo').value.trim(), c: $('qC').value, side: $('qS').value, amt: num($('qA').value), rate: num($('qR').value), mins: endMins(+$('qM').value), re: RE } }); RE = '';
+        quotes = j.quotes; $('qPast').innerHTML = past(); wirePast(); const cv = $('qcv'); LQ = j.quote; await drawQuote(cv, j.quote); cv.hidden = false; $('qSh').hidden = $('qDl').hidden = false; msg(t('Saved') + ' ✓', true);
         $('qSh').onclick = () => share(cv, 'quotation-' + j.quote.id + '.png'); $('qDl').onclick = () => down(cv, 'quotation-' + j.quote.id + '.png');
       } catch (e) { msg(e.message); }
     };

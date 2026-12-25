@@ -82,9 +82,18 @@ function missing(r) {
 }
 // a copy safe to send (no token for the customer, files without their data)
 const pub = (r, staff) => { const o = { ...r }; if (!staff) { delete o.tok; delete o.log; delete o.note2; } return o; };
+// documents with an expiry date: [[doc, 'YYYY-MM-DD'], …] (DD/MM/YY → ISO)
+const isoOf = (d) => (DMY.test(d || '') ? `20${d.slice(6, 8)}-${d.slice(3, 5)}-${d.slice(0, 2)}` : '');
+export const expsOf = (r) => Object.entries(r.docs || {}).filter(([k, d]) => (d.files || []).length && isoOf(d.exp) && typeOf((r.info || {}).type).docs.includes(k)).map(([k, d]) => [k, isoOf(d.exp)]).sort((a, b) => (a[1] < b[1] ? -1 : 1));
+// 🪪 authorized companies whose documents end within `days` (or ended): [{ id, name, doc, exp, days }]
+export async function corpExpiring(env, co, days = 30) {
+  const L = P(await kvGet(env, `x:corp:regs:${co}`), []), today = new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10), out = [];
+  for (const x of L) if (x.st === 'authorized') for (const [doc, exp] of x.exps || []) { const d = Math.round((Date.parse(exp) - Date.parse(today)) / 864e5); if (d <= days) out.push({ id: x.id, name: x.name, doc, en: (DOC[doc] || {}).en || doc, exp, days: d, renew: x.renew || null }); }
+  return out.sort((a, b) => a.days - b.days);
+}
 async function index(env, co, r) {
   const L = P(await kvGet(env, `x:corp:regs:${co}`), []).filter((x) => x.id !== r.id);
-  L.unshift({ id: r.id, name: S((r.info || {}).en, 120) || S((r.info || {}).ar, 120) || '—', type: (r.info || {}).type || 'wll', st: r.st, at: r.at, by: r.by, cr: r.cr, crb: r.crb, sz: Object.values(r.docs || {}).reduce((a, d) => a + (d.files || []).reduce((s, f) => s + (f.size || 0), 0), 0) });
+  L.unshift({ id: r.id, name: S((r.info || {}).en, 120) || S((r.info || {}).ar, 120) || '—', type: (r.info || {}).type || 'wll', st: r.st, exps: expsOf(r), renew: r.rtok && Date.parse(r.rExp) > Date.now() ? { doc: r.rdoc, exp: r.rExp } : r.renewed && !r.renewed.seen ? { doc: r.renewed.doc, done: r.renewed.at } : null, at: r.at, by: r.by, cr: r.cr, crb: r.crb, sz: Object.values(r.docs || {}).reduce((a, d) => a + (d.files || []).reduce((s, f) => s + (f.size || 0), 0), 0) });
   await kvPut(env, `x:corp:regs:${co}`, L.slice(0, 1000));
 }
 // take the fields a save may change (customer or staff)
@@ -139,7 +148,10 @@ export async function corpRegApi(req, env, me, url) {
   if (req.method === 'GET') {
     if (url.searchParams.get('f')) { const r = await load(id); if (!r) return J({ error: 'Not found' }, 404); const f = Object.values(r.docs || {}).flatMap((d) => d.files || []).find((x) => x.fid === url.searchParams.get('f')); if (!f) return J({ error: 'Not found' }, 404); return fileOut(env, r.id, f, url.searchParams.get('dl') === '1'); }
     if (id) { const r = await load(id); if (!r) return J({ error: 'Not found' }, 404); return J({ r: pub(r, true), missing: missing(r), schema: SCHEMA, brand: (await brandOf(env, co)).name, can: { reg: !!c.reg, auth: !!c.auth, admin: !!me.admin } }); }
-    return J({ list: P(await kvGet(env, `x:corp:regs:${co}`), []), schema: SCHEMA, can: { reg: !!c.reg, auth: !!c.auth, admin: !!me.admin } });
+    let L = P(await kvGet(env, `x:corp:regs:${co}`), []);
+    const old = L.filter((x) => !('exps' in x)).slice(0, 40); for (const x of old) { const r0 = await load(x.id); if (r0) await index(env, co, r0); }
+    if (old.length) L = P(await kvGet(env, `x:corp:regs:${co}`), []);
+    return J({ list: L, schema: SCHEMA, can: { reg: !!c.reg, auth: !!c.auth, admin: !!me.admin } });
   }
   const o = req.headers.get('Origin'); if (o && o !== url.origin) return J({ error: 'Bad origin' }, 403);
   const b = await req.json().catch(() => ({})), now = new Date().toISOString();
@@ -157,6 +169,13 @@ export async function corpRegApi(req, env, me, url) {
     if (b.act === 'auth') { const m = missing(r); if (m.length) return J({ error: 'Missing: ' + m.join(' · '), missing: m }, 400); r.st = 'authorized'; r.auth = { at: now, by: who }; if (r.tok) await kvDel(env, `x:corp:regt:${r.tok}`); r.tok = null; return done('authorized'); }
     r.st = 'rejected'; r.note = S(b.note, 400); return done('sent back: ' + r.note); }
   if (b.act === 'reopen') { if (!c.auth) return J({ error: 'Only who has the Authorize right' }, 403); r.st = 'draft'; r.auth = null; return done('opened again'); }
+  // 🔄 a link for the customer to upload one renewed document (the company stays authorized)
+  if (b.act === 'renew') { if (!c.reg) return J({ error: 'No permission' }, 403); if (r.st !== 'authorized') return J({ error: 'Only for authorized companies' }, 409);
+    if (!typeOf((r.info || {}).type).docs.includes(b.doc)) return J({ error: 'Unknown document' }, 400);
+    if (r.rtok) await kvDel(env, `x:corp:regt:${r.rtok}`); r.rtok = rid(24); r.rdoc = b.doc; r.rExp = new Date(Date.now() + LINK_DAYS * 864e5).toISOString(); r.rFrom = now; delete r.renewed;
+    await kvPut(env, `x:corp:regt:${r.rtok}`, `${co}:${r.id}`); return done('renewal link for ' + ((DOC[b.doc] || {}).en || b.doc)); }
+  if (b.act === 'unrenew') { if (!c.reg) return J({ error: 'No permission' }, 403); if (r.rtok) await kvDel(env, `x:corp:regt:${r.rtok}`); r.rtok = null; r.rdoc = null; return done('renewal link stopped'); }
+  if (b.act === 'seen') { if (r.renewed) r.renewed.seen = { at: now, by: who }; return done('checked the renewed document'); }
   if (b.act === 'del') { if (!me.admin) return J({ error: 'Only the admin deletes' }, 403); for (const d of Object.values(r.docs || {})) for (const f of d.files || []) await delFiles(env, r.id, f); if (r.tok) await kvDel(env, `x:corp:regt:${r.tok}`); await kvDel(env, `x:corp:reg:${co}:${r.id}`); await kvPut(env, `x:corp:regs:${co}`, P(await kvGet(env, `x:corp:regs:${co}`), []).filter((x) => x.id !== r.id)); return J({ ok: true }); }
   return J({ error: 'Unknown action' }, 400);
 }
@@ -165,11 +184,13 @@ export async function corpRegApi(req, env, me, url) {
 async function byTok(env, tok) {
   if (!/^[A-Za-z0-9]{24}$/.test(tok)) return null; const v = await kvGet(env, `x:corp:regt:${tok}`); if (!v) return null;
   const [co, id] = v.split(':'), r = P(await kvGet(env, `x:corp:reg:${co}:${id}`), null);
+  if (r && r.rtok === tok && Date.parse(r.rExp) > Date.now()) return { co, r, renew: r.rdoc };
   if (!r || r.tok !== tok || Date.parse(r.tokExp) < Date.now()) return null; return { co, r };
 }
 export async function cregApi(req, env, url, tok) {
   const x = await byTok(env, tok); if (!x) return J({ error: 'This link has ended. Please ask KIECO EXCHANGE for a new one.' }, 404);
-  let { co, r } = x; const now = new Date().toISOString(), who = 'Customer';
+  let { co, r } = x; const now = new Date().toISOString(), who = 'Customer', RN = x.renew;
+  if (RN) return renewApi(req, env, url, tok, co, r, RN);
   if (req.method === 'GET') {
     if (url.searchParams.get('f')) { const f = Object.values(r.docs || {}).flatMap((d) => d.files || []).find((y) => y.fid === url.searchParams.get('f')); return f ? fileOut(env, r.id, f, false) : J({ error: 'Not found' }, 404); }
     return J({ r: pub(r, false), missing: missing(r), schema: SCHEMA, exp: r.tokExp });
@@ -181,6 +202,26 @@ export async function cregApi(req, env, url, tok) {
   if (b.act === 'file') { const u = await upload(env, r, b, who); if (u.err) return J({ error: u.err }, 400); if (!u.done) return J({ part: u.part }); r = u.r; return done('customer uploaded ' + b.doc); }
   if (b.act === 'rmfile') { const d = (r.docs || {})[b.doc]; if (!d) return J({ error: 'Not found' }, 404); const mine = (d.files || []).filter((f) => f.by === who && (!b.fid || f.fid === b.fid)); for (const f of mine) await delFiles(env, r.id, f); r.docs[b.doc] = { ...d, files: (d.files || []).filter((f) => !mine.includes(f)) }; return done(''); }
   if (b.act === 'submit') { const m = missing(r); if (m.length) return J({ error: 'Missing: ' + m.join(' · '), missing: m }, 400); await kvDel(env, `x:corp:regt:${tok}`); r.tok = null; r.st = 'submitted'; await done('customer signed and submitted'); return J({ ok: true, submitted: true }); }
+  return J({ error: 'Unknown action' }, 400);
+}
+
+// 🔄 the customer's renewal link: one document only, the company stays authorized
+async function renewApi(req, env, url, tok, co, r, doc) {
+  const now = new Date().toISOString(), who = 'Customer', fresh = () => (((r.docs || {})[doc] || {}).files || []).filter((f) => (f.at || '') >= (r.rFrom || ''));
+  const out = () => ({ r: { id: r.id, st: r.st, info: { en: (r.info || {}).en, ar: (r.info || {}).ar, type: (r.info || {}).type }, docs: { [doc]: { exp: ((r.docs || {})[doc] || {}).nexp || '', files: fresh() } } }, renew: { doc, old: ((r.docs || {})[doc] || {}).exp || '' }, missing: rnMissing(), schema: SCHEMA, exp: r.rExp });
+  const rnMissing = () => { const m = []; if (!fresh().length) m.push((DOC[doc] || {}).en || doc); const e = ((r.docs || {})[doc] || {}).nexp || ''; if (DOC[doc].e && !(DMY.test(e) && isoOf(e) > new Date().toISOString().slice(0, 10))) m.push('New expiry date'); return m; };
+  if (req.method === 'GET') { if (url.searchParams.get('f')) { const f = fresh().find((y) => y.fid === url.searchParams.get('f')); return f ? fileOut(env, r.id, f, false) : J({ error: 'Not found' }, 404); } return J(out()); }
+  const o = req.headers.get('Origin'); if (o && o !== url.origin) return J({ error: 'Bad origin' }, 403);
+  const b = await req.json().catch(() => ({}));
+  const keep = async (what) => { r.at = now; r.by = who; if (what) r.log = [...(r.log || []), { at: now, by: who, what }].slice(-80); await kvPut(env, `x:corp:reg:${co}:${r.id}`, r); await index(env, co, r); return J(out()); };
+  if (b.act === 'save') { const e = String((((b.docs || {})[doc]) || {}).exp || ''); r.docs = { ...(r.docs || {}), [doc]: { ...((r.docs || {})[doc] || {}), nexp: DMY.test(e) ? e : '' } }; return keep(''); }
+  if (b.act === 'file') { if (b.doc !== doc) return J({ error: 'Unknown document' }, 400); const u = await upload(env, r, b, who); if (u.err) return J({ error: u.err }, 400); if (!u.done) return J({ part: u.part }); r = u.r; return keep('customer uploaded the renewed ' + doc); }
+  if (b.act === 'rmfile') { if (b.doc !== doc) return J({ error: 'Not found' }, 404); const d = r.docs[doc], mine = fresh().filter((f) => f.by === who && (!b.fid || f.fid === b.fid)); for (const f of mine) await delFiles(env, r.id, f); r.docs[doc] = { ...d, files: (d.files || []).filter((f) => !mine.includes(f)) }; return keep(''); }
+  if (b.act === 'submit') { const m = rnMissing(); if (m.length) return J({ error: 'Missing: ' + m.join(' · '), missing: m }, 400);
+    const d = r.docs[doc], olds = (d.files || []).filter((f) => (f.at || '') < (r.rFrom || '')); for (const f of olds) await delFiles(env, r.id, f);
+    r.docs[doc] = { files: fresh(), up: d.up, exp: d.nexp || d.exp };
+    await kvDel(env, `x:corp:regt:${tok}`); r.rtok = null; r.renewed = { doc, at: now, old: d.exp || '' }; r.rdoc = null;
+    await keep('customer renewed ' + ((DOC[doc] || {}).en || doc)); return J({ ok: true, submitted: true }); }
   return J({ error: 'Unknown action' }, 400);
 }
 
