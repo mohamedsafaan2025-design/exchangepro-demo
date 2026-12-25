@@ -23,34 +23,40 @@ const MIMES = /^(image\/(jpeg|png|webp)|application\/pdf)$/;
 // ---------- the form: company types and the documents each needs (r = required, e = expiry date required) ----------
 const D = (k, en, ar, r, e) => ({ k, en, ar, r: !!r, e: !!e });
 const DOC = {
-  aoi: D('aoi', 'Articles of Incorporation', 'عقد التأسيس', 1),
-  amend: D('amend', 'Amendments to the Articles of Incorporation', 'تعديلات عقد التأسيس'),
-  cidp: D('cidp', 'Civil ID copies — partners and general manager', 'صور البطاقات المدنية — الشركاء والمدير العام', 1, 1),
-  cido: D('cido', 'Civil ID copy — owner', 'صورة البطاقة المدنية — المالك', 1, 1),
-  cidb: D('cidb', 'Civil ID copies — board members and authorized signatories', 'صور البطاقات المدنية — أعضاء مجلس الإدارة والمفوّضين', 1, 1),
-  cidm: D('cidm', 'Civil ID / passport — local manager', 'البطاقة المدنية / الجواز — المدير المحلي', 1, 1),
-  sig: D('sig', 'Signature Authorization', 'اعتماد التوقيع', 1),
-  board: D('board', 'Board resolution — authorized signatories', 'قرار مجلس الإدارة — المفوّضون بالتوقيع', 1),
-  poa: D('poa', 'Power of attorney — local manager', 'وكالة المدير المحلي', 1),
-  reg: D('reg', 'Registration certificate of the parent company', 'شهادة تسجيل الشركة الأم', 1),
-  tl: D('tl', 'Trade License', 'الرخصة التجارية', 1, 1),
-  coc: D('coc', 'Chamber of Commerce and Industry Extract', 'مستخرج غرفة التجارة والصناعة', 1, 1),
-  ubo: D('ubo', 'Ultimate Beneficial Owner Certificate (MOCI)', 'شهادة المستفيد الحقيقي (وزارة التجارة)', 1),
-  bank: D('bank', 'Bank Statement — last 6 months', 'كشف حساب بنكي — آخر 6 أشهر', 1),
+  tl: D('tl', 'Trade License (CR)', 'الرخصة التجارية (السجل التجاري)', 1, 1),
+  aoi: D('aoi', 'Articles of Association (AOA)', 'عقد التأسيس (النظام الأساسي)', 1),
+  amend: D('amend', 'Amendments to the Articles of Association', 'تعديلات عقد التأسيس'),
+  mus: D('mus', 'Ownership Extract (Mustakraj)', 'مستخرج الملكية (مستخرج)', 1),
+  ubo: D('ubo', 'UBO Certificate', 'شهادة المستفيد الحقيقي (UBO)', 1),
+  cidp: D('cidp', 'Civil ID Copies of Owners and Authorized Signatories', 'صور البطاقات المدنية للملّاك والمفوّضين بالتوقيع', 1, 1),
+  sig: D('sig', 'Etimad Tawqee Al Shuoon (Authorized Signatory Approval)', 'اعتماد توقيع الشؤون (اعتماد المفوّض بالتوقيع)', 1),
+  auth: D('auth', 'Authorization Letter (Attached Format)', 'كتاب التفويض (حسب النموذج المرفق)', 1),
   imp: D('imp', 'Import License', 'رخصة الاستيراد', 1, 1),
   impx: D('impx', 'Import License', 'رخصة الاستيراد', 0, 0),
-  bal: D('bal', 'Balance Sheet — last year', 'الميزانية — آخر سنة', 1),
-  aud: D('aud', 'Audited financial statements — last year', 'البيانات المالية المدققة — آخر سنة', 1),
+  aud: D('aud', 'Latest Audited Financial Report', 'آخر تقرير مالي مدقق', 1),
+  audx: D('audx', 'Latest Audited Financial Report', 'آخر تقرير مالي مدقق'),
+  bank: D('bank', 'Bank Statements for the Last 6 Months', 'كشوف الحساب البنكي لآخر 6 أشهر', 1),
+  reg: D('reg', 'Registration certificate of the parent company', 'شهادة تسجيل الشركة الأم', 1),
+  poa: D('poa', 'Power of attorney — local manager', 'وكالة المدير المحلي', 1),
   other: D('other', 'Other Documents', 'مستندات أخرى'),
+  // older names, kept so files uploaded before the new order still show
+  coc: D('coc', 'Chamber of Commerce and Industry Extract', 'مستخرج غرفة التجارة والصناعة'),
+  cido: D('cido', 'Civil ID copy — owner', 'صورة البطاقة المدنية — المالك'),
+  cidb: D('cidb', 'Civil ID copies — board members and authorized signatories', 'صور البطاقات المدنية — أعضاء مجلس الإدارة والمفوّضين'),
+  cidm: D('cidm', 'Civil ID / passport — local manager', 'البطاقة المدنية / الجواز — المدير المحلي'),
+  board: D('board', 'Board resolution — authorized signatories', 'قرار مجلس الإدارة — المفوّضون بالتوقيع'),
+  bal: D('bal', 'Balance Sheet — last year', 'الميزانية — آخر سنة'),
 };
+// the recommended order (24 Dec): CR, AOA, amendments, Mustakraj, UBO, civil IDs, Etimad, authorization letter, import license, audited report, bank statements
+const ORDER = ['tl', 'aoi', 'amend', 'mus', 'ubo', 'cidp', 'sig'];   // the authorization letter is made in the form (section 6), not uploaded
 export const SCHEMA = {
   types: [
-    { k: 'wll', en: 'Limited Liability Company (W.L.L.)', ar: 'شركة ذات مسؤولية محدودة (ذ.م.م)', docs: ['aoi', 'amend', 'cidp', 'sig', 'tl', 'coc', 'ubo', 'bank', 'imp', 'bal', 'other'] },
-    { k: 'spc', en: 'Single Person Company (S.P.C.)', ar: 'شركة الشخص الواحد', docs: ['aoi', 'amend', 'cido', 'sig', 'tl', 'coc', 'ubo', 'bank', 'impx', 'bal', 'other'] },
-    { k: 'sole', en: 'Sole Proprietorship (Individual Establishment)', ar: 'مؤسسة فردية', docs: ['cido', 'sig', 'tl', 'coc', 'ubo', 'bank', 'impx', 'other'] },
-    { k: 'ksc', en: 'Shareholding Company (K.S.C.)', ar: 'شركة مساهمة (ش.م.ك)', docs: ['aoi', 'amend', 'board', 'cidb', 'tl', 'coc', 'ubo', 'bank', 'aud', 'other'] },
-    { k: 'part', en: 'Partnership Company', ar: 'شركة تضامن / توصية', docs: ['aoi', 'amend', 'cidp', 'sig', 'tl', 'coc', 'ubo', 'bank', 'impx', 'other'] },
-    { k: 'branch', en: 'Branch of a Foreign Company', ar: 'فرع شركة أجنبية', docs: ['reg', 'poa', 'cidm', 'tl', 'coc', 'ubo', 'bank', 'other'] },
+    { k: 'wll', en: 'Limited Liability Company (W.L.L.)', ar: 'شركة ذات مسؤولية محدودة (ذ.م.م)', docs: [...ORDER, 'imp', 'aud', 'bank', 'other'] },
+    { k: 'spc', en: 'Single Person Company (S.P.C.)', ar: 'شركة الشخص الواحد', docs: [...ORDER, 'impx', 'aud', 'bank', 'other'] },
+    { k: 'sole', en: 'Sole Proprietorship (Individual Establishment)', ar: 'مؤسسة فردية', docs: ['tl', 'mus', 'ubo', 'cidp', 'sig', 'impx', 'audx', 'bank', 'other'] },
+    { k: 'ksc', en: 'Shareholding Company (K.S.C.)', ar: 'شركة مساهمة (ش.م.ك)', docs: [...ORDER, 'impx', 'aud', 'bank', 'other'] },
+    { k: 'part', en: 'Partnership Company', ar: 'شركة تضامن / توصية', docs: [...ORDER, 'impx', 'aud', 'bank', 'other'] },
+    { k: 'branch', en: 'Branch of a Foreign Company', ar: 'فرع شركة أجنبية', docs: ['tl', 'reg', 'poa', 'mus', 'ubo', 'cidp', 'sig', 'impx', 'aud', 'bank', 'other'] },
   ],
   doc: DOC,
   areas: ['Abdullah Al-Salem', 'Abu Halifa', 'Adailiya', 'Ahmadi', 'Al-Rai', 'Ardiya', 'Bayan', 'Bneid Al-Gar', 'Dasma', 'Dasman', 'Doha', 'Egaila', 'Fahaheel', 'Faiha', 'Farwaniya', 'Fintas', 'Hawally', 'Jabriya', 'Jahra', 'Jleeb Al-Shuyoukh', 'Kaifan', 'Khaitan', 'Khaldiya', 'Kuwait City', 'Mahboula', 'Mangaf', 'Mirqab', 'Mishref', 'Mubarak Al-Kabeer', 'Mutla', 'Qadsiya', 'Qurain', 'Rawda', 'Riggae', 'Rumaithiya', 'Sabah Al-Salem', 'Sabhan', 'Salmiya', 'Salwa', 'Sharq', 'Shuwaikh', 'Shuwaikh Industrial', 'Subhan', 'Surra', 'Wafra', 'Yarmouk', 'Other'],
@@ -70,6 +76,7 @@ function missing(r) {
   if (!S((r.own || {}).cert)) m.push('Beneficial Owner Certificate number'); if (!DMY.test((r.own || {}).certDate || '')) m.push('Certificate issue date');
   if (!((r.own || {}).people || []).length) m.push('Partners / owner, managers or signatories');
   const k = r.kyc || {}; [['act', 'Business activity'], ['src', 'Source of funds'], ['amt', 'Expected monthly amount'], ['ctry', 'Main destination countries'], ['purp', 'Purpose of transfers'], ['pep', 'Politically exposed person']].forEach(([f, l]) => { if (!S(k[f])) m.push(l); });
+  { const rp = (r.reps || []).filter((x) => S(x.name)); if (!rp.length) m.push('Authorization letter — authorized representatives'); rp.forEach((x) => { if (!S(x.cid)) m.push(`Civil ID No. — ${x.name}`); if (!x.sig) m.push(`Signature — ${x.name}`); }); }
   if (!(r.sign && r.sign.png)) m.push('Customer signature');
   return m;
 }
@@ -89,6 +96,9 @@ function merge(r, b) {
   const own = { ...(r.own || {}) };
   if (b.own) { if ('cert' in b.own) own.cert = S(b.own.cert, 60); if ('certDate' in b.own) own.certDate = DMY.test(b.own.certDate || '') ? b.own.certDate : '';
     if (Array.isArray(b.own.people)) own.people = b.own.people.slice(0, 40).filter((p) => p && SCHEMA.kinds[p.kind]).map((p) => ({ kind: p.kind, name: S(p.name, 120), nat: S(p.nat, 60), cid: S(p.cid, 40), cidExp: DMY.test(p.cidExp || '') ? p.cidExp : '', share: S(p.share, 8), pos: S(p.pos, 80), mob: S(p.mob, 30) })); }
+  let reps = r.reps || [];
+  if (Array.isArray(b.reps)) reps = b.reps.slice(0, 6).filter((x) => x && typeof x === 'object').map((x, i) => { const old = (r.reps || [])[i] || {}; const sig = x.sig === null ? '' : typeof x.sig === 'string' && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(x.sig) && x.sig.length < 200000 ? x.sig : old.name === x.name ? old.sig || '' : '';
+    return { name: S(x.name, 120), cid: S(x.cid, 40), mob: S(x.mob, 30), sig }; });
   const docs = { ...(r.docs || {}) };
   if (b.docs) for (const [k, v] of Object.entries(b.docs)) if (DOC[k] && v) { const d = { ...(docs[k] || { files: [] }) }; if ('exp' in v) d.exp = DMY.test(v.exp || '') ? v.exp : ''; if ('up' in v) d.up = DMY.test(v.up || '') ? v.up : d.up || ''; docs[k] = d; }
   let sign = r.sign || null;
@@ -96,7 +106,7 @@ function merge(r, b) {
   else if (b.sign && typeof b.sign.png === 'string' && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(b.sign.png) && b.sign.png.length < 400000) sign = { png: b.sign.png, name: S(b.sign.name, 120), pos: S(b.sign.pos, 80), at: new Date().toISOString(), by: b.sign.by || '' };
   else if (b.sign && b.sign.clear) sign = { name: S(b.sign.name, 120), pos: S(b.sign.pos, 80) };
   else if (b.sign) sign = { ...(sign || {}), name: 'name' in b.sign ? S(b.sign.name, 120) : (sign || {}).name || '', pos: 'pos' in b.sign ? S(b.sign.pos, 80) : (sign || {}).pos || '' };
-  return { ...r, info: i, addr: a, kyc: k0, own, docs, sign };
+  return { ...r, info: i, addr: a, kyc: k0, own, docs, sign, reps };
 }
 async function delFiles(env, id, f) { for (let n = 0; n < (f.parts || 0); n++) await kvDel(env, `x:corp:regf:${id}:${f.fid}:${n}`); }
 async function fileOut(env, id, f, dl) {

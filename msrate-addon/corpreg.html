@@ -107,6 +107,11 @@
   @media (max-width:620px){ main{padding:18px 10px 100px} .grid,.drow{grid-template-columns:1fr} .grid .w2{grid-column:auto} h1{font-size:23px}
     .people,.people tbody,.people tr,.people td{display:block;width:100%} .people tr{border:1px solid #e3e9f4;border-radius:12px;padding:8px;margin-bottom:8px} .people td{padding:3px 0} .lst .hm{display:none} }
   @media print{ body,body.cust{background:#fff!important} .bar,.dacts,.addp,.noprint,.linkbox,#kx-shell-hide{display:none!important} .card{box-shadow:none;border:1px solid #ccc;break-inside:avoid} h1,.eyebrow,.sub,.brand{color:#000!important} main{padding:0} }
+  .letter{background:#f8fafd;border:1px solid #e2e8f0;border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.7;margin-bottom:12px}.letter.sm{font-size:12.5px;color:#475569;margin-top:12px}.letter p{margin:0 0 4px}
+  .rc{border:1px solid #e2e8f0;border-radius:14px;padding:12px;margin-bottom:10px;background:#fff} .rch{display:flex;align-items:center;gap:8px;margin-bottom:8px} .rch .no{width:24px;height:24px;border-radius:50%;background:#e8eefc;color:#1d3a9a;font-weight:900;display:grid;place-items:center;font-size:12px} .rch .x{margin-inline-start:auto;border:0;background:#fee2e2;color:#b91c1c;border-radius:8px;width:30px;height:30px;cursor:pointer}
+  .rcg{display:grid;grid-template-columns:2fr 1.3fr 1.2fr 1.5fr;gap:10px;align-items:start} @media(max-width:760px){.rcg{grid-template-columns:1fr 1fr}.rcg .fld:first-child{grid-column:1/-1}}
+  .sgc .si{display:flex;align-items:center;gap:10px} .rt{width:100%;border-collapse:collapse} .rt th{font-size:12px;color:#475569;text-align:start;padding:6px;border-bottom:1px solid #e2e8f0} .rt td{padding:6px;border-bottom:1px solid #eef2f7;vertical-align:middle} .rt input{width:100%;border:1px solid #cbd5e1;border-radius:9px;padding:8px 10px;font:inherit} .rt .x{border:0;background:#fee2e2;color:#b91c1c;border-radius:8px;width:30px;height:30px;cursor:pointer} .rt .no{font-weight:900;color:#64748b;text-align:center} .sgc img{max-height:44px;max-width:150px;display:block} .sgc .lk{border:0;background:none;color:#1d3a9a;font:inherit;font-size:12px;font-weight:800;cursor:pointer;padding:2px 0}
+  .pdlg{border:0;border-radius:16px;padding:16px;width:min(560px,94vw)} .pdlg::backdrop{background:rgba(12,29,85,.45)} .pdh{margin-bottom:10px;font-size:15px}
 </style>
 </head>
 <body>
@@ -139,9 +144,10 @@
     draft: 'مسودة', link: 'عند العميل', submitted: 'ينتظر الاعتماد', authorized: 'معتمد', rejected: 'مرجّع',
     'Missing': 'ناقص', 'Sent back': 'مرجّعة', 'Reason to send back': 'سبب الإرجاع', 'Delete this registration and its files?': 'تحذف هذا التسجيل وملفاته؟', 'Clear the files of this document?': 'تمسح ملفات هذا المستند؟',
     'Thank you': 'شكراً لك', doneTxt: 'انرسل تسجيلك. بيتواصل معك {b} بعد ما يراجعه.', 'Link ends': 'ينتهي الرابط', 'Uploading…': 'يرفع…', 'by': 'بواسطة', 'Authorized by': 'اعتمدها',
-    'Only PDF, JPG or PNG files': 'بس ملفات PDF أو JPG أو PNG', 'The file is over 10 MB': 'الملف أكبر من 10 ميجا', 'Files': 'الملفات',
+    'Only PDF, JPG or PNG files': 'بس ملفات PDF أو JPG أو PNG', 'Authorization Letter': 'كتاب التفويض', 'Name of Authorized Representative': 'اسم المفوّض', 'Civil ID No.': 'رقم البطاقة المدنية', Signature: 'التوقيع', Sign: 'وقّع', 'Add representative': 'إضافة مفوّض', 'Authorized Representative': 'المفوّض', 'Corporate KYC (PDF)': 'Corporate KYC (PDF)', Cancel: 'إلغاء',
+    letTxt: 'نفوّض الأشخاص المذكورين أدناه بإجراء المعاملات والتحويلات نيابة عن {c} لدى {b}.', letTxt2: 'جميع المعاملات التي يجريها المفوّضون أعلاه تعتبر صحيحة وملزمة قانونياً لشركتنا.', letTxt3: 'مرفق صور البطاقات المدنية للمفوّضين (قسم المستندات).', 'The file is over 10 MB': 'الملف أكبر من 10 ميجا', 'Files': 'الملفات',
   };
-  const EN = { doneTxt: 'Your registration was sent. {b} will contact you after checking it.', declTxt: 'I confirm that the information and documents given are true, complete and up to date, that the funds are from lawful sources, and that I will tell {b} of any change. I authorize {b} to verify this information.' };
+  const EN = { letTxt: 'We hereby authorize the below-mentioned representative(s) to conduct transactions and remittances on behalf of {c} through {b}.', letTxt2: 'All transactions carried out by the above-authorized representative(s) shall be considered valid and legally binding on our company.', letTxt3: 'Copies of the Civil ID(s) are enclosed (Documents section).', doneTxt: 'Your registration was sent. {b} will contact you after checking it.', declTxt: 'I confirm that the information and documents given are true, complete and up to date, that the funds are from lawful sources, and that I will tell {b} of any change. I authorize {b} to verify this information.' };
   const t = (k) => String(AR ? T[k] || EN[k] || k : EN[k] || k).replace(/\{b\}/g, () => BRAND), esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const $ = (id) => document.getElementById(id), app = $('app'), mt = (n) => (document.querySelector(`meta[name="${n}"]`) || {}).content || '';
   let BRAND = mt('kx-brand') || 'KIECO Exchange';
@@ -158,7 +164,7 @@
   const ro = () => !R || (CUST ? false : !CAN.reg) || R.st === 'authorized' || (!CUST && R.st === 'submitted' && !CAN.auth && false);
   const brandH = () => { const w = BRAND.trim().split(/\s+/); return `<b>${esc(w[0])}${w.length > 1 ? ' <i>' + esc(w.slice(1).join(' ')) + '</i>' : ''}</b>`; };
   const nm = (o) => (AR ? o.ar || o.en : o.en);
-  const docsOf = () => (SC.types.find((x) => x.k === (R.info || {}).type) || SC.types[0]).docs.map((k) => SC.doc[k]);
+  const docsOf = () => { const ks = (SC.types.find((x) => x.k === (R.info || {}).type) || SC.types[0]).docs; return [...ks, ...Object.keys(R.docs || {}).filter((k) => !ks.includes(k) && SC.doc[k] && (R.docs[k].files || []).length)].map((k) => SC.doc[k]); };
   document.documentElement.dir = AR ? 'rtl' : 'ltr'; document.documentElement.lang = AR ? 'ar' : 'en';
 
   // ---------- list (staff) ----------
@@ -245,7 +251,8 @@
         ${F('kyc.amt', 'Expected monthly amount (KWD)', { req: 1, num: 1 })}${F('kyc.ctry', 'Main destination countries', { req: 1 })}
         ${F('kyc.purp', 'Purpose of transfers', { req: 1, ph: 'Choose', sel: [['suppliers', t('Supplier payments')], ['salaries', t('Salaries')], ['rent', t('Rent and services')], ['invest', t('Investment')], ['other', t('Other')]] })}${get('kyc.purp') === 'other' ? F('kyc.purpx', 'Details') : ''}
         ${F('kyc.pep', 'Politically exposed person (PEP)?', { req: 1, ph: 'Choose', sel: [['no', t('No')], ['yes', t('Yes')]] })}${get('kyc.pep') === 'yes' ? F('kyc.pepx', 'Who, and their position', { cls: 'w2' }) : ''}</div></div></div>
-      <div class="card"><div class="sh"><span class="n">6</span><h2>${esc(t('Declaration and Signature'))}</h2></div><div class="sb" id="sgn">${drawSign()}</div></div>
+      <div class="card"><div class="sh"><span class="n">6</span><h2>${esc(t('Authorization Letter'))}</h2></div><div class="sb" id="reps">${drawReps()}</div></div>
+      <div class="card"><div class="sh"><span class="n">7</span><h2>${esc(t('Declaration and Signature'))}</h2></div><div class="sb" id="sgn">${drawSign()}</div></div>
       <div class="bar noprint">${CUST ? '' : `<span class="pill s-${esc(R.st)}">${esc(t(R.st))}</span>`}<span class="st" id="sv">${esc(dirty ? t('Not saved') : t('Saved'))}</span>${MISS.length ? `<span class="st" title="${esc(MISS.join('\n'))}">⚠ ${esc(t('Missing'))}: <b>${MISS.length}</b></span>` : ''}${R.auth ? `<span class="st">✓ ${esc(t('Authorized by'))} <b>${esc(R.auth.by)}</b> · ${esc(dmyt(R.auth.at))}</span>` : ''}
         <span class="sp">${actions()}</span></div>`;
     wire();
@@ -253,7 +260,7 @@
   function actions() {
     const b = (id, cls, l, dis) => `<button type="button" class="kbtn ${cls}" id="${id}"${dis ? ' disabled' : ''}>${esc(t(l))}</button>`;
     if (CUST) return b('save', 'b-gh', 'Save') + b('submit', 'b-go', 'Sign and submit');
-    let h = b('print', 'b-gh', 'Print the form');
+    let h = b('print', 'b-gh', 'Print the form') + (R.st === 'submitted' || R.st === 'authorized' || !MISS.length ? b('kyc', 'b-bl', 'Corporate KYC (PDF)') : '');
     if (CAN.reg && R.st !== 'authorized') h += b('save', 'b-gh', 'Save') + b('mklink', 'b-wa', R.tok ? 'New link' : 'Link for the customer') + (R.st !== 'submitted' ? b('submit', 'b-go', 'Send for authorization') : '');
     if (CAN.auth && R.st !== 'authorized') h += b('rej', 'b-x', 'Send back') + b('auth', 'b-ok', 'Authorize', MISS.length);
     if (CAN.auth && R.st === 'authorized') h += b('reopen', 'b-gh', 'Open again');
@@ -261,7 +268,7 @@
     return h;
   }
   // ---------- saving ----------
-  const payload = () => ({ info: R.info, addr: R.addr, kyc: R.kyc, own: R.own, docs: Object.fromEntries(Object.entries(R.docs || {}).map(([k, v]) => [k, { up: v.up || '', exp: v.exp || '' }])), sign: R.sign ? { name: R.sign.name || '', pos: R.sign.pos || '', ...(R.sign._new ? { png: R.sign.png } : {}), ...(R._unsign ? { clear: true } : {}) } : undefined });
+  const payload = () => ({ reps: (R.reps || []).map((x) => ({ name: x.name || '', cid: x.cid || '', mob: x.mob || '', ...(x._new ? { sig: x.sig } : x._unsig ? { sig: null } : {}) })), info: R.info, addr: R.addr, kyc: R.kyc, own: R.own, docs: Object.fromEntries(Object.entries(R.docs || {}).map(([k, v]) => [k, { up: v.up || '', exp: v.exp || '' }])), sign: R.sign ? { name: R.sign.name || '', pos: R.sign.pos || '', ...(R.sign._new ? { png: R.sign.png } : {}), ...(R._unsign ? { clear: true } : {}) } : undefined });
   const mark = () => { dirty = true; const s = $('sv'); if (s) s.textContent = t('Not saved'); clearTimeout(saveT); saveT = setTimeout(save, 1500); };
   async function save(quiet = true) {
     if (ro() || saving) return; clearTimeout(saveT); saving = true; const s = $('sv'); if (s) s.textContent = t('Saving…');
@@ -308,6 +315,97 @@
   function printDoc(doc) { const fs = ((R.docs || {})[doc] || {}).files || [], imgs = fs.filter((f) => /^image\//.test(f.mime)), pdfs = fs.filter((f) => !/^image\//.test(f.mime));
     pdfs.forEach((f) => window.open(furl(f), '_blank', 'noopener'));
     if (imgs.length) { const w = window.open('', '_blank'); if (!w) return; w.document.write(`<!DOCTYPE html><title>${esc(nm(SC.doc[doc]))}</title><style>body{margin:0}img{width:100%;page-break-after:always;display:block}</style>${imgs.map((f) => `<img src="${esc(location.origin + furl(f))}">`).join('')}`); w.document.close(); w.onload = () => { w.focus(); w.print(); }; setTimeout(() => { try { w.print(); } catch (e) {} }, 1500); } }
+  // ---------- 6 · authorization letter, filled and signed in the system (format sent 25 Dec) ----------
+  const f$ = (k, o) => t(k).replace(/\{(\w)\}/g, (m, x) => (o[x] != null ? o[x] : m));
+  const coName = () => (R.info || {}).en || (R.info || {}).ar || 'COMPANY NAME';
+  function drawReps() {
+    if (!R.reps || !R.reps.length) R.reps = [{}];
+    const dis = ro() ? ' disabled' : '';
+    return `<div class="letter"><p>${esc(f$('letTxt', { c: coName(), b: BRAND }))}</p></div>
+      ${R.reps.map((x, i) => `<div class="rc"><div class="rch"><span class="no">${i + 1}</span><b>${esc(t('Authorized Representative'))}</b>${ro() || R.reps.length < 2 ? '' : `<button type="button" class="x" data-rrm="${i}">✕</button>`}</div>
+        <div class="rcg"><div class="fld"><label>${esc(t('Name of Authorized Representative'))} <span class="rq">*</span></label><input data-rp="${i}.name" value="${esc(x.name || '')}" maxlength="120"${dis}></div>
+        <div class="fld"><label>${esc(t('Civil ID No.'))} <span class="rq">*</span></label><input data-rp="${i}.cid" value="${esc(x.cid || '')}" maxlength="12" inputmode="numeric"${dis}></div>
+        <div class="fld"><label>${esc(t('Mobile'))}</label><input data-rp="${i}.mob" value="${esc(x.mob || '')}" maxlength="30" inputmode="tel"${dis}></div>
+        <div class="fld sgc"><label>${esc(t('Signature'))} <span class="rq">*</span></label>${x.sig ? `<div class="si"><img src="${esc(x.sig)}" alt="">${ro() ? '' : `<button type="button" class="lk" data-rsg="${i}">${esc(t('Sign again'))}</button>`}</div>` : ro() ? '–' : `<button type="button" class="kbtn b-bl sm" data-rsg="${i}">✍ ${esc(t('Sign'))}</button>`}</div></div></div>`).join('')}
+      ${ro() || R.reps.length >= 6 ? '' : `<div class="dacts"><button type="button" class="kbtn b-ln sm" id="radd">+ ${esc(t('Add representative'))}</button></div>`}
+      <div class="letter sm"><p>${esc(t('letTxt2'))}</p><p>${esc(t('letTxt3'))}</p></div>`;
+  }
+  function wireReps() {
+    const root = $('reps'); if (!root) return;
+    root.querySelectorAll('[data-rp]').forEach((el) => el.addEventListener('input', () => { const [i, f] = el.dataset.rp.split('.'); if (f === 'cid') el.value = el.value.replace(/\D/g, ''); if (f === 'name' && R.reps[+i].sig && R.reps[+i].name !== el.value) { /* the signature stays with the person who signed */ } R.reps[+i][f] = el.value; mark(); }));
+    root.querySelectorAll('[data-rrm]').forEach((b) => (b.onclick = () => { R.reps.splice(+b.dataset.rrm, 1); mark(); root.innerHTML = drawReps(); wireReps(); }));
+    const a = $('radd'); if (a) a.onclick = () => { R.reps.push({}); mark(); root.innerHTML = drawReps(); wireReps(); };
+    root.querySelectorAll('[data-rsg]').forEach((b) => (b.onclick = async () => { const x = R.reps[+b.dataset.rsg]; if (!(x.name || '').trim()) return toast(t('Name of Authorized Representative') + ' ✱', 1);
+      const png = await padDialog(x.name); if (!png) return; x.sig = png; x._new = true; delete x._unsig; await save(false); R.reps.forEach((y) => delete y._new); root.innerHTML = drawReps(); wireReps(); }));
+  }
+  // a signature pad in a dialog → trimmed PNG (or null)
+  function padDialog(who) {
+    return new Promise((done) => {
+      const d = document.createElement('dialog'); d.className = 'pdlg';
+      d.innerHTML = `<div class="pdh"><b>✍ ${esc(t('Signature'))} — ${esc(who)}</b></div><div class="pad" style="height:200px"><canvas></canvas><div class="ln"></div><div class="ph">✍ ${esc(t('Sign here'))}</div></div>
+        <div class="dacts"><button type="button" class="kbtn b-ln sm" data-c>${esc(t('Clear signature'))}</button><button type="button" class="kbtn b-ln sm" data-x>${esc(t('Cancel'))}</button><button type="button" class="kbtn b-ok sm" data-k disabled>${esc(t('Keep the signature'))}</button></div>`;
+      document.body.appendChild(d); d.showModal();
+      const cv = d.querySelector('canvas'), pad = d.querySelector('.pad'), r = pad.getBoundingClientRect(), k = window.devicePixelRatio || 1, kb = d.querySelector('[data-k]'), ph = d.querySelector('.ph');
+      cv.width = Math.round(r.width * k); cv.height = Math.round(r.height * k); const x = cv.getContext('2d'); x.scale(k, k); x.lineWidth = 2.4; x.lineCap = 'round'; x.lineJoin = 'round'; x.strokeStyle = '#0c1d55';
+      let down = false, any = false, last = null; const pt = (e) => { const b = cv.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
+      cv.onpointerdown = (e) => { down = true; last = pt(e); try { cv.setPointerCapture(e.pointerId); } catch (er) {} ph.hidden = true; };
+      cv.onpointermove = (e) => { if (!down) return; const p = pt(e); x.beginPath(); x.moveTo(last[0], last[1]); x.lineTo(p[0], p[1]); x.stroke(); last = p; any = true; kb.disabled = false; };
+      cv.onpointerup = cv.onpointercancel = () => { down = false; };
+      const end = (v) => { d.close(); d.remove(); done(v); };
+      d.querySelector('[data-c]').onclick = () => { x.clearRect(0, 0, cv.width, cv.height); any = false; ph.hidden = false; kb.disabled = true; };
+      d.querySelector('[data-x]').onclick = () => end(null); d.oncancel = (e) => { e.preventDefault(); end(null); };
+      kb.onclick = () => end(any ? trimInk(cv, x, k) : null);
+    });
+  }
+  function trimInk(cv, x, k) {
+    const w = cv.width, h = cv.height, d = x.getImageData(0, 0, w, h).data; let x0 = w, y0 = h, x1 = 0, y1 = 0;
+    for (let yy = 0; yy < h; yy += 2) for (let xx = 0; xx < w; xx += 2) if (d[(yy * w + xx) * 4 + 3] > 20) { if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; if (yy < y0) y0 = yy; if (yy > y1) y1 = yy; }
+    const pdg = 10 * k, sx = Math.max(0, x0 - pdg), sy = Math.max(0, y0 - pdg), sw = Math.min(w, x1 + pdg) - sx, sh = Math.min(h, y1 + pdg) - sy, sc = Math.min(1, 500 / sw);
+    const o = document.createElement('canvas'); o.width = Math.round(sw * sc); o.height = Math.round(sh * sc); o.getContext('2d').drawImage(cv, sx, sy, sw, sh, 0, 0, o.width, o.height); return o.toDataURL('image/png');
+  }
+  // ---------- 📄 Corporate KYC: one document with every answer and signature → Print / Save as PDF ----------
+  function kycDoc() {
+    const i = R.info || {}, a = R.addr || {}, k = R.kyc || {}, o = R.own || {}, s = R.sign || {}, typ = SC.types.find((x) => x.k === i.type) || SC.types[0];
+    const e = (v) => esc(v == null || v === '' ? '—' : String(v));
+    const row = (l, v) => `<tr><th>${esc(l)}</th><td>${e(v)}</td></tr>`;
+    const lbl = {}, opt = {}; app.querySelectorAll('[data-p]').forEach((el) => { if (el.tagName === 'SELECT' && el.selectedOptions[0]) opt[el.dataset.p] = el.selectedOptions[0].textContent; const L = el.closest('.fld') && el.closest('.fld').querySelector('label'); if (L) lbl[el.dataset.p] = L.textContent.replace('*', '').trim(); });
+    const grp = (pre, obj) => Object.entries(obj || {}).filter(([f, v]) => v && typeof v !== 'object').map(([f, v]) => row(lbl[pre + '.' + f] || f, f === 'type' ? nm(typ) : opt[pre + '.' + f] || v)).join('') || row('—', '');
+    const kinds = Object.fromEntries(Object.entries(SC.kinds || {}).map(([kk, v]) => [kk, v[0]]));
+    const docs = docsOf().map((d) => { const x = (R.docs || {})[d.k] || {}; return `<tr><td>${esc(nm(d))}</td><td>${(x.files || []).length ? '✔ ' + (x.files || []).length : '—'}</td><td>${e(x.up)}</td><td>${e(x.exp)}</td></tr>`; }).join('');
+    const reps = (R.reps || []).filter((x) => x.name);
+    const today = dmy(new Date().toISOString()), to = /kieco/i.test(BRAND) ? ['Kuwait India International Exchange Co. WLL', 'Head Office, Sharq, Kuwait'] : [BRAND, 'Kuwait'];
+    const w = window.open('', '_blank'); if (!w) return toast('Allow pop-ups to open the document', 1);
+    w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Corporate KYC — ${esc(coName())}</title><style>
+      @page{size:A4;margin:14mm 13mm} *{box-sizing:border-box} body{font:12.5px/1.5 Arial,Helvetica,sans-serif;color:#111;max-width:820px;margin:20px auto;padding:0 16px}
+      .tb{display:flex;justify-content:flex-end;margin-bottom:14px} .tb button{padding:9px 16px;border-radius:8px;border:0;background:#0c1d55;color:#fff;font-weight:700;cursor:pointer}
+      .hd{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #0c1d55;padding-bottom:8px;margin-bottom:12px} .hd h1{margin:0;font-size:20px;color:#0c1d55} .hd .b{font-weight:900;font-size:16px;color:#0c1d55} .hd small{color:#555}
+      h2{font-size:13.5px;background:#0c1d55;color:#fff;padding:5px 9px;margin:16px 0 6px;border-radius:3px;break-after:avoid}
+      table{width:100%;border-collapse:collapse;margin-bottom:4px;break-inside:auto} th,td{border:1px solid #bbb;padding:5px 7px;text-align:left;vertical-align:top} tr{break-inside:avoid}
+      .kv th{width:34%;background:#f3f5f9;font-weight:700} .ls th{background:#f3f5f9} img.sg{max-height:46px;max-width:160px;display:block}
+      .page{break-before:page} .let p{font:14px/1.65 'Times New Roman',Georgia,serif;margin:0 0 10px} .let h3{font:700 15px 'Times New Roman',serif;text-decoration:underline;margin:18px 0}
+      .let table td{height:52px} .sgn{display:flex;gap:30px;margin-top:26px} .sgn div{flex:1;text-align:center;font-size:12px} .sgn img{max-height:70px;max-width:220px} .sgn .l{border-top:1px solid #333;padding-top:4px;margin-top:4px}
+      .st{display:inline-block;padding:2px 8px;border-radius:10px;background:#e7f8ee;color:#166534;font-weight:700} @media print{.tb{display:none} body{margin:0;max-width:none}}</style></head><body>
+      <div class="tb"><button onclick="print()">🖨 Print / Save as PDF</button></div>
+      <div class="hd"><div><div class="b">${esc(BRAND)}</div><h1>Corporate KYC</h1></div><small>${esc(coName())}<br>Ref ${esc(R.id || '')} · ${esc(today)}${R.st ? ` · <span class="st">${esc(R.st)}</span>` : ''}</small></div>
+      <h2>1 · Corporate Information</h2><table class="kv">${grp('info', i)}</table>
+      <h2>2 · Corporate Documents</h2><table class="ls"><tr><th>Document</th><th>Files</th><th>Upload date</th><th>Expiry</th></tr>${docs}</table>
+      <h2>3 · Corporate Address</h2><table class="kv">${grp('addr', a)}</table>
+      <h2>4 · Ownership Information</h2><table class="kv">${row('Beneficial Owner Certificate No.', o.cert)}${row('Certificate issue date', o.certDate)}</table>
+      <table class="ls"><tr><th>Role</th><th>Name</th><th>Nationality</th><th>Civil ID</th><th>Share %</th><th>Position</th></tr>${(o.people || []).map((p) => `<tr><td>${e(kinds[p.kind] || p.kind)}</td><td>${e(p.name)}</td><td>${e(p.nat)}</td><td>${e(p.cid)}</td><td>${e(p.share)}</td><td>${e(p.pos)}</td></tr>`).join('') || '<tr><td colspan="6">—</td></tr>'}</table>
+      <h2>5 · KYC / AML</h2><table class="kv">${grp('kyc', k)}</table>
+      <h2>6 · Declaration and Signature</h2><p>${esc(EN.declTxt.replace(/\{b\}/g, BRAND))}</p>
+      <table class="kv">${row('Signatory name', s.name)}${row('Position', s.pos)}${row('Signed', s.at ? dmyt(s.at) : '')}<tr><th>Signature</th><td>${s.png ? `<img class="sg" src="${esc(s.png)}">` : '—'}</td></tr></table>
+      <div class="page let">
+        <p><b>Date:</b> ${esc(today)}</p><p>To,<br><b>${esc(to[0])}</b><br>${esc(to[1])}</p><h3>Subject: Authorization Letter</h3><p>Dear Sir/Madam,</p>
+        <p>We hereby authorize the below-mentioned representative to conduct transactions and remittances on behalf of <b>${esc(coName())}</b> through ${esc(BRAND)}.</p>
+        <table><tr><th style="width:8%">S. No.</th><th style="width:38%">Name of Authorized Representative</th><th style="width:22%">Civil ID No.</th><th>Signature</th></tr>
+        ${(reps.length ? reps : [{}, {}, {}]).map((x, n) => `<tr><td>${n + 1}</td><td>${esc(x.name || '')}</td><td>${esc(x.cid || '')}</td><td>${x.sig ? `<img class="sg" src="${esc(x.sig)}">` : ''}</td></tr>`).join('')}</table>
+        <p>All transactions carried out by the above-authorized representative(s) shall be considered valid and legally binding on our company.</p>
+        <p>Copies of the Civil ID(s) are enclosed herewith for your reference and records.</p><p style="margin-top:22px">Yours faithfully,</p>
+        <div class="sgn"><div>${s.png ? `<img src="${esc(s.png)}">` : '<div style="height:70px"></div>'}<div class="l">Authorized Signatory${s.name ? ' — ' + esc(s.name) : ''}${s.pos ? '<br>' + esc(s.pos) : ''}</div></div><div><div style="height:70px"></div><div class="l">Company Stamp</div></div></div>
+      </div></body></html>`);
+    w.document.close(); setTimeout(() => { try { w.focus(); w.print(); } catch (er) {} }, 600);
+  }
   // ---------- signature pad ----------
   function wirePad() {
     const cv = $('cv'); if (!cv) return; const pad = $('pad'), r = pad.getBoundingClientRect(), k = window.devicePixelRatio || 1;
@@ -352,12 +450,12 @@
     root.querySelectorAll('[data-rmp]').forEach((b) => (b.onclick = () => { R.own.people.splice(+b.dataset.rmp, 1); root.innerHTML = drawPeople(); wirePeople(); mark(); }));
   }
   function wire() {
-    wireInputs(app.querySelector('.card:not(#docs)') ? app : app); wireDocs(); wirePeople(); wireSign();
+    wireInputs(app.querySelector('.card:not(#docs)') ? app : app); wireDocs(); wirePeople(); wireReps(); wireSign();
     const on = (id, fn) => { const e = $(id); if (e) e.onclick = fn; };
     on('lang', () => { AR = !AR; localStorage.setItem('creg-lang', AR ? 'ar' : 'en'); document.documentElement.dir = AR ? 'rtl' : 'ltr'; document.documentElement.lang = AR ? 'ar' : 'en'; drawForm(); });
     on('back', async () => { if (dirty) await save(); history.pushState({}, '', location.pathname); R = null; loadList().catch((e) => toast(e.message, 1)); });
     on('save', () => save(false));
-    on('print', () => print());
+    on('print', () => print()); on('kyc', () => kycDoc());
     on('lcp', async () => { try { await navigator.clipboard.writeText($('lnk').value); toast(t('Copied')); } catch (e) { $('lnk').select(); document.execCommand('copy'); toast(t('Copied')); } });
     const act = async (a, extra) => { try { if (dirty) await save(); const j = await api(CUST ? '' : '?id=' + R.id, { act: a, id: R.id, ...(extra || {}) }); if (j.submitted) return doneView(); if (j.ok && a === 'del') { history.pushState({}, '', location.pathname); return loadList(); } R = j.r; MISS = j.missing; const y = scrollY; drawForm(); scrollTo(0, y); toast(t('Saved')); }
       catch (e) { toast(e.message, 1); if (e.j && e.j.missing) { MISS = e.j.missing; refreshBar(); } } };
