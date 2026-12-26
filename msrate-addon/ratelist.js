@@ -63,6 +63,17 @@ export async function patchRatelist(html, env, co) {
   const [off, rows] = await Promise.all([offList(env, co), offRows(env, co)]);
   const add = `<style${nonce ? ` nonce="${nonce}"` : ''}>
 .rl-r.kx-off>*:not(.rl-ac){opacity:.38;filter:grayscale(1)}
+/* 📱 phones: the page hides BEST / LOWEST competitor under 700px; show them inside each currency card, under PROFIT */
+@media (max-width:700px){
+  main .rl.bcx .rl-r > .rl-bc{display:flex!important;grid-column:1/-1;justify-content:center;flex-wrap:wrap;gap:4px 8px;border-top:1px dashed #e3e8f2;padding:6px 0 2px;margin-top:2px;min-width:0;white-space:normal}
+  main .rl.bcx .rl-r > .rl-bc:empty{display:none!important}
+  main .rl.bcx .rl-r > .rl-bc::before{content:"BEST";font:800 9.5px Cairo,Tahoma,sans-serif;letter-spacing:.5px;color:#a16207;align-self:center}
+  main .rl.bcx .rl-r > .rl-bc + .rl-bc::before{content:"LOWEST";color:#b91c1c}
+  main .rl.bcx .rl-r > .rl-bc .vv{flex-direction:row;align-items:baseline;gap:6px}
+  main .rl.bcx .rl-r > .rl-bc .co{min-width:0;height:20px;font-size:10px}
+  main .rl.bcx .rl-r > .rl-bc .dash{color:#94a3b8}
+}
+@media (max-width:520px){ main .rl.bcx .rl-r > .rl-bc{grid-column:span 2} main .rl.bcx .rl-r > .rl-bc .vv{flex-direction:column;align-items:center;gap:0;flex-basis:100%} main .rl.bcx .rl-r > .rl-bc .v{font-size:14px} }
 .kxsw{position:relative;padding:0!important;border:1px solid #bbf7d0!important;background:#f0fdf4!important;cursor:pointer;border-radius:8px}
 .kxsw b{position:absolute;left:50%;top:50%;width:24px;height:13px;margin:-6.5px 0 0 -12px;border-radius:99px;background:#16a34a;transition:background .15s}
 .kxsw b::after{content:"";position:absolute;top:2px;left:13px;width:9px;height:9px;border-radius:50%;background:#fff;transition:left .15s}
