@@ -145,3 +145,17 @@ export async function feedStatus(env) {
   let L = []; try { L = JSON.parse((await kvGet(env, 'x:feed:try')) || '[]'); } catch (e) {}
   return J({ at: f ? f.at : null, from: f ? f.from || '' : '', n: f ? f.n : 0, fresh: !!(f && Date.now() - Date.parse(f.at) <= FRESH), rates: f ? f.rates : null, tries: L });
 }
+
+// 🏁 Competitors page: a company that FAILED this reading (Al Muzaini's site down, …) keeps its old figures on the device;
+//    leave it out of the best rate, the 👑 lead count and the WhatsApp post, so the best comes from the next company read now
+const CP = [
+  ["const best = c => Math.max(...COMPS.map(x => rate(x.id, c)).filter(isFinite));",
+   "const kxFailed = id => !!(st.live && st.live[id] && st.live[id].ok === false);\nconst best = c => Math.max(...COMPS.filter(x => !kxFailed(x.id)).map(x => rate(x.id, c)).filter(isFinite));"],
+  ["const isBest = Math.abs(v - b) < 1e-9;", "const isBest = !kxFailed(x.id) && Math.abs(v - b) < 1e-9;"],
+  ["COMPS.forEach(x => { if (Math.abs(rate(x.id, c) - b) < 1e-9)", "COMPS.forEach(x => { if (!kxFailed(x.id) && Math.abs(rate(x.id, c) - b) < 1e-9)"],
+];
+export function patchCompetitors(html) {
+  let out = html;
+  for (const [a, b] of CP) { if (out.split(a).length !== 2) return html; out = out.split(a).join(b); }   // the page changed: leave it as it is
+  return out;
+}

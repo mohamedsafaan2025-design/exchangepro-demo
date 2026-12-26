@@ -31,7 +31,7 @@ import { corpRegApi, cregApi, cregPage, cregLogo } from './corpreg.js';
 import { corpApi, canCost as corpCost, canSee as corpSee, canPost as corpPost, corpRights, corpPages , corpTick, corpAlert } from './corp.js';
 import CORP_ROLES_JS from './corp-roles.userscript';
 import CORP_PIC_JS from './corp-pic.userscript';
-import { feedIn, feedSetup, feedStatus, compRates, tryRead, feedNeed, feedLog } from './feed.js';
+import { feedIn, feedSetup, feedStatus, compRates, patchCompetitors, tryRead, feedNeed, feedLog } from './feed.js';
 import { publicApi, adminApi, personalApi, myApi, linkBrand, linkPage, linkLogo, linkCard, runBal, moveInfo, moveDone, empHist, audit } from './sched.js';
 
 let UPSTREAM = 'edf44739.ms-rate.pages.dev';
@@ -544,7 +544,10 @@ export default {
       const me = await whoAmI(req).catch(() => null);
       if (me) { const html = await patchRatelist(await r.text(), env, me.co); rh.delete('Content-Length'); rh.delete('ETag'); rh.delete('Content-Encoding'); rh.set('Cache-Control', 'no-store'); return new Response(html, { status: 200, headers: rh }); }
     }
-    if (path === '/api/comp-rates' && req.method === 'GET' && r.status === 200) {
+    if ((path === '/competitors' || path === '/competitors.html') && req.method === 'GET' && r.status === 200 && /text\/html/.test(r.headers.get('Content-Type') || '')) {
+      const src = await r.text(), html = patchCompetitors(src); rh.delete('Content-Length'); rh.delete('ETag'); rh.delete('Content-Encoding'); rh.set('Cache-Control', 'no-store'); return new Response(html, { status: 200, headers: rh });
+    }
+    if (path === '/api/comp-rates' && (req.method === 'GET' || req.method === 'POST') && r.status === 200) {
       const j = await compRates(env, r).catch(() => null);
       if (j) { rh.delete('Content-Length'); rh.delete('ETag'); rh.delete('Content-Encoding'); rh.set('Cache-Control', 'no-store'); return new Response(JSON.stringify(j), { status: 200, headers: rh }); }
     }
