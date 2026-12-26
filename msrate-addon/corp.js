@@ -109,6 +109,15 @@ export async function corpTick(env, push) {
     try { const qk = `x:corp:q:${co}`, QL = P(await kvGet(env, qk), []), soon = QL.filter((q) => q.st === 'sent' && !q.warn && (!q.g || q.id === q.g) && q.until && Date.parse(q.until) - now > 0 && Date.parse(q.until) - now <= 15 * 60e3);
       if (soon.length) { for (const q of soon) for (const y of q.g ? QL.filter((z) => z.g === q.g) : [q]) y.warn = new Date(now).toISOString(); await kvPut(env, qk, QL).run();
         await corpNotify(env, co, '⏰ Quotation ending soon', soon.slice(0, 4).map((q) => `${q.company || '—'} · ${q.c}${q.g ? ' +' : ''} ${(+q.amt).toLocaleString('en-US')} · ends ${kwTime(q.until)} · by ${q.by}`).join(' | ') + ' — follow up with the company', push); } } catch (e) {}
+    // 🎯 a company's target rate reached: phone alert + a quote request in Corporate Rate Post
+    try { const tk = `x:corp:tg:${co}`, TG = P(await kvGet(env, tk), []), on = TG.filter((x) => x.st === 'on');
+      if (on.length) { const cf0 = await load(env, co), m0 = await market(env, co), RW = rowsOf(cf0, m0), CO = await corpCos0(env, co), hit = [];
+        for (const x of on) { const c0 = CO.find((y) => y.id === x.cid); if (!c0) continue; const r = RW.find((y) => y.c === x.c && y.on !== false && y.sell > 0); if (!r) continue;
+          const sell = r6(r.sell - (c0.d || 0) / 1000); if (sell <= x.rate) { x.st = 'hit'; x.hitAt = new Date(now).toISOString(); x.now = sell; hit.push(x); } }
+        if (hit.length) { await kvPut(env, tk, TG).run(); const qk = `x:corp:qr:${co}`, RQ = P(await kvGet(env, qk), []);
+          for (const x of hit) RQ.unshift({ id: 'r' + now.toString(36) + x.id.slice(-3), at: x.hitAt, cid: x.cid, company: x.company, c: x.c, amt: x.amt || 0, side: 'sell', note: `🎯 Target rate reached: ${x.c} ${x.rate} (now ${x.now})`, st: 'new', tg: x.id });
+          await kvPut(env, qk, RQ.slice(0, 300)).run();
+          await corpNotify(env, co, '🎯 Target rate reached', hit.slice(0, 4).map((x) => `${x.company} · ${x.c} target ${x.rate} · now ${x.now}`).join(' | ') + ' — open Corporate Rate Post', push); } } } catch (e) {}
     const cfg = await load(env, co); if (cfg.alertOff) continue;
     const m = await market(env, co), h = P(await kvGet(env, `x:corp:h:${co}`), []), mv = movedOf(cfg, m, h); if (!mv.length) continue;
     const k = `x:corp:alert:${co}`, st = P(await kvGet(env, k), { sent: {} }); st.sent = st.sent || {};
@@ -160,6 +169,10 @@ export const qSetOf = async (env, co) => ({ pct: 50, pay: '', ...P(await kvGet(e
 // 💳 payment of an accepted deal: due → paid → done (transferred); late = still due a day after it was accepted
 export const payOf = (q) => (q.st !== 'accepted' ? null : (q.pay && q.pay.st) || 'due');
 export const isLate = (q) => payOf(q) === 'due' && Date.parse(q.stAt || q.at) < Date.now() - 864e5;
+// 🎯 target rates: kv x:corp:tg:<co> = [{ id, cid, company, c, rate, amt, at, st: 'on'|'hit', hitAt, now }]
+const tgOf = async (env, co) => P(await kvGet(env, `x:corp:tg:${co}`), []);
+// 🧾 payment receipt of an accepted deal (one per deal or deal group): kv x:corp:rc:<co>:<g|id>
+const RC_MAX = 1400000;
 // 🏦 beneficiary accounts of each company: kv x:corp:bn:<co> = { cid: [{ id, n, bank, iban, swift, country, cur }] }
 const S3 = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n);
 const bnClean = (x) => ({ id: /^b[a-z0-9]{4,14}$/.test(x.id || '') ? x.id : 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), n: S3(x.n, 100), bank: S3(x.bank, 100), iban: S3(x.iban, 40).replace(/\s+/g, '').toUpperCase(), swift: S3(x.swift, 11).toUpperCase(), country: S3(x.country, 50), cur: S3(x.cur, 3).toUpperCase() });
@@ -202,6 +215,7 @@ export async function corpApi(req, env, me, url, push = async () => {}) {
     if (v === 'quotes') { const Q = qOut(P(await kvGet(env, `x:corp:q:${co}`), [])); return J({ quotes: canCost(me) ? Q : Q.map(({ cost, ...q }) => q), cos: await corpCos(env, co), canCost: canCost(me), qset: await qSetOf(env, co), benes: P(await kvGet(env, `x:corp:bn:${co}`), {}), me: me.name || me.u, reqs: P(await kvGet(env, `x:corp:qr:${co}`), []).slice(0, 60) }); }
     if (v === 'logo') return J({ logo: m.logo });
     if (v === 'log') { if (!canCost(me)) return J({ error: 'No permission' }, 403); return J({ log: P(await kvGet(env, `x:corp:log:${co}`), []) }); }
+    if (v === 'rcpt') { if (!canQuote(me)) return J({ error: 'No permission' }, 403); const f = P(await kvGet(env, `x:corp:rc:${co}:${String(url.searchParams.get('id') || '').replace(/[^a-z0-9]/gi, '')}`), null); return f ? J(f) : J({ error: 'Not found' }, 404); }
     if (v === 'stmt') { const cid = String(url.searchParams.get('cid') || ''), mm = String(url.searchParams.get('m') || ''); if (!/^\d{4}-\d{2}$/.test(mm)) return J({ error: 'Pick a month' }, 400);
       const c = (await corpCos(env, co)).find((x) => x.id === cid); if (!c) return J({ error: 'Not an authorized company' }, 404); return J({ c, m: mm, deals: await monthDeals(env, co, cid, mm), payTxt: (await qSetOf(env, co)).pay }); }
     if (v === 'overview') { if (!canQuote(me) && !(me.kxc && me.kxc.reg)) return J({ error: 'No permission' }, 403);
@@ -224,7 +238,7 @@ export async function corpApi(req, env, me, url, push = async () => {}) {
       const ql = P(await kvGet(env, `x:corp:ql:${co}`), {})[cid];
       return J({ c, quotes: canCost(me) ? Q.slice(0, 60) : Q.slice(0, 60).map(({ cost, ...q }) => q), n: Q.length, acc: A.length, kwd: Math.round(A.reduce((s, q) => s + (+q.kwd || 0), 0) * 1000) / 1000, profit: canCost(me) ? Math.round(A.reduce((s, q) => s + pf(q), 0) * 1000) / 1000 : undefined,
         last: A[0] ? A[0].at : null, months: Object.entries(months).sort().reverse().slice(0, 12).map(([m, o]) => ({ m, ...o, kwd: Math.round(o.kwd * 1000) / 1000, p: canCost(me) ? Math.round(o.p * 1000) / 1000 : undefined })), cur: Object.entries(cur).sort((a, b) => b[1] - a[1]).slice(0, 6),
-        unpaid: Math.round(A.filter((q) => payOf(q) === 'due').reduce((s, q) => s + (+q.kwd || 0), 0) * 1000) / 1000, late: A.filter(isLate).length, benes: await bnOf(env, co, cid), contacts: P(await kvGet(env, `x:corp:ct:${co}`), {})[cid] || [], reqs: P(await kvGet(env, `x:corp:qr:${co}`), []).filter((r) => r.cid === cid).slice(0, 20), link: ql ? `${url.origin}/q/${ql}` : '', canLim: canCost(me) || !!(me.kxc && me.kxc.reg), canQuote: canQuote(me) }); }
+        unpaid: Math.round(A.filter((q) => payOf(q) === 'due').reduce((s, q) => s + (+q.kwd || 0), 0) * 1000) / 1000, late: A.filter(isLate).length, dues: A.filter((q) => payOf(q) === 'due').map((q) => ({ id: q.id, g: q.g, c: q.c, amt: q.amt, kwd: q.kwd, stAt: q.stAt || q.at, rc: !!(q.pay && q.pay.rc) })), targets: (await tgOf(env, co)).filter((x) => x.cid === cid), payTxt: (await qSetOf(env, co)).pay, benes: await bnOf(env, co, cid), contacts: P(await kvGet(env, `x:corp:ct:${co}`), {})[cid] || [], reqs: P(await kvGet(env, `x:corp:qr:${co}`), []).filter((r) => r.cid === cid).slice(0, 20), link: ql ? `${url.origin}/q/${ql}` : '', canLim: canCost(me) || !!(me.kxc && me.kxc.reg), canQuote: canQuote(me) }); }
     const cfg0 = await load(env, co), h = P(await kvGet(env, `x:corp:h:${co}`), []), out = view(cfg0, m, me, h);
     // the prices before the last save, for the ▲ ▼ marks
     const before = h.find((s) => s.at && cfg0.at && s.at < cfg0.at);
@@ -327,7 +341,7 @@ export async function corpApi(req, env, me, url, push = async () => {}) {
   if (b.act === 'pay') { if (!canQuote(me)) return J({ error: 'No permission' }, 403);
     const st = ['due', 'paid', 'done'].includes(b.st) ? b.st : ''; if (!st) return J({ error: 'Bad status' }, 400);
     const k = `x:corp:q:${co}`, list = P(await kvGet(env, k), []), q = list.find((x) => x.id === b.id); if (!q || q.st !== 'accepted') return J({ error: 'Only accepted deals' }, 409);
-    for (const y of q.g ? list.filter((z) => z.g === q.g) : [q]) y.pay = { st, at, by: me.name || me.u, ref: String(b.ref || (y.pay || {}).ref || '').slice(0, 60) };
+    for (const y of q.g ? list.filter((z) => z.g === q.g) : [q]) y.pay = { st, at, by: me.name || me.u, ref: String(b.ref || (y.pay || {}).ref || '').slice(0, 60), ...((y.pay || {}).rc ? { rc: y.pay.rc } : {}) };
     await kvPut(env, k, list).run(); return J({ ok: true, quotes: qFor(me, list) }); }
   if (b.act === 'qset') { if (!canCost(me)) return J({ error: 'Only who may open Rate Cost' }, 403);
     const o = { pct: Math.max(0, Math.min(100, Math.round(+b.pct || 0))), pay: String(b.pay || '').slice(0, 600) }; await kvPut(env, `x:corp:qset:${co}`, o).run();
@@ -387,13 +401,14 @@ export async function corpPubApi(req, env, url, tok, push) {
   const x = await pubOf(env, tok); if (!x) return J({ error: 'This link has ended. Please ask us for a new one.' }, 404);
   const { co, cid, c } = x, cfg = await load(env, co), m = await market(env, co), adj = (c.d || 0) / 1000;
   const rates = rowsOf(cfg, m).filter((r) => r.on !== false && r.sell > 0).map((r) => ({ c: r.c, name: r.name, sell: r6(r.sell - adj) }));
-  const mine = () => qOut(P(kvCache.q, [])).filter((q) => q.cid === cid && q.st !== 'hold').slice(0, 30).map((q) => ({ pay: payOf(q), stAt: q.stAt, by: q.by, id: q.id, g: q.g, at: q.at, c: q.c, side: q.side, amt: q.amt, rate: q.rate, kwd: q.kwd, until: q.until, st: q.st }));
+  const mine = () => qOut(P(kvCache.q, [])).filter((q) => q.cid === cid && q.st !== 'hold').slice(0, 30).map((q) => ({ rc: q.pay && q.pay.rc ? q.pay.rc.at : '', pay: payOf(q), stAt: q.stAt, by: q.by, id: q.id, g: q.g, at: q.at, c: q.c, side: q.side, amt: q.amt, rate: q.rate, kwd: q.kwd, until: q.until, st: q.st }));
   const kvCache = { q: await kvGet(env, `x:corp:q:${co}`) };
   const reqs = () => P(kvCache.r, []).filter((r) => r.cid === cid).slice(0, 10).map((r) => ({ lines: r.lines, bn: r.bn ? r.bn.n : '', id: r.id, at: r.at, c: r.c, amt: r.amt, note: r.note, st: r.st, qid: r.qid || '' }));
   kvCache.r = await kvGet(env, `x:corp:qr:${co}`);
   const qs0 = await qSetOf(env, co);
-  const BN = await bnOf(env, co, cid);
-  const out = () => J({ benes: BN, payTxt: qs0.pay, company: c.name, at: cfg.at, dec: [3, 4, 5, 6].includes(+cfg.dec) ? +cfg.dec : 6, rates, quotes: mine(), reqs: reqs(), special: !!c.d });
+  const BN = await bnOf(env, co, cid); let TG = await tgOf(env, co);
+  const dueOf = () => { const D0 = qOut(P(kvCache.q, [])).filter((q) => q.cid === cid && payOf(q) === 'due'); return { n: D0.length, kwd: Math.round(D0.reduce((s, q) => s + (+q.kwd || 0), 0) * 1000) / 1000 }; };
+  const out = () => J({ due: dueOf(), targets: TG.filter((x) => x.cid === cid).map((x) => ({ id: x.id, c: x.c, rate: x.rate, amt: x.amt, at: x.at, st: x.st, hitAt: x.hitAt, now: x.now })), benes: BN, payTxt: qs0.pay, company: c.name, at: cfg.at, dec: [3, 4, 5, 6].includes(+cfg.dec) ? +cfg.dec : 6, rates, quotes: mine(), reqs: reqs(), special: !!c.d });
   if (req.method === 'GET') { const mm = url.searchParams.get('m'); if (mm) { if (!/^\d{4}-\d{2}$/.test(mm)) return J({ error: 'Pick a month' }, 400); return J({ company: c.name, m: mm, deals: await monthDeals(env, co, cid, mm), payTxt: qs0.pay }); } return out(); }
   const o = req.headers.get('Origin'); if (o && o !== url.origin) return J({ error: 'Bad origin' }, 403);
   const b = await req.json().catch(() => ({})), at = new Date().toISOString();
@@ -408,6 +423,20 @@ export async function corpPubApi(req, env, url, tok, push) {
     await corpNotify(env, co, '🏢 New quote request', `${c.name} · ${LN.map((l) => `${l.c} ${l.amt.toLocaleString('en-US')}`).join(' + ')} — open Corporate Rate Post`, push);
     return out();
   }
+  if (b.act === 'target') { const cc = String(b.c || '').toUpperCase(), rt = num(b.rate), am = num(b.amt) || 0, r0 = rates.find((r) => r.c === cc); if (!r0) return J({ error: 'Pick a currency' }, 400);
+    if (!(rt > 0 && rt < r0.sell && rt > r0.sell * 0.8)) return J({ error: 'The target must be lower than today\'s rate (and not more than 20% lower)' }, 400);
+    if (TG.filter((x) => x.cid === cid && x.st === 'on').length >= 5) return J({ error: 'Up to 5 targets' }, 400);
+    const x = { id: 't' + Date.now().toString(36), cid, company: c.name, c: cc, rate: r6(rt), amt: am > 0 && am < 1e10 ? am : 0, at, st: 'on' }; TG = [x, ...TG].slice(0, 300); await kvPut(env, `x:corp:tg:${co}`, TG).run();
+    await corpNotify(env, co, '🎯 New target rate', `${c.name} · ${cc} at ${x.rate}${x.amt ? ' · ' + x.amt.toLocaleString('en-US') : ''} (today ${r0.sell})`, push); return out(); }
+  if (b.act === 'targetdel') { const i = TG.findIndex((x) => x.id === b.id && x.cid === cid); if (i < 0) return J({ error: 'Not found' }, 404); TG.splice(i, 1); await kvPut(env, `x:corp:tg:${co}`, TG).run(); return out(); }
+  if (b.act === 'rcpt') { const L = P(kvCache.q, []), q = L.find((y) => y.id === b.id && y.cid === cid); if (!q || payOf(q) !== 'due') return J({ error: 'This deal is not waiting for payment' }, 400);
+    const ty = String(b.type || ''), data = String(b.data || ''); if (!/^(image\/(jpeg|png|webp)|application\/pdf)$/.test(ty)) return J({ error: 'Send a picture or a PDF' }, 400);
+    if (!/^[A-Za-z0-9+/=]+$/.test(data) || data.length > RC_MAX) return J({ error: 'The file is too big (up to 1 MB)' }, 400);
+    const gid = q.g || q.id, rc = { at, name: String(b.name || 'receipt').replace(/[^\w .\-\u0600-\u06FF]/g, '').slice(0, 80) || 'receipt', type: ty };
+    await kvPut(env, `x:corp:rc:${co}:${gid}`, { ...rc, data }).run();
+    for (const y of L.filter((z) => (z.g || z.id) === gid)) y.pay = { ...(y.pay || {}), st: 'due', rc };
+    kvCache.q = JSON.stringify(L); await kvPut(env, `x:corp:q:${co}`, kvCache.q).run();
+    await corpNotify(env, co, '🧾 Payment receipt uploaded', `${c.name} · ${q.c}${q.g ? ' +' : ''} ${(+q.amt).toLocaleString('en-US')} · ${(+q.kwd).toLocaleString('en-US', { minimumFractionDigits: 3 })} KWD — check it and mark Paid`, push); return out(); }
   if (b.act === 'bene') { const x = bnClean(b); if (!x.n || !(x.iban || x.bank)) return J({ error: 'Type the name and the bank or IBAN' }, 400); if (BN.length >= 30) return J({ error: 'Up to 30 accounts' }, 400);
     BN.push(x); await bnSave(env, co, cid, BN); await corpLog(env, co, c.name + ' (link)', [`${c.name}: beneficiary added from the link (${x.n})`]); return out(); }
   if (b.act === 'benedel') { const i = BN.findIndex((x) => x.id === b.id); if (i < 0) return J({ error: 'Not found' }, 404); const [x] = BN.splice(i, 1); await bnSave(env, co, cid, BN); await corpLog(env, co, c.name + ' (link)', [`${c.name}: beneficiary removed from the link (${x.n})`]); return out(); }
