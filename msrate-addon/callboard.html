@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Calls wallboard — MS Rate</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box}html,body{margin:0;height:100%}
+  body{font-family:Cairo,Tahoma,sans-serif;background:radial-gradient(circle at 20% 0%,#163a7c,#071534 70%);color:#fff;padding:2.2vw;display:flex;flex-direction:column;gap:1.6vw;overflow:hidden}
+  .hd{display:flex;justify-content:space-between;align-items:center}.hd h1{margin:0;font-size:2.6vw;font-weight:900;display:flex;align-items:center;gap:.8vw}.hd h1::before{content:"";width:2.2vw;height:.4vw;background:#f7c21e;border-radius:3px}
+  .clk{font-size:2.6vw;font-weight:900;direction:ltr}.clk small{display:block;font-size:1.1vw;color:#a9bcdc;text-align:end;font-weight:700}
+  .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:1.4vw}
+  .t{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:1.4vw;padding:1.3vw 1.6vw;position:relative;overflow:hidden}
+  .t::before{content:"";position:absolute;inset-inline-start:0;top:0;bottom:0;width:.45vw;background:var(--c)}
+  .t small{font-size:1.25vw;font-weight:800;color:#a9bcdc;letter-spacing:.05vw}.t b{display:block;font-size:5.4vw;font-weight:900;line-height:1.1}.t em{font-style:normal;font-size:1.2vw;font-weight:700;color:#cbd5e1}
+  .t b{font-size:4.6vw}.t.big b{font-size:4.6vw}.t.alarm{background:rgba(220,38,38,.25);border-color:#ef4444;animation:p 1.6s infinite}@keyframes p{50%{background:rgba(220,38,38,.42)}}
+  .row{display:grid;grid-template-columns:1.35fr 1fr;gap:1.4vw;flex:1;min-height:0}
+  .card{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:1.4vw;padding:1.2vw 1.6vw;overflow:hidden}
+  .card h2{margin:0 0 .8vw;font-size:1.6vw;font-weight:900}
+  .w{display:flex;justify-content:space-between;align-items:center;padding:.7vw 0;border-bottom:1px solid rgba(255,255,255,.1);font-size:1.6vw;font-weight:800}
+  .w .n{direction:ltr;unicode-bidi:embed}.w .m{font-size:1.2vw;color:#cbd5e1;font-weight:700}.ch{border-radius:.6vw;padding:.15vw .7vw;font-size:1.3vw;font-weight:900}.ch.g{background:#16a34a}.ch.y{background:#d97706}.ch.r{background:#dc2626}
+  .s{display:flex;justify-content:space-between;padding:.6vw 0;border-bottom:1px solid rgba(255,255,255,.1);font-size:1.5vw;font-weight:800}.s span{color:#cbd5e1}
+  .ok{font-size:2vw;font-weight:900;color:#4ade80;padding:1vw 0}#err{color:#fca5a5;font-weight:800}
+</style>
+</head>
+<body>
+<div class="hd"><h1 id="h1">Calls — today</h1><div class="clk" id="clk"></div></div>
+<div id="err"></div>
+<div class="tiles" id="g"></div>
+<div class="row"><div class="card"><h2 id="wh">📵 Waiting for a call back</h2><div id="wl"></div></div><div class="card"><h2 id="sh">👤 Staff today</h2><div id="sl"></div></div></div>
+<script>
+(() => {
+  const AR = (localStorage.getItem('msr-lang') || '') === 'ar'; if (AR) document.documentElement.dir = 'rtl';
+  const T = { 'Calls — today': 'المكالمات — اليوم', '📵 Waiting for a call back': '📵 تنتظر اتصال', '👤 Staff today': '👤 الموظفين اليوم', Waiting: 'تنتظر اتصال', 'Longest wait': 'أطول انتظار', Incoming: 'واردة اليوم', 'Answer rate': 'نسبة الرد', Missed: 'فايتة', 'Called back on time': 'انرد عليها في الوقت', Outgoing: 'صادرة', 'past target': 'عدّى الهدف', target: 'الهدف', min: 'د', answered: 'انرد عليها', 'Nobody is waiting 👍': 'ما أحد ينتظر 👍', 'No calls yet today': 'ما فيه مكالمات اليوم للحين', 'times': 'مرات', 'calls': 'مكالمة', 'call backs': 'رد على فايتة', 'out': 'صادرة', 'Updated': 'تحديث' };
+  const t = (s) => (AR ? T[s] : 0) || s, $ = (i) => document.getElementById(i), esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  ['h1', 'wh', 'sh'].forEach((i) => ($(i).textContent = t($(i).textContent)));
+  const KW = 3 * 3600e3, p2 = (n) => String(n).padStart(2, '0'), mins = (ms) => { const m = Math.max(0, Math.round(ms / 60e3)); return m < 60 ? `${m} ${t('min')}` : `${Math.floor(m / 60)}h${p2(m % 60)}`; };
+  let upd = 0; const clock = () => { const d = new Date(Date.now() + KW); $('clk').innerHTML = `${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}<small>${p2(d.getUTCDate())}/${p2(d.getUTCMonth() + 1)}/${String(d.getUTCFullYear()).slice(2)}${upd ? ' · ' + t('Updated') + ' ' + Math.round((Date.now() - upd) / 1000) + 's' : ''}</small>`; };
+  async function load() {
+    try { const r = await fetch('/api/x/calls?days=1', { credentials: 'same-origin', cache: 'no-store' }), D = await r.json(); if (!r.ok) throw new Error(D.error || r.status); upd = Date.now(); $('err').textContent = '';
+      const a0 = new Date(new Date(Date.now() + KW).toISOString().slice(0, 10) + 'T00:00:00+03:00').getTime(), L = D.calls.filter((c) => c.at >= a0 && !c.test), sla = D.cfg.sla * 60e3, now = Date.now();
+      const inc = L.filter((c) => c.dir === 'in' && c.st !== 'blk'), ans = inc.filter((c) => c.st === 'ans'), mis = inc.filter((c) => c.st !== 'ans'), ont = mis.filter((c) => ['cb', 'replied'].includes(c.st) && c.done_at - c.at <= sla);
+      const wait = D.calls.filter((c) => c.st === 'new' && c.dir === 'in' && !c.test), G = {}; for (const c of wait) (G[c.t8 || c.id] = G[c.t8 || c.id] || []).push(c);
+      const W = Object.values(G).map((a) => ({ c: a[0], n: a.length, first: Math.min(...a.map((x) => x.at)) })).sort((a, b) => a.first - b.first), longest = W.length ? now - W[0].first : 0, late = W.filter((w) => now - w.first > sla).length;
+      const tile = (k, v, e, c, cls = '') => `<div class="t ${cls}" style="--c:${c}"><small>${k}</small><b>${v}</b><em>${e || '&nbsp;'}</em></div>`;
+      $('g').innerHTML = tile(t('Waiting'), W.length, late ? `${late} ${t('past target')}` : `${t('target')} ${D.cfg.sla} ${t('min')}`, '#ef4444', late ? 'big alarm' : 'big') + tile(t('Longest wait'), W.length ? mins(longest) : '—', '', '#f59e0b', longest > sla ? 'alarm' : '')
+        + tile(t('Incoming'), inc.length, `${ans.length} ${t('answered')}`, '#3b82f6') + tile(t('Answer rate'), inc.length ? Math.round((ans.length / inc.length) * 100) + '%' : '—', `${mis.length} ${t('Missed')}`, '#22c55e')
+        + tile(t('Called back on time'), mis.length ? Math.round((ont.length / mis.length) * 100) + '%' : '—', `${t('target')} ${D.cfg.sla} ${t('min')}`, '#14b8a6') + tile(t('Outgoing'), L.filter((c) => c.dir === 'out').length, '', '#a78bfa');
+      $('wl').innerHTML = W.length ? W.slice(0, 7).map((w) => { const ms = now - w.first, nm = (D.names[w.c.t8] || {}).n || ''; return `<div class="w"><div><span class="n">${D.vip[w.c.t8] ? '⭐ ' : ''}${esc(w.c.num || '—')}</span> ${nm ? `<span class="m">· ${esc(nm)}</span>` : ''}${w.n > 1 ? ` <span class="m">· ${w.n} ${t('times')}</span>` : ''}${w.c.own ? ` <span class="m">· ${esc(w.c.own)}</span>` : ''}</div><span class="ch ${ms > sla ? 'r' : ms > sla / 2 ? 'y' : 'g'}">${mins(ms)}</span></div>`; }).join('') : `<div class="ok">${t('Nobody is waiting 👍')}</div>`;
+      const S = {}; const s = (u) => (S[u] = S[u] || { a: 0, c: 0, o: 0 }); for (const c of L) { if (c.dir === 'in' && c.st === 'ans' && (c.agent || c.done_by)) s(c.agent || c.done_by).a++; if (['cb', 'replied'].includes(c.st) && c.done_by) s(c.done_by).c++; if (c.dir === 'out' && (c.agent || c.by)) s(c.agent || c.by).o++; }
+      const nameOf = (u) => ((D.team.users || []).find((x) => x.u === u) || {}).name || u;
+      $('sl').innerHTML = Object.keys(S).length ? Object.entries(S).sort((a, b) => b[1].a + b[1].c + b[1].o - (a[1].a + a[1].c + a[1].o)).slice(0, 8).map(([u, x]) => `<div class="s"><b>${(D.team.on || []).includes(u) ? '🟢 ' : ''}${esc(nameOf(u))}</b><span>${x.a} ${t('calls')} · ${x.c} ${t('call backs')} · ${x.o} ${t('out')}</span></div>`).join('') : `<div class="s"><span>${t('No calls yet today')}</span></div>`;
+    } catch (e) { $('err').textContent = e.message; }
+  }
+  clock(); setInterval(clock, 1000); load(); setInterval(load, 20e3);
+})();
+</script>
+</body>
+</html>

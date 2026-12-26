@@ -24,6 +24,7 @@ import CCTEAM_PAGE from './ccteam.html';
 import { ccTeamApi, ccTick, canTeam } from './cc.js';
 import { callsApi, callsHook, callsTick, callAlert, canCalls } from './calls.js';
 import CALLS_PAGE from './calls.html';
+import CALLBOARD_PAGE from './callboard.html';
 import HEALTH_PAGE from './health.html';
 import CORP_COST from './corpcost.html';
 import CORP_LIST from './corplist.html';
@@ -350,13 +351,13 @@ export default {
         return await htmlPage(req, LP_PAGE);
       }
       // 🌐 site-wide pages (23 Dec): Rate history (Market), Customer care performance (Customers), System health (admin)
-      const sitePg = /^\/(ratehist|ccperf|ccteam|calls|health)(\.html)?$/.exec(path);
+      const sitePg = /^\/(ratehist|ccperf|ccteam|calls|callboard|health)(\.html)?$/.exec(path);
       if (sitePg) {
         const me = await whoAmI(req);
         if (!me) return Response.redirect(url.origin + '/?next=' + sitePg[1] + '.html', 302);
-        const may = sitePg[1] === 'health' ? me.admin : sitePg[1] === 'calls' ? canCalls(me) : sitePg[1] === 'ccperf' || sitePg[1] === 'ccteam' ? me.admin || me.perms.includes('customers.dash') : me.admin || me.pages.includes('competitors');
+        const may = sitePg[1] === 'health' ? me.admin : sitePg[1] === 'calls' || sitePg[1] === 'callboard' ? canCalls(me) : sitePg[1] === 'ccperf' || sitePg[1] === 'ccteam' ? me.admin || me.perms.includes('customers.dash') : me.admin || me.pages.includes('competitors');
         if (!may) return Response.redirect(url.origin + '/', 302);
-        return await htmlPage(req, sitePg[1] === 'ratehist' ? RATES_PAGE : sitePg[1] === 'ccperf' ? CC_PAGE : sitePg[1] === 'ccteam' ? CCTEAM_PAGE : sitePg[1] === 'calls' ? CALLS_PAGE : HEALTH_PAGE);
+        return await htmlPage(req, sitePg[1] === 'ratehist' ? RATES_PAGE : sitePg[1] === 'ccperf' ? CC_PAGE : sitePg[1] === 'ccteam' ? CCTEAM_PAGE : sitePg[1] === 'calls' ? CALLS_PAGE : sitePg[1] === 'callboard' ? CALLBOARD_PAGE : HEALTH_PAGE);
       }
       // 🏢 Corporate pages and their API
       const corpPg = /^\/(corpcost|corplist|corpposts)(\.html)?$/.exec(path);

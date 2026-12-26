@@ -121,3 +121,9 @@ export async function ccMorning(env, co) {
   await logMove(env, co, 'Morning', lines);
   return ['👥 Chats moved from people who are away: ' + lines.join(' · ')];
 }
+// 📞 for the calls page: users on shift right now (only those linked to the schedule), and all active users
+export async function onShiftUsers(env, co) {
+  const U = await usersOf(env, co), SH = await shifts(env, co, await mapOf(env, co)), C = await cfgOf(env, co);
+  const pool = (C.pool.length ? C.pool : U.map((u) => u.u)).filter((u) => U.some((x) => x.u === u));
+  return { on: pool.filter((u) => (SH[u] || {}).st === 'on'), users: U.map((u) => ({ u: u.u, name: u.name || u.u })) };
+}
