@@ -25,6 +25,8 @@ import { ccTeamApi, ccTick, canTeam } from './cc.js';
 import { callsApi, callsHook, callsTick, callAlert, canCalls } from './calls.js';
 import CALLS_PAGE from './calls.html';
 import CALLBOARD_PAGE from './callboard.html';
+import CCFOLLOW_PAGE from './ccfollow.html';
+import { ccxApi, ccxTick, canCcx } from './ccx.js';
 import HEALTH_PAGE from './health.html';
 import CORP_COST from './corpcost.html';
 import CORP_LIST from './corplist.html';
@@ -58,17 +60,17 @@ const PATCHES = [
   ["PAGES.filter(p => mayOpen(m, p)).forEach(p => out.push(", "PAGES.filter(p => p.id !== 'staff' && mayOpen(m, p)).forEach(p => out.push("],
   // 🌐 23 Dec: Rate history (Market), Customer care performance (Customers), System health (Overview, admins only)
   ["{ id: 'world', href: 'world.html'", "{ id: 'ratehist', href: 'ratehist.html', en: 'Rate history', short: 'Rate history', need: 'competitors', ic: '<path d=\"M3 3v18h18\"/><path d=\"M7 15l4-4 3 3 5-6\"/>' },\n    { id: 'world', href: 'world.html'"],
-  ["{ id: 'ccsetup', href: 'ccsetup.html'", "{ id: 'calls', href: 'calls.html', en: 'Calls', short: 'Calls', need: 'customers', ic: '<path d=\"M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2\"/>' },\n    { id: 'ccteam', href: 'ccteam.html', en: 'Customer care team', short: 'CC team', ic: '<circle cx=\"9\" cy=\"8\" r=\"3.2\"/><path d=\"M3 20c.6-3.4 3-5 6-5s5.4 1.6 6 5\"/><circle cx=\"17\" cy=\"9\" r=\"2.6\"/><path d=\"M16 14.2c2.6.1 4.4 1.6 5 4.8\"/>' },\n    { id: 'ccperf', href: 'ccperf.html', en: 'Customer care performance', short: 'CC performance', ic: '<path d=\"M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z\"/><path d=\"M8 12.5l2.5 2.5L16 9.5\"/>' },\n    { id: 'ccsetup', href: 'ccsetup.html'"],
+  ["{ id: 'ccsetup', href: 'ccsetup.html'", "{ id: 'ccfollow', href: 'ccfollow.html', en: 'Customer follow-up', short: 'Follow-up', ic: '<path d=\"M4 12a8 8 0 0 1 14-5.3L20 9\"/><path d=\"M20 4v5h-5\"/><path d=\"M20 12a8 8 0 0 1-14 5.3L4 15\"/><path d=\"M4 20v-5h5\"/>' },\n    { id: 'calls', href: 'calls.html', en: 'Calls', short: 'Calls', need: 'customers', ic: '<path d=\"M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2\"/>' },\n    { id: 'ccteam', href: 'ccteam.html', en: 'Customer care team', short: 'CC team', ic: '<circle cx=\"9\" cy=\"8\" r=\"3.2\"/><path d=\"M3 20c.6-3.4 3-5 6-5s5.4 1.6 6 5\"/><circle cx=\"17\" cy=\"9\" r=\"2.6\"/><path d=\"M16 14.2c2.6.1 4.4 1.6 5 4.8\"/>' },\n    { id: 'ccperf', href: 'ccperf.html', en: 'Customer care performance', short: 'CC performance', ic: '<path d=\"M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z\"/><path d=\"M8 12.5l2.5 2.5L16 9.5\"/>' },\n    { id: 'ccsetup', href: 'ccsetup.html'"],
   ["{ id: 'rcalc', href: 'rcalc.html'", "{ id: 'health', href: 'health.html', en: 'System health', short: 'Health', ic: '<path d=\"M3 12h4l3-8 4 16 3-8h4\"/>' },\n    { id: 'rcalc', href: 'rcalc.html'"],
-  ["competitors: 'comps', cbk: 'cbk',", "competitors: 'comps', ratehist: 'comps', ccperf: 'inbox', ccteam: 'inbox', calls: 'inbox', cbk: 'cbk',"],
+  ["competitors: 'comps', cbk: 'cbk',", "competitors: 'comps', ratehist: 'comps', ccperf: 'inbox', ccteam: 'inbox', calls: 'inbox', ccfollow: 'inbox', cbk: 'cbk',"],
   ["p.id === 'ccdash' ? (m.perms || []).includes('customers.dash')", "(p.id === 'ccdash' || p.id === 'ccperf' || p.id === 'ccteam') ? (m.perms || []).includes('customers.dash') : p.id === 'health' ? false"],
   ["['Overview', ['dash', 'rcalc']]", "['Overview', ['dash', 'rcalc', 'health']]"],
   ["['Market', ['competitors', 'cbk', 'world', 'egypt', 'posts']]", "['Market', ['competitors', 'ratehist', 'cbk', 'world', 'egypt', 'posts']], ['Corporate', ['corpcost', 'corplist', 'corpposts', 'corpreg']]"],
   // 🏢 23 Dec: Corporate — rate cost and rate list (Pricing), posts (Market)
   ["{ id: 'smart', href: 'smart.html'", "{ id: 'corpreg', href: 'corpreg.html', en: 'Corporate Registration', short: 'Corp. register', ic: '<path d=\"M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z\"/><path d=\"M14 3v6h6M8 13h8M8 17h5\"/>' },\n    { id: 'corpcost', href: 'corpcost.html', en: 'Corporate Cost Rate', short: 'Corp. cost', ic: '<rect x=\"4\" y=\"3\" width=\"16\" height=\"18\" rx=\"2\"/><path d=\"M9 7h2M13 7h2M9 11h2M13 11h2M9 15h2M13 15h2\"/>' },\n    { id: 'corplist', href: 'corplist.html', en: 'Corporate Internal List', short: 'Corp. list', ic: '<path d=\"M3 21h18M5 21V7l7-4 7 4v14\"/><path d=\"M9 21v-6h6v6\"/>' },\n    { id: 'corpposts', href: 'corpposts.html', en: 'Corporate Rate Post', short: 'Corp. posts', ic: '<rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"3\"/><path d=\"M7 9h10M7 13h6\"/>' },\n    { id: 'smart', href: 'smart.html'"],
   ["    Reports: '<path d=\"M4 20V10M10 20V4M16 20v-7M21 20H3\"/>',", "    Corporate: '<rect x=\"4\" y=\"3\" width=\"16\" height=\"18\" rx=\"2\"/><path d=\"M9 7h2M13 7h2M9 11h2M13 11h2M10 21v-4h4v4\"/>',\n    Reports: '<path d=\"M4 20V10M10 20V4M16 20v-7M21 20H3\"/>',"],
-  ["['Customers', ['customers', 'ccdash', 'ccsetup']]", "['Customers', ['customers', 'ccdash', 'calls', 'ccperf', 'ccteam', 'ccsetup']]"],
-  ["'Competitors rate': 'أسعار المنافسين',", "'Competitors rate': 'أسعار المنافسين', 'Corporate': 'الشركات', 'Corporate Cost Rate': 'تكلفة أسعار الشركات', 'Corp. cost': 'تكلفة الشركات', 'Corporate Internal List': 'قائمة أسعار الشركات', 'Corp. list': 'قائمة الشركات', 'Corporate Rate Post': 'صور أسعار الشركات', 'Corp. posts': 'صور الشركات', 'Corporate Registration': 'تسجيل الشركات', 'Corp. register': 'تسجيل الشركات', 'Rate history': 'سجل الأسعار', 'Customer care performance': 'أداء خدمة العملاء', 'Customer care team': 'فريق خدمة العملاء', 'Calls': 'المكالمات', 'CC team': 'فريق العملاء', 'CC performance': 'أداء خدمة العملاء', 'System health': 'صحة السيستم', 'Health': 'صحة السيستم',"],
+  ["['Customers', ['customers', 'ccdash', 'ccsetup']]", "['Customers', ['customers', 'ccdash', 'ccfollow', 'calls', 'ccperf', 'ccteam', 'ccsetup']]"],
+  ["'Competitors rate': 'أسعار المنافسين',", "'Competitors rate': 'أسعار المنافسين', 'Corporate': 'الشركات', 'Corporate Cost Rate': 'تكلفة أسعار الشركات', 'Corp. cost': 'تكلفة الشركات', 'Corporate Internal List': 'قائمة أسعار الشركات', 'Corp. list': 'قائمة الشركات', 'Corporate Rate Post': 'صور أسعار الشركات', 'Corp. posts': 'صور الشركات', 'Corporate Registration': 'تسجيل الشركات', 'Corp. register': 'تسجيل الشركات', 'Rate history': 'سجل الأسعار', 'Customer care performance': 'أداء خدمة العملاء', 'Customer care team': 'فريق خدمة العملاء', 'Calls': 'المكالمات', 'Customer follow-up': 'متابعة العملاء', 'Follow-up': 'المتابعة', 'CC team': 'فريق العملاء', 'CC performance': 'أداء خدمة العملاء', 'System health': 'صحة السيستم', 'Health': 'صحة السيستم',"],
   ["'Staff incentive': 'حوافز الموظفين',", "'Staff incentive': 'حوافز الموظفين', 'Staff list': 'قائمة الموظفين', 'Team today': 'الفريق اليوم', 'Daily schedule': 'جدول الدوام', 'View schedule': 'عرض الجدول', 'Staff report': 'تقرير الموظفين', 'Leave plan 2027': 'خطة الإجازات 2027',"],
 ];
 function patchMs(src) {
@@ -351,13 +353,13 @@ export default {
         return await htmlPage(req, LP_PAGE);
       }
       // 🌐 site-wide pages (23 Dec): Rate history (Market), Customer care performance (Customers), System health (admin)
-      const sitePg = /^\/(ratehist|ccperf|ccteam|calls|callboard|health)(\.html)?$/.exec(path);
+      const sitePg = /^\/(ratehist|ccperf|ccteam|calls|callboard|ccfollow|health)(\.html)?$/.exec(path);
       if (sitePg) {
         const me = await whoAmI(req);
         if (!me) return Response.redirect(url.origin + '/?next=' + sitePg[1] + '.html', 302);
-        const may = sitePg[1] === 'health' ? me.admin : sitePg[1] === 'calls' || sitePg[1] === 'callboard' ? canCalls(me) : sitePg[1] === 'ccperf' || sitePg[1] === 'ccteam' ? me.admin || me.perms.includes('customers.dash') : me.admin || me.pages.includes('competitors');
+        const may = sitePg[1] === 'health' ? me.admin : sitePg[1] === 'calls' || sitePg[1] === 'callboard' ? canCalls(me) : sitePg[1] === 'ccfollow' ? canCcx(me) : sitePg[1] === 'ccperf' || sitePg[1] === 'ccteam' ? me.admin || me.perms.includes('customers.dash') : me.admin || me.pages.includes('competitors');
         if (!may) return Response.redirect(url.origin + '/', 302);
-        return await htmlPage(req, sitePg[1] === 'ratehist' ? RATES_PAGE : sitePg[1] === 'ccperf' ? CC_PAGE : sitePg[1] === 'ccteam' ? CCTEAM_PAGE : sitePg[1] === 'calls' ? CALLS_PAGE : sitePg[1] === 'callboard' ? CALLBOARD_PAGE : HEALTH_PAGE);
+        return await htmlPage(req, sitePg[1] === 'ratehist' ? RATES_PAGE : sitePg[1] === 'ccperf' ? CC_PAGE : sitePg[1] === 'ccteam' ? CCTEAM_PAGE : sitePg[1] === 'calls' ? CALLS_PAGE : sitePg[1] === 'callboard' ? CALLBOARD_PAGE : sitePg[1] === 'ccfollow' ? CCFOLLOW_PAGE : HEALTH_PAGE);
       }
       // 🏢 Corporate pages and their API
       const corpPg = /^\/(corpcost|corplist|corpposts)(\.html)?$/.exec(path);
@@ -387,6 +389,7 @@ export default {
         if (!env.DB) return json({ error: 'Database not linked' }, 500);
         return await corpApi(req, env, me, url, (co) => pushAdmins(env, co, 'high'));
       }
+      if (path === '/api/x/ccx') { const me = await whoAmI(req); if (!me) return json({ error: 'Sign in again' }, 401); if (!env.DB) return json({ error: 'Database not linked' }, 500); return await ccxApi(req, env, me, url); }
       if (path === '/api/x/calls') { const me = await whoAmI(req); if (!me) return json({ error: 'Sign in again' }, 401); if (!env.DB) return json({ error: 'Database not linked' }, 500); return await callsApi(req, env, me, url); }
       if (path === '/api/x/ccteam') { const me = await whoAmI(req); if (!me) return json({ error: 'Sign in again' }, 401); if (!env.DB) return json({ error: 'Database not linked' }, 500); return await ccTeamApi(req, env, me, url); }
       if (path === '/api/x/rates' || path === '/api/x/cc' || path === '/api/x/health') {
@@ -520,7 +523,7 @@ export default {
     if (/^\/customers(\.html)?$/.test(path) && req.method === 'GET' && r.status === 200 && /text\/html/.test(r.headers.get('Content-Type') || '')) {
       const me = await whoAmI(req).catch(() => null);
       if (me && env.DB) me.kxc = await corpRights(env, me).catch(() => null);
-      if (me && (me.admin || corpSee(me) || (me.kxc && me.kxc.reg))) {
+      if (me && (me.admin || canCcx(me) || corpSee(me) || (me.kxc && me.kxc.reg))) {
         let html = await r.text(); const m = /<script\b[^>]*\snonce="([^"]+)"/.exec(html) || /\snonce="([^"]+)"/.exec(html), nonce = m ? ` nonce="${m[1]}"` : '';
         const tag = `<script${nonce}>${CC_CORP_JS.replace(/<\/script/gi, '<\\/script')}</script>`;
         html = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, (h) => h + tag) : tag + html;   // first, so it sees the chat list the page loads
@@ -541,7 +544,7 @@ export default {
       }
     }
     // 🏢 Al Muzaini: read it from here on the minute timer and whenever the rates are opened (at most once a minute)
-    if (ctx && path === '/api/tick' && req.method === 'POST') { ctx.waitUntil(deskMorning(env).catch(() => {})); ctx.waitUntil(ccTick(env).catch(() => {})); ctx.waitUntil(callsTick(env, (co) => pushAdmins(env, co, 'high')).catch(() => {})); ctx.waitUntil(healthTick(env, (co) => pushAdmins(env, co, 'high')).catch(() => {})); ctx.waitUntil(corpTick(env, (co) => pushAdmins(env, co, 'high')).catch(() => {})); }
+    if (ctx && path === '/api/tick' && req.method === 'POST') { ctx.waitUntil(deskMorning(env).catch(() => {})); ctx.waitUntil(ccTick(env).catch(() => {})); ctx.waitUntil(callsTick(env, (co) => pushAdmins(env, co, 'high')).catch(() => {})); ctx.waitUntil(ccxTick(env, (co) => pushAdmins(env, co, 'high')).catch(() => {})); ctx.waitUntil(healthTick(env, (co) => pushAdmins(env, co, 'high')).catch(() => {})); ctx.waitUntil(corpTick(env, (co) => pushAdmins(env, co, 'high')).catch(() => {})); }
     if (ctx && ((path === '/api/tick' && req.method === 'POST') || (path === '/api/comp-rates' && req.method === 'GET'))) ctx.waitUntil(tryRead(env, req.cf && req.cf.colo, path === '/api/tick' ? 'timer' : 'page').catch(() => {}));
     // 🔎 until 24 Dec: keep a copy of the Competitor Rates page code and of the answers it reads (rates only, no sign-in data),
     //    to see where each company's rates come from (Al Muzaini fails since its servers stopped answering from abroad)

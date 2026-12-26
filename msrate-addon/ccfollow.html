@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Customer follow-up — MS Rate</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box}
+  .card,.k,.sum,.it,.dlg .box{color:#13234a}
+  body{margin:0;font-family:Cairo,Tahoma,sans-serif;color:#13234a}
+  main{max-width:1440px;margin:0 auto;padding:26px 22px 60px}
+  .top{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+  .eyebrow{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:800;letter-spacing:2px;color:#a9bcdc}
+  .eyebrow::before{content:"";width:22px;height:3px;border-radius:2px;background:#f7c21e}
+  h1{font-size:28px;font-weight:800;margin:6px 0 4px}
+  .sub{font-size:14px;margin:0}
+  .fl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .fl select,.fl input{height:38px;border:1.5px solid #d5ddec;border-radius:10px;font:inherit;font-weight:700;font-size:13px;padding:0 10px;background:#fff;color:#13234a}
+  .card{background:#fff;border-radius:16px;box-shadow:0 10px 30px rgba(5,20,60,.25);overflow:hidden;margin-bottom:14px}
+  .ch{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 18px;border-bottom:1px solid #edf1f8;flex-wrap:wrap}
+  .ch h2{margin:0;font-size:16px;font-weight:800;display:flex;align-items:center;gap:8px}
+  .ch h2 .c{background:#fee2e2;color:#b91c1c;border-radius:999px;font-size:12px;padding:0 9px;line-height:22px}
+  .ch .note{font-size:12.5px;color:#64748b;font-weight:700}
+  .kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:14px}
+  .k{background:#fff;border-radius:14px;padding:12px 14px 10px;position:relative;overflow:hidden;box-shadow:0 10px 30px rgba(5,20,60,.2)}
+  .k::before{content:"";position:absolute;inset-inline-start:0;top:0;bottom:0;width:4px;background:var(--c)}
+  .k small{display:block;font-size:11.5px;font-weight:800;letter-spacing:.4px;color:#5b6b8c;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .k b{font-size:28px;font-weight:900;line-height:1.25;display:block}
+  .k em{font-style:normal;font-size:12px;font-weight:700;color:#7a879f}
+  .grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:14px;align-items:start}
+  .grid .card{margin:0}
+  table{border-collapse:collapse;width:100%;font-size:13px}
+  th{background:#0e3a6e;color:#fff;padding:8px 10px;font-weight:800;text-align:start;white-space:nowrap}
+  td{padding:8px 10px;border-bottom:1px solid #eef2f7;vertical-align:middle}
+  td.n{text-align:center;white-space:nowrap}
+  .tw{overflow-x:auto}
+  .tp{display:inline-block;border-radius:8px;padding:2px 8px;font-size:12px;font-weight:900;white-space:nowrap}
+  .tp.g{background:#dcfce7;color:#166534}.tp.y{background:#fef3c7;color:#92400e}.tp.r{background:#fee2e2;color:#b91c1c}.tp.x{background:#f1f5f9;color:#475569}.tp.b{background:#e0e7ff;color:#1e3a8a}
+  .days{display:grid;gap:4px;align-items:end;height:170px;padding:14px 18px 4px}
+  .days .d{display:flex;flex-direction:column;justify-content:flex-end;height:100%;position:relative;cursor:default}
+  .days .d i{display:block;background:#257de0;border-radius:4px 4px 0 0;min-height:2px}
+  .days .d b{position:absolute;left:0;right:0;text-align:center;font-size:11px;font-weight:800;color:#13234a}
+  .dl{display:grid;gap:4px;padding:0 18px 12px;font-size:10.5px;color:#7a879f;font-weight:700;text-align:center}
+  .heat{display:grid;grid-template-columns:38px repeat(24,minmax(0,1fr));gap:2px;padding:12px 18px 6px;font-size:10px;font-weight:700;color:#7a879f}
+  .heat .c{aspect-ratio:1/1;border-radius:3px;background:#f1f5f9}
+  .heat .l{display:flex;align-items:center}
+  .heat .h{text-align:center}
+  .lgh{display:flex;align-items:center;gap:6px;padding:2px 18px 12px;font-size:11.5px;color:#7a879f;font-weight:700}
+  .lgh i{width:16px;height:10px;border-radius:2px;display:inline-block}
+  .li{display:flex;align-items:center;gap:10px;padding:9px 18px;border-bottom:1px solid #f1f4fa;font-size:13.5px}
+  .li:last-child{border-bottom:0}
+  .li .t{flex:1;min-width:0}.li .t b{display:block;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.li .t span{font-size:12px;color:#7a879f;font-weight:700}
+  .ic{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font-size:15px;background:#eef2fb;flex:none}
+  .none{padding:16px 18px;color:#64748b;font-weight:700;font-size:13.5px}
+  .btn{height:34px;border-radius:9px;border:0;font:inherit;font-weight:800;font-size:13px;padding:0 13px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none;white-space:nowrap;background:#eef2fb;color:#1d3a9a}
+  .err{background:#fee2e2;color:#991b1b;border-radius:12px;padding:10px 14px;font-weight:800;margin-bottom:12px}
+  .sk{height:220px;border-radius:16px;background:linear-gradient(90deg,rgba(255,255,255,.06),rgba(255,255,255,.14),rgba(255,255,255,.06));background-size:200% 100%;animation:sh 1.2s infinite}
+  @keyframes sh{to{background-position:-200% 0}}
+  .who{font-weight:800}
+  .bar{height:8px;background:#eef2f7;border-radius:6px;overflow:hidden;min-width:50px;flex:1}.bar i{display:block;height:100%}
+  .pc{display:flex;align-items:center;gap:8px}.pc b{min-width:38px;text-align:end}
+  @media (max-width:1100px){.grid{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  @media (max-width:700px){main{padding:18px 12px 100px}h1{font-size:23px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.k b{font-size:23px}.heat{grid-template-columns:30px repeat(24,minmax(0,1fr));gap:1px;padding:10px 10px 6px}.heat .h:nth-child(odd){visibility:hidden}.days{padding:12px 10px 4px}.dl{padding:0 10px 10px}td,th{padding:7px 7px}}
+  .btn{height:32px;border:0;border-radius:9px;font:inherit;font-weight:800;font-size:12.5px;padding:0 11px;cursor:pointer;background:#0e3a6e;color:#fff;white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center;gap:4px}.btn.g{background:#eef2ff;color:#0e3a6e;border:1px solid #c7d2fe}.btn.w{background:#16a34a}.btn.x{background:#f1f5f9;color:#475569}
+  .acts{display:flex;gap:5px;flex-wrap:wrap}.wt td{background:#fffbeb}.big{font-size:15px;font-weight:900;direction:ltr;unicode-bidi:embed}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap}.tabs button{height:32px;border:1.5px solid #d5ddec;border-radius:9px;background:#fff;font:inherit;font-weight:800;font-size:12.5px;padding:0 11px;cursor:pointer;color:#13234a}.tabs button.on{background:#0e3a6e;color:#fff;border-color:#0e3a6e}
+  .frm{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:12px 18px}.frm input,.frm select{height:36px;border:1.5px solid #d5ddec;border-radius:9px;font:inherit;font-size:13px;padding:0 9px}
+  .hk{padding:12px 18px;font-size:13px}.hk code{display:block;background:#f4f7fd;border:1px solid #dbe3f1;border-radius:9px;padding:9px 11px;direction:ltr;word-break:break-all;margin:8px 0;font-size:12.5px}
+  .chart{padding:10px 18px 14px}.lgd{display:flex;gap:14px;font-size:12.5px;font-weight:700;color:#475569;margin-bottom:6px}.lgd i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-inline-end:5px;vertical-align:-1px}
+  .src{font-size:11.5px;font-weight:800;border-radius:7px;padding:1px 7px;background:#f1f5f9;color:#475569}.src.wa{background:#dcfce7;color:#166534}.src.phone{background:#e0e7ff;color:#1e3a8a}
+  #tip{position:fixed;pointer-events:none;background:#13234a;color:#fff;font-size:12px;font-weight:700;padding:6px 9px;border-radius:8px;display:none;z-index:99}
+  #toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#13234a;color:#fff;padding:10px 18px;border-radius:12px;font-weight:700;display:none;z-index:99}
+  .kpis{gap:8px;margin-bottom:12px}.k{padding:8px 12px 7px;border-radius:12px}.k small{font-size:10.5px}.k b{font-size:21px;line-height:1.2}.k em{font-size:11px}
+  .ok{padding:14px 18px;font-weight:800;color:#166534}.mt{padding:8px 0;color:#64748b;font-weight:700}.ph{direction:ltr;unicode-bidi:isolate;display:inline-block;color:#64748b}.bad{color:#b91c1c;font-weight:900}.li{padding:6px 0;border-bottom:1px dashed #e5eaf2;font-size:13px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .frm{flex-direction:column;align-items:stretch}.frm textarea{border:1.5px solid #d5ddec;border-radius:9px;font:inherit;font-size:13px;padding:8px;width:100%}
+  td select{height:30px;border:1.5px solid #d5ddec;border-radius:8px;font:inherit;font-size:12px;padding:0 5px;max-width:160px;background:#fff}
+  .rb{display:grid;grid-template-columns:60px 1fr 140px;gap:8px;align-items:center;font-size:13px;font-weight:700;margin:6px 0}.rb div{background:#f1f5f9;border-radius:6px;height:14px;overflow:hidden}.rb i{display:block;height:100%;background:#2563eb;border-radius:6px}.rb b:last-child{text-align:end}
+  .hbs{display:grid;grid-template-columns:repeat(24,1fr);gap:3px;height:110px;align-items:end;margin-top:6px}.hb{height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}.hb i{display:block;width:100%;background:#0891b2;border-radius:3px 3px 0 0}.hb span{font-size:10.5px;color:#64748b;height:14px}
+  @media(max-width:760px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<main>
+  <div class="top"><div><div class="eyebrow" id="eb">CUSTOMERS</div><h1 id="h1">Customer follow-up</h1><p class="sub" id="sub"></p></div>
+    <div class="fl"><select id="rng"><option value="1">Today</option><option value="7" selected>Last 7 days</option><option value="30">Last 30 days</option></select><button class="btn g" id="pic" type="button">🖼 Weekly report picture</button><button class="btn g" id="rf" type="button">↻</button></div></div>
+  <div id="err"></div>
+  <div id="app"><div class="sk"></div></div>
+</main>
+<div id="tip"></div><div id="toast"></div>
+<script>
+(() => {
+  const AR = (localStorage.getItem('msr-lang') || '') === 'ar';
+  if (AR) document.documentElement.dir = 'rtl';
+  const T = { CUSTOMERS: 'العملاء', 'Customer follow-up': 'متابعة العملاء', subTxt: 'اللي كتبوا بعد الدوام، اللي ينتظرون رد طويل، واللي ما رجعوا — مع تقييم العملاء وأكثر العملات اللي يسألون عنها', Today: 'اليوم', 'Last 7 days': 'آخر 7 أيام', 'Last 30 days': 'آخر 30 يوم', '🖼 Weekly report picture': '🖼 صورة التقرير الأسبوعي',
+    'Wrote after hours': 'كتبوا بعد الدوام', 'Waiting over 1 hour': 'ينتظرون أكثر من ساعة', "Didn't come back": 'ما رجعوا', 'Customer rating': 'تقييم العملاء', 'Asked about a currency': 'سألوا عن عملة', 'of messages': 'من الرسائل',
+    'After-hours chats': 'محادثات بعد الدوام', ahNote: 'كتبوا والمكتب مسكّر ({o}–{c}) وما انرد عليهم للحين.', 'Morning message': 'رسالة الصباح', 'Reply to all': 'رد على الكل', 'Save as default': 'احفظها كأساسية', sendAsk: 'ترسل هالرسالة بالواتساب لـ {n} عميل؟', Sent: 'انرسلت', Saved: 'انحفظ', 'Nobody 👍': 'ما أحد 👍',
+    'Chats waiting too long': 'محادثات تنتظر رد طويل', stNote: 'آخر رسالة من العميل وما انرد عليها أكثر من ساعة وقت الدوام. يوصل تنبيه للأدمن لكل محادثة.', 'Office closed now — this list starts again when you open.': 'المكتب مسكّر الحين — هالقائمة ترجع لما تفتحون.', Customer: 'العميل', With: 'عند', Waiting: 'ينتظر', Move: 'انقل', '— move to —': '— انقل إلى —', 'Open chat': 'افتح المحادثة', Moved: 'انتقلت', Nobody: 'من غير مسؤول',
+    'Customers who did not come back': 'عملاء ما رجعوا', fuNote: 'سألوا وانرد عليهم، وما كتبوا من يومين لأسبوع. تابعهم برسالة أو اتصال.', Asked: 'آخر رسالة منه', Messages: 'رسائله', 'Followed up': 'تابعته', 'Follow-up text': 'نص المتابعة', fuTxt: 'Hello! Just checking if you still need help with your transfer — today\'s rates are good. We are happy to help.',
+    'Customer rating by staff': 'تقييم العملاء لكل موظف', rOff: 'تقييم العملاء مطفي. شغّله من Customer Care setup (رسالة التقييم بعد إغلاق المحادثة) عشان تطلع التقييمات هنا.', Staff: 'الموظف', Ratings: 'تقييمات', Average: 'المتوسط', Low: 'سيئة', 'Low ratings to follow': 'تقييمات سيئة تحتاج متابعة', 'No ratings in this time.': 'ما فيه تقييمات في هالفترة.',
+    'Currencies customers ask about': 'العملات اللي يسألون عنها', cNote: 'من رسائل العملاء (عدّ فقط).', Peak: 'وقت الذروة', 'No currency asked in this time.': 'ما أحد سأل عن عملة في هالفترة.', min: 'د', 'Questions by hour': 'الأسئلة حسب الساعة', VIP: 'VIP', 'needs care': 'يحتاج انتباه' };
+  const EN = { subTxt: 'People who wrote after hours, chats waiting too long and customers who did not come back — with customer ratings and the currencies they ask about', ahNote: 'Wrote while the office was closed ({o}–{c}) and have no answer yet.', sendAsk: 'Send this WhatsApp message to {n} customers?', stNote: 'The customer wrote last and has had no answer for over an hour during working hours. The admin gets an alert for each chat.', fuNote: 'They asked, got an answer, and have not written for 2 days to a week. Follow up with a message or a call.', rOff: 'Customer rating is off. Turn it on in Customer Care setup (the rating message after a chat is closed) to see ratings here.', cNote: 'From customer messages (counted only).' };
+  const t = (s) => (AR ? T[s] : EN[s]) || s;
+  const $ = (id) => document.getElementById(id), esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const toast = (m) => { const x = $('toast'); x.textContent = m; x.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => (x.style.display = 'none'), 2800); };
+  ['eb', 'h1', 'pic'].forEach((i) => ($(i).textContent = t($(i).textContent))); $('sub').textContent = t('subTxt'); [...$('rng').options].forEach((o) => (o.textContent = t(o.textContent)));
+  const KW = 3 * 3600e3, p2 = (n) => String(n).padStart(2, '0'), dt = (ms) => { const d = new Date(ms + KW); return `${p2(d.getUTCDate())}/${p2(d.getUTCMonth() + 1)}/${String(d.getUTCFullYear()).slice(2)} ${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}`; };
+  const mins = (m) => (m < 60 ? `${m} ${t('min')}` : m < 2880 ? `${Math.floor(m / 60)}h${p2(m % 60)}` : `${Math.floor(m / 1440)}d`);
+  const api = async (b) => { const r = await fetch('/api/x/ccx' + (b ? '' : '?v=lists&days=' + $('rng').value), b ? { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) } : { credentials: 'same-origin', cache: 'no-store' }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || r.status); return j; };
+  const send = async (cid, txt) => { const r = await fetch('/api/inbox/send', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cid, txt }) }); return r.ok; };
+  let D = null, USERS = [], ADMIN = false, FUTXT = localStorage.getItem('kxFuTxt') || t('fuTxt');
+  const nmB = (r) => `${r.vip ? '⭐ ' : r.warn ? '⚠ ' : ''}<b>${esc(r.name)}</b>${r.phone ? `<br><small class="ph">${esc(r.phone)}</small>` : ''}`;
+  const un = (u) => (USERS.find((x) => x.u === u) || {}).name || u;
+  const openA = (cid) => `<a class="btn g" href="/customers.html#${encodeURIComponent(cid)}" target="_blank" rel="noopener">${t('Open chat')}</a>`;
+  function draw() {
+    const R = D.ratings, rN = R.staff.reduce((s, x) => s + x.n, 0), rAvg = rN ? R.staff.reduce((s, x) => s + x.avg * x.n, 0) / rN : null, cMax = Math.max(1, ...D.curs.map((c) => c.n));
+    const mv = (r) => `<div class="acts"><select data-mvsel="${esc(r.cid)}"><option value="">${t('— move to —')}</option>${USERS.filter((u) => u.u !== r.who).map((u) => `<option value="${esc(u.u)}">${esc(u.name)}</option>`).join('')}</select><button class="btn" type="button" data-mv="${esc(r.cid)}">${t('Move')}</button>${openA(r.cid)}</div>`;
+    $('app').innerHTML = `<div class="kpis">
+        <div class="k" style="--c:#6366f1"><small>${t('Wrote after hours')}</small><b>${D.after.length}</b></div>
+        <div class="k" style="--c:#dc2626"><small>${t('Waiting over 1 hour')}</small><b>${D.stale.length}</b></div>
+        <div class="k" style="--c:#f59e0b"><small>${t("Didn't come back")}</small><b>${D.follow.length}</b></div>
+        <div class="k" style="--c:#16a34a"><small>${t('Customer rating')}</small><b>${rAvg == null ? '—' : rAvg.toFixed(1) + ' / 5'}</b><em>${rN || ''}</em></div>
+        <div class="k" style="--c:#0891b2"><small>${t('Asked about a currency')}</small><b>${D.asked}</b><em>${D.msgs ? Math.round((D.asked / D.msgs) * 100) + '% ' + t('of messages') : ''}</em></div></div>
+      <div class="card"><div class="ch"><h2>🌙 ${t('After-hours chats')} ${D.after.length ? `<span class="c">${D.after.length}</span>` : ''}</h2><span class="note">${t('ahNote').replace('{o}', D.cfg.open).replace('{c}', D.cfg.close)}</span></div>
+        ${D.after.length ? `<div class="frm"><b>${t('Morning message')}</b><textarea id="amT" rows="2" dir="auto">${esc(D.cfg.morning)}</textarea><div class="acts"><button class="btn w" type="button" id="amS">💬 ${t('Reply to all')} (${D.after.length})</button>${ADMIN ? `<button class="btn g" type="button" id="amD">${t('Save as default')}</button>` : ''}</div></div>
+        <div class="tw"><table><thead><tr><th>${t('Customer')}</th><th>${t('Asked')}</th><th>${t('With')}</th><th></th></tr></thead><tbody>${D.after.map((r) => `<tr><td>${nmB(r)}</td><td>${dt(r.at)}</td><td>${esc(r.who ? un(r.who) : t('Nobody'))}</td><td>${openA(r.cid)}</td></tr>`).join('')}</tbody></table></div>` : `<div class="ok">${t('Nobody 👍')}</div>`}</div>
+      <div class="card"><div class="ch"><h2>⏳ ${t('Chats waiting too long')} ${D.stale.length ? `<span class="c">${D.stale.length}</span>` : ''}</h2><span class="note">${t('stNote')}</span></div>
+        ${D.nowAfter ? `<div class="ok" style="color:#475569">${t('Office closed now — this list starts again when you open.')}</div>` : D.stale.length ? `<div class="tw"><table><thead><tr><th>${t('Customer')}</th><th>${t('With')}</th><th>${t('Waiting')}</th><th></th></tr></thead><tbody>${D.stale.map((r) => `<tr><td>${nmB(r)}</td><td><b>${esc(un(r.who))}</b></td><td><span class="tp ${r.min > 180 ? 'r' : 'y'}">${mins(r.min)}</span></td><td>${mv(r)}</td></tr>`).join('')}</tbody></table></div>` : `<div class="ok">${t('Nobody 👍')}</div>`}</div>
+      <div class="card"><div class="ch"><h2>🔁 ${t('Customers who did not come back')} ${D.follow.length ? `<span class="c">${D.follow.length}</span>` : ''}</h2><span class="note">${t('fuNote')}</span></div>
+        ${D.follow.length ? `<div class="frm"><b>${t('Follow-up text')}</b><textarea id="fuT" rows="2" dir="auto">${esc(FUTXT)}</textarea></div><div class="tw"><table><thead><tr><th>${t('Customer')}</th><th>${t('Asked')}</th><th>${t('Messages')}</th><th>${t('With')}</th><th></th></tr></thead><tbody>${D.follow.map((r) => `<tr><td>${nmB(r)}</td><td>${dt(r.asked)}</td><td class="n">${r.n}</td><td>${esc(r.who ? un(r.who) : '—')}</td><td><div class="acts"><button class="btn w" type="button" data-fs="${esc(r.cid)}">💬 ${t('Follow-up text')}</button>${r.phone ? `<a class="btn" href="tel:+${String(r.phone).replace(/\D/g, '')}">📞</a>` : ''}${openA(r.cid)}<button class="btn x" type="button" data-fu="${esc(r.cid)}">✓ ${t('Followed up')}</button></div></td></tr>`).join('')}</tbody></table></div>` : `<div class="ok">${t('Nobody 👍')}</div>`}</div>
+      <div class="grid"><div class="card"><div class="ch"><h2>⭐ ${t('Customer rating by staff')}</h2></div>${!R.on && !rN ? `<div class="hk">${t('rOff')}</div>` : rN ? `<div class="tw"><table><thead><tr><th>${t('Staff')}</th><th>${t('Ratings')}</th><th>${t('Average')}</th><th>${t('Low')}</th></tr></thead><tbody>${R.staff.map((s) => `<tr><td><b>${esc(s.by)}</b></td><td class="n">${s.n}</td><td class="n"><span class="tp ${s.avg >= 4.5 ? 'g' : s.avg >= 3.5 ? 'y' : 'r'}">${s.avg.toFixed(1)}</span></td><td class="n ${s.low ? 'bad' : ''}">${s.low}</td></tr>`).join('')}</tbody></table></div>${R.low.length ? `<div class="hk"><b>${t('Low ratings to follow')}</b>${R.low.map((l) => `<div class="li">${'★'.repeat(l.v)}${'☆'.repeat(5 - l.v)} · ${esc(l.name)} · ${esc(l.by)} · ${dt(l.at)} ${openA(l.cid)}</div>`).join('')}</div>` : ''}` : `<div class="hk">${t('No ratings in this time.')}</div>`}</div>
+        <div class="card"><div class="ch"><h2>💱 ${t('Currencies customers ask about')}</h2><span class="note">${t('cNote')}</span></div><div class="chart">${D.curs.length ? D.curs.slice(0, 12).map((c) => `<div class="rb"><span><b>${c.c}</b></span><div><i style="width:${(c.n / cMax) * 100}%"></i></div><b>${c.n} · ${t('Peak')} ${p2(c.peak)}:00</b></div>`).join('') + `<div style="margin-top:12px;font-weight:800;font-size:13px">${t('Questions by hour')}</div>${bars(D.hours)}` : `<div class="mt">${t('No currency asked in this time.')}</div>`}</div></div></div>`;
+    const Q = (s) => document.querySelectorAll(s);
+    if ($('amS')) $('amS').onclick = async () => { const txt = $('amT').value.trim(); if (!txt) return; if (!confirm(t('sendAsk').replace('{n}', D.after.length))) return; let ok = 0; for (const r of D.after) if (await send(r.cid, txt).catch(() => false)) ok++; toast(`${t('Sent')}: ${ok}/${D.after.length}`); load(); };
+    if ($('amD')) $('amD').onclick = () => api({ act: 'amtxt', txt: $('amT').value }).then(() => toast(t('Saved')), (e) => toast(e.message));
+    if ($('fuT')) $('fuT').oninput = () => { FUTXT = $('fuT').value; localStorage.setItem('kxFuTxt', FUTXT); };
+    Q('[data-fs]').forEach((b) => (b.onclick = async () => { if (!confirm(t('sendAsk').replace('{n}', 1))) return; if (await send(b.dataset.fs, FUTXT).catch(() => false)) { await api({ act: 'fu', cid: b.dataset.fs }); toast(t('Sent')); load(); } else toast('✕'); }));
+    Q('[data-fu]').forEach((b) => (b.onclick = () => api({ act: 'fu', cid: b.dataset.fu }).then(() => { toast(t('Saved')); load(); }, (e) => toast(e.message))));
+    Q('[data-mv]').forEach((b) => (b.onclick = async () => { const u = document.querySelector(`[data-mvsel="${CSS.escape(b.dataset.mv)}"]`).value; if (!u) return; const r = await fetch('/api/inbox/conv', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cid: b.dataset.mv, who: u }) }); toast(r.ok ? t('Moved') : '✕'); load(); }));
+    Q('.hb').forEach((g) => { g.onmousemove = (e) => { const tp = $('tip'); tp.textContent = g.dataset.tip; tp.style.display = 'block'; tp.style.left = Math.min(e.clientX + 12, innerWidth - 150) + 'px'; tp.style.top = e.clientY + 12 + 'px'; }; g.onmouseleave = () => ($('tip').style.display = 'none'); });
+  }
+  const bars = (H) => { const mx = Math.max(1, ...H); return `<div class="hbs" style="direction:ltr">${H.map((v, h) => `<div class="hb" data-tip="${p2(h)}:00 · ${v}"><i style="height:${Math.max(v ? 4 : 0, (v / mx) * 100)}%"></i><span>${h % 3 ? '' : p2(h)}</span></div>`).join('')}</div>`; };
+  // 🖼 the weekly picture: chats, calls, answer time, staff
+  $('pic').onclick = async () => { await document.fonts.ready; const day = (ms) => new Date(ms + KW).toISOString().slice(0, 10), to = day(Date.now()), from = day(Date.now() - 6 * 864e5);
+    const [cc, ca] = await Promise.all([fetch(`/api/x/cc?from=${from}&to=${to}`, { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).catch(() => null), fetch('/api/x/calls?days=7', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).catch(() => null)]);
+    const cv = document.createElement('canvas'); cv.width = 1080; cv.height = 1350; const x = cv.getContext('2d'), F = (w, z) => `${w} ${z}px Cairo, Tahoma, sans-serif`;
+    const g = x.createLinearGradient(0, 0, 0, 1350); g.addColorStop(0, '#0b1d4d'); g.addColorStop(1, '#123a7a'); x.fillStyle = g; x.fillRect(0, 0, 1080, 1350); x.direction = AR ? 'rtl' : 'ltr'; x.textAlign = 'center';
+    const dmy = (d) => d.split('-').reverse().join('/').replace(/\/(\d\d)(\d\d)$/, '/$2');
+    x.fillStyle = '#f7c21e'; x.font = F(800, 26); x.fillText(AR ? 'خدمة العملاء — التقرير الأسبوعي' : 'CUSTOMER CARE — WEEKLY REPORT', 540, 90); x.fillStyle = '#fff'; x.font = F(900, 54); x.fillText(`${dmy(from)} – ${dmy(to)}`, 540, 160);
+    const s = cc && cc.sum, inc = ca ? ca.calls.filter((c) => c.dir === 'in' && !c.test && c.st !== 'blk' && c.at >= Date.now() - 7 * 864e5) : [], ans = inc.filter((c) => c.st === 'ans').length;
+    const tiles = [[AR ? 'محادثات' : 'Chats', s ? s.chats : '—'], [AR ? 'رسائل واردة' : 'Messages in', s ? s.inN : '—'], [AR ? 'وقت الرد المعتاد' : 'Typical answer time', s && s.med != null ? `${Math.round(s.med)} ${t('min')}` : '—'], [AR ? 'انرد خلال 5 دقايق' : 'Answered in 5 min', s && s.fast != null ? Math.round(s.fast * 100) + '%' : '—'], [AR ? 'مكالمات واردة' : 'Calls in', ca ? inc.length : '—'], [AR ? 'نسبة الرد على المكالمات' : 'Call answer rate', inc.length ? Math.round((ans / inc.length) * 100) + '%' : '—']];
+    tiles.forEach(([k, v], i) => { const cx = 60 + (i % 3) * 330, cy = 220 + Math.floor(i / 3) * 200; x.fillStyle = '#fff'; x.beginPath(); x.roundRect(cx, cy, 300, 170, 22); x.fill(); x.fillStyle = '#13234a'; x.font = F(900, 56); x.fillText(String(v), cx + 150, cy + 92); x.fillStyle = '#5b6b8c'; x.font = F(800, 23); x.fillText(k, cx + 150, cy + 138); });
+    x.fillStyle = '#fff'; x.font = F(800, 32); x.fillText(AR ? 'ترتيب الموظفين' : 'Staff ranking', 540, 690); const st = (cc && cc.staff || []).slice(0, 6);
+    st.forEach((m, i) => { const y = 720 + i * 72; x.fillStyle = 'rgba(255,255,255,.1)'; x.beginPath(); x.roundRect(120, y, 840, 58, 14); x.fill(); x.fillStyle = '#fff'; x.font = F(800, 26); x.textAlign = AR ? 'right' : 'left'; x.fillText(`${['🥇', '🥈', '🥉'][i] || '  ' + (i + 1)}  ${m.by}`, AR ? 940 : 140, y + 39); x.textAlign = AR ? 'left' : 'right'; x.fillStyle = '#cbd5e1'; x.font = F(700, 22); x.fillText(`${m.replies} ${AR ? 'رد' : 'answers'}${m.med != null ? ` · ${Math.round(m.med)} ${t('min')}` : ''}`, AR ? 140 : 940, y + 38); x.textAlign = 'center'; });
+    if (!st.length) { x.fillStyle = '#a9bcdc'; x.font = F(700, 24); x.fillText('—', 540, 760); }
+    const top = (D && D.curs || []).slice(0, 5).map((c) => c.c).join(' · '); if (top) { x.fillStyle = '#a9bcdc'; x.font = F(800, 24); x.fillText(`${AR ? 'أكثر العملات سؤالاً' : 'Most asked currencies'}: ${top}`, 540, 1200); }
+    x.fillStyle = '#a9bcdc'; x.font = F(700, 20); x.fillText('MS Rate', 540, 1300); const l = document.createElement('a'); l.href = cv.toDataURL('image/png'); l.download = `customer-care-week-${to}.png`; l.click(); };
+  async function load() { try { const [j, tm, me] = await Promise.all([api(), fetch('/api/x/ccteam', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).catch(() => null), fetch('/api/me', { credentials: 'same-origin' }).then((r) => r.json()).catch(() => ({}))]);
+      D = j; USERS = tm ? tm.team.map((u) => ({ u: u.u, name: u.name })) : []; ADMIN = (me.role || (me.me || {}).role) === 'admin'; $('err').textContent = ''; draw(); } catch (e) { $('err').innerHTML = `<div class="card" style="padding:14px 18px;color:#b91c1c;font-weight:800">${esc(e.message)}</div>`; } }
+  $('rng').onchange = load; $('rf').onclick = load; load(); setInterval(() => { if (!document.hidden && !document.activeElement.matches('input,select,textarea')) load(); }, 120e3);
+})();
+</script>
+<script src="/ms.js"></script>
+</body>
+</html>

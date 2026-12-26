@@ -1,6 +1,7 @@
 import { corpExpiring, corpReviewDue, corpInactive } from './corpreg.js';
 import { ccMorning } from './cc.js';
 import { callsYesterday } from './calls.js';
+import { ccxWeekly } from './ccx.js';
 // ☀️ the admin's morning alert: at 8:00 (Kuwait) the minute timer builds a short summary of the Admin desk, keeps it
 // in x:desk:am:<co>, and wakes the admin's phones with the system's own push (an empty signal, signed with the system's
 // VAPID key). The phone then asks /api/changes, which adds the summary for an admin; the patched sw.js shows it.
@@ -64,6 +65,7 @@ export async function deskSummary(env, co) {
   try { L.push(...await ccMorning(env, co)); } catch (e) {}
   try { L.push(...await careYesterday(env, co)); } catch (e) {}
   try { L.push(...await callsYesterday(env, co)); } catch (e) {}
+  try { L.push(...await ccxWeekly(env, co)); } catch (e) {}
   return { t: L.length ? '☀️ Good morning · Admin desk' : '☀️ Good morning · all clear', b: L.length ? L.join('\n') : 'Nothing is waiting for you today.' };
 }
 

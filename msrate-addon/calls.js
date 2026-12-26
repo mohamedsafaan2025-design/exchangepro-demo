@@ -16,9 +16,9 @@ const ST = ['new', 'ans', 'cb', 'replied', 'skip', 'out', 'blk'];
 import { onShiftUsers } from './cc.js';
 export const REASONS = ['rate', 'transfer', 'complaint', 'corp', 'account', 'other'];
 const DEF = { sla: 15, assign: false, open: '08:00', close: '22:00', aTxt: 'Sorry we missed your call. We will call you back as soon as we open.' };
-async function cfgOf(env, co) { return { ...DEF, ...pj(await kvGet(env, `x:cc:calls:${co}`), {}) }; }
+export async function cfgOf(env, co) { return { ...DEF, ...pj(await kvGet(env, `x:cc:calls:${co}`), {}) }; }
 const hmOf = (s) => { const m = /^(\d{1,2}):(\d{2})$/.exec(s || ''); return m ? +m[1] * 60 + +m[2] : null; };
-const after = (at, c) => { const d = new Date(at + KW), m = d.getUTCHours() * 60 + d.getUTCMinutes(), a = hmOf(c.open), b = hmOf(c.close); if (a == null || b == null || a === b) return false; return b > a ? m < a || m >= b : m < a && m >= b; };
+export const after = (at, c) => { const d = new Date(at + KW), m = d.getUTCHours() * 60 + d.getUTCMinutes(), a = hmOf(c.open), b = hmOf(c.close); if (a == null || b == null || a === b) return false; return b > a ? m < a || m >= b : m < a && m >= b; };
 async function mapsOf(env, co) { return { vip: pj(await kvGet(env, `x:cc:vip:${co}`), {}), block: pj(await kvGet(env, `x:cc:block:${co}`), {}) }; }
 
 let ready = false;
