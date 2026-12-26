@@ -105,6 +105,10 @@ export async function corpTick(env, push) {
   const { results } = await env.DB.prepare("SELECT k FROM kv WHERE k LIKE 'x:corp:1%' OR k LIKE 'x:corp:2%' OR k LIKE 'x:corp:3%' OR k LIKE 'x:corp:4%' OR k LIKE 'x:corp:5%' OR k LIKE 'x:corp:6%' OR k LIKE 'x:corp:7%' OR k LIKE 'x:corp:8%' OR k LIKE 'x:corp:9%'").all();
   for (const row of results || []) {
     const co = row.k.slice(7); if (!/^\d{1,12}$/.test(co)) continue;
+    // ⏰ quotes still waiting for the company's answer that end within 15 minutes: one phone alert each
+    try { const qk = `x:corp:q:${co}`, QL = P(await kvGet(env, qk), []), soon = QL.filter((q) => q.st === 'sent' && !q.warn && (!q.g || q.id === q.g) && q.until && Date.parse(q.until) - now > 0 && Date.parse(q.until) - now <= 15 * 60e3);
+      if (soon.length) { for (const q of soon) for (const y of q.g ? QL.filter((z) => z.g === q.g) : [q]) y.warn = new Date(now).toISOString(); await kvPut(env, qk, QL).run();
+        await corpNotify(env, co, '⏰ Quotation ending soon', soon.slice(0, 4).map((q) => `${q.company || '—'} · ${q.c}${q.g ? ' +' : ''} ${(+q.amt).toLocaleString('en-US')} · ends ${kwTime(q.until)} · by ${q.by}`).join(' | ') + ' — follow up with the company', push); } } catch (e) {}
     const cfg = await load(env, co); if (cfg.alertOff) continue;
     const m = await market(env, co), h = P(await kvGet(env, `x:corp:h:${co}`), []), mv = movedOf(cfg, m, h); if (!mv.length) continue;
     const k = `x:corp:alert:${co}`, st = P(await kvGet(env, k), { sent: {} }); st.sent = st.sent || {};
@@ -187,6 +191,14 @@ export async function corpApi(req, env, me, url, push = async () => {}) {
     if (v === 'quotes') { const Q = qOut(P(await kvGet(env, `x:corp:q:${co}`), [])); return J({ quotes: canCost(me) ? Q : Q.map(({ cost, ...q }) => q), cos: await corpCos(env, co), canCost: canCost(me), qset: await qSetOf(env, co), me: me.name || me.u, reqs: P(await kvGet(env, `x:corp:qr:${co}`), []).slice(0, 60) }); }
     if (v === 'logo') return J({ logo: m.logo });
     if (v === 'log') { if (!canCost(me)) return J({ error: 'No permission' }, 403); return J({ log: P(await kvGet(env, `x:corp:log:${co}`), []) }); }
+    if (v === 'overview') { if (!canQuote(me) && !(me.kxc && me.kxc.reg)) return J({ error: 'No permission' }, 403);
+      const cos = await corpCos(env, co), IX = P(await kvGet(env, `x:corp:regs:${co}`), []), Q = qOut(P(await kvGet(env, `x:corp:q:${co}`), [])), RQ = P(await kvGet(env, `x:corp:qr:${co}`), []), mo = kwMonth(new Date().toISOString()), soon = Date.now() + 30 * 864e5;
+      const rows = cos.map((c) => { const ix = IX.find((x) => x.id === c.id) || {}, mine = Q.filter((q) => q.cid === c.id), A = mine.filter((q) => q.st === 'accepted'), last = mine[0] ? mine[0].at : null;
+        const exp = (ix.exps || []).filter((e) => Date.parse(e[1]) < soon).length, since = last ? Date.parse(last) : ix.rev ? Date.parse(ix.rev) - 365 * 864e5 : 0;
+        return { id: c.id, name: c.name, risk: c.risk, d: c.d, lim: c.lim, used: c.used, month: Math.round(A.filter((q) => kwMonth(q.stAt || q.at) === mo).reduce((s, q) => s + (+q.kwd || 0), 0) * 1000) / 1000,
+          unpaid: Math.round(A.filter((q) => payOf(q) === 'due').reduce((s, q) => s + (+q.kwd || 0), 0) * 1000) / 1000, late: A.filter(isLate).length, open: mine.filter((q) => q.st === 'sent' || q.st === 'hold').length,
+          reqs: RQ.filter((r) => r.cid === c.id && r.st === 'new').length, exp, idle: since ? Math.floor((Date.now() - since) / 864e5) : 0, hit: ix.hit || 0, review: !!(ix.review || (ix.rev && Date.parse(ix.rev) < soon)), last }; });
+      return J({ rows, month: mo }); }
     if (v === 'year') { const cid = String(url.searchParams.get('cid') || ''), y = String(url.searchParams.get('y') || '').slice(0, 4); if (!/^\d{4}$/.test(y)) return J({ error: 'Pick a year' }, 400);
       const c = (await corpCos(env, co)).find((x) => x.id === cid); if (!c) return J({ error: 'Not an authorized company' }, 404);
       const seen = new Set(), Q = [...P(await kvGet(env, `x:corp:q:${co}`), []), ...P(await kvGet(env, `x:corp:qa:${co}:${y}`), [])].filter((q) => q.cid === cid && kwMonth(q.at).startsWith(y) && !seen.has(q.id) && seen.add(q.id));
