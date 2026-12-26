@@ -379,7 +379,7 @@ export default {
       if (path === '/api/x/corp') {
         const me = await whoAmI(req); if (!me) return json({ error: 'Sign in again' }, 401);
         if (!env.DB) return json({ error: 'Database not linked' }, 500);
-        return await corpApi(req, env, me, url);
+        return await corpApi(req, env, me, url, (co) => pushAdmins(env, co, 'high'));
       }
       if (path === '/api/x/rates' || path === '/api/x/cc' || path === '/api/x/health') {
         const me = await whoAmI(req); if (!me) return json({ error: 'Sign in again' }, 401);

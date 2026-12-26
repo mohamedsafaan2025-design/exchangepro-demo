@@ -31,6 +31,8 @@ export async function deskSummary(env, co) {
   if (j.late.length) L.push(`🕘 ${j.late.length} late today`);
   if (j.ended) L.push(`🪪 ${j.ended} document${j.ended > 1 ? 's' : ''} ended`); else if (j.docsN) L.push(`🪪 ${j.docsN} document${j.docsN > 1 ? 's' : ''} ending within 30 days`);
   try { const E = await corpExpiring(env, co, 30), ended = E.filter((x) => x.days < 0).length; if (ended) L.push(`🏢 ${ended} corporate document${ended > 1 ? 's' : ''} ended`); else if (E.length) L.push(`🏢 ${E.length} corporate document${E.length > 1 ? 's' : ''} ending within 30 days`); } catch (e) {}
+  try { const QQ = JSON.parse((await env.DB.prepare('SELECT v FROM kv WHERE k = ?').bind(`x:corp:q:${co}`).first('v')) || '[]'); const late = QQ.filter((q) => q.st === 'accepted' && (!q.pay || q.pay.st === 'due') && (!q.g || q.id === q.g) && Date.parse(q.stAt || q.at) < Date.now() - 864e5).length, hold = QQ.filter((q) => q.st === 'hold' && (!q.g || q.id === q.g)).length;
+    if (late) L.push(`💳 ${late} corporate deal${late > 1 ? 's' : ''} not paid after a day`); if (hold) L.push(`✋ ${hold} quotation${hold > 1 ? 's' : ''} waiting for approval`); } catch (e) {}
   try { const Z = await corpInactive(env, co, 30); if (Z.length) L.push(`💤 ${Z.length} compan${Z.length > 1 ? 'ies' : 'y'} with no quotation for 30+ days`); } catch (e) {}
   try { const V = await corpReviewDue(env, co, 0); if (V.length) L.push(`🔁 ${V.length} compan${V.length > 1 ? 'ies' : 'y'} due for the yearly KYC review`); } catch (e) {}
   return { t: L.length ? '☀️ Good morning · Admin desk' : '☀️ Good morning · all clear', b: L.length ? L.join('\n') : 'Nothing is waiting for you today.' };

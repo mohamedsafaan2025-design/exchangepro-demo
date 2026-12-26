@@ -14,8 +14,9 @@ const kvPut = (env, k, v) => env.DB.prepare('INSERT INTO kv (k, v) VALUES (?, ?)
 const J = (d, s = 200) => new Response(JSON.stringify(d), { status: s, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
 const P = (s, d) => { try { return JSON.parse(s) ?? d; } catch (e) { return d; } };
 // 🧾 a quote is sent → accepted / rejected by staff; while sent its rate is locked until `until`, then it reads as expired
-const qState = (q) => (q.st === 'accepted' || q.st === 'rejected' ? q.st : q.until && Date.parse(q.until) < Date.now() ? 'expired' : 'sent');
+const qState = (q) => (q.st === 'accepted' || q.st === 'rejected' || q.st === 'hold' ? q.st : q.until && Date.parse(q.until) < Date.now() ? 'expired' : 'sent');
 const qOut = (L) => L.map((q) => ({ ...q, st: qState(q) }));
+const qFor = (me, L) => (canCost(me) ? qOut(L) : qOut(L).map(({ cost, ...q }) => q));
 const kwTime = (iso) => { const d = new Date(Date.parse(iso) + 3 * 3600e3), p = (n) => String(n).padStart(2, '0'); return `${p(d.getUTCDate())}/${p(d.getUTCMonth() + 1)}/${String(d.getUTCFullYear()).slice(2)} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`; };
 // the authorized companies (Corporate Registration) to pick in a quotation
 const kwMonth = (iso) => new Date(Date.parse(iso) + 3 * 3600e3).toISOString().slice(0, 7);
@@ -150,6 +151,11 @@ async function qArchive(env, co, old) {
   if (!old.length) return; const by = {}; for (const q of old) (by[kwMonth(q.at).slice(0, 4)] = by[kwMonth(q.at).slice(0, 4)] || []).push(q);
   for (const [y, L] of Object.entries(by)) { const k = `x:corp:qa:${co}:${y}`, A = P(await kvGet(env, k), []), ids = new Set(A.map((q) => q.id)); await kvPut(env, k, [...L.filter((q) => !ids.has(q.id)), ...A].slice(0, 20000)).run(); }
 }
+// ⚙ quotation settings: manager approval below pct % of the currency's set margin, payment details for the deal confirmation
+export const qSetOf = async (env, co) => ({ pct: 50, pay: '', ...P(await kvGet(env, `x:corp:qset:${co}`), {}) });
+// 💳 payment of an accepted deal: due → paid → done (transferred); late = still due a day after it was accepted
+export const payOf = (q) => (q.st !== 'accepted' ? null : (q.pay && q.pay.st) || 'due');
+export const isLate = (q) => payOf(q) === 'due' && Date.parse(q.stAt || q.at) < Date.now() - 864e5;
 export async function corpLog(env, co, who, lines) { if (!lines || !lines.length) return; const k = `x:corp:log:${co}`, L = P(await kvGet(env, k), []); L.unshift({ at: new Date().toISOString(), by: who, lines: lines.slice(0, 60) }); await kvPut(env, k, L.slice(0, 500)).run(); }
 async function snap(env, co, cfg, m, me, what) {
   const k = `x:corp:h:${co}`, h = P(await kvGet(env, k), []);
@@ -158,7 +164,7 @@ async function snap(env, co, cfg, m, me, what) {
   return kvPut(env, k, h.slice(0, 300));
 }
 
-export async function corpApi(req, env, me, url) {
+export async function corpApi(req, env, me, url, push = async () => {}) {
   me.kxc = await corpRights(env, me);
   const co = me.co;
   // Settings → Corporate: the admin sets the rights of each role
@@ -178,7 +184,7 @@ export async function corpApi(req, env, me, url) {
   if (req.method === 'GET') {
     const v = url.searchParams.get('v');
     if (v === 'hist') { const h = P(await kvGet(env, `x:corp:h:${co}`), []); return J({ hist: canCost(me) ? h : h.map((s) => ({ at: s.at, by: s.by, what: s.what, rows: s.rows.map((r) => ({ c: r.c, buy: r.buy, sell: r.sell, on: r.on })) })) }); }
-    if (v === 'quotes') { const Q = qOut(P(await kvGet(env, `x:corp:q:${co}`), [])); return J({ quotes: canCost(me) ? Q : Q.map(({ cost, ...q }) => q), cos: await corpCos(env, co), canCost: canCost(me), reqs: P(await kvGet(env, `x:corp:qr:${co}`), []).slice(0, 60) }); }
+    if (v === 'quotes') { const Q = qOut(P(await kvGet(env, `x:corp:q:${co}`), [])); return J({ quotes: canCost(me) ? Q : Q.map(({ cost, ...q }) => q), cos: await corpCos(env, co), canCost: canCost(me), qset: await qSetOf(env, co), me: me.name || me.u, reqs: P(await kvGet(env, `x:corp:qr:${co}`), []).slice(0, 60) }); }
     if (v === 'logo') return J({ logo: m.logo });
     if (v === 'log') { if (!canCost(me)) return J({ error: 'No permission' }, 403); return J({ log: P(await kvGet(env, `x:corp:log:${co}`), []) }); }
     if (v === 'year') { const cid = String(url.searchParams.get('cid') || ''), y = String(url.searchParams.get('y') || '').slice(0, 4); if (!/^\d{4}$/.test(y)) return J({ error: 'Pick a year' }, 400);
@@ -193,7 +199,7 @@ export async function corpApi(req, env, me, url) {
       const ql = P(await kvGet(env, `x:corp:ql:${co}`), {})[cid];
       return J({ c, quotes: canCost(me) ? Q.slice(0, 60) : Q.slice(0, 60).map(({ cost, ...q }) => q), n: Q.length, acc: A.length, kwd: Math.round(A.reduce((s, q) => s + (+q.kwd || 0), 0) * 1000) / 1000, profit: canCost(me) ? Math.round(A.reduce((s, q) => s + pf(q), 0) * 1000) / 1000 : undefined,
         last: A[0] ? A[0].at : null, months: Object.entries(months).sort().reverse().slice(0, 12).map(([m, o]) => ({ m, ...o, kwd: Math.round(o.kwd * 1000) / 1000, p: canCost(me) ? Math.round(o.p * 1000) / 1000 : undefined })), cur: Object.entries(cur).sort((a, b) => b[1] - a[1]).slice(0, 6),
-        contacts: P(await kvGet(env, `x:corp:ct:${co}`), {})[cid] || [], reqs: P(await kvGet(env, `x:corp:qr:${co}`), []).filter((r) => r.cid === cid).slice(0, 20), link: ql ? `${url.origin}/q/${ql}` : '', canLim: canCost(me) || !!(me.kxc && me.kxc.reg), canQuote: canQuote(me) }); }
+        unpaid: Math.round(A.filter((q) => payOf(q) === 'due').reduce((s, q) => s + (+q.kwd || 0), 0) * 1000) / 1000, late: A.filter(isLate).length, contacts: P(await kvGet(env, `x:corp:ct:${co}`), {})[cid] || [], reqs: P(await kvGet(env, `x:corp:qr:${co}`), []).filter((r) => r.cid === cid).slice(0, 20), link: ql ? `${url.origin}/q/${ql}` : '', canLim: canCost(me) || !!(me.kxc && me.kxc.reg), canQuote: canQuote(me) }); }
     const cfg0 = await load(env, co), h = P(await kvGet(env, `x:corp:h:${co}`), []), out = view(cfg0, m, me, h);
     // the prices before the last save, for the ▲ ▼ marks
     const before = h.find((s) => s.at && cfg0.at && s.at < cfg0.at);
@@ -272,13 +278,34 @@ export async function corpApi(req, env, me, url) {
       made.push({ id: 'q' + base + (LN.length > 1 ? String.fromCharCode(97 + i) : ''), at, by: me.name || me.u, company: pick ? pick.name : String(b.company || '').slice(0, 80), cid: pick ? pick.id : '', c, side, amt, rate, kwd: Math.round(amt * rate * 1000) / 1000, cost: r.cost, list: r[side], until, valid: kwTime(until), st: 'sent', re: String(b.re || '').slice(0, 20) || undefined });
     }
     if (made.length > 1) for (const q of made) q.g = made[0].id;
+    // ✋ a margin under the set % of the currency's own margin waits for a manager (who may open Rate Cost); the lock starts when approved
+    const qs = await qSetOf(env, co), low = [];
+    if (!canCost(me) && qs.pct > 0) for (const q of made) { const cr = (cfg.cur || []).find((x) => x.c === q.c) || {}, set = (q.side === 'sell' ? +cr.ms : +cr.mb) || 0, mg = q.cost != null ? Math.round((q.side === 'sell' ? q.rate - q.cost : q.cost - q.rate) * 1e6) / 1e3 : null;
+      if (mg != null && (mg < 0 || (set > 0 && mg < set * qs.pct / 100))) low.push(`${q.c} ${mg} fils (set ${set})`); }
+    if (low.length) for (const q of made) { q.st = 'hold'; q.mins = mins; q.hold = low.join(' · '); }
     const k = `x:corp:q:${co}`, list = P(await kvGet(env, k), []);
     if (b.req) { const rk = `x:corp:qr:${co}`, RQ = P(await kvGet(env, rk), []), rq = RQ.find((x) => x.id === String(b.req).slice(0, 20)); for (const q of made) q.req = String(b.req).slice(0, 20); if (rq) { rq.st = 'quoted'; rq.qid = made[0].id; rq.stAt = at; rq.stBy = made[0].by; await kvPut(env, rk, RQ).run(); } }
     const sum = made.reduce((s, q) => s + q.kwd, 0), over = pick && pick.lim && pick.used + sum > pick.lim ? { lim: pick.lim, used: pick.used } : null;
     list.unshift(...made); await qArchive(env, co, list.slice(400)); await kvPut(env, k, list.slice(0, 400)).run();
+    if (low.length) await corpNotify(env, co, '✋ Quotation needs approval', `${made[0].by} · ${made[0].company || '—'} · ${made.map((q) => `${q.c} ${(+q.amt).toLocaleString('en-US')} at ${q.rate}`).join(' + ')} · margin ${low.join(', ')}`, push);
     const qo = made.map((q) => ({ ...q, st: qState(q) }));
-    return J({ ok: true, quote: qo[0], group: qo, quotes: qOut(list.slice(0, 400)), over, reqs: P(await kvGet(env, `x:corp:qr:${co}`), []).slice(0, 60) });
+    return J({ ok: true, held: !!low.length, quote: qo[0], group: qo, quotes: qFor(me, list.slice(0, 400)), over, reqs: P(await kvGet(env, `x:corp:qr:${co}`), []).slice(0, 60) });
   }
+  if (b.act === 'appr') { if (!canCost(me)) return J({ error: 'Only a manager (Rate Cost) approves' }, 403);
+    const k = `x:corp:q:${co}`, list = P(await kvGet(env, k), []), q = list.find((x) => x.id === b.id); if (!q || q.st !== 'hold') return J({ error: 'Not waiting for approval' }, 409);
+    if (q.by === (me.name || me.u)) return J({ error: 'Another person must approve' }, 409);
+    const G = q.g ? list.filter((z) => z.g === q.g) : [q], ok = b.ok !== false, until = new Date(Date.now() + (+q.mins || 60) * 6e4).toISOString();
+    for (const y of G) { y.appr = { ok, at, by: me.name || me.u }; if (ok) { y.st = 'sent'; y.until = until; y.valid = kwTime(until); } else { y.st = 'rejected'; y.stAt = at; y.stBy = (me.name || me.u) + ' (not approved)'; } }
+    await kvPut(env, k, list).run(); await corpLog(env, co, me.name || me.u, [`${q.company || '—'}: quotation ${q.g || q.id} ${ok ? 'approved' : 'not approved'} (${q.hold})`]);
+    return J({ ok: true, quotes: qFor(me, list) }); }
+  if (b.act === 'pay') { if (!canQuote(me)) return J({ error: 'No permission' }, 403);
+    const st = ['due', 'paid', 'done'].includes(b.st) ? b.st : ''; if (!st) return J({ error: 'Bad status' }, 400);
+    const k = `x:corp:q:${co}`, list = P(await kvGet(env, k), []), q = list.find((x) => x.id === b.id); if (!q || q.st !== 'accepted') return J({ error: 'Only accepted deals' }, 409);
+    for (const y of q.g ? list.filter((z) => z.g === q.g) : [q]) y.pay = { st, at, by: me.name || me.u, ref: String(b.ref || (y.pay || {}).ref || '').slice(0, 60) };
+    await kvPut(env, k, list).run(); return J({ ok: true, quotes: qFor(me, list) }); }
+  if (b.act === 'qset') { if (!canCost(me)) return J({ error: 'Only who may open Rate Cost' }, 403);
+    const o = { pct: Math.max(0, Math.min(100, Math.round(+b.pct || 0))), pay: String(b.pay || '').slice(0, 600) }; await kvPut(env, `x:corp:qset:${co}`, o).run();
+    await corpLog(env, co, me.name || me.u, [`Quotation settings: approval below ${o.pct}% of the margin`]); return J({ ok: true, qset: o }); }
   if (b.act === 'contacts') { if (!(canQuote(me) || (me.kxc && me.kxc.reg))) return J({ error: 'No permission' }, 403);
     const cc = (await corpCos0(env, co)).find((x) => x.id === String(b.cid)); if (!cc) return J({ error: 'Not an authorized company' }, 404);
     const S2 = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n);
@@ -309,7 +336,7 @@ export async function corpApi(req, env, me, url) {
     const st = ['accepted', 'rejected', 'sent'].includes(b.st) ? b.st : ''; if (!st) return J({ error: 'Bad status' }, 400);
     if (st === 'accepted' && qState(q) === 'expired') return J({ error: 'This quote has expired. Make a new one at the current rate.' }, 409);
     for (const y of q.g ? list.filter((z) => z.g === q.g) : [q]) { y.st = st; y.stAt = at; y.stBy = me.name || me.u; } await kvPut(env, k, list).run();
-    return J({ ok: true, quotes: qOut(list) });
+    return J({ ok: true, quotes: qFor(me, list) });
   }
   return J({ error: 'Unknown action' }, 400);
 }
@@ -330,11 +357,12 @@ export async function corpPubApi(req, env, url, tok, push) {
   const x = await pubOf(env, tok); if (!x) return J({ error: 'This link has ended. Please ask us for a new one.' }, 404);
   const { co, cid, c } = x, cfg = await load(env, co), m = await market(env, co), adj = (c.d || 0) / 1000;
   const rates = rowsOf(cfg, m).filter((r) => r.on !== false && r.sell > 0).map((r) => ({ c: r.c, name: r.name, sell: r6(r.sell - adj) }));
-  const mine = () => qOut(P(kvCache.q, [])).filter((q) => q.cid === cid).slice(0, 30).map((q) => ({ id: q.id, g: q.g, at: q.at, c: q.c, side: q.side, amt: q.amt, rate: q.rate, kwd: q.kwd, until: q.until, st: q.st }));
+  const mine = () => qOut(P(kvCache.q, [])).filter((q) => q.cid === cid && q.st !== 'hold').slice(0, 30).map((q) => ({ pay: payOf(q), stAt: q.stAt, by: q.by, id: q.id, g: q.g, at: q.at, c: q.c, side: q.side, amt: q.amt, rate: q.rate, kwd: q.kwd, until: q.until, st: q.st }));
   const kvCache = { q: await kvGet(env, `x:corp:q:${co}`) };
   const reqs = () => P(kvCache.r, []).filter((r) => r.cid === cid).slice(0, 10).map((r) => ({ id: r.id, at: r.at, c: r.c, amt: r.amt, note: r.note, st: r.st, qid: r.qid || '' }));
   kvCache.r = await kvGet(env, `x:corp:qr:${co}`);
-  const out = () => J({ company: c.name, at: cfg.at, dec: [3, 4, 5, 6].includes(+cfg.dec) ? +cfg.dec : 6, rates, quotes: mine(), reqs: reqs(), special: !!c.d });
+  const qs0 = await qSetOf(env, co);
+  const out = () => J({ payTxt: qs0.pay, company: c.name, at: cfg.at, dec: [3, 4, 5, 6].includes(+cfg.dec) ? +cfg.dec : 6, rates, quotes: mine(), reqs: reqs(), special: !!c.d });
   if (req.method === 'GET') return out();
   const o = req.headers.get('Origin'); if (o && o !== url.origin) return J({ error: 'Bad origin' }, 403);
   const b = await req.json().catch(() => ({})), at = new Date().toISOString();

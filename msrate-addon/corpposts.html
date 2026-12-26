@@ -37,6 +37,8 @@
   .bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 18px;border-bottom:1px solid #edf1f8}
   .bar b{font-size:16px}.bar .acts{margin-inline-start:auto;display:flex;gap:8px}
   .qf{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px;padding:14px 18px}
+  .qpay{margin-top:6px;font-size:12.5px;font-weight:800;border-radius:8px;padding:3px 8px;display:inline-block}.qpay.p-due{background:#fff7ed;color:#9a3412}.qpay.p-paid{background:#ecfdf5;color:#047857}.qpay.p-done{background:#eef2ff;color:#3730a3}.qpay.late{background:#fee2e2;color:#b91c1c}.qpay small{font-weight:600;opacity:.8}.qst.q-hold{background:#fef3c7;color:#92400e}
+  .qset summary{cursor:pointer;font-weight:800;padding:12px 18px}
   .qls{display:flex;flex-wrap:wrap;gap:8px;padding:2px 18px 10px}.ql{display:inline-flex;align-items:center;gap:6px;background:#eef3ff;border:1px solid #c7d4f5;border-radius:999px;padding:5px 6px 5px 12px;font-size:13.5px;font-variant-numeric:tabular-nums}.ql button{border:0;background:#fff;border-radius:50%;width:22px;height:22px;cursor:pointer;color:#b91c1c;font-weight:900}.qg{color:#4338ca;font-weight:800}
   .tot{padding:0 18px 4px;font-size:15px;font-weight:800}.tot b{font:700 26px Oswald,Cairo,sans-serif;color:#0f6b3a}
   table{border-collapse:collapse;width:100%;font-size:13px}
@@ -95,7 +97,7 @@
 (() => {
   const AR = (localStorage.getItem('msr-lang') || '') === 'ar';
   if (AR) document.documentElement.dir = 'rtl';
-  const T = { 'Add currency': 'أضف عملة', 'Add this currency and type another one — one quotation, one picture': 'أضف هالعملة واكتب غيرها — عرض واحد وصورة وحدة', currencies: 'عملات', Remove: 'شيل', 'Up to 12 currencies': 'لين 12 عملة', 'One quotation with several currencies': 'عرض واحد فيه أكثر من عملة', 'Quote requests': 'طلبات عروض الأسعار', 'Make the quote': 'سوّ العرض', Close: 'إغلاق', Note: 'ملاحظة', 'Check the rate and press Save and make picture': 'راجع السعر واضغط حفظ وتصميم الصورة', 'This month': 'هذا الشهر', 'over the monthly limit': 'فوق الحد الشهري', 'This quote takes the company over its monthly limit': 'هذا العرض يخلي الشركة تتعدّى حدها الشهري', 'Make it anyway?': 'تسويه على أي حال؟', 'CORPORATE': 'الشركات', 'Corporate Rate Post': 'صور أسعار الشركات', subTxt: 'صور أسعار الشركات للعملاء: صورة فيها كل العملات، أو صورة لكل عملة، أو عرض سعر لشركة.',
+  const T = { 'Waiting for approval': 'بانتظار موافقة المدير', 'A manager will approve them': 'المدير يوافق عليها', Approve: 'وافق', 'Not approved': 'ما يوافق', 'Not approve this quotation?': 'ترفض هالعرض؟', 'The margin is low: sent to a manager for approval. The picture is ready after approval.': 'الهامش قليل: انرسل للمدير يوافق. الصورة تجهز بعد الموافقة.', 'Quotation settings': 'إعدادات العروض', 'Manager approval when the margin is below': 'موافقة المدير لما الهامش أقل من', 'of the set margin': 'من هامش العملة', '0 = never': '0 = بدون موافقة', 'Payment details (on the deal confirmation)': 'بيانات الدفع (تطلع في تأكيد الصفقة)', 'Waiting for payment': 'بانتظار الدفع', Paid: 'مدفوع', Transferred: 'تم التحويل', late: 'متأخر', Picture: 'الصورة', Confirmation: 'تأكيد الصفقة', 'Allow pop-ups to open it': 'اسمح بالنوافذ المنبثقة', 'Add currency': 'أضف عملة', 'Add this currency and type another one — one quotation, one picture': 'أضف هالعملة واكتب غيرها — عرض واحد وصورة وحدة', currencies: 'عملات', Remove: 'شيل', 'Up to 12 currencies': 'لين 12 عملة', 'One quotation with several currencies': 'عرض واحد فيه أكثر من عملة', 'Quote requests': 'طلبات عروض الأسعار', 'Make the quote': 'سوّ العرض', Close: 'إغلاق', Note: 'ملاحظة', 'Check the rate and press Save and make picture': 'راجع السعر واضغط حفظ وتصميم الصورة', 'This month': 'هذا الشهر', 'over the monthly limit': 'فوق الحد الشهري', 'This quote takes the company over its monthly limit': 'هذا العرض يخلي الشركة تتعدّى حدها الشهري', 'Make it anyway?': 'تسويه على أي حال؟', 'CORPORATE': 'الشركات', 'Corporate Rate Post': 'صور أسعار الشركات', subTxt: 'صور أسعار الشركات للعملاء: صورة فيها كل العملات، أو صورة لكل عملة، أو عرض سعر لشركة.',
     'Main post': 'الصورة الرئيسية', Posts: 'الصور', Currencies: 'العملات', 'Main Post (all rates)': 'الصورة الرئيسية (كل الأسعار)', 'Share selected to WhatsApp': 'شارك المختار واتساب', 'Select all': 'اختر الكل', 'Clear all': 'امسح الكل', 'Download this post': 'نزّل هذي الصورة', 'Download all posts (ZIP)': 'نزّل كل الصور (ZIP)', WhatsApp: 'واتساب', 'Tick ✓ the posts you want to share or download. Click a row to see its post.': 'علّم ✓ على الصور اللي تبي تشاركها أو تنزّلها. اضغط على أي سطر عشان تشوف صورته.', 'Tick at least one post': 'علّم على صورة وحدة على الأقل', 'PER 1000': 'لكل 1000', 'Type in either box and the other is calculated. Changes are for these posts only.': 'اكتب في أي خانة والثانية تنحسب. التعديل للصور بس.', 'Making pictures…': 'جاري تجهيز الصور…', 'Each currency': 'كل عملة', Quotation: 'عرض سعر', 'Company (optional)': 'اسم الشركة (اختياري)', 'Valid until': 'صالح لين', Show: 'يطلع', 'Buy and sell': 'شراء وبيع',
     'Sell only': 'بيع بس', 'Buy only': 'شراء بس', Share: 'مشاركة', Download: 'تنزيل', 'Download all': 'تنزيل الكل', 'Copy text': 'نسخ النص', Copied: 'انتسخ', Currency: 'العملة', 'Customer buys (we sell)': 'العميل يشتري (نبيع)',
     'Monthly report': 'التقرير الشهري', Quotes: 'العروض', 'Accepted KWD': 'المقبول بالدينار', 'Profit KWD': 'الربح بالدينار', 'By company': 'حسب الشركة', 'By currency': 'حسب العملة', 'special price': 'سعر خاص', fils: 'فلس', 'High risk': 'مخاطر عالية',
@@ -371,6 +373,27 @@
     x.textAlign = RT ? 'left' : 'right'; x.fillStyle = '#fff'; const tot = sum.toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 }) + ' ' + L2('KWD', 'دينار'); fitText(x, tot, 520, 700, 62, NUMF); x.fillText(tot, RT ? 140 : W - 140, ty + 68); x.textBaseline = 'alphabetic';
     changeNote(x, W, top + ch + 38); const keepV = opt.valid; opt.valid = q.valid || ''; footer(x, W, H, ''); opt.valid = keepV;
   }
+  // 🧾 deal confirmation: printable page (Save as PDF) for an accepted quotation
+  function confirmDoc(G, payTxt) {
+    const q = G[0], w = window.open('', '_blank'); if (!w) return msg(t('Allow pop-ups to open it'));
+    const RT = opt.lang === 'ar', T2 = (en, ar) => (RT ? ar : en), k3 = (v) => (+v || 0).toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 }), sum = G.reduce((s, y) => s + (+y.kwd || 0), 0);
+    const pay = (q.pay && q.pay.st) || 'due', PS = { due: T2('Waiting for payment', 'بانتظار الدفع'), paid: T2('Paid', 'مدفوع'), done: T2('Transferred', 'تم التحويل') };
+    w.document.write(`<!DOCTYPE html><html dir="${RT ? 'rtl' : 'ltr'}"><head><meta charset="utf-8"><title>${T2('Deal confirmation', 'تأكيد صفقة')} ${esc((q.g || q.id).toUpperCase())}</title><style>
+      body{font:14px/1.5 Cairo,system-ui,sans-serif;color:#0f172a;margin:32px;max-width:820px}.hd{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:4px solid #c9a227;padding-bottom:12px}.hd h1{margin:0;font-size:24px;color:#0c1d55}.hd small{color:#64748b}
+      .ref{font:700 15px Oswald,sans-serif;color:#0c1d55;text-align:end}.box{display:grid;grid-template-columns:1fr 1fr;gap:8px 24px;margin:18px 0}.box div span{display:block;color:#64748b;font-size:12px}.box div b{font-size:15px}
+      table{border-collapse:collapse;width:100%;margin-top:8px}th,td{border-bottom:1px solid #e5eaf2;padding:8px;text-align:start;font-variant-numeric:tabular-nums}th{background:#f1f5fb;font-size:12.5px}.n{text-align:end}tfoot td{font-weight:900;font-size:17px;border-top:2px solid #0c1d55}
+      .pay{margin-top:18px;border:1px solid #dbe3f0;border-radius:10px;padding:12px;white-space:pre-wrap}.sig{display:flex;justify-content:space-between;margin-top:56px}.sig div{width:40%;border-top:1px solid #94a3b8;padding-top:6px;color:#64748b;font-size:12.5px}
+      .bar button{font:inherit;padding:7px 14px;border-radius:9px;border:1px solid #0c1d55;background:#0c1d55;color:#fff;cursor:pointer;margin-bottom:16px}@media print{.bar{display:none}body{margin:14mm}}</style></head><body>
+      <div class="bar"><button onclick="print()">🖨 ${T2('Print / Save as PDF', 'اطبع / احفظ PDF')}</button></div>
+      <div class="hd"><div><h1>KIECO EXCHANGE</h1><small>${T2('Corporate deal confirmation', 'تأكيد صفقة شركات')}</small></div><div class="ref">${T2('Deal No.', 'رقم الصفقة')} ${esc((q.g || q.id).toUpperCase())}<br><small>${esc(short(q.at))}</small></div></div>
+      <div class="box"><div><span>${T2('Company', 'الشركة')}</span><b>${esc(q.company || '—')}</b></div><div><span>${T2('Accepted', 'تاريخ الموافقة')}</span><b>${esc(short(q.stAt || q.at))}</b> <small>${esc(q.stBy || '')}</small></div>
+        <div><span>${T2('Prepared by', 'أعدّه')}</span><b>${esc(q.by || '')}</b></div><div><span>${T2('Payment', 'الدفع')}</span><b>${esc(PS[pay])}</b>${q.pay && q.pay.ref ? ` <small>${esc(q.pay.ref)}</small>` : ''}</div></div>
+      <table><thead><tr><th>${T2('Currency', 'العملة')}</th><th>${T2('Side', 'النوع')}</th><th class="n">${T2('Amount', 'المبلغ')}</th><th class="n">${T2('Rate', 'السعر')}</th><th class="n">${T2('KWD', 'دينار')}</th></tr></thead><tbody>${G.map((y) => `<tr><td><b>${esc(y.c)}</b></td><td>${y.side === 'buy' ? T2('Company sells to us', 'الشركة تبيع لنا') : T2('Company buys from us', 'الشركة تشتري منا')}</td><td class="n">${(+y.amt).toLocaleString('en-US')}</td><td class="n">${(+y.rate).toFixed(D.dec)}</td><td class="n">${k3(y.kwd)}</td></tr>`).join('')}</tbody>
+        <tfoot><tr><td colspan="4">${T2('Total', 'المجموع')}</td><td class="n">${k3(sum)} ${T2('KWD', 'دينار')}</td></tr></tfoot></table>
+      ${payTxt ? `<div class="pay"><b>${T2('Payment details', 'بيانات الدفع')}</b>\n${esc(payTxt)}</div>` : ''}
+      <div class="sig"><div>${T2('For KIECO EXCHANGE', 'عن KIECO EXCHANGE')}</div><div>${T2('For the company', 'عن الشركة')}</div></div></body></html>`);
+    w.document.close();
+  }
   const blob = (cv) => new Promise((ok) => cv.toBlob(ok, 'image/png'));
   const fname = (s) => 'corporate-' + s + '-' + short(D.at).replace(/[/: ]/g, '') + '.png';
   async function share(cv, name, text) {
@@ -477,12 +500,17 @@
   setInterval(async () => { if (document.hidden) return; try { const j0 = await api({ q: '?v=quotes' }); reqBadge(j0.reqs); } catch (e) {} }, 60000);
   const endMins = (m) => { if (m > 0) return m; const k = new Date(Date.now() + 3 * 3600e3); return Math.max(5, 24 * 60 - 1 - (k.getUTCHours() * 60 + k.getUTCMinutes())); };
   async function showQuote() {
-    let COS = [], REQS = []; { const j0 = await api({ q: '?v=quotes' }).catch(() => ({ quotes: [] })); quotes = j0.quotes || []; COS = COSG = j0.cos || []; CANC = !!j0.canCost; REQS = j0.reqs || [];  reqBadge(REQS); }
+    let COS = [], REQS = [], QS = { pct: 50, pay: '' }, ME = ''; { const j0 = await api({ q: '?v=quotes' }).catch(() => ({ quotes: [] })); quotes = j0.quotes || []; COS = COSG = j0.cos || []; CANC = !!j0.canCost; REQS = j0.reqs || []; QS = j0.qset || QS; ME = j0.me || ''; reqBadge(REQS); }
     let QF = '', RE = '', RQ = '', QL = [];
     const left = (q) => { const m = Math.round((Date.parse(q.until) - Date.now()) / 6e4); return m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${Math.max(0, m)} min`; };
-    const ST = { sent: ['⏱', 'Sent · rate locked'], accepted: ['✓', 'Accepted'], rejected: ['✕', 'Rejected'], expired: ['⌛', 'Expired'] };
+    const ST = { hold: ['✋', 'Waiting for approval'], sent: ['⏱', 'Sent · rate locked'], accepted: ['✓', 'Accepted'], rejected: ['✕', 'Rejected'], expired: ['⌛', 'Expired'] };
     const L = raw();
-    $('app').innerHTML = `<div class="card" id="qReq"${REQS.some((r) => r.st === 'new') ? '' : ' hidden'}>${reqHtml()}</div><div class="card"><div class="qf">
+    const first = (q) => !q.g || q.id === q.g, grpOf = (q) => (q.g ? quotes.filter((z) => z.g === q.g) : [q]);
+    const PAY = { due: ['💳', 'Waiting for payment'], paid: ['💰', 'Paid'], done: ['✈', 'Transferred'] };
+    const payCell = (q) => { if (q.st !== 'accepted') return ''; const p = (q.pay && q.pay.st) || 'due', late = p === 'due' && Date.parse(q.stAt || q.at) < Date.now() - 864e5;
+      return `<div class="qpay p-${p}${late ? ' late' : ''}">${PAY[p][0]} ${t(PAY[p][1])}${late ? ' · ⚠ ' + t('late') : ''}${q.pay && q.pay.st !== 'due' ? ` <small>${esc(q.pay.by)} · ${short(q.pay.at)}</small>` : ''}</div><div class="qbt">${p === 'due' ? `<button class="kbtn b-ok sm" data-qp="${q.id}:paid">💰 ${t('Paid')}</button>` : p === 'paid' ? `<button class="kbtn b-ok sm" data-qp="${q.id}:done">✈ ${t('Transferred')}</button><button class="kbtn b-ln sm" data-qp="${q.id}:due">↶</button>` : `<button class="kbtn b-ln sm" data-qp="${q.id}:paid">↶</button>`}</div>`; };
+    const acts = (q) => `<div class="qbt">${q.st === 'sent' || q.st === 'accepted' ? `<button class="kbtn b-gh sm" data-qpic="${q.id}">🖼 ${t('Picture')}</button>` : ''}${q.st === 'accepted' ? `<button class="kbtn b-gh sm" data-qcf="${q.id}">🧾 ${t('Confirmation')}</button>` : ''}${q.st === 'hold' && CANC && q.by !== ME ? `<button class="kbtn b-ok sm" data-qap="${q.id}:1">✓ ${t('Approve')}</button><button class="kbtn b-ln sm" data-qap="${q.id}:0">✕ ${t('Not approved')}</button>` : ''}</div>`;
+    $('app').innerHTML = `<div class="card" id="qHold" hidden></div><div class="card" id="qReq"${REQS.some((r) => r.st === 'new') ? '' : ' hidden'}>${reqHtml()}</div><div class="card"><div class="qf">
       <div class="fld"><label>${t('Company')}</label><input id="qCo" maxlength="80" list="qCos" value="${esc(opt.company)}" placeholder="${t('Pick or type')}" autocomplete="off"><datalist id="qCos">${COS.map((c) => `<option value="${esc(c.name)}">`).join('')}</datalist><small class="qhint" id="qCoH"></small></div>
       <div class="fld"><label>${t('Design')}</label><select id="qTh">${Object.entries(THEMES).map(([k, v]) => `<option value="${k}">${t(v.name)}</option>`).join('')}</select></div>
       <div class="fld"><label>${t('Post language')}</label><select id="qLg"><option value="en">English</option><option value="ar">العربية</option></select></div>
@@ -494,7 +522,8 @@
       <div class="fld"><label>&nbsp;</label><button class="kbtn b-gh" id="qAdd" type="button" title="${t('Add this currency and type another one — one quotation, one picture')}">＋ ${t('Add currency')}</button></div>
     </div><div id="qLines" class="qls" hidden></div><div class="tot">${t('Total')}: <b id="qT">—</b> KWD</div>
     <div class="pic"><canvas id="qcv" hidden></canvas><div class="pacts" style="flex-direction:row;flex-wrap:wrap"><button class="kbtn b-ok" id="qGo">🧾 ${t('Save and make picture')}</button><button class="kbtn b-gh" id="qSh" hidden>📤 ${t('Share')}</button><button class="kbtn b-gh" id="qDl" hidden>⬇ ${t('Download')}</button></div></div></div>
-    <div class="card" id="qPast">${past()}</div><div class="card" id="qRep"></div>`;
+    <div class="card" id="qPast">${past()}</div><div class="card" id="qRep"></div>${CANC ? `<div class="card">${setHtml()}</div>` : ''}`;
+    if ($('qsS')) $('qsS').onclick = async () => { try { const j = await api({ body: { act: 'qset', pct: +$('qsP').value || 0, pay: $('qsY').value } }); QS = j.qset; msg(t('Saved') + ' ✓', true); } catch (e) { msg(e.message); } };
     // 📨 quote requests the companies sent from their rate link
     function reqHtml() {
       const N = REQS.filter((r) => r.st === 'new'); if (!N.length) return '';
@@ -505,6 +534,15 @@
         $('qCo').value = r.company; $('qC').value = r.c; $('qS').value = 'sell'; $('qA').value = (+r.amt).toLocaleString('en-US'); setRate(); coHint(); $('qA').scrollIntoView({ behavior: 'smooth', block: 'center' }); msg(t('Check the rate and press Save and make picture'), true); }));
       box.querySelectorAll('[data-rqx]').forEach((b) => (b.onclick = async () => { try { const j = await api({ body: { act: 'rqst', id: b.dataset.rqx, st: 'closed' } }); REQS = j.reqs; wireReq(); reqBadge(REQS); } catch (e) { msg(e.message); } }));
     };
+    // ✋ quotations waiting for a manager (top of the page)
+    function holdHtml() { const H = quotes.filter((q) => q.st === 'hold' && first(q)); if (!H.length) return '';
+      return `<div class="bar"><b>✋ ${t('Waiting for approval')} <span class="rqn">${H.length}</span></b>${CANC ? '' : `<small class="qleft" style="display:inline">${t('A manager will approve them')}</small>`}</div><div class="tw"><table><tbody>${H.map((q) => { const G = grpOf(q);
+        return `<tr><td>${short(q.at)}</td><td>${q.cid ? '🏢 ' : ''}${esc(q.company || '—')}</td><td>${G.map((y) => `<b>${y.c}</b> ${(+y.amt).toLocaleString('en-US')} × ${(+y.rate).toFixed(D.dec)}`).join('<br>')}</td><td><small class="qleft" style="display:inline">${esc(q.hold || '')}</small></td><td>${esc(q.by)}</td><td>${acts(q)}</td></tr>`; }).join('')}</tbody></table></div>`; }
+    // ⚙ settings (managers): when a quotation waits for approval, and the payment details printed on the deal confirmation
+    function setHtml() { if (!CANC) return '';
+      return `<details class="qset"><summary>⚙ ${t('Quotation settings')}</summary><div class="qf" style="padding-top:6px"><div class="fld"><label>${t('Manager approval when the margin is below')}</label><span><input id="qsP" inputmode="numeric" value="${QS.pct}" style="width:70px"> % ${t('of the set margin')}</span><small class="qhint">${t('0 = never')}</small></div>
+        <div class="fld" style="flex:1 1 320px"><label>${t('Payment details (on the deal confirmation)')}</label><textarea id="qsY" rows="3" maxlength="600" style="width:100%;border:1px solid #cbd5e1;border-radius:9px;padding:8px;font:inherit" placeholder="Bank: … · IBAN: KW… · Account name: …">${esc(QS.pay || '')}</textarea></div>
+        <div class="fld"><label>&nbsp;</label><button class="kbtn b-ok" id="qsS" type="button">${t('Save')}</button></div></div></details>`; }
     function past() {
       const names = [...new Set(quotes.map((q) => q.company).filter(Boolean))].sort(), L = quotes.filter((q) => !QF || q.company === QF);
       const acc = L.filter((q) => q.st === 'accepted'), sum = acc.reduce((s, q) => s + (+q.kwd || 0), 0);
@@ -512,7 +550,7 @@
         ${QF ? `<span class="qsum">${L.length} ${t('quotes')} · ${acc.length} ${t('accepted')} · <b>${sum.toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 })}</b> KWD</span>` : ''}</div>
       ${L.length ? `<div class="tw"><table><thead><tr><th>${t('Date')}</th><th>${t('Company')}</th><th>${t('Currency')}</th><th>${t('Side')}</th><th>${t('Amount')}</th><th>${t('Rate')}</th><th>${t('Total')}</th><th>${t('Status')}</th><th>${t('By')}</th></tr></thead><tbody>${L.map((q) => { const st = q.st || 'sent';
         return `<tr><td>${short(q.at)}</td><td>${q.cid ? '🏢 ' : ''}${esc(q.company)}</td><td><b>${q.c}</b>${q.g ? ` <small class="qg" title="${t('One quotation with several currencies')}">🔗 ${quotes.filter((z) => z.g === q.g).length}</small>` : ''}</td><td>${q.side === 'buy' ? t('Customer sells (we buy)') : t('Customer buys (we sell)')}</td><td>${(+q.amt).toLocaleString('en-US')}</td><td>${(+q.rate).toFixed(D.dec)}</td><td><b>${(+q.kwd).toLocaleString('en-US', { minimumFractionDigits: 3 })}</b></td>
-        <td><span class="qst q-${st}">${ST[st][0]} ${t(ST[st][1])}</span>${st === 'sent' && q.until && (!q.g || q.id === q.g) ? `<small class="qleft">${t('ends in')} ${left(q)}</small><div class="qbt"><button class="kbtn b-ok sm" data-qs="${q.id}:accepted">✓ ${t('Accepted')}</button><button class="kbtn b-ln sm" data-qs="${q.id}:rejected">✕ ${t('Rejected')}</button></div>` : ''}${st === 'expired' || st === 'rejected' ? `<div class="qbt"><button class="kbtn b-bl sm" data-qre="${q.id}">↻ ${t('New quote at the current rate')}</button></div>` : ''}${q.stBy && (st === 'accepted' || st === 'rejected') ? `<small class="qleft">${esc(q.stBy)} · ${short(q.stAt)}</small>` : ''}</td><td>${esc(q.by)}</td></tr>`; }).join('')}</tbody></table></div>` : `<div class="none">${t('No quotations yet')}</div>`}`; }
+        <td><span class="qst q-${st}">${ST[st][0]} ${t(ST[st][1])}</span>${st === 'sent' && q.until && (!q.g || q.id === q.g) ? `<small class="qleft">${t('ends in')} ${left(q)}</small><div class="qbt"><button class="kbtn b-ok sm" data-qs="${q.id}:accepted">✓ ${t('Accepted')}</button><button class="kbtn b-ln sm" data-qs="${q.id}:rejected">✕ ${t('Rejected')}</button></div>` : ''}${st === 'expired' || st === 'rejected' ? `<div class="qbt"><button class="kbtn b-bl sm" data-qre="${q.id}">↻ ${t('New quote at the current rate')}</button></div>` : ''}${q.stBy && (st === 'accepted' || st === 'rejected') ? `<small class="qleft">${esc(q.stBy)} · ${short(q.stAt)}</small>` : ''}${st === 'hold' ? `<small class="qleft">${esc(q.hold || '')}</small>` : ''}${first(q) ? payCell(q) + acts(q) : ''}</td><td>${esc(q.by)}${q.appr && q.appr.ok ? `<small class="qleft">✋ ${esc(q.appr.by)}</small>` : ''}</td></tr>`; }).join('')}</tbody></table></div>` : `<div class="none">${t('No quotations yet')}</div>`}`; }
     // 📊 monthly report of the accepted quotes: per company and per currency (profit for who sees the cost)
     let RM = ''; const monthOf = (q) => { const d = new Date(Date.parse(q.at) + 3 * 3600e3); return d.toISOString().slice(0, 7); };
     const kw = (v) => (+v || 0).toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
@@ -530,7 +568,15 @@
         <h4 class="rh">🏢 ${t('By company')}</h4>${tbl(t('Company'), grp((q) => q.company))}<h4 class="rh">💱 ${t('By currency')}</h4>${tbl(t('Currency'), grp((q) => q.c))}`;
     }
     const wireRep = () => { $('qRep').innerHTML = report(); const s = $('qRM'); if (s) s.onchange = () => { RM = s.value; wireRep(); }; };
-    const wirePast = () => { wireRep();
+    const after = (j) => { quotes = j.quotes; $('qPast').innerHTML = past(); wirePast(); };
+    const wireActs = (box) => {
+      box.querySelectorAll('[data-qp]').forEach((b) => (b.onclick = async () => { const [id, st] = b.dataset.qp.split(':'); try { after(await api({ body: { act: 'pay', id, st } })); msg(t('Saved') + ' ✓', true); } catch (e) { msg(e.message); } }));
+      box.querySelectorAll('[data-qap]').forEach((b) => (b.onclick = async () => { const [id, ok] = b.dataset.qap.split(':'); if (ok === '0' && !confirm(t('Not approve this quotation?'))) return; try { after(await api({ body: { act: 'appr', id, ok: ok === '1' } })); msg(t('Saved') + ' ✓', true); } catch (e) { msg(e.message); } }));
+      box.querySelectorAll('[data-qpic]').forEach((b) => (b.onclick = async () => { const q = quotes.find((x) => x.id === b.dataset.qpic); if (!q) return; const G = grpOf(q), cv = $('qcv'); LQ = q; LG = G; await drawQuote(cv, q, G); cv.hidden = false; $('qSh').hidden = $('qDl').hidden = false; const fn = 'quotation-' + (q.g || q.id) + '.png'; $('qSh').onclick = () => share(cv, fn); $('qDl').onclick = () => down(cv, fn); cv.scrollIntoView({ behavior: 'smooth', block: 'center' }); }));
+      box.querySelectorAll('[data-qcf]').forEach((b) => (b.onclick = () => { const q = quotes.find((x) => x.id === b.dataset.qcf); if (q) confirmDoc(grpOf(q), QS.pay); }));
+    };
+    const wireHold = () => { const h = $('qHold'); h.innerHTML = holdHtml(); h.hidden = !h.innerHTML; wireActs(h); };
+    const wirePast = () => { wireRep(); wireHold(); wireActs($('qPast'));
       const f = $('qF'); if (f) f.onchange = () => { QF = f.value; $('qPast').innerHTML = past(); wirePast(); };
       $('qPast').querySelectorAll('[data-qs]').forEach((b) => (b.onclick = async () => { const [id, st] = b.dataset.qs.split(':'); try { const j = await api({ body: { act: 'qst', id, st } }); quotes = j.quotes; $('qPast').innerHTML = past(); wirePast(); msg(t('Saved') + ' ✓', true); } catch (e) { msg(e.message); } }));
       $('qPast').querySelectorAll('[data-qre]').forEach((b) => (b.onclick = () => { const q = quotes.find((x) => x.id === b.dataset.qre); if (!q) return; RE = q.id;
@@ -554,7 +600,7 @@
     $('qGo').onclick = async () => {
       { const c0 = coOf($('qCo').value), now = allLines().reduce((s, l) => s + l.amt * l.rate, 0); if (c0 && c0.lim && c0.used + now > c0.lim && !confirm(t('This quote takes the company over its monthly limit') + ` (${kw(c0.used + now)} / ${kw(c0.lim)} KWD). ` + t('Make it anyway?'))) return; }
       try { const LN = allLines(); const j = await api({ body: { act: 'quote', req: RQ, company: $('qCo').value.trim(), ...(LN.length > 1 ? { lines: LN } : { c: $('qC').value, side: $('qS').value, amt: num($('qA').value), rate: num($('qR').value) }), mins: endMins(+$('qM').value), re: RE } }); RE = ''; RQ = ''; QL = []; drawLines(); if (j.reqs) { REQS = j.reqs; wireReq(); reqBadge(REQS); }
-        quotes = j.quotes; $('qPast').innerHTML = past(); wirePast(); const cv = $('qcv'); LQ = j.quote; LG = j.group; await drawQuote(cv, j.quote, j.group); cv.hidden = false; $('qSh').hidden = $('qDl').hidden = false; msg(t('Saved') + ' ✓', true);
+        quotes = j.quotes; $('qPast').innerHTML = past(); wirePast(); if (j.held) { $('qcv').hidden = true; $('qSh').hidden = $('qDl').hidden = true; msg('✋ ' + t('The margin is low: sent to a manager for approval. The picture is ready after approval.'), true); $('qHold').scrollIntoView({ behavior: 'smooth' }); return; } const cv = $('qcv'); LQ = j.quote; LG = j.group; await drawQuote(cv, j.quote, j.group); cv.hidden = false; $('qSh').hidden = $('qDl').hidden = false; msg(t('Saved') + ' ✓', true);
         const fn = 'quotation-' + (j.quote.g || j.quote.id) + '.png'; $('qSh').onclick = () => share(cv, fn); $('qDl').onclick = () => down(cv, fn);
       } catch (e) { msg(e.message); }
     };

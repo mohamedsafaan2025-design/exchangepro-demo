@@ -40,6 +40,7 @@
   [dir=rtl] th{text-align:right}
   @media (max-width:560px){ .grid{grid-template-columns:1fr} h1{font-size:22px} }
   .qls{border-inline-start:3px solid #e2e8f0;padding-inline-start:10px;margin:6px 0}.qls .r1{font-size:14px;margin:2px 0}
+  .pay{font-size:12.5px;font-weight:800;border-radius:8px;padding:4px 10px}.py-due{background:#fff7ed;color:#9a3412}.py-paid{background:#ecfdf5;color:#047857}.py-done{background:#eef2ff;color:#3730a3}
 </style>
 </head>
 <body>
@@ -51,8 +52,8 @@
   const mt = (n) => { const m = document.querySelector(`meta[name="${n}"]`); return m ? m.content : ''; };
   const BRAND = mt('kx-brand') || 'KIECO Exchange';
   let AR = localStorage.getItem('crate-lang') === 'ar', D = null, timer = 0;
-  const T = { currencies: 'عملات', Total: 'المجموع', 'CORPORATE RATES': 'أسعار الشركات', "Today's transfer rates": 'أسعار التحويل اليوم', 'Your company price': 'سعر شركتك', Currency: 'العملة', 'KWD for 1,000': 'دينار لكل 1,000', '1 KWD =': '1 دينار =', 'Updated': 'آخر تحديث', 'Ask for a quote': 'اطلب عرض سعر', Amount: 'المبلغ', 'Note (optional)': 'ملاحظة (اختياري)', 'About': 'تقريباً', 'Send request': 'أرسل الطلب', 'Your quotes': 'عروضك', 'Your requests': 'طلباتك', Accept: 'موافق', Reject: 'رفض', 'Rate locked until': 'السعر ثابت لين', sent: 'بانتظار ردك', accepted: 'مقبول', rejected: 'مرفوض', expired: 'منتهي', new: 'وصلنا', quoted: 'انرسل عرض', closed: 'مغلق', 'No quotes yet.': 'ما فيه عروض للحين.', 'Request sent. We will send you a quote shortly.': 'انرسل الطلب. بنرسل لك عرض السعر قريباً.', 'Thank you — we got your answer.': 'شكراً — وصلنا ردك.', 'Accept this quote?': 'توافق على هذا العرض؟', 'This link has ended': 'الرابط انتهى', 'Rates are indicative; the final rate is the one in the quote.': 'الأسعار استرشادية، والسعر النهائي هو اللي في العرض.', 'The amount in the currency': 'المبلغ بالعملة', Total: 'المجموع' };
-  const EN = { sent: 'Waiting for your answer', accepted: 'Accepted', rejected: 'Rejected', expired: 'Expired', new: 'Received', quoted: 'Quote sent', closed: 'Closed' };
+  const T = { Company: 'الشركة', Rate: 'السعر', 'Deal confirmation': 'تأكيد الصفقة', 'Corporate deal confirmation': 'تأكيد صفقة شركات', 'Deal No.': 'رقم الصفقة', Payment: 'الدفع', 'Payment details': 'بيانات الدفع', 'Print / Save as PDF': 'اطبع / احفظ PDF', 'Allow pop-ups to open it': 'اسمح بالنوافذ المنبثقة', pay_due: 'بانتظار الدفع', pay_paid: 'وصلنا المبلغ', pay_done: 'تم التحويل', Accepted: 'تاريخ الموافقة', currencies: 'عملات', Total: 'المجموع', 'CORPORATE RATES': 'أسعار الشركات', "Today's transfer rates": 'أسعار التحويل اليوم', 'Your company price': 'سعر شركتك', Currency: 'العملة', 'KWD for 1,000': 'دينار لكل 1,000', '1 KWD =': '1 دينار =', 'Updated': 'آخر تحديث', 'Ask for a quote': 'اطلب عرض سعر', Amount: 'المبلغ', 'Note (optional)': 'ملاحظة (اختياري)', 'About': 'تقريباً', 'Send request': 'أرسل الطلب', 'Your quotes': 'عروضك', 'Your requests': 'طلباتك', Accept: 'موافق', Reject: 'رفض', 'Rate locked until': 'السعر ثابت لين', sent: 'بانتظار ردك', accepted: 'مقبول', rejected: 'مرفوض', expired: 'منتهي', new: 'وصلنا', quoted: 'انرسل عرض', closed: 'مغلق', 'No quotes yet.': 'ما فيه عروض للحين.', 'Request sent. We will send you a quote shortly.': 'انرسل الطلب. بنرسل لك عرض السعر قريباً.', 'Thank you — we got your answer.': 'شكراً — وصلنا ردك.', 'Accept this quote?': 'توافق على هذا العرض؟', 'This link has ended': 'الرابط انتهى', 'Rates are indicative; the final rate is the one in the quote.': 'الأسعار استرشادية، والسعر النهائي هو اللي في العرض.', 'The amount in the currency': 'المبلغ بالعملة', Total: 'المجموع' };
+  const EN = { pay_due: 'Waiting for payment', pay_paid: 'Payment received', pay_done: 'Transferred', sent: 'Waiting for your answer', accepted: 'Accepted', rejected: 'Rejected', expired: 'Expired', new: 'Received', quoted: 'Quote sent', closed: 'Closed' };
   const t = (s) => (AR ? T[s] : EN[s]) || s;
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const num = (v) => { const n = parseFloat(String(v ?? '').replace(/,/g, '')); return isFinite(n) ? n : null; };
@@ -85,6 +86,7 @@
     $('ra').onblur = () => { const a = num($('ra').value); if (a) $('ra').value = a.toLocaleString('en-US'); };
     $('lang').onclick = () => { AR = !AR; localStorage.setItem('crate-lang', AR ? 'ar' : 'en'); draw(); };
     $('rs').onclick = async () => { const b = $('rs'); b.disabled = true; try { D = await api({ act: 'req', c: $('rc').value, amt: num($('ra').value), note: $('rn').value }); $('ra').value = ''; $('rn').value = ''; draw(); toast(t('Request sent. We will send you a quote shortly.')); } catch (e) { toast(e.message, 1); b.disabled = false; } };
+    app.querySelectorAll('[data-cf]').forEach((b) => (b.onclick = () => { const G = D.quotes.filter((q) => (q.g || q.id) === b.dataset.cf); if (G.length) confirmDoc(G); }));
     app.querySelectorAll('[data-qa]').forEach((b) => (b.onclick = async () => { const [id, st] = b.dataset.qa.split(':'); if (st === 'accepted' && !confirm(t('Accept this quote?'))) return; try { D = await api({ act: 'qst', id, st }); draw(); toast(t('Thank you — we got your answer.')); } catch (e) { toast(e.message, 1); load(); } }));
   }
   function quotesCard() {
@@ -93,7 +95,23 @@
     const line = (q) => `<div class="r1"><b>${esc(q.c)} ${(+q.amt).toLocaleString('en-US')}</b><span>× ${fx(q.rate, D.dec)} = <b>${kw(q.kwd)}</b> KWD</span></div>`;
     return `<div class="card"><div class="ch"><h2>🧾 ${t('Your quotes')}</h2></div><div class="cb">${Q.length ? Q.map((q) => `<div class="qi">${q.lines.length > 1 ? `<div class="r1"><b>${q.lines.length} ${t('currencies')}</b><span>${t('Total')} <b>${kw(q.lines.reduce((s, y) => s + (+y.kwd || 0), 0))}</b> KWD</span><span class="pill p-${esc(q.st)}">${t(q.st)}</span></div><div class="qls">${q.lines.map(line).join('')}</div>` : `<div class="r1"><b>${esc(q.c)} ${(+q.amt).toLocaleString('en-US')}</b><span>× ${fx(q.rate, D.dec)} = <b>${kw(q.kwd)}</b> KWD</span><span class="pill p-${esc(q.st)}">${t(q.st)}</span></div>`}
       <div class="muted">${dmyt(q.at)}${q.st === 'sent' && q.until ? ` · ${t('Rate locked until')} ${dmyt(q.until)}` : ''}</div>
-      ${q.st === 'sent' ? `<div class="acts"><button type="button" class="kbtn b-ok sm" data-qa="${esc(q.id)}:accepted">✓ ${t('Accept')}</button><button type="button" class="kbtn b-ln sm" data-qa="${esc(q.id)}:rejected">✕ ${t('Reject')}</button></div>` : ''}</div>`).join('') : `<div class="none">${t('No quotes yet.')}</div>`}</div></div>`;
+      ${q.st === 'sent' ? `<div class="acts"><button type="button" class="kbtn b-ok sm" data-qa="${esc(q.id)}:accepted">✓ ${t('Accept')}</button><button type="button" class="kbtn b-ln sm" data-qa="${esc(q.id)}:rejected">✕ ${t('Reject')}</button></div>` : ''}
+      ${q.st === 'accepted' ? `<div class="acts"><span class="pay py-${esc(q.pay || 'due')}">${t('pay_' + (q.pay || 'due'))}</span><button type="button" class="kbtn b-ln sm" data-cf="${esc(q.g || q.id)}">🧾 ${t('Deal confirmation')}</button></div>` : ''}</div>`).join('') : `<div class="none">${t('No quotes yet.')}</div>`}</div></div>`;
+  }
+  // 🧾 deal confirmation (printable, Save as PDF)
+  function confirmDoc(G) {
+    const q = G[0], w = window.open('', '_blank'); if (!w) return toast(t('Allow pop-ups to open it'), 1);
+    const k3 = (v) => (+v || 0).toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 }), sum = G.reduce((s, y) => s + (+y.kwd || 0), 0), ref = esc((q.g || q.id).toUpperCase());
+    w.document.write(`<!DOCTYPE html><html dir="${AR ? 'rtl' : 'ltr'}"><head><meta charset="utf-8"><title>${t('Deal confirmation')} ${ref}</title><style>
+      body{font:14px/1.5 Cairo,system-ui,sans-serif;color:#0f172a;margin:32px;max-width:820px}.hd{display:flex;justify-content:space-between;border-bottom:4px solid #c9a227;padding-bottom:12px}.hd h1{margin:0;font-size:24px;color:#0c1d55}.hd small{color:#64748b}.ref{font-weight:800;color:#0c1d55;text-align:end}
+      .box{display:grid;grid-template-columns:1fr 1fr;gap:8px 24px;margin:18px 0}.box span{display:block;color:#64748b;font-size:12px}table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid #e5eaf2;padding:8px;text-align:start;font-variant-numeric:tabular-nums}th{background:#f1f5fb;font-size:12.5px}.n{text-align:end}tfoot td{font-weight:900;font-size:17px;border-top:2px solid #0c1d55}
+      .pay{margin-top:18px;border:1px solid #dbe3f0;border-radius:10px;padding:12px;white-space:pre-wrap}.bar button{font:inherit;padding:7px 14px;border-radius:9px;border:0;background:#0c1d55;color:#fff;margin-bottom:16px;cursor:pointer}@media print{.bar{display:none}body{margin:14mm}}</style></head><body>
+      <div class="bar"><button onclick="print()">🖨 ${t('Print / Save as PDF')}</button></div>
+      <div class="hd"><div><h1>${esc(BRAND)}</h1><small>${t('Corporate deal confirmation')}</small></div><div class="ref">${t('Deal No.')} ${ref}<br><small>${dmyt(q.at)}</small></div></div>
+      <div class="box"><div><span>${t('Company')}</span><b>${esc(D.company)}</b></div><div><span>${t('Accepted')}</span><b>${dmyt(q.stAt || q.at)}</b></div><div><span>${t('Payment')}</span><b>${t('pay_' + (q.pay || 'due'))}</b></div></div>
+      <table><thead><tr><th>${t('Currency')}</th><th class="n">${t('Amount')}</th><th class="n">${t('Rate')}</th><th class="n">KWD</th></tr></thead><tbody>${G.map((y) => `<tr><td><b>${esc(y.c)}</b></td><td class="n">${(+y.amt).toLocaleString('en-US')}</td><td class="n">${fx(y.rate, D.dec)}</td><td class="n">${k3(y.kwd)}</td></tr>`).join('')}</tbody><tfoot><tr><td colspan="3">${t('Total')}</td><td class="n">${k3(sum)} KWD</td></tr></tfoot></table>
+      ${D.payTxt ? `<div class="pay"><b>${t('Payment details')}</b>\n${esc(D.payTxt)}</div>` : ''}</body></html>`);
+    w.document.close();
   }
   async function load() {
     try { D = await api(); const a = document.activeElement; if (!(a && ['ra', 'rn', 'rc'].includes(a.id))) draw(); }
