@@ -161,7 +161,7 @@ async function checks(env, co) {
   const r = pj(rl, {}), rAt = Date.parse(r.at || '') || 0;
   out.push({ id: 'ratelist', st: ago(rAt) > 30 * HOUR ? 'warn' : 'ok', at: rAt || null, by: r.by || '' });
   const w = pj(bot, {}), q = pj(queue, []);
-  out.push({ id: 'wa', st: w.state === 'ready' ? 'ok' : 'bad', state: String(w.state || 'unknown').slice(0, 30), at: Date.parse(w.at || '') || null, queue: Array.isArray(q) ? q.length : 0 });
+  out.push({ id: 'wa', st: w.state === 'ready' ? 'ok' : 'bad', state: String(w.state || 'unknown').slice(0, 30), at: Date.parse(w.at || '') || null, queue: Array.isArray(q) ? q.length : 0, alert: true });
   out.push({ id: 'chats', st: day && ago(lastIn) > 12 * HOUR ? 'warn' : 'ok', at: lastIn || null, out: lastOut || null });
   const m = pj(meta, {}), mErr = m.err && typeof m.err === 'object' ? Object.keys(m.err).length : 0;
   out.push({ id: 'meta', st: !m.at ? 'warn' : mErr ? 'bad' : ago(m.at) > 60 * 60e3 ? 'warn' : 'ok', at: m.at || null, page: String(m.page || '').slice(0, 60), ig: String(m.ig || '').slice(0, 40), err: mErr, alert: true });
@@ -198,7 +198,7 @@ export async function healthTick(env, push) {
       if (c.alert && c.st === 'bad' && now - st.since[c.id] >= 15 * 60e3 && now - (st.sent[c.id] || 0) >= 6 * HOUR) bad.push(c);
     }
     if (bad.length) {
-      const name = { comps: '📊 Competitor rates are not being read', meta: '💬 Facebook / Instagram messages have a problem', errors: '⚠️ Many errors in the last hour' };
+      const name = { wa: '📵 WhatsApp is not connected — Customer Care and the group posts are not working. Open the WhatsApp bot on the computer', comps: '📊 Competitor rates are not being read', meta: '💬 Facebook / Instagram messages have a problem', errors: '⚠️ Many errors in the last hour' };
       const lines = bad.map((c) => c.id === 'comps' && c.stale ? `📊 Competitor rates not read for ${Math.round(ago(c.at) / 60e3)} min` : name[c.id] + (c.id === 'comps' ? ': ' + c.comps.filter((x) => !x.ok).map((x) => x.id).join(', ') : ''));
       for (const c of bad) st.sent[c.id] = now;
       st.last = { id: 'h' + now, at: new Date(now).toISOString(), t: '🩺 System health', b: lines.join('\n') };

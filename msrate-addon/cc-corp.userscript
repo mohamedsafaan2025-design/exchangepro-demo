@@ -1,0 +1,44 @@
+// 🏢 Customer Care: when the open chat's number belongs to an authorized company, a small card shows the company
+// (unpaid amount, open quotes, last quote) with a link to its file. Only the chat's phone number is used.
+(() => {
+  if (window.__kxCcCorp) return; window.__kxCcCorp = 1;
+  const AR = (document.documentElement.lang || '').startsWith('ar') || localStorage.getItem('lang') === 'ar';
+  const T = (en, ar) => (AR ? ar : en), PH = {}, HIT = {}, NO = new Set();
+  let cur = '', box = null;
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const k3 = (v) => (+v || 0).toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+  const css = document.createElement('style');
+  css.textContent = `.kxcc{position:fixed;top:150px;inset-inline-end:22px;z-index:60;width:290px;background:#fff;border:1px solid #c7d4f5;border-radius:16px;box-shadow:0 14px 40px rgba(12,29,85,.22);font:13.5px/1.45 inherit;color:#0f172a;overflow:hidden}
+  .kxcc .h{display:flex;align-items:center;gap:8px;background:#0c1d55;color:#fff;padding:10px 12px}.kxcc .h b{flex:1;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.kxcc .h button{border:0;background:transparent;color:#fff;font-size:16px;cursor:pointer;opacity:.8}
+  .kxcc .b{padding:10px 12px;display:grid;grid-template-columns:1fr 1fr;gap:8px}.kxcc .b div{background:#f4f7fd;border-radius:10px;padding:6px 8px}.kxcc .b span{display:block;color:#64748b;font-size:11.5px}.kxcc .b strong{font-size:14px}
+  .kxcc .w{color:#b91c1c}.kxcc .f{display:flex;gap:6px;padding:0 12px 12px}.kxcc .f a{flex:1;text-align:center;text-decoration:none;border-radius:10px;padding:7px 6px;font-weight:800;font-size:12.5px;background:#eef2ff;color:#0c1d55;border:1px solid #c7d2fe}
+  .kxcc .who{padding:8px 12px 0;color:#475569;font-size:12.5px}`;
+  document.head.appendChild(css);
+  const hide = () => { if (box) { box.remove(); box = null; } };
+  function show(h) {
+    hide(); box = document.createElement('div'); box.className = 'kxcc'; box.dir = AR ? 'rtl' : 'ltr';
+    const risk = { high: '🔴', medium: '🟠', low: '🟢' }[h.risk] || '';
+    box.innerHTML = `<div class="h">🏢 <b title="${esc(h.name)}">${esc(h.name)}</b>${risk}<button type="button" aria-label="close">✕</button></div>${h.who ? `<div class="who">👤 ${esc(h.who)}</div>` : ''}
+      <div class="b"><div><span>${T('This month KWD', 'هالشهر د.ك')}</span><strong>${k3(h.month)}</strong></div><div class="${h.unpaid ? 'w' : ''}"><span>${T('Not paid KWD', 'غير مدفوع د.ك')}</span><strong>${k3(h.unpaid)}</strong>${h.late ? `<span class="w">⚠ ${h.late} ${T('late', 'متأخر')}</span>` : ''}</div>
+      <div><span>${T('Open quotes', 'عروض مفتوحة')}</span><strong>${h.open}${h.reqs ? ` · 📨 ${h.reqs}` : ''}</strong></div><div><span>${T('Last quote', 'آخر عرض')}</span><strong>${h.last ? new Date(h.last).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: '2-digit', timeZone: 'Asia/Kuwait' }) : '—'}</strong></div></div>
+      <div class="f"><a href="/corpreg.html?id=${encodeURIComponent(h.id)}" target="_blank" rel="noopener">📁 ${T('Company file', 'ملف الشركة')}</a><a href="/corpposts.html" target="_blank" rel="noopener">🧾 ${T('Make a quote', 'اعمل عرض')}</a></div>`;
+    box.querySelector('button').onclick = () => { NO.add(cur); hide(); };
+    document.body.appendChild(box);
+  }
+  async function check(cid) {
+    cur = cid; const p = PH[cid]; if (!p || NO.has(cid)) return hide();
+    const tail = p.replace(/\D/g, '').slice(-8); if (tail.length < 8) return hide();
+    if (!(tail in HIT)) { try { const r = await of('/api/x/corp?v=bycontact&p=' + tail, { credentials: 'same-origin' }); HIT[tail] = r.ok ? (await r.json()).hit : null; } catch (e) { HIT[tail] = null; } }
+    if (cur !== cid) return; HIT[tail] ? show(HIT[tail]) : hide();
+  }
+  const of = window.fetch.bind(window);
+  window.fetch = async function (input, init) {
+    const res = await of(input, init);
+    try {
+      const u = new URL(typeof input === 'string' ? input : input.url, location.href);
+      if (u.pathname === '/api/inbox' && res.ok) res.clone().json().then((j) => { for (const c of (j && j.convs) || []) if (c && c.cid && c.phone) PH[c.cid] = String(c.phone); }).catch(() => {});
+      else if (u.pathname === '/api/inbox/msgs' && u.searchParams.get('cid')) { const cid = u.searchParams.get('cid'); if (cid !== cur || !box) setTimeout(() => check(cid), 300); }
+    } catch (e) {}
+    return res;
+  };
+})();

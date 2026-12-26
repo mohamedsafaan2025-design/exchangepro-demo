@@ -19,6 +19,30 @@ async function vapidHeader(env, endpoint) {
 }
 
 // the text of the alert, from the same numbers as the Admin desk Overview
+// 💬 Customer Care yesterday (Kuwait day): chats, messages, reply time per staff — only directions and times are read
+export async function careYesterday(env, co) {
+  const k = new Date(Date.now() + 3 * 3600e3), d0 = Date.UTC(k.getUTCFullYear(), k.getUTCMonth(), k.getUTCDate()) - 3 * 3600e3, from = d0 - 864e5;
+  const cfg = await env.DB.prepare(`SELECT v FROM kv WHERE k=?`).bind(`co:${co}:ibx:cfg`).first().then((r) => JSON.parse((r && r.v) || '{}')).catch(() => ({}));
+  const sla = (+cfg.sla || 15) * 60e3;
+  const { results } = await env.DB.prepare(`SELECT cid, dir, at, by FROM ibx_msg WHERE co=? AND at>=? AND at<? ORDER BY cid, at LIMIT 20000`).bind(co, from - 6 * 3600e3, d0).all();
+  const R0 = results || []; let nIn = 0, nOut = 0; const chats = new Set(), per = {}, waitFrom = {}; let late = 0, rep = 0, sum = 0;
+  for (const m of R0) {
+    const inDay = m.at >= from;
+    if (m.dir === 'in') { if (inDay) { nIn++; chats.add(m.cid); } if (waitFrom[m.cid] == null) waitFrom[m.cid] = m.at; continue; }
+    if (inDay) nOut++;
+    const w = waitFrom[m.cid]; delete waitFrom[m.cid];
+    if (w == null || !inDay || !m.by) continue;
+    const dt = m.at - w, o = (per[m.by] = per[m.by] || { n: 0, s: 0, late: 0 }); o.n++; o.s += dt; rep++; sum += dt; if (dt > sla) { o.late++; late++; }
+  }
+  if (!nIn && !nOut) return [];
+  const mins = (ms) => (ms < 60e3 ? '<1' : Math.round(ms / 60e3)) + ' min';
+  const L = [`💬 Customer Care yesterday: ${chats.size} chats · ${nIn} in / ${nOut} out${rep ? ` · reply ${mins(sum / rep)} avg` : ''}${late ? ` · ⏱ ${late} late` : ''}`];
+  const top = Object.entries(per).sort((a, b) => b[1].n - a[1].n).slice(0, 5);
+  if (top.length) L.push('👤 ' + top.map(([who, o]) => `${who} ${o.n} (${mins(o.s / o.n)}${o.late ? `, ${o.late} late` : ''})`).join(' · '));
+  const open = await env.DB.prepare(`SELECT count(*) n FROM ibx_conv WHERE co=? AND done=0 AND last_dir='in' AND (hid IS NULL OR hid=0)`).bind(co).first().then((r) => (r && r.n) || 0).catch(() => 0);
+  if (open) L.push(`📭 ${open} chats still waiting for a reply`);
+  return L;
+}
 export async function deskSummary(env, co) {
   const me = { ok: true, edit: true, admin: true, perms: [], co, u: 'system', name: 'System' };
   const r = await adminApi(env, new Request('https://x/api/x/sched-admin/desk?v=overview'), new URL('https://x/api/x/sched-admin/desk?v=overview'), me, 'desk');
@@ -35,6 +59,7 @@ export async function deskSummary(env, co) {
     if (late) L.push(`💳 ${late} corporate deal${late > 1 ? 's' : ''} not paid after a day`); if (hold) L.push(`✋ ${hold} quotation${hold > 1 ? 's' : ''} waiting for approval`); } catch (e) {}
   try { const Z = await corpInactive(env, co, 30); if (Z.length) L.push(`💤 ${Z.length} compan${Z.length > 1 ? 'ies' : 'y'} with no quotation for 30+ days`); } catch (e) {}
   try { const V = await corpReviewDue(env, co, 0); if (V.length) L.push(`🔁 ${V.length} compan${V.length > 1 ? 'ies' : 'y'} due for the yearly KYC review`); } catch (e) {}
+  try { L.push(...await careYesterday(env, co)); } catch (e) {}
   return { t: L.length ? '☀️ Good morning · Admin desk' : '☀️ Good morning · all clear', b: L.length ? L.join('\n') : 'Nothing is waiting for you today.' };
 }
 

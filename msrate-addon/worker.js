@@ -32,6 +32,7 @@ import { corpRegApi, cregApi, cregPage, cregLogo, brandOf } from './corpreg.js';
 import { corpPubPage, corpPubApi, corpApi, canCost as corpCost, canSee as corpSee, canPost as corpPost, corpRights, corpPages , corpTick, corpAlert } from './corp.js';
 import CORP_ROLES_JS from './corp-roles.userscript';
 import CORP_PIC_JS from './corp-pic.userscript';
+import CC_CORP_JS from './cc-corp.userscript';
 import { feedIn, feedSetup, feedStatus, compRates, patchCompetitors, patchPosts, tryRead, feedNeed, feedLog } from './feed.js';
 import { publicApi, adminApi, personalApi, myApi, linkBrand, linkPage, linkLogo, linkCard, runBal, moveInfo, moveDone, empHist, audit } from './sched.js';
 
@@ -503,6 +504,18 @@ export default {
         j.me.pages = [...new Set([...(Array.isArray(j.me.pages) ? j.me.pages : []).filter((p) => !/^corp(cost|list|posts|reg)$/.test(p)), ...add])];
         rh.delete('Content-Length'); rh.delete('ETag'); rh.delete('Content-Encoding'); rh.set('Cache-Control', 'no-store');
         return new Response(JSON.stringify(j), { status: 200, headers: rh });
+      }
+    }
+    // 🏢 Customer Care: a company card when the open chat's number belongs to an authorized company
+    if (/^\/customers(\.html)?$/.test(path) && req.method === 'GET' && r.status === 200 && /text\/html/.test(r.headers.get('Content-Type') || '')) {
+      const me = await whoAmI(req).catch(() => null);
+      if (me && env.DB) me.kxc = await corpRights(env, me).catch(() => null);
+      if (me && (me.admin || corpSee(me) || (me.kxc && me.kxc.reg))) {
+        let html = await r.text(); const m = /<script\b[^>]*\snonce="([^"]+)"/.exec(html) || /\snonce="([^"]+)"/.exec(html), nonce = m ? ` nonce="${m[1]}"` : '';
+        const tag = `<script${nonce}>${CC_CORP_JS.replace(/<\/script/gi, '<\\/script')}</script>`;
+        html = html.includes('</body>') ? html.replace('</body>', () => tag + '</body>') : html + tag;
+        rh.delete('Content-Length'); rh.delete('ETag'); rh.delete('Content-Encoding'); rh.set('Cache-Control', 'no-store');
+        return new Response(html, { status: 200, headers: rh });
       }
     }
     // 🏢 Settings: the admin gets a "Corporate" card (rights of each role)

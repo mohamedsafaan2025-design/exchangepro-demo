@@ -169,6 +169,23 @@ export const qSetOf = async (env, co) => ({ pct: 50, pay: '', ...P(await kvGet(e
 // 💳 payment of an accepted deal: due → paid → done (transferred); late = still due a day after it was accepted
 export const payOf = (q) => (q.st !== 'accepted' ? null : (q.pay && q.pay.st) || 'due');
 export const isLate = (q) => payOf(q) === 'due' && Date.parse(q.stAt || q.at) < Date.now() - 864e5;
+// 📋 one line per authorized company (companies board and the Customer Care card)
+async function ovRows(env, co) {
+  const cos = await corpCos(env, co), IX = P(await kvGet(env, `x:corp:regs:${co}`), []), Q = qOut(P(await kvGet(env, `x:corp:q:${co}`), [])), RQ = P(await kvGet(env, `x:corp:qr:${co}`), []), mo = kwMonth(new Date().toISOString()), soon = Date.now() + 30 * 864e5;
+  return cos.map((c) => { const ix = IX.find((x) => x.id === c.id) || {}, mine = Q.filter((q) => q.cid === c.id), A = mine.filter((q) => q.st === 'accepted'), last = mine[0] ? mine[0].at : null;
+    const exp = (ix.exps || []).filter((e) => Date.parse(e[1]) < soon).length, since = last ? Date.parse(last) : ix.rev ? Date.parse(ix.rev) - 365 * 864e5 : 0;
+    return { id: c.id, name: c.name, risk: c.risk, d: c.d, lim: c.lim, used: c.used, month: Math.round(A.filter((q) => kwMonth(q.stAt || q.at) === mo).reduce((s, q) => s + (+q.kwd || 0), 0) * 1000) / 1000,
+      unpaid: Math.round(A.filter((q) => payOf(q) === 'due').reduce((s, q) => s + (+q.kwd || 0), 0) * 1000) / 1000, late: A.filter(isLate).length, open: mine.filter((q) => q.st === 'sent' || q.st === 'hold').length,
+      reqs: RQ.filter((r) => r.cid === c.id && r.st === 'new').length, exp, idle: since ? Math.floor((Date.now() - since) / 864e5) : 0, hit: ix.hit || 0, review: !!(ix.review || (ix.rev && Date.parse(ix.rev) < soon)), last }; });
+}
+// 📞 last 8 digits of every phone of an authorized company (contacts + the registration's mobile), kept 10 minutes
+async function phoneIndex(env, co) {
+  const k = `x:corp:phx:${co}`, old = P(await kvGet(env, k), null); if (old && Date.now() - old.at < 10 * 60e3) return old.m;
+  const m = {}, add = (p, id, who) => { const d = String(p || '').replace(/\D/g, ''); if (d.length >= 8 && !m[d.slice(-8)]) m[d.slice(-8)] = { id, who }; };
+  const CT = P(await kvGet(env, `x:corp:ct:${co}`), {});
+  for (const c of await corpCos0(env, co)) { for (const x of CT[c.id] || []) add(x.mob, c.id, x.n); const r = P(await kvGet(env, `x:corp:reg:${co}:${c.id}`), {}); add((r.info || {}).mob, c.id, ''); add((r.info || {}).phone, c.id, ''); for (const x of (r.own || {}).people || []) add(x.mob, c.id, x.name); for (const x of r.reps || []) add(x.mob, c.id, x.name); }
+  await kvPut(env, k, { at: Date.now(), m }).run(); return m;
+}
 // 🎯 target rates: kv x:corp:tg:<co> = [{ id, cid, company, c, rate, amt, at, st: 'on'|'hit', hitAt, now }]
 const tgOf = async (env, co) => P(await kvGet(env, `x:corp:tg:${co}`), []);
 // 🧾 payment receipt of an accepted deal (one per deal or deal group): kv x:corp:rc:<co>:<g|id>
@@ -218,14 +235,11 @@ export async function corpApi(req, env, me, url, push = async () => {}) {
     if (v === 'rcpt') { if (!canQuote(me)) return J({ error: 'No permission' }, 403); const f = P(await kvGet(env, `x:corp:rc:${co}:${String(url.searchParams.get('id') || '').replace(/[^a-z0-9]/gi, '')}`), null); return f ? J(f) : J({ error: 'Not found' }, 404); }
     if (v === 'stmt') { const cid = String(url.searchParams.get('cid') || ''), mm = String(url.searchParams.get('m') || ''); if (!/^\d{4}-\d{2}$/.test(mm)) return J({ error: 'Pick a month' }, 400);
       const c = (await corpCos(env, co)).find((x) => x.id === cid); if (!c) return J({ error: 'Not an authorized company' }, 404); return J({ c, m: mm, deals: await monthDeals(env, co, cid, mm), payTxt: (await qSetOf(env, co)).pay }); }
-    if (v === 'overview') { if (!canQuote(me) && !(me.kxc && me.kxc.reg)) return J({ error: 'No permission' }, 403);
-      const cos = await corpCos(env, co), IX = P(await kvGet(env, `x:corp:regs:${co}`), []), Q = qOut(P(await kvGet(env, `x:corp:q:${co}`), [])), RQ = P(await kvGet(env, `x:corp:qr:${co}`), []), mo = kwMonth(new Date().toISOString()), soon = Date.now() + 30 * 864e5;
-      const rows = cos.map((c) => { const ix = IX.find((x) => x.id === c.id) || {}, mine = Q.filter((q) => q.cid === c.id), A = mine.filter((q) => q.st === 'accepted'), last = mine[0] ? mine[0].at : null;
-        const exp = (ix.exps || []).filter((e) => Date.parse(e[1]) < soon).length, since = last ? Date.parse(last) : ix.rev ? Date.parse(ix.rev) - 365 * 864e5 : 0;
-        return { id: c.id, name: c.name, risk: c.risk, d: c.d, lim: c.lim, used: c.used, month: Math.round(A.filter((q) => kwMonth(q.stAt || q.at) === mo).reduce((s, q) => s + (+q.kwd || 0), 0) * 1000) / 1000,
-          unpaid: Math.round(A.filter((q) => payOf(q) === 'due').reduce((s, q) => s + (+q.kwd || 0), 0) * 1000) / 1000, late: A.filter(isLate).length, open: mine.filter((q) => q.st === 'sent' || q.st === 'hold').length,
-          reqs: RQ.filter((r) => r.cid === c.id && r.st === 'new').length, exp, idle: since ? Math.floor((Date.now() - since) / 864e5) : 0, hit: ix.hit || 0, review: !!(ix.review || (ix.rev && Date.parse(ix.rev) < soon)), last }; });
-      return J({ rows, month: mo }); }
+    if (v === 'bycontact') { if (!canQuote(me) && !(me.kxc && me.kxc.reg)) return J({ error: 'No permission' }, 403);
+      const tail = String(url.searchParams.get('p') || '').replace(/\D/g, '').slice(-8); if (tail.length < 8) return J({ hit: null });
+      const PX = await phoneIndex(env, co), hit = PX[tail]; if (!hit) return J({ hit: null });
+      const row = (await ovRows(env, co)).find((x) => x.id === hit.id); return J({ hit: row ? { ...row, who: hit.who || '' } : null }); }
+    if (v === 'overview') { if (!canQuote(me) && !(me.kxc && me.kxc.reg)) return J({ error: 'No permission' }, 403); return J({ rows: await ovRows(env, co), month: kwMonth(new Date().toISOString()) }); }
     if (v === 'year') { const cid = String(url.searchParams.get('cid') || ''), y = String(url.searchParams.get('y') || '').slice(0, 4); if (!/^\d{4}$/.test(y)) return J({ error: 'Pick a year' }, 400);
       const c = (await corpCos(env, co)).find((x) => x.id === cid); if (!c) return J({ error: 'Not an authorized company' }, 404);
       const seen = new Set(), Q = [...P(await kvGet(env, `x:corp:q:${co}`), []), ...P(await kvGet(env, `x:corp:qa:${co}:${y}`), [])].filter((q) => q.cid === cid && kwMonth(q.at).startsWith(y) && !seen.has(q.id) && seen.add(q.id));
