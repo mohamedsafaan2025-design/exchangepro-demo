@@ -117,7 +117,7 @@ export const reviewDue = (r) => { const b = r.revAt || (r.auth && r.auth.at); re
 export async function corpReviewDue(env, co, days = 30) { const L = P(await kvGet(env, `x:corp:regs:${co}`), []), lim = new Date(Date.now() + days * 864e5).toISOString().slice(0, 10); return L.filter((x) => x.st === 'authorized' && x.rev && x.rev <= lim); }
 async function index(env, co, r) {
   const L = P(await kvGet(env, `x:corp:regs:${co}`), []).filter((x) => x.id !== r.id);
-  L.unshift({ id: r.id, name: S((r.info || {}).en, 120) || S((r.info || {}).ar, 120) || '—', type: (r.info || {}).type || 'wll', st: r.st, rev: r.st === 'authorized' ? reviewDue(r) : '', review: !!r.review, risk: riskOf(r).lv, auth1: r.auth1 ? r.auth1.by : '', exps: expsOf(r), renew: r.rtok && Date.parse(r.rExp) > Date.now() ? { doc: r.rdoc, exp: r.rExp } : r.renewed && !r.renewed.seen ? { doc: r.renewed.doc, done: r.renewed.at } : null, at: r.at, by: r.by, cr: r.cr, crb: r.crb, sz: Object.values(r.docs || {}).reduce((a, d) => a + (d.files || []).reduce((s, f) => s + (f.size || 0), 0), 0) });
+  L.unshift({ id: r.id, name: S((r.info || {}).en, 120) || S((r.info || {}).ar, 120) || '—', type: (r.info || {}).type || 'wll', st: r.st, amt: +String((r.kyc || {}).amt || '').replace(/[^\d.]/g, '') || 0, rev: r.st === 'authorized' ? reviewDue(r) : '', review: !!r.review, risk: riskOf(r).lv, auth1: r.auth1 ? r.auth1.by : '', exps: expsOf(r), renew: r.rtok && Date.parse(r.rExp) > Date.now() ? { doc: r.rdoc, exp: r.rExp } : r.renewed && !r.renewed.seen ? { doc: r.renewed.doc, done: r.renewed.at } : null, at: r.at, by: r.by, cr: r.cr, crb: r.crb, sz: Object.values(r.docs || {}).reduce((a, d) => a + (d.files || []).reduce((s, f) => s + (f.size || 0), 0), 0) });
   await kvPut(env, `x:corp:regs:${co}`, L.slice(0, 1000));
 }
 // take the fields a save may change (customer or staff)
@@ -175,7 +175,7 @@ export async function corpRegApi(req, env, me, url) {
     if (id && url.searchParams.get('v') === 'versions') return J({ versions: P(await kvGet(env, `x:corp:regv:${co}:${id}`), []) });
     if (id) { const r = await load(id); if (!r) return J({ error: 'Not found' }, 404); return J({ r: pub(r, true), missing: missing(r), schema: SCHEMA, brand: (await brandOf(env, co)).name, cm: (P(await kvGet(env, `x:corp:cm:${co}`), {})[r.id] || {}).d || 0, minM: await minMargin(), rev: reviewDue(r), can: { reg: !!c.reg, auth: !!c.auth, admin: !!me.admin, price: !!(c.cost || c.edit) } }); }
     let L = P(await kvGet(env, `x:corp:regs:${co}`), []);
-    const old = L.filter((x) => !('exps' in x)).slice(0, 40); for (const x of old) { const r0 = await load(x.id); if (r0) await index(env, co, r0); }
+    const old = L.filter((x) => !('exps' in x) || !('amt' in x)).slice(0, 40); for (const x of old) { const r0 = await load(x.id); if (r0) await index(env, co, r0); }
     if (old.length) L = P(await kvGet(env, `x:corp:regs:${co}`), []);
     return J({ list: L, schema: SCHEMA, can: { reg: !!c.reg, auth: !!c.auth, admin: !!me.admin } });
   }

@@ -75,6 +75,7 @@
   .qhint{display:block;font-size:11.5px;font-weight:800;color:#166534;margin-top:3px;min-height:14px}.qhint.no{color:#b45309}.qsum{font-size:13px;color:#334155}
   .rk{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;padding:12px 16px}.rk div{background:#f8fafd;border:1px solid #e2e8f0;border-radius:12px;padding:10px 12px}.rk span{display:block;font-size:12px;font-weight:800;color:#64748b}.rk b{font-size:20px;color:#0c1d55}
   .rh{margin:12px 16px 6px;font-size:14px;color:#0c1d55}
+  .rqn{display:inline-flex;min-width:22px;height:22px;align-items:center;justify-content:center;border-radius:99px;background:#f97316;color:#fff;font-size:12px;margin-inline-start:6px;padding:0 6px}
 </style>
 </head>
 <body>
@@ -93,7 +94,7 @@
 (() => {
   const AR = (localStorage.getItem('msr-lang') || '') === 'ar';
   if (AR) document.documentElement.dir = 'rtl';
-  const T = { 'CORPORATE': 'الشركات', 'Corporate Rate Post': 'صور أسعار الشركات', subTxt: 'صور أسعار الشركات للعملاء: صورة فيها كل العملات، أو صورة لكل عملة، أو عرض سعر لشركة.',
+  const T = { 'Quote requests': 'طلبات عروض الأسعار', 'Make the quote': 'سوّ العرض', Close: 'إغلاق', Note: 'ملاحظة', 'Check the rate and press Save and make picture': 'راجع السعر واضغط حفظ وتصميم الصورة', 'This month': 'هذا الشهر', 'over the monthly limit': 'فوق الحد الشهري', 'This quote takes the company over its monthly limit': 'هذا العرض يخلي الشركة تتعدّى حدها الشهري', 'Make it anyway?': 'تسويه على أي حال؟', 'CORPORATE': 'الشركات', 'Corporate Rate Post': 'صور أسعار الشركات', subTxt: 'صور أسعار الشركات للعملاء: صورة فيها كل العملات، أو صورة لكل عملة، أو عرض سعر لشركة.',
     'Main post': 'الصورة الرئيسية', Posts: 'الصور', Currencies: 'العملات', 'Main Post (all rates)': 'الصورة الرئيسية (كل الأسعار)', 'Share selected to WhatsApp': 'شارك المختار واتساب', 'Select all': 'اختر الكل', 'Clear all': 'امسح الكل', 'Download this post': 'نزّل هذي الصورة', 'Download all posts (ZIP)': 'نزّل كل الصور (ZIP)', WhatsApp: 'واتساب', 'Tick ✓ the posts you want to share or download. Click a row to see its post.': 'علّم ✓ على الصور اللي تبي تشاركها أو تنزّلها. اضغط على أي سطر عشان تشوف صورته.', 'Tick at least one post': 'علّم على صورة وحدة على الأقل', 'PER 1000': 'لكل 1000', 'Type in either box and the other is calculated. Changes are for these posts only.': 'اكتب في أي خانة والثانية تنحسب. التعديل للصور بس.', 'Making pictures…': 'جاري تجهيز الصور…', 'Each currency': 'كل عملة', Quotation: 'عرض سعر', 'Company (optional)': 'اسم الشركة (اختياري)', 'Valid until': 'صالح لين', Show: 'يطلع', 'Buy and sell': 'شراء وبيع',
     'Sell only': 'بيع بس', 'Buy only': 'شراء بس', Share: 'مشاركة', Download: 'تنزيل', 'Download all': 'تنزيل الكل', 'Copy text': 'نسخ النص', Copied: 'انتسخ', Currency: 'العملة', 'Customer buys (we sell)': 'العميل يشتري (نبيع)',
     'Monthly report': 'التقرير الشهري', Quotes: 'العروض', 'Accepted KWD': 'المقبول بالدينار', 'Profit KWD': 'الربح بالدينار', 'By company': 'حسب الشركة', 'By currency': 'حسب العملة', 'special price': 'سعر خاص', fils: 'فلس', 'High risk': 'مخاطر عالية',
@@ -442,12 +443,17 @@
     $('cp').onclick = () => navigator.clipboard.writeText(textAll()).then(() => msg(t('Copied') + ' ✓', true));
   }
   // minutes left until 23:59 Kuwait time when 'until end of day' is picked
+  // 📨 how many quote requests wait, on the Quotations tab (checked every minute)
+  const reqBadge = (L) => { const n = (L || []).filter((r) => r.st === 'new').length, tb = document.querySelector('#tabs [data-v=quote]'); if (!tb) return; let s = tb.querySelector('.rqn'); if (!n) { if (s) s.remove(); return; } if (!s) { s = document.createElement('span'); s.className = 'rqn'; tb.appendChild(s); } s.textContent = n; };
+  setInterval(async () => { if (document.hidden) return; try { const j0 = await api({ q: '?v=quotes' }); reqBadge(j0.reqs); } catch (e) {} }, 60000);
   const endMins = (m) => { if (m > 0) return m; const k = new Date(Date.now() + 3 * 3600e3); return Math.max(5, 24 * 60 - 1 - (k.getUTCHours() * 60 + k.getUTCMinutes())); };
   async function showQuote() {
-    let COS = []; { const j0 = await api({ q: '?v=quotes' }).catch(() => ({ quotes: [] })); quotes = j0.quotes || []; COS = COSG = j0.cos || []; CANC = !!j0.canCost; }
-    let QF = '', RE = '';
+    let COS = [], REQS = []; { const j0 = await api({ q: '?v=quotes' }).catch(() => ({ quotes: [] })); quotes = j0.quotes || []; COS = COSG = j0.cos || []; CANC = !!j0.canCost; REQS = j0.reqs || [];  reqBadge(REQS); }
+    let QF = '', RE = '', RQ = '';
+    const left = (q) => { const m = Math.round((Date.parse(q.until) - Date.now()) / 6e4); return m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${Math.max(0, m)} min`; };
+    const ST = { sent: ['⏱', 'Sent · rate locked'], accepted: ['✓', 'Accepted'], rejected: ['✕', 'Rejected'], expired: ['⌛', 'Expired'] };
     const L = raw();
-    $('app').innerHTML = `<div class="card"><div class="qf">
+    $('app').innerHTML = `<div class="card" id="qReq"${REQS.some((r) => r.st === 'new') ? '' : ' hidden'}>${reqHtml()}</div><div class="card"><div class="qf">
       <div class="fld"><label>${t('Company')}</label><input id="qCo" maxlength="80" list="qCos" value="${esc(opt.company)}" placeholder="${t('Pick or type')}" autocomplete="off"><datalist id="qCos">${COS.map((c) => `<option value="${esc(c.name)}">`).join('')}</datalist><small class="qhint" id="qCoH"></small></div>
       <div class="fld"><label>${t('Design')}</label><select id="qTh">${Object.entries(THEMES).map(([k, v]) => `<option value="${k}">${t(v.name)}</option>`).join('')}</select></div>
       <div class="fld"><label>${t('Post language')}</label><select id="qLg"><option value="en">English</option><option value="ar">العربية</option></select></div>
@@ -459,8 +465,16 @@
     </div><div class="tot">${t('Total')}: <b id="qT">—</b> KWD</div>
     <div class="pic"><canvas id="qcv" hidden></canvas><div class="pacts" style="flex-direction:row;flex-wrap:wrap"><button class="kbtn b-ok" id="qGo">🧾 ${t('Save and make picture')}</button><button class="kbtn b-gh" id="qSh" hidden>📤 ${t('Share')}</button><button class="kbtn b-gh" id="qDl" hidden>⬇ ${t('Download')}</button></div></div></div>
     <div class="card" id="qPast">${past()}</div><div class="card" id="qRep"></div>`;
-    const left = (q) => { const m = Math.round((Date.parse(q.until) - Date.now()) / 6e4); return m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${Math.max(0, m)} min`; };
-    const ST = { sent: ['⏱', 'Sent · rate locked'], accepted: ['✓', 'Accepted'], rejected: ['✕', 'Rejected'], expired: ['⌛', 'Expired'] };
+    // 📨 quote requests the companies sent from their rate link
+    function reqHtml() {
+      const N = REQS.filter((r) => r.st === 'new'); if (!N.length) return '';
+      return `<div class="bar"><b>📨 ${t('Quote requests')} <span class="rqn">${N.length}</span></b></div><div class="tw"><table><thead><tr><th>${t('Date')}</th><th>${t('Company')}</th><th>${t('Currency')}</th><th>${t('Amount')}</th><th>${t('Note')}</th><th></th></tr></thead><tbody>${N.map((r) => `<tr><td>${short(r.at)}</td><td>🏢 ${esc(r.company)}</td><td><b>${esc(r.c)}</b></td><td>${(+r.amt).toLocaleString('en-US')}</td><td>${esc(r.note || '')}</td><td><div class="qbt" style="margin:0"><button class="kbtn b-ok sm" data-rq="${esc(r.id)}">🧾 ${t('Make the quote')}</button><button class="kbtn b-ln sm" data-rqx="${esc(r.id)}">✕ ${t('Close')}</button></div></td></tr>`).join('')}</tbody></table></div>`;
+    }
+    const wireReq = () => { const box = $('qReq'); box.innerHTML = reqHtml(); box.hidden = !REQS.some((r) => r.st === 'new');
+      box.querySelectorAll('[data-rq]').forEach((b) => (b.onclick = () => { const r = REQS.find((x) => x.id === b.dataset.rq); if (!r) return; RQ = r.id; RE = '';
+        $('qCo').value = r.company; $('qC').value = r.c; $('qS').value = 'sell'; $('qA').value = (+r.amt).toLocaleString('en-US'); setRate(); coHint(); $('qA').scrollIntoView({ behavior: 'smooth', block: 'center' }); msg(t('Check the rate and press Save and make picture'), true); }));
+      box.querySelectorAll('[data-rqx]').forEach((b) => (b.onclick = async () => { try { const j = await api({ body: { act: 'rqst', id: b.dataset.rqx, st: 'closed' } }); REQS = j.reqs; wireReq(); reqBadge(REQS); } catch (e) { msg(e.message); } }));
+    };
     function past() {
       const names = [...new Set(quotes.map((q) => q.company).filter(Boolean))].sort(), L = quotes.filter((q) => !QF || q.company === QF);
       const acc = L.filter((q) => q.st === 'accepted'), sum = acc.reduce((s, q) => s + (+q.kwd || 0), 0);
@@ -494,13 +508,16 @@
     };
     const setRate = () => { const r = withCo(L, $('qCo').value).find((x) => x.c === $('qC').value); $('qR').value = r && r[$('qS').value] != null ? (+r[$('qS').value]).toFixed(D.dec) : ''; tot(); };
     const tot = () => { const a = num($('qA').value), r = num($('qR').value); $('qT').textContent = a && r ? (a * r).toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 }) : '—'; };
-    $('qC').onchange = $('qS').onchange = setRate; $('qA').oninput = $('qR').oninput = tot; setRate();
-    const coHint = () => { const v = $('qCo').value.trim().toLowerCase(), c0 = coOf(v), ok = !!c0; $('qCoH').textContent = !v ? '' : ok ? '🏢 ' + t('Registered company') + (c0.d ? ` · 💲 ${t('special price')} ${c0.d} ${t('fils')}` : '') + (c0.risk === 'high' ? ' · 🔴 ' + t('High risk') : '') : t('Not registered'); $('qCoH').className = 'qhint' + (v && !ok ? ' no' : ''); };
-    $('qCo').oninput = () => { coHint(); setRate(); }; coHint(); $('qM').value = String(opt.qm || 60); $('qM').onchange = () => { opt.qm = +$('qM').value; localStorage.setItem('kx-corp-post', JSON.stringify(opt)); }; wirePast();
+    $('qC').onchange = $('qS').onchange = setRate; $('qA').oninput = $('qR').oninput = () => { tot(); coHint(); }; setRate();
+    const limTxt = (c0) => { if (!c0 || !c0.lim) return ''; const a = num($('qA').value), r = num($('qR').value), now = a && r ? a * r : 0, after = c0.used + now, pc = Math.round(after / c0.lim * 100);
+      return ` · 📏 ${t('This month')} ${kw(c0.used)}${now ? ' + ' + kw(now) : ''} / ${kw(c0.lim)} KWD (${pc}%)${after > c0.lim ? ' ⚠ ' + t('over the monthly limit') : ''}`; };
+    const coHint = () => { const v = $('qCo').value.trim().toLowerCase(), c0 = coOf(v), ok = !!c0; $('qCoH').textContent = !v ? '' : ok ? '🏢 ' + t('Registered company') + (c0.d ? ` · 💲 ${t('special price')} ${c0.d} ${t('fils')}` : '') + (c0.risk === 'high' ? ' · 🔴 ' + t('High risk') : '') + limTxt(c0) : t('Not registered'); $('qCoH').className = 'qhint' + (v && !ok ? ' no' : '') + (c0 && c0.lim && c0.used + (num($('qA').value) || 0) * (num($('qR').value) || 0) > c0.lim ? ' no' : ''); };
+    $('qCo').oninput = () => { coHint(); setRate(); }; coHint(); $('qM').value = String(opt.qm || 60); $('qM').onchange = () => { opt.qm = +$('qM').value; localStorage.setItem('kx-corp-post', JSON.stringify(opt)); }; wirePast(); wireReq();
     let LQ = null; const qre = async () => { localStorage.setItem('kx-corp-post', JSON.stringify(opt)); if (LQ) await drawQuote($('qcv'), LQ); };
     $('qLg').value = opt.lang; $('qLg').onchange = () => { opt.lang = $('qLg').value; qre(); }; $('qTh').value = opt.theme; $('qTh').onchange = () => { opt.theme = $('qTh').value; qre(); };
     $('qGo').onclick = async () => {
-      try { const j = await api({ body: { act: 'quote', company: $('qCo').value.trim(), c: $('qC').value, side: $('qS').value, amt: num($('qA').value), rate: num($('qR').value), mins: endMins(+$('qM').value), re: RE } }); RE = '';
+      { const c0 = coOf($('qCo').value), now = (num($('qA').value) || 0) * (num($('qR').value) || 0); if (c0 && c0.lim && c0.used + now > c0.lim && !confirm(t('This quote takes the company over its monthly limit') + ` (${kw(c0.used + now)} / ${kw(c0.lim)} KWD). ` + t('Make it anyway?'))) return; }
+      try { const j = await api({ body: { act: 'quote', req: RQ, company: $('qCo').value.trim(), c: $('qC').value, side: $('qS').value, amt: num($('qA').value), rate: num($('qR').value), mins: endMins(+$('qM').value), re: RE } }); RE = ''; RQ = ''; if (j.reqs) { REQS = j.reqs; wireReq(); reqBadge(REQS); }
         quotes = j.quotes; $('qPast').innerHTML = past(); wirePast(); const cv = $('qcv'); LQ = j.quote; await drawQuote(cv, j.quote); cv.hidden = false; $('qSh').hidden = $('qDl').hidden = false; msg(t('Saved') + ' ✓', true);
         $('qSh').onclick = () => share(cv, 'quotation-' + j.quote.id + '.png'); $('qDl').onclick = () => down(cv, 'quotation-' + j.quote.id + '.png');
       } catch (e) { msg(e.message); }
@@ -510,7 +527,7 @@
     (view === 'quote' ? showQuote : showMain)().catch((e) => msg(e.message)); };
   $('tabs').onclick = (e) => { const b = e.target.closest('[data-v]'); if (!b) return; view = b.dataset.v; document.querySelectorAll('#tabs button').forEach((x) => x.classList.toggle('on', x === b)); show(); };
   Promise.all([api(), api({ q: '?v=logo' }).catch(() => ({})), document.fonts && document.fonts.load ? Promise.all([document.fonts.load('900 40px Cairo'), document.fonts.load('700 40px Oswald')]).catch(() => 0) : 0])
-    .then(async ([j, lg]) => { D = j; LOGO = await img(lg.logo); try { const j0 = await api({ q: '?v=quotes' }); COSG = j0.cos || []; CANC = !!j0.canCost; } catch (e) {} if (j.canQuote === false) { const q = document.querySelector('#tabs [data-v=quote]'); if (q) q.remove(); if (view === 'quote') view = 'main'; } show(); }).catch((e) => { $('app').innerHTML = ''; msg(t('Could not load') + ': ' + e.message); });
+    .then(async ([j, lg]) => { D = j; LOGO = await img(lg.logo); try { const j0 = await api({ q: '?v=quotes' }); COSG = j0.cos || []; CANC = !!j0.canCost; reqBadge(j0.reqs); } catch (e) {} if (j.canQuote === false) { const q = document.querySelector('#tabs [data-v=quote]'); if (q) q.remove(); if (view === 'quote') view = 'main'; } show(); }).catch((e) => { $('app').innerHTML = ''; msg(t('Could not load') + ': ' + e.message); });
 })();
 </script>
 <script src="/ms.js"></script>

@@ -25,10 +25,11 @@ import CORP_COST from './corpcost.html';
 import CORP_LIST from './corplist.html';
 import CORP_POSTS from './corpposts.html';
 import CORP_REG from './corpreg.html';
+import CORP_RATE from './corprate.html';
 import LIB_PDF from './vendor/pdf-lib.min.userscript';
 import LIB_H2C from './vendor/html2canvas.min.userscript';
-import { corpRegApi, cregApi, cregPage, cregLogo } from './corpreg.js';
-import { corpApi, canCost as corpCost, canSee as corpSee, canPost as corpPost, corpRights, corpPages , corpTick, corpAlert } from './corp.js';
+import { corpRegApi, cregApi, cregPage, cregLogo, brandOf } from './corpreg.js';
+import { corpPubPage, corpPubApi, corpApi, canCost as corpCost, canSee as corpSee, canPost as corpPost, corpRights, corpPages , corpTick, corpAlert } from './corp.js';
 import CORP_ROLES_JS from './corp-roles.userscript';
 import CORP_PIC_JS from './corp-pic.userscript';
 import { feedIn, feedSetup, feedStatus, compRates, patchCompetitors, tryRead, feedNeed, feedLog } from './feed.js';
@@ -426,6 +427,10 @@ export default {
       }
       const cg = url.pathname.match(/^\/c\/([A-Za-z0-9]{24})\/?$/), cga = url.pathname.match(/^\/api\/x\/creg\/([A-Za-z0-9]{24})$/);
       if (cg) return new Response(env.DB ? await cregPage(env, cg[1], CORP_REG, url.origin) : CORP_REG, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer', 'X-Robots-Tag': 'noindex' } });
+      // 🔗 a company's own rate page (/q/<token>, no sign-in): today's rates at its price, ask for a quote, answer a quote
+      const qg = url.pathname.match(/^\/q\/([A-Za-z0-9]{24})\/?$/), qga = url.pathname.match(/^\/api\/x\/crate\/([A-Za-z0-9]{24})$/);
+      if (qg) return new Response(env.DB ? await corpPubPage(env, qg[1], CORP_RATE, url.origin, brandOf) : CORP_RATE, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer', 'X-Robots-Tag': 'noindex' } });
+      if (qga) return env.DB ? await corpPubApi(req, env, url, qga[1], (co) => pushAdmins(env, co, 'high')) : json({ error: 'Database not linked' }, 500);
       const cgl = url.pathname.match(/^\/api\/x\/creg-logo\/([A-Za-z0-9]{24})$/); if (cgl) return env.DB ? await cregLogo(env, cgl[1]) : new Response('', { status: 404 });
       if (cga) return env.DB ? await cregApi(req, env, url, cga[1]) : json({ error: 'Database not linked' }, 500);
       const sl = url.pathname.match(/^\/(?:sched|s)\/([A-Za-z0-9]{18}|[A-Za-z0-9]{20})\/?$/);

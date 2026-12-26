@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Corporate rates</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Cairo,Tahoma,sans-serif;color:#13234a;background:linear-gradient(160deg,#0c1d55 0%,#13307f 55%,#0c1d55 100%);min-height:100vh}
+  main{max-width:760px;margin:0 auto;padding:22px 16px 70px}
+  .brand{display:flex;align-items:center;gap:12px;color:#fff;margin-bottom:12px}
+  .brand b{font-size:21px;font-weight:900;letter-spacing:1px}.brand b i{font-style:normal;color:#f7c21e}
+  .brand .lg{margin-inline-start:auto}
+  .eyebrow{display:flex;align-items:center;gap:10px;font-size:12.5px;font-weight:800;letter-spacing:2px;color:#a9bcdc}
+  .eyebrow::before{content:"";width:22px;height:3px;border-radius:2px;background:#f7c21e}
+  h1{font-size:26px;font-weight:800;margin:4px 0 2px;color:#fff}
+  .sub{color:#c7d4ee;font-size:13.5px;margin:0 0 14px}
+  .card{background:#fff;border-radius:16px;box-shadow:0 10px 30px rgba(5,20,60,.25);margin-bottom:14px;overflow:hidden}
+  .ch{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid #eef2f8}.ch h2{margin:0;font-size:16px;color:#0c1d55}.ch small{margin-inline-start:auto;color:#64748b;font-weight:700;font-size:12px}
+  .cb{padding:12px 16px}
+  table{width:100%;border-collapse:collapse;font-size:14px}th{font-size:11px;letter-spacing:.5px;color:#64748b;text-align:start;padding:6px 8px;border-bottom:1px solid #e2e8f0;font-weight:800}td{padding:9px 8px;border-bottom:1px solid #f1f5f9}
+  td.n{font-family:Oswald,Cairo,sans-serif;font-weight:800;font-variant-numeric:tabular-nums}td b{color:#0c1d55}td small{display:block;color:#64748b;font-size:11.5px;font-weight:600}
+  .fl{display:inline-flex;width:28px;height:20px;border-radius:4px;background:#e2e8f0;vertical-align:middle;margin-inline-end:8px;overflow:hidden}.fl img{width:100%;height:100%;object-fit:cover}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.grid .full{grid-column:1/-1}
+  label{display:block;font-size:12.5px;font-weight:800;color:#334155;margin-bottom:4px}
+  input,select,textarea{width:100%;height:42px;border:1px solid #cbd5e1;border-radius:10px;padding:0 12px;font:inherit;font-size:15px;color:#13234a;background:#fff}textarea{height:64px;padding:8px 12px;resize:vertical}
+  .tot{margin-top:10px;font-weight:800;color:#334155}.tot b{color:#0c1d55;font-size:18px}
+  .kbtn{height:42px;border-radius:10px;border:0;font:inherit;font-weight:800;font-size:14px;padding:0 16px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+  .b-go{background:#f7c21e;color:#0c1d55}.b-ok{background:#16a34a;color:#fff}.b-ln{background:#fff;color:#0c1d55;border:1px solid #cbd5e1}.sm{height:34px;font-size:13px;padding:0 12px}
+  .lg{height:34px;font-size:13px;background:#fff;color:#0c1d55;border:1px solid #cbd5e1}
+  .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .qi{border:1px solid #e2e8f0;border-radius:12px;padding:10px 12px;margin-bottom:8px}.qi .r1{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}.qi .r1 b{font-size:15px}
+  .pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:800}.p-sent{background:#eef4ff;color:#1d4ed8}.p-accepted{background:#dcfce7;color:#166534}.p-rejected{background:#fee2e2;color:#991b1b}.p-expired{background:#f1f5f9;color:#64748b}.p-new{background:#fff7ed;color:#9a3412}.p-quoted{background:#eef4ff;color:#1d4ed8}.p-closed{background:#f1f5f9;color:#64748b}
+  .muted{color:#64748b;font-size:12.5px}.none{color:#64748b;padding:6px 0}
+  .end{background:#fff;border-radius:16px;padding:30px 20px;text-align:center}.end h2{color:#0c1d55}
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#0c1d55;color:#fff;padding:10px 18px;border-radius:12px;font-weight:800;z-index:200;box-shadow:0 10px 30px rgba(0,0,0,.3)}.toast.err{background:#b91c1c}
+  [dir=rtl] th{text-align:right}
+  @media (max-width:560px){ .grid{grid-template-columns:1fr} h1{font-size:22px} }
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id), app = $('app');
+  const TOK = (location.pathname.match(/\/q\/([A-Za-z0-9]{24})/) || [])[1] || '', API = '/api/x/crate/' + TOK;
+  const mt = (n) => { const m = document.querySelector(`meta[name="${n}"]`); return m ? m.content : ''; };
+  const BRAND = mt('kx-brand') || 'KIECO Exchange';
+  let AR = localStorage.getItem('crate-lang') === 'ar', D = null, timer = 0;
+  const T = { 'CORPORATE RATES': 'أسعار الشركات', "Today's transfer rates": 'أسعار التحويل اليوم', 'Your company price': 'سعر شركتك', Currency: 'العملة', 'KWD for 1,000': 'دينار لكل 1,000', '1 KWD =': '1 دينار =', 'Updated': 'آخر تحديث', 'Ask for a quote': 'اطلب عرض سعر', Amount: 'المبلغ', 'Note (optional)': 'ملاحظة (اختياري)', 'About': 'تقريباً', 'Send request': 'أرسل الطلب', 'Your quotes': 'عروضك', 'Your requests': 'طلباتك', Accept: 'موافق', Reject: 'رفض', 'Rate locked until': 'السعر ثابت لين', sent: 'بانتظار ردك', accepted: 'مقبول', rejected: 'مرفوض', expired: 'منتهي', new: 'وصلنا', quoted: 'انرسل عرض', closed: 'مغلق', 'No quotes yet.': 'ما فيه عروض للحين.', 'Request sent. We will send you a quote shortly.': 'انرسل الطلب. بنرسل لك عرض السعر قريباً.', 'Thank you — we got your answer.': 'شكراً — وصلنا ردك.', 'Accept this quote?': 'توافق على هذا العرض؟', 'This link has ended': 'الرابط انتهى', 'Rates are indicative; the final rate is the one in the quote.': 'الأسعار استرشادية، والسعر النهائي هو اللي في العرض.', 'The amount in the currency': 'المبلغ بالعملة', Total: 'المجموع' };
+  const EN = { sent: 'Waiting for your answer', accepted: 'Accepted', rejected: 'Rejected', expired: 'Expired', new: 'Received', quoted: 'Quote sent', closed: 'Closed' };
+  const t = (s) => (AR ? T[s] : EN[s]) || s;
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const num = (v) => { const n = parseFloat(String(v ?? '').replace(/,/g, '')); return isFinite(n) ? n : null; };
+  const kw = (v) => (+v || 0).toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+  const dmyt = (iso) => { const d = new Date(Date.parse(iso) + 3 * 3600e3), p = (n) => String(n).padStart(2, '0'); return `${p(d.getUTCDate())}/${p(d.getUTCMonth() + 1)}/${String(d.getUTCFullYear()).slice(2)} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`; };
+  const toast = (m, bad) => { const e = document.createElement('div'); e.className = 'toast' + (bad ? ' err' : ''); e.textContent = m; document.body.appendChild(e); setTimeout(() => e.remove(), 3200); };
+  const api = async (body) => { const r = await fetch(API, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : { cache: 'no-store' }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'Error ' + r.status); return j; };
+  const brandH = () => { const w = BRAND.split(' '); return `<b>${esc(w[0])}${w.length > 1 ? ' <i>' + esc(w.slice(1).join(' ')) + '</i>' : ''}</b>`; };
+  const per1k = (r) => r.sell * 1000, per1 = (r) => 1 / r.sell;
+  const fx = (v, d) => (+v).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+  function draw() {
+    document.documentElement.dir = AR ? 'rtl' : 'ltr'; document.documentElement.lang = AR ? 'ar' : 'en';
+    const R = D.rates, keep = { c: ($('rc') || {}).value, a: ($('ra') || {}).value, n: ($('rn') || {}).value };
+    app.innerHTML = `<div class="brand">${brandH()}<button type="button" class="kbtn lg" id="lang">${AR ? 'English' : 'عربي'}</button></div>
+      <div class="eyebrow">${t('CORPORATE RATES')}</div><h1>${esc(D.company)}</h1><p class="sub">${t("Today's transfer rates")}${D.special ? ' · ' + t('Your company price') : ''}${D.at ? ` · ${t('Updated')} ${dmyt(D.at)}` : ''}</p>
+      ${D.quotes.some((q) => q.st === 'sent') ? quotesCard() : ''}
+      <div class="card"><div class="ch"><h2>💱 ${t("Today's transfer rates")}</h2></div><div class="cb"><table><thead><tr><th>${t('Currency')}</th><th>${t('KWD for 1,000')}</th><th>${t('1 KWD =')}</th></tr></thead><tbody>
+        ${R.map((r) => `<tr><td><b>${esc(r.c)}</b><small>${esc(r.name || '')}</small></td><td class="n">${fx(per1k(r), 3)}</td><td class="n">${fx(per1(r), 4)}</td></tr>`).join('')}</tbody></table>
+        <p class="muted">${t('Rates are indicative; the final rate is the one in the quote.')}</p></div></div>
+      <div class="card"><div class="ch"><h2>🧾 ${t('Ask for a quote')}</h2></div><div class="cb"><div class="grid">
+        <div><label>${t('Currency')}</label><select id="rc">${R.map((r) => `<option value="${esc(r.c)}">${esc(r.c)} · ${esc(r.name || '')}</option>`).join('')}</select></div>
+        <div><label>${t('The amount in the currency')}</label><input id="ra" inputmode="decimal" placeholder="100,000"></div>
+        <div class="full"><label>${t('Note (optional)')}</label><textarea id="rn" maxlength="200"></textarea></div></div>
+        <div class="tot">${t('About')}: <b id="rt">—</b> KWD</div><div class="acts"><button type="button" class="kbtn b-go" id="rs">📨 ${t('Send request')}</button></div></div></div>
+      ${D.quotes.some((q) => q.st === 'sent') ? '' : quotesCard()}
+      ${D.reqs.length ? `<div class="card"><div class="ch"><h2>📨 ${t('Your requests')}</h2></div><div class="cb">${D.reqs.map((r) => `<div class="qi"><div class="r1"><b>${esc(r.c)} ${(+r.amt).toLocaleString('en-US')}</b><span class="pill p-${esc(r.st)}">${t(r.st)}</span><span class="muted">${dmyt(r.at)}</span></div>${r.note ? `<div class="muted">${esc(r.note)}</div>` : ''}</div>`).join('')}</div></div>` : ''}`;
+    if (keep.c) $('rc').value = keep.c; if (keep.a) $('ra').value = keep.a; if (keep.n) $('rn').value = keep.n;
+    const tot = () => { const r = R.find((x) => x.c === $('rc').value), a = num($('ra').value); $('rt').textContent = r && a ? kw(a * r.sell) : '—'; };
+    $('rc').onchange = $('ra').oninput = tot; tot();
+    $('ra').onblur = () => { const a = num($('ra').value); if (a) $('ra').value = a.toLocaleString('en-US'); };
+    $('lang').onclick = () => { AR = !AR; localStorage.setItem('crate-lang', AR ? 'ar' : 'en'); draw(); };
+    $('rs').onclick = async () => { const b = $('rs'); b.disabled = true; try { D = await api({ act: 'req', c: $('rc').value, amt: num($('ra').value), note: $('rn').value }); $('ra').value = ''; $('rn').value = ''; draw(); toast(t('Request sent. We will send you a quote shortly.')); } catch (e) { toast(e.message, 1); b.disabled = false; } };
+    app.querySelectorAll('[data-qa]').forEach((b) => (b.onclick = async () => { const [id, st] = b.dataset.qa.split(':'); if (st === 'accepted' && !confirm(t('Accept this quote?'))) return; try { D = await api({ act: 'qst', id, st }); draw(); toast(t('Thank you — we got your answer.')); } catch (e) { toast(e.message, 1); load(); } }));
+  }
+  function quotesCard() {
+    const Q = D.quotes;
+    return `<div class="card"><div class="ch"><h2>🧾 ${t('Your quotes')}</h2></div><div class="cb">${Q.length ? Q.map((q) => `<div class="qi"><div class="r1"><b>${esc(q.c)} ${(+q.amt).toLocaleString('en-US')}</b><span>× ${fx(q.rate, D.dec)} = <b>${kw(q.kwd)}</b> KWD</span><span class="pill p-${esc(q.st)}">${t(q.st)}</span></div>
+      <div class="muted">${dmyt(q.at)}${q.st === 'sent' && q.until ? ` · ${t('Rate locked until')} ${dmyt(q.until)}` : ''}</div>
+      ${q.st === 'sent' ? `<div class="acts"><button type="button" class="kbtn b-ok sm" data-qa="${esc(q.id)}:accepted">✓ ${t('Accept')}</button><button type="button" class="kbtn b-ln sm" data-qa="${esc(q.id)}:rejected">✕ ${t('Reject')}</button></div>` : ''}</div>`).join('') : `<div class="none">${t('No quotes yet.')}</div>`}</div></div>`;
+  }
+  async function load() {
+    try { D = await api(); const a = document.activeElement; if (!(a && ['ra', 'rn', 'rc'].includes(a.id))) draw(); }
+    catch (e) { app.innerHTML = `<div class="brand">${brandH()}</div><div class="end"><h2>⛔ ${t('This link has ended')}</h2><p>${esc(e.message)}</p></div>`; clearInterval(timer); }
+  }
+  load(); timer = setInterval(() => { if (!document.hidden) load(); }, 30000);
+})();
+</script>
+</body>
+</html>
