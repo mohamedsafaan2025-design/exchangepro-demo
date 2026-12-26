@@ -18,7 +18,7 @@ const qState = (q) => (q.st === 'accepted' || q.st === 'rejected' ? q.st : q.unt
 const qOut = (L) => L.map((q) => ({ ...q, st: qState(q) }));
 const kwTime = (iso) => { const d = new Date(Date.parse(iso) + 3 * 3600e3), p = (n) => String(n).padStart(2, '0'); return `${p(d.getUTCDate())}/${p(d.getUTCMonth() + 1)}/${String(d.getUTCFullYear()).slice(2)} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`; };
 // the authorized companies (Corporate Registration) to pick in a quotation
-const corpCos = async (env, co) => { const M = P(await kvGet(env, `x:corp:cm:${co}`), {}); return P(await kvGet(env, `x:corp:regs:${co}`), []).filter((x) => x.st === 'authorized').map((x) => ({ id: x.id, name: x.name, d: (M[x.id] || {}).d || 0, risk: x.risk || '' })).sort((a, b) => a.name.localeCompare(b.name)); };
+const corpCos = async (env, co) => { const M = P(await kvGet(env, `x:corp:cm:${co}`), {}); return P(await kvGet(env, `x:corp:regs:${co}`), []).filter((x) => x.st === 'authorized' || x.review).map((x) => ({ id: x.id, name: x.name, d: (M[x.id] || {}).d || 0, risk: x.risk || '' })).sort((a, b) => a.name.localeCompare(b.name)); };
 const num = (v) => { const n = typeof v === 'number' ? v : parseFloat(String(v ?? '').replace(/,/g, '')); return isFinite(n) ? n : null; };
 
 // currencies quoted as "US dollars for 1 unit" (EUR 1.0695); every other one as "units for 1 US dollar" (CAD 1.4334)
@@ -81,17 +81,43 @@ function rowsOf(cfg, m) {
       pSell: sell != null && b != null ? r6((sell - b) * 1e5) : null, pBuy: buy != null && b != null ? r6((b - buy) * 1e5) : null };
   });
 }
+// 🔔 how far the inter-bank rate moved since the corporate prices were last saved (per currency, in %)
+function movedOf(cfg, m, h) {
+  const last = (h || [])[0]; if (!last || !last.rows) return [];
+  const pct = +cfg.alertPct > 0 ? +cfg.alertPct : 0.5, on = new Set((cfg.cur || []).filter((x) => x.on !== false).map((x) => x.c)), out = [];
+  for (const r of last.rows) { if (r.c === 'USD' || !on.has(r.c) || !(r.ibr > 0)) continue; const n = ibrNow(m, r.c); if (n.src !== 'live' || !(n.v > 0)) continue;
+    const d = (n.v - r.ibr) / r.ibr * 100; if (Math.abs(d) >= pct) out.push({ c: r.c, was: r.ibr, now: r6(n.v), pct: Math.round(d * 100) / 100 }); }
+  return out.sort((a, b) => Math.abs(b.pct) - Math.abs(a.pct));
+}
+// the minute timer: at most every 5 min, per company; an alert per currency at most every 3 hours (shown on the admins' phones)
+export async function corpTick(env, push) {
+  const now = Date.now(), last = +(await kvGet(env, 'x:corp:tick')) || 0; if (now - last < 5 * 60e3) return;
+  await kvPut(env, 'x:corp:tick', String(now)).run();
+  const { results } = await env.DB.prepare("SELECT k FROM kv WHERE k LIKE 'x:corp:1%' OR k LIKE 'x:corp:2%' OR k LIKE 'x:corp:3%' OR k LIKE 'x:corp:4%' OR k LIKE 'x:corp:5%' OR k LIKE 'x:corp:6%' OR k LIKE 'x:corp:7%' OR k LIKE 'x:corp:8%' OR k LIKE 'x:corp:9%'").all();
+  for (const row of results || []) {
+    const co = row.k.slice(7); if (!/^\d{1,12}$/.test(co)) continue;
+    const cfg = await load(env, co); if (cfg.alertOff) continue;
+    const m = await market(env, co), h = P(await kvGet(env, `x:corp:h:${co}`), []), mv = movedOf(cfg, m, h); if (!mv.length) continue;
+    const k = `x:corp:alert:${co}`, st = P(await kvGet(env, k), { sent: {} }); st.sent = st.sent || {};
+    const fresh = mv.filter((x) => now - (st.sent[x.c] || 0) >= 3 * 3600e3); if (!fresh.length) continue;
+    for (const x of fresh) st.sent[x.c] = now;
+    const kw = new Date(Date.parse(h[0].at || 0) + 3 * 3600e3), hm = `${String(kw.getUTCHours()).padStart(2, '0')}:${String(kw.getUTCMinutes()).padStart(2, '0')}`;
+    st.last = { id: 'c' + now, at: new Date(now).toISOString(), t: '🏢 Corporate cost moved', b: mv.slice(0, 5).map((x) => `${x.c} ${x.pct > 0 ? '+' : ''}${x.pct}%`).join(' · ') + ` since the prices saved at ${hm} — update Corporate Cost Rate` };
+    await kvPut(env, k, st).run(); if (push) await push(co).catch(() => {});
+  }
+}
+export async function corpAlert(env, co) { const st = P(await kvGet(env, `x:corp:alert:${co}`), {}); return st.last && Date.now() - Date.parse(st.last.at) < 3 * 3600e3 ? st.last : null; }
 async function load(env, co) {
   const c = P(await kvGet(env, `x:corp:${co}`), null);
   if (c && Array.isArray(c.cur)) return c;
   return { usdIb: null, usdCbk: null, base: 'ib', dec: 6, cur: DEF.map((x) => ({ c: x, ms: 0, mb: 0, on: true })), at: null, by: null };
 }
-function view(cfg, m, me) {
+function view(cfg, m, me, h) {
   const rows = rowsOf(cfg, m), cost = canCost(me);
   const strip = (r) => ({ c: r.c, name: r.name, sell: r.sell, buy: r.buy, on: r.on, note: r.note, sellHand: r.sellHand, buyHand: r.buyHand });
   return { usdIb: cost ? num(cfg.usdIb) : undefined, usdCbk: cost ? num(cfg.usdCbk) : undefined, cbkUsd: m.F.USD || null, cbkDate: m.cbkDate, liveAt: m.liveAt,
     base: cfg.base === 'cbk' ? 'cbk' : 'ib', dec: [3, 4, 5, 6].includes(+cfg.dec) ? +cfg.dec : 6, at: cfg.at, by: cfg.by,
-    rows: cost ? rows : rows.map(strip), canCost: cost, canEdit: canEdit(me) || cost, canQuote: canQuote(me), all: cost ? Object.keys(m.F).sort().map((k) => [k, m.N[k]]) : undefined };
+    rows: cost ? rows : rows.map(strip), moved: cost && h ? movedOf(cfg, m, h) : undefined, alertPct: +cfg.alertPct > 0 ? +cfg.alertPct : 0.5, alertOff: !!cfg.alertOff, canCost: cost, canEdit: canEdit(me) || cost, canQuote: canQuote(me), all: cost ? Object.keys(m.F).sort().map((k) => [k, m.N[k]]) : undefined };
 }
 async function snap(env, co, cfg, m, me, what) {
   const k = `x:corp:h:${co}`, h = P(await kvGet(env, k), []);
@@ -122,13 +148,14 @@ export async function corpApi(req, env, me, url) {
     if (v === 'hist') { const h = P(await kvGet(env, `x:corp:h:${co}`), []); return J({ hist: canCost(me) ? h : h.map((s) => ({ at: s.at, by: s.by, what: s.what, rows: s.rows.map((r) => ({ c: r.c, buy: r.buy, sell: r.sell, on: r.on })) })) }); }
     if (v === 'quotes') { const Q = qOut(P(await kvGet(env, `x:corp:q:${co}`), [])); return J({ quotes: canCost(me) ? Q : Q.map(({ cost, ...q }) => q), cos: await corpCos(env, co), canCost: canCost(me) }); }
     if (v === 'logo') return J({ logo: m.logo });
-    const cfg0 = await load(env, co), out = view(cfg0, m, me), h = P(await kvGet(env, `x:corp:h:${co}`), []);
+    const cfg0 = await load(env, co), h = P(await kvGet(env, `x:corp:h:${co}`), []), out = view(cfg0, m, me, h);
     // the prices before the last save, for the ▲ ▼ marks
     const before = h.find((s) => s.at && cfg0.at && s.at < cfg0.at);
     out.prev = before ? Object.fromEntries(before.rows.map((r) => [r.c, { sell: r.sell, buy: r.buy }])) : {}; out.prevAt = before ? before.at : null;
     return J(out);
   }
   const b = await req.json().catch(() => ({})), cfg = await load(env, co), at = new Date().toISOString();
+  if (b.act === 'alert') { if (!canCost(me)) return J({ error: 'No permission' }, 403); const p = Math.round((+b.pct || 0) * 100) / 100; cfg.alertPct = p >= 0.05 && p <= 10 ? p : 0.5; cfg.alertOff = !!b.off; await kvPut(env, `x:corp:${co}`, cfg).run(); return J(view(cfg, m, me, P(await kvGet(env, `x:corp:h:${co}`), []))); }
   if (b.act === 'cost') {
     if (!canCost(me)) return J({ error: 'Only who may open Rate Cost calculation can change the corporate costs' }, 403);
     // two USD rates, one for each half of the page: inter bank (typed) and CBK (typed, or today's CBK rate when left empty)

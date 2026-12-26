@@ -183,6 +183,9 @@
   }
   @media (max-width:700px){table.ct{min-width:0;table-layout:auto} .ct colgroup{display:none} .ct thead tr:first-child th{transform:none} .ct td{height:auto;overflow:visible} .kdec{flex:1;justify-content:flex-end} .ghr{flex-direction:column;gap:4px;align-items:stretch} .ghr span{text-align:center} .ghr .hin{max-width:none;width:100%;font-size:18px!important} .kday{width:100%;text-align:center}}
   @media (max-width:700px){main{padding:18px 10px 100px}h1{font-size:23px}.top{padding:12px}.big{width:140px}.acts{margin:0}}
+  .mvbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:10px 0;padding:10px 14px;border-radius:12px;background:#f8fafd;border:1px solid #e2e8f0;font-size:13px;color:#334155}
+  .mvbar.on{background:#fff7ed;border-color:#fdba74;color:#7c2d12}.mvc{background:#fff;border:1px solid #fed7aa;border-radius:999px;padding:3px 10px;font-weight:900}.mvc i{font-style:normal}.mvc .up{color:#b91c1c}.mvc .dn{color:#166534}.mvc small{font-weight:700;color:#64748b}
+  .mvbar em{font-style:normal;font-weight:900}.mvok{color:#166534;font-weight:800}.mvset{margin-inline-start:auto;display:flex;align-items:center;gap:6px;font-weight:700;color:#475569}.mvset input[type=text],.mvset #mvP{width:56px;height:30px;border:1px solid #cbd5e1;border-radius:8px;text-align:center;font:inherit;font-weight:900}.mvset .kbtn{padding:5px 12px;min-height:0}
 </style>
 </head>
 <body>
@@ -197,7 +200,7 @@
 (() => {
   const AR = (localStorage.getItem('msr-lang') || '') === 'ar';
   if (AR) document.documentElement.dir = 'rtl';
-  const T = { 'CORPORATE': 'الشركات', 'Corporate Cost Rate': 'تكلفة أسعار الشركات', subTxt: 'اكتب سعر الدولار من البنك، والباقي ينحسب لحاله. الأسعار تثبت لين تحفظ مرة ثانية.',
+  const T = { 'Alert when inter-bank moves': 'نبّهني إذا الإنتر بنك تحرّك', Off: 'إيقاف', 'Inter-bank moved since the last save': 'الإنتر بنك تحرّك من آخر حفظ', 'Update the prices': 'حدّث الأسعار', 'No big move since the last save': 'ما فيه تحرّك كبير من آخر حفظ', 'CORPORATE': 'الشركات', 'Corporate Cost Rate': 'تكلفة أسعار الشركات', subTxt: 'اكتب سعر الدولار من البنك، والباقي ينحسب لحاله. الأسعار تثبت لين تحفظ مرة ثانية.',
     'USD inter-bank': 'الدولار بين البنوك', 'KWD for 1 USD': 'دينار لكل 1 دولار', 'USD CBK': 'دولار البنك المركزي', 'Prices from': 'الأسعار من', 'Inter bank': 'بين البنوك', 'CBK rate': 'سعر المركزي',
     Decimals: 'الكسور', 'Use live IBR': 'استخدم IBR الحالي', Save: 'حفظ', History: 'السجل', Currency: 'العملة', 'Margin buy': 'هامش الشراء', 'Margin sell': 'هامش البيع', 'We buy': 'نشتري', 'We sell': 'نبيع',
     'Profit / 100,000': 'الربح / 100,000', fils: 'فلس', live: 'السوق الآن', cbk: 'من المركزي', saved: 'محفوظ', none: 'ما فيه', 'Add currency': 'أضف عملة', Add: 'أضف', Saved: 'انحفظ',
@@ -235,11 +238,18 @@
       S('cbk', fx(cb, Math.max(dec, cb != null && cb < 0.1 ? 7 : dec))); tr.querySelector('[data-o=cbk1k]').textContent = fx(cb != null ? cb * 1000 : null, 4);
     });
   }
+  // 🔔 the inter-bank rate moved since the last save → update the prices; the alert level is set here
+  function moveBar() {
+    const mv = D.moved || [], fx = (v) => (+v).toFixed(4);
+    const set = `<span class="mvset">🔔 ${t('Alert when inter-bank moves')} <input id="mvP" inputmode="decimal" value="${D.alertPct}"> % <label><input type="checkbox" id="mvOff"${D.alertOff ? ' checked' : ''}> ${t('Off')}</label><button class="kbtn" id="mvS">${t('Save')}</button></span>`;
+    return `<div class="mvbar${mv.length && !D.alertOff ? ' on' : ''}">${mv.length && !D.alertOff ? `<b>⚠ ${t('Inter-bank moved since the last save')}:</b> ${mv.map((x) => `<span class="mvc">${x.c} <i class="${x.pct > 0 ? 'up' : 'dn'}">${x.pct > 0 ? '▲ +' : '▼ '}${x.pct}%</i> <small>${fx(x.was)} → ${fx(x.now)}</small></span>`).join('')} <em>${t('Update the prices')}</em>` : `<span class="mvok">✓ ${t('No big move since the last save')}</span>`}${set}</div>`;
+  }
   function draw() {
     const dec = D.dec;
     $('app').innerHTML = `
     <div class="kc"><div class="kbar"><div class="kname">🏢 ${t('Corporate')}</div><div class="kday">📅 ${dayLong()}${D.at ? ` <i>· ${t('Saved')} ${kw(D.at)}</i>` : ''}</div><label class="kdec">${t('Decimals')}<select id="dec">${[3, 4, 5, 6].map((d) => `<option${d === dec ? ' selected' : ''}>${d}</option>`).join('')}</select></label><select id="base" hidden><option value="ib"${D.base !== 'cbk' ? ' selected' : ''}>ib</option><option value="cbk"${D.base === 'cbk' ? ' selected' : ''}>cbk</option></select>
       <div class="acts">${ALL ? `<button class="kbtn b-sa" id="save">✓ ${t('Save all')}</button><button class="kbtn" id="live"><span style="color:#f7d21e">✕</span> ${t('Cancel')}</button>` : `<button class="kbtn b-wa" id="wa">🟢 WhatsApp</button><button class="kbtn" id="ord">⇅ ${t('Order')}</button><button class="kbtn" id="live">✏️ ${t('Update all')}</button><button class="kbtn" id="addB">＋ ${t('Add Currency')}</button><button class="kbtn" id="hist">🕘 ${t('History')}</button><a class="kbtn" href="corplist.html">📋 ${t('Rate list')}</a><a class="kbtn" href="corpposts.html">📣 ${t('Posts')}</a><button class="kbtn" id="fold" title="${t('Hide / show the table')}">▲</button><button class="kbtn b-del" id="delAll">${t('Delete list')}</button>`}</div></div>
+      ${moveBar()}
       <div class="tblw"><div class="tw"><table class="ct"><colgroup><col style="width:15%"><col style="width:11.5%"><col style="width:11.5%"><col style="width:11.5%"><col style="width:11.5%"><col style="width:11.5%"><col style="width:11.5%"><col style="width:15.5%"></colgroup>
       <thead><tr><th class="gh gib" colspan="4"><div class="ghr"><span>${t('INTER BANK RATES')}<em>USD</em></span><input class="hin" id="uIb" inputmode="decimal" placeholder="${t('type it')}" value="${D.usdIb != null ? D.usdIb.toFixed(6) : ''}"></div></th><th class="gh gcb" colspan="4"><div class="ghr"><span>${t('CBK RATE')}<em>USD</em></span><input class="hin" id="uCbk" inputmode="decimal" title="${AR ? 'فاضي = سعر المركزي اليوم' : 'Empty = today\'s CBK rate'}" placeholder="${D.cbkUsd ? D.cbkUsd.toFixed(6) : ''}" value="${D.usdCbk != null ? (+D.usdCbk).toFixed(6) : ''}"></div></th></tr>
       <tr><th class="l">${t('Currency').toUpperCase()}</th>
@@ -270,6 +280,7 @@
       }));
     }
     if (ALL) $('save').onclick = save; else $('hist').onclick = hist;
+    { const s = $('mvS'); if (s) s.onclick = async () => { try { const j = await api({ body: { act: 'alert', pct: +$('mvP').value || 0.5, off: $('mvOff').checked } }); D.alertPct = j.alertPct; D.alertOff = j.alertOff; D.moved = j.moved; draw(); msg(t('Saved') + ' ✓', true); } catch (e) { msg(e.message); } }; }
     // typing a USD rate or changing the decimals opens the editing (Save all / Cancel)
     if (!ALL) ['uIb', 'uCbk', 'dec'].forEach((id) => $(id).addEventListener(id === 'dec' ? 'change' : 'input', () => {
       const raw = { uIb: $('uIb').value, uCbk: $('uCbk').value };

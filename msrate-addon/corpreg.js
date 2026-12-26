@@ -106,9 +106,12 @@ export async function corpExpiring(env, co, days = 30) {
   for (const x of L) if (x.st === 'authorized') for (const [doc, exp] of x.exps || []) { const d = Math.round((Date.parse(exp) - Date.parse(today)) / 864e5); if (d <= days) out.push({ id: x.id, name: x.name, doc, en: (DOC[doc] || {}).en || doc, exp, days: d, renew: x.renew || null }); }
   return out.sort((a, b) => a.days - b.days);
 }
+// 🔁 yearly KYC review: due a year after the last authorization (or review)
+export const reviewDue = (r) => { const b = r.revAt || (r.auth && r.auth.at); return b ? new Date(Date.parse(b) + 365 * 864e5).toISOString().slice(0, 10) : ''; };
+export async function corpReviewDue(env, co, days = 30) { const L = P(await kvGet(env, `x:corp:regs:${co}`), []), lim = new Date(Date.now() + days * 864e5).toISOString().slice(0, 10); return L.filter((x) => x.st === 'authorized' && x.rev && x.rev <= lim); }
 async function index(env, co, r) {
   const L = P(await kvGet(env, `x:corp:regs:${co}`), []).filter((x) => x.id !== r.id);
-  L.unshift({ id: r.id, name: S((r.info || {}).en, 120) || S((r.info || {}).ar, 120) || '—', type: (r.info || {}).type || 'wll', st: r.st, risk: riskOf(r).lv, auth1: r.auth1 ? r.auth1.by : '', exps: expsOf(r), renew: r.rtok && Date.parse(r.rExp) > Date.now() ? { doc: r.rdoc, exp: r.rExp } : r.renewed && !r.renewed.seen ? { doc: r.renewed.doc, done: r.renewed.at } : null, at: r.at, by: r.by, cr: r.cr, crb: r.crb, sz: Object.values(r.docs || {}).reduce((a, d) => a + (d.files || []).reduce((s, f) => s + (f.size || 0), 0), 0) });
+  L.unshift({ id: r.id, name: S((r.info || {}).en, 120) || S((r.info || {}).ar, 120) || '—', type: (r.info || {}).type || 'wll', st: r.st, rev: r.st === 'authorized' ? reviewDue(r) : '', review: !!r.review, risk: riskOf(r).lv, auth1: r.auth1 ? r.auth1.by : '', exps: expsOf(r), renew: r.rtok && Date.parse(r.rExp) > Date.now() ? { doc: r.rdoc, exp: r.rExp } : r.renewed && !r.renewed.seen ? { doc: r.renewed.doc, done: r.renewed.at } : null, at: r.at, by: r.by, cr: r.cr, crb: r.crb, sz: Object.values(r.docs || {}).reduce((a, d) => a + (d.files || []).reduce((s, f) => s + (f.size || 0), 0), 0) });
   await kvPut(env, `x:corp:regs:${co}`, L.slice(0, 1000));
 }
 // take the fields a save may change (customer or staff)
@@ -162,7 +165,9 @@ export async function corpRegApi(req, env, me, url) {
   const load = async (x) => (/^[A-Za-z0-9]{10}$/.test(x) ? P(await kvGet(env, `x:corp:reg:${co}:${x}`), null) : null);
   if (req.method === 'GET') {
     if (url.searchParams.get('f')) { const r = await load(id); if (!r) return J({ error: 'Not found' }, 404); const f = Object.values(r.docs || {}).flatMap((d) => d.files || []).find((x) => x.fid === url.searchParams.get('f')); if (!f) return J({ error: 'Not found' }, 404); return fileOut(env, r.id, f, url.searchParams.get('dl') === '1'); }
-    if (id) { const r = await load(id); if (!r) return J({ error: 'Not found' }, 404); return J({ r: pub(r, true), missing: missing(r), schema: SCHEMA, brand: (await brandOf(env, co)).name, cm: (P(await kvGet(env, `x:corp:cm:${co}`), {})[r.id] || {}).d || 0, can: { reg: !!c.reg, auth: !!c.auth, admin: !!me.admin, price: !!(c.cost || c.edit) } }); }
+    const minMargin = async () => { const cf = P(await kvGet(env, `x:corp:${co}`), {}); const ms = (cf.cur || []).filter((x) => x.on !== false).flatMap((x) => [+x.ms || 0, +x.mb || 0]); return ms.length ? Math.min(...ms) : 0; };
+    if (id && url.searchParams.get('v') === 'versions') return J({ versions: P(await kvGet(env, `x:corp:regv:${co}:${id}`), []) });
+    if (id) { const r = await load(id); if (!r) return J({ error: 'Not found' }, 404); return J({ r: pub(r, true), missing: missing(r), schema: SCHEMA, brand: (await brandOf(env, co)).name, cm: (P(await kvGet(env, `x:corp:cm:${co}`), {})[r.id] || {}).d || 0, minM: await minMargin(), rev: reviewDue(r), can: { reg: !!c.reg, auth: !!c.auth, admin: !!me.admin, price: !!(c.cost || c.edit) } }); }
     let L = P(await kvGet(env, `x:corp:regs:${co}`), []);
     const old = L.filter((x) => !('exps' in x)).slice(0, 40); for (const x of old) { const r0 = await load(x.id); if (r0) await index(env, co, r0); }
     if (old.length) L = P(await kvGet(env, `x:corp:regs:${co}`), []);
@@ -183,7 +188,7 @@ export async function corpRegApi(req, env, me, url) {
   if (b.act === 'auth' || b.act === 'reject') { if (!c.auth) return J({ error: 'Only who has the Authorize right' }, 403);
     if (b.act === 'auth') { const m = missing(r); if (m.length) return J({ error: 'Missing: ' + m.join(' · '), missing: m }, 400);
       if (riskOf(r).lv === 'high') { if (!r.auth1) { r.auth1 = { at: now, by: who }; return done('first authorization (high risk)'); } if (r.auth1.by === who) return J({ error: 'High risk: a second, different person must authorize' }, 409); }
-      r.st = 'authorized'; r.auth = { at: now, by: who }; if (r.tok) await kvDel(env, `x:corp:regt:${r.tok}`); r.tok = null; return done('authorized'); }
+      r.st = 'authorized'; if (r.review) { r.revAt = now; r.review = null; r.prevAuth = null; } r.auth = { at: now, by: who }; if (r.tok) await kvDel(env, `x:corp:regt:${r.tok}`); r.tok = null; return done('authorized'); }
     r.st = 'rejected'; r.auth1 = null; r.note = S(b.note, 400); return done('sent back: ' + r.note); }
   if (b.act === 'reopen') { if (!c.auth) return J({ error: 'Only who has the Authorize right' }, 403); r.st = 'draft'; r.auth = null; r.auth1 = null; return done('opened again'); }
   // 🔄 a link for the customer to upload one renewed document (the company stays authorized)
@@ -193,6 +198,14 @@ export async function corpRegApi(req, env, me, url) {
     await kvPut(env, `x:corp:regt:${r.rtok}`, `${co}:${r.id}`); return done('renewal link for ' + ((DOC[b.doc] || {}).en || b.doc)); }
   if (b.act === 'unrenew') { if (!c.reg) return J({ error: 'No permission' }, 403); if (r.rtok) await kvDel(env, `x:corp:regt:${r.rtok}`); r.rtok = null; r.rdoc = null; return done('renewal link stopped'); }
   if (b.act === 'seen') { if (r.renewed) r.renewed.seen = { at: now, by: who }; return done('checked the renewed document'); }
+  // 🔁 yearly review: keep a copy of today's answers, then send the customer a link to check, change and sign again
+  if (b.act === 'review') { if (!c.reg) return J({ error: 'No permission' }, 403); if (r.st !== 'authorized') return J({ error: 'Only for authorized companies' }, 409);
+    const vk = `x:corp:regv:${co}:${r.id}`, V = P(await kvGet(env, vk), []);
+    V.unshift({ at: now, by: who, info: r.info, addr: r.addr, kyc: r.kyc, own: r.own, reps: (r.reps || []).map(({ sig, ...x }) => x), sign: r.sign ? { name: r.sign.name, pos: r.sign.pos, at: r.sign.at } : null, auth: r.auth, auth1: r.auth1 || null, risk: riskOf(r) });
+    await kvPut(env, vk, V.slice(0, 6));
+    r.review = { at: now, by: who }; r.prevAuth = r.auth; r.auth = null; r.auth1 = null; r.sign = r.sign ? { name: r.sign.name, pos: r.sign.pos } : null;
+    if (r.tok) await kvDel(env, `x:corp:regt:${r.tok}`); r.tok = rid(24); r.tokExp = new Date(Date.now() + LINK_DAYS * 864e5).toISOString(); r.st = 'link';
+    await kvPut(env, `x:corp:regt:${r.tok}`, `${co}:${r.id}`); return done('yearly review started'); }
   // 💲 a better price for this company: d fils per KWD off the margin (sell lower, buy higher); kept in x:corp:cm:<co>
   if (b.act === 'margin') { if (!(c.cost || c.edit)) return J({ error: 'Only who may change corporate prices' }, 403);
     const d = Math.max(-20, Math.min(20, Math.round((+b.d || 0) * 10) / 10)), k = `x:corp:cm:${co}`, M = P(await kvGet(env, k), {});

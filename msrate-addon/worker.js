@@ -26,7 +26,7 @@ import CORP_LIST from './corplist.html';
 import CORP_POSTS from './corpposts.html';
 import CORP_REG from './corpreg.html';
 import { corpRegApi, cregApi, cregPage, cregLogo } from './corpreg.js';
-import { corpApi, canCost as corpCost, canSee as corpSee, canPost as corpPost, corpRights, corpPages } from './corp.js';
+import { corpApi, canCost as corpCost, canSee as corpSee, canPost as corpPost, corpRights, corpPages , corpTick, corpAlert } from './corp.js';
 import CORP_ROLES_JS from './corp-roles.userscript';
 import CORP_PIC_JS from './corp-pic.userscript';
 import { feedIn, feedSetup, feedStatus, compRates, tryRead, feedNeed, feedLog } from './feed.js';
@@ -509,7 +509,7 @@ export default {
       }
     }
     // 🏢 Al Muzaini: read it from here on the minute timer and whenever the rates are opened (at most once a minute)
-    if (ctx && path === '/api/tick' && req.method === 'POST') { ctx.waitUntil(deskMorning(env).catch(() => {})); ctx.waitUntil(healthTick(env, (co) => pushAdmins(env, co, 'high')).catch(() => {})); }
+    if (ctx && path === '/api/tick' && req.method === 'POST') { ctx.waitUntil(deskMorning(env).catch(() => {})); ctx.waitUntil(healthTick(env, (co) => pushAdmins(env, co, 'high')).catch(() => {})); ctx.waitUntil(corpTick(env, (co) => pushAdmins(env, co, 'high')).catch(() => {})); }
     if (ctx && ((path === '/api/tick' && req.method === 'POST') || (path === '/api/comp-rates' && req.method === 'GET'))) ctx.waitUntil(tryRead(env, req.cf && req.cf.colo, path === '/api/tick' ? 'timer' : 'page').catch(() => {}));
     // 🔎 until 24 Dec: keep a copy of the Competitor Rates page code and of the answers it reads (rates only, no sign-in data),
     //    to see where each company's rates come from (Al Muzaini fails since its servers stopped answering from abroad)
@@ -550,7 +550,7 @@ export default {
     }
     if (path === '/api/changes' && r.status === 200 && req.method === 'GET') {
       const me = await whoAmI(req).catch(() => null);
-      if (me && me.admin) { const h = await healthAlert(env, me.co).catch(() => null); const x = await addDesk(env, me, r, rh, h).catch(() => null); if (x) return x; }
+      if (me && me.admin) { const h0 = await healthAlert(env, me.co).catch(() => null), hc = await corpAlert(env, me.co).catch(() => null), h = h0 && hc ? (h0.at > hc.at ? h0 : hc) : h0 || hc; const x = await addDesk(env, me, r, rh, h).catch(() => null); if (x) return x; }
     }
     if (path === '/ms.js' && r.status === 200) {
       const src = await r.text();
