@@ -117,7 +117,7 @@ export async function corpTick(env, push) {
         if (hit.length) { await kvPut(env, tk, TG).run(); const qk = `x:corp:qr:${co}`, RQ = P(await kvGet(env, qk), []);
           for (const x of hit) RQ.unshift({ id: 'r' + now.toString(36) + x.id.slice(-3), at: x.hitAt, cid: x.cid, company: x.company, c: x.c, amt: x.amt || 0, side: 'sell', note: `🎯 Target rate reached: ${x.c} ${x.rate} (now ${x.now})`, st: 'new', tg: x.id });
           await kvPut(env, qk, RQ.slice(0, 300)).run();
-          await corpNotify(env, co, '🎯 Target rate reached', hit.slice(0, 4).map((x) => `${x.company} · ${x.c} target ${x.rate} · now ${x.now}`).join(' | ') + ' — open Corporate Rate Post', push); } } } catch (e) {}
+          await corpNotify(env, co, '🎯 Target rate reached', hit.slice(0, 4).map((x) => `${x.company} · ${x.c} target ${x.rate} · now ${x.now}`).join(' | ') + ' — open Corporate Rate Post', push); } } } catch (e){}
     const cfg = await load(env, co); if (cfg.alertOff) continue;
     const m = await market(env, co), h = P(await kvGet(env, `x:corp:h:${co}`), []), mv = movedOf(cfg, m, h); if (!mv.length) continue;
     const k = `x:corp:alert:${co}`, st = P(await kvGet(env, k), { sent: {} }); st.sent = st.sent || {};
