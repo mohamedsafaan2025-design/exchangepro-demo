@@ -407,8 +407,13 @@ export async function corpPubApi(req, env, url, tok, push) {
   kvCache.r = await kvGet(env, `x:corp:qr:${co}`);
   const qs0 = await qSetOf(env, co);
   const BN = await bnOf(env, co, cid); let TG = await tgOf(env, co);
+  const stats = async () => { const now = new Date(Date.now() + 3 * 3600e3), M = []; for (let i = 5; i >= 0; i--) M.push(new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - i, 1)).toISOString().slice(0, 7));
+    const ys = [...new Set(M.map((m) => m.slice(0, 4)))], seen = new Set(), A = [...P(kvCache.q, [])]; for (const y of ys) A.push(...P(await kvGet(env, `x:corp:qa:${co}:${y}`), []));
+    const by = Object.fromEntries(M.map((m) => [m, { m, n: 0, kwd: 0 }])); for (const q of qOut(A)) { if (q.cid !== cid || q.st !== 'accepted' || seen.has(q.id)) continue; seen.add(q.id); const o = by[kwMonth(q.stAt || q.at)]; if (o) { o.n++; o.kwd += +q.kwd || 0; } }
+    const c1 = (await corpCos(env, co)).find((x) => x.id === cid) || {}; return { months: M.map((m) => ({ ...by[m], kwd: Math.round(by[m].kwd * 1000) / 1000 })), lim: c1.lim || 0, used: Math.round((c1.used || 0) * 1000) / 1000 }; };
+  const ST = await stats();
   const dueOf = () => { const D0 = qOut(P(kvCache.q, [])).filter((q) => q.cid === cid && payOf(q) === 'due'); return { n: D0.length, kwd: Math.round(D0.reduce((s, q) => s + (+q.kwd || 0), 0) * 1000) / 1000 }; };
-  const out = () => J({ due: dueOf(), targets: TG.filter((x) => x.cid === cid).map((x) => ({ id: x.id, c: x.c, rate: x.rate, amt: x.amt, at: x.at, st: x.st, hitAt: x.hitAt, now: x.now })), benes: BN, payTxt: qs0.pay, company: c.name, at: cfg.at, dec: [3, 4, 5, 6].includes(+cfg.dec) ? +cfg.dec : 6, rates, quotes: mine(), reqs: reqs(), special: !!c.d });
+  const out = () => J({ stats: ST, due: dueOf(), targets: TG.filter((x) => x.cid === cid).map((x) => ({ id: x.id, c: x.c, rate: x.rate, amt: x.amt, at: x.at, st: x.st, hitAt: x.hitAt, now: x.now })), benes: BN, payTxt: qs0.pay, company: c.name, at: cfg.at, dec: [3, 4, 5, 6].includes(+cfg.dec) ? +cfg.dec : 6, rates, quotes: mine(), reqs: reqs(), special: !!c.d });
   if (req.method === 'GET') { const mm = url.searchParams.get('m'); if (mm) { if (!/^\d{4}-\d{2}$/.test(mm)) return J({ error: 'Pick a month' }, 400); return J({ company: c.name, m: mm, deals: await monthDeals(env, co, cid, mm), payTxt: qs0.pay }); } return out(); }
   const o = req.headers.get('Origin'); if (o && o !== url.origin) return J({ error: 'Bad origin' }, 403);
   const b = await req.json().catch(() => ({})), at = new Date().toISOString();
