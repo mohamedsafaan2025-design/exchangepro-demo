@@ -13,7 +13,7 @@
   .kxcc .b{padding:10px 12px;display:grid;grid-template-columns:1fr 1fr;gap:8px}.kxcc .b div{background:#f4f7fd;border-radius:10px;padding:6px 8px}.kxcc .b span{display:block;color:#64748b;font-size:11.5px}.kxcc .b strong{font-size:14px}
   .kxcc .w{color:#b91c1c}.kxcc .f{display:flex;gap:6px;padding:0 12px 12px}.kxcc .f a{flex:1;text-align:center;text-decoration:none;border-radius:10px;padding:7px 6px;font-weight:800;font-size:12.5px;background:#eef2ff;color:#0c1d55;border:1px solid #c7d2fe}
   .kxcc .who{padding:8px 12px 0;color:#475569;font-size:12.5px}`;
-  document.head.appendChild(css);
+  (document.head || document.documentElement).appendChild(css);
   const hide = () => { if (box) { box.remove(); box = null; } };
   function show(h) {
     hide(); box = document.createElement('div'); box.className = 'kxcc'; box.dir = AR ? 'rtl' : 'ltr';
@@ -23,7 +23,7 @@
       <div><span>${T('Open quotes', 'عروض مفتوحة')}</span><strong>${h.open}${h.reqs ? ` · 📨 ${h.reqs}` : ''}</strong></div><div><span>${T('Last quote', 'آخر عرض')}</span><strong>${h.last ? new Date(h.last).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: '2-digit', timeZone: 'Asia/Kuwait' }) : '—'}</strong></div></div>
       <div class="f"><a href="/corpreg.html?id=${encodeURIComponent(h.id)}" target="_blank" rel="noopener">📁 ${T('Company file', 'ملف الشركة')}</a><a href="/corpposts.html" target="_blank" rel="noopener">🧾 ${T('Make a quote', 'اعمل عرض')}</a></div>`;
     box.querySelector('button').onclick = () => { NO.add(cur); hide(); };
-    document.body.appendChild(box);
+    (document.body || document.documentElement).appendChild(box);
   }
   async function check(cid) {
     cur = cid; const p = PH[cid]; if (!p || NO.has(cid)) return hide();

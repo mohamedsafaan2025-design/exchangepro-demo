@@ -513,7 +513,7 @@ export default {
       if (me && (me.admin || corpSee(me) || (me.kxc && me.kxc.reg))) {
         let html = await r.text(); const m = /<script\b[^>]*\snonce="([^"]+)"/.exec(html) || /\snonce="([^"]+)"/.exec(html), nonce = m ? ` nonce="${m[1]}"` : '';
         const tag = `<script${nonce}>${CC_CORP_JS.replace(/<\/script/gi, '<\\/script')}</script>`;
-        html = html.includes('</body>') ? html.replace('</body>', () => tag + '</body>') : html + tag;
+        html = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, (h) => h + tag) : tag + html;   // first, so it sees the chat list the page loads
         rh.delete('Content-Length'); rh.delete('ETag'); rh.delete('Content-Encoding'); rh.set('Cache-Control', 'no-store');
         return new Response(html, { status: 200, headers: rh });
       }
