@@ -8,7 +8,7 @@
 // record: { id, type, info{}, docs{ <doc>: { up, exp, files:[{ fid, fn, mime, size, parts, at, by }] } }, addr{}, own{ cert, certDate,
 //           people:[{ kind, name, nat, cid, cidExp, share, pos, mob }] }, kyc{}, sign{ png, name, pos, at, by },
 //           st: draft | link | submitted | authorized | rejected, tok, tokExp, note, log:[{ at, by, what }], at, by, cr }
-import { corpRights } from './corp.js';
+import { corpRights, corpLog } from './corp.js';
 
 const kvGet = async (env, k) => (await env.DB.prepare('SELECT v FROM kv WHERE k=?').bind(k).first())?.v ?? null;
 const kvPut = (env, k, v) => env.DB.prepare('INSERT INTO kv (k, v) VALUES (?, ?) ON CONFLICT (k) DO UPDATE SET v=excluded.v').bind(k, typeof v === 'string' ? v : JSON.stringify(v)).run();
@@ -114,10 +114,38 @@ export async function corpExpiring(env, co, days = 30) {
 }
 // 🔁 yearly KYC review: due a year after the last authorization (or review)
 export const reviewDue = (r) => { const b = r.revAt || (r.auth && r.auth.at); return b ? new Date(Date.parse(b) + 365 * 864e5).toISOString().slice(0, 10) : ''; };
+// 💤 authorized companies with no quotation for `days` days (counted from their authorization when they never had one)
+export async function corpInactive(env, co, days = 30) {
+  const L = P(await kvGet(env, `x:corp:regs:${co}`), []).filter((x) => x.st === 'authorized'), Q = P(await kvGet(env, `x:corp:q:${co}`), []), last = {};
+  for (const q of Q) if (q.cid && !last[q.cid]) last[q.cid] = q.at;
+  const lim = Date.now() - days * 864e5;
+  return L.filter((x) => { const since = last[x.id] ? Date.parse(last[x.id]) : x.rev ? Date.parse(x.rev) - 365 * 864e5 : 0; return since && since < lim; });
+}
 export async function corpReviewDue(env, co, days = 30) { const L = P(await kvGet(env, `x:corp:regs:${co}`), []), lim = new Date(Date.now() + days * 864e5).toISOString().slice(0, 10); return L.filter((x) => x.st === 'authorized' && x.rev && x.rev <= lim); }
+// 🚫 watch list (names / civil IDs the company must not deal with, or must check twice): kv x:corp:watch:<co> = [{ n, cid, why }]
+//    every owner, partner, signatory, representative, the signatory and the company name are checked; a match needs two people to authorize
+const AR_N = (s) => String(s || '').toLowerCase().normalize('NFKD').replace(/[\u064b-\u065f\u0670\u0300-\u036f]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[^a-z0-9\u0600-\u06ff ]+/g, ' ').replace(/\b(al|el)[- ]/g, 'al').replace(/\s+/g, ' ').trim();
+const toks = (s) => AR_N(s).split(' ').filter((w) => w.length > 1 && !['bin', 'ben', 'bint', 'ibn', 'abu', 'بن', 'بنت', 'ابو'].includes(w));
+export function hitsOf(r, W) {
+  if (!Array.isArray(W) || !W.length) return [];
+  const who = [];
+  for (const p of (r.own || {}).people || []) who.push({ role: p.kind || 'person', name: p.name, cid: p.cid });
+  for (const p of r.reps || []) who.push({ role: 'representative', name: p.name, cid: p.cid });
+  if (r.sign && r.sign.name) who.push({ role: 'signatory', name: r.sign.name });
+  who.push({ role: 'company', name: (r.info || {}).en }, { role: 'company', name: (r.info || {}).ar });
+  const out = [], seen = new Set();
+  for (const w of W) { const wc = String(w.cid || '').replace(/\D/g, ''), wt = toks(w.n);
+    for (const p of who) { if (!S(p.name) && !p.cid) continue; const pc = String(p.cid || '').replace(/\D/g, ''), pt = toks(p.name);
+      const byId = wc.length >= 6 && pc === wc, byName = wt.length && (wt.length === 1 ? pt.length === 1 && pt[0] === wt[0] : wt.every((x) => pt.includes(x)));
+      if (!byId && !byName) continue; const k = p.role + '|' + S(p.name) + '|' + w.n; if (seen.has(k)) continue; seen.add(k);
+      out.push({ role: p.role, name: S(p.name, 120), w: S(w.n, 120), why: S(w.why, 160), by: byId ? 'civil ID' : 'name' }); } }
+  return out.slice(0, 20);
+}
+const watchOf = async (env, co) => P(await kvGet(env, `x:corp:watch:${co}`), []);
 async function index(env, co, r) {
   const L = P(await kvGet(env, `x:corp:regs:${co}`), []).filter((x) => x.id !== r.id);
-  L.unshift({ id: r.id, name: S((r.info || {}).en, 120) || S((r.info || {}).ar, 120) || '—', type: (r.info || {}).type || 'wll', st: r.st, amt: +String((r.kyc || {}).amt || '').replace(/[^\d.]/g, '') || 0, rev: r.st === 'authorized' ? reviewDue(r) : '', review: !!r.review, risk: riskOf(r).lv, auth1: r.auth1 ? r.auth1.by : '', exps: expsOf(r), renew: r.rtok && Date.parse(r.rExp) > Date.now() ? { doc: r.rdoc, exp: r.rExp } : r.renewed && !r.renewed.seen ? { doc: r.renewed.doc, done: r.renewed.at } : null, at: r.at, by: r.by, cr: r.cr, crb: r.crb, sz: Object.values(r.docs || {}).reduce((a, d) => a + (d.files || []).reduce((s, f) => s + (f.size || 0), 0), 0) });
+  const W = await watchOf(env, co);
+  L.unshift({ hit: hitsOf(r, W).length, id: r.id, name: S((r.info || {}).en, 120) || S((r.info || {}).ar, 120) || '—', type: (r.info || {}).type || 'wll', st: r.st, amt: +String((r.kyc || {}).amt || '').replace(/[^\d.]/g, '') || 0, rev: r.st === 'authorized' ? reviewDue(r) : '', review: !!r.review, risk: riskOf(r).lv, auth1: r.auth1 ? r.auth1.by : '', exps: expsOf(r), renew: r.rtok && Date.parse(r.rExp) > Date.now() ? { doc: r.rdoc, exp: r.rExp } : r.renewed && !r.renewed.seen ? { doc: r.renewed.doc, done: r.renewed.at } : null, at: r.at, by: r.by, cr: r.cr, crb: r.crb, sz: Object.values(r.docs || {}).reduce((a, d) => a + (d.files || []).reduce((s, f) => s + (f.size || 0), 0), 0) });
   await kvPut(env, `x:corp:regs:${co}`, L.slice(0, 1000));
 }
 // take the fields a save may change (customer or staff)
@@ -173,15 +201,22 @@ export async function corpRegApi(req, env, me, url) {
     if (url.searchParams.get('f')) { const r = await load(id); if (!r) return J({ error: 'Not found' }, 404); const f = Object.values(r.docs || {}).flatMap((d) => d.files || []).find((x) => x.fid === url.searchParams.get('f')); if (!f) return J({ error: 'Not found' }, 404); return fileOut(env, r.id, f, url.searchParams.get('dl') === '1'); }
     const minMargin = async () => { const cf = P(await kvGet(env, `x:corp:${co}`), {}); const ms = (cf.cur || []).filter((x) => x.on !== false).flatMap((x) => [+x.ms || 0, +x.mb || 0]); return ms.length ? Math.min(...ms) : 0; };
     if (id && url.searchParams.get('v') === 'versions') return J({ versions: P(await kvGet(env, `x:corp:regv:${co}:${id}`), []) });
-    if (id) { const r = await load(id); if (!r) return J({ error: 'Not found' }, 404); return J({ r: pub(r, true), missing: missing(r), schema: SCHEMA, brand: (await brandOf(env, co)).name, cm: (P(await kvGet(env, `x:corp:cm:${co}`), {})[r.id] || {}).d || 0, minM: await minMargin(), rev: reviewDue(r), can: { reg: !!c.reg, auth: !!c.auth, admin: !!me.admin, price: !!(c.cost || c.edit) } }); }
+    if (url.searchParams.get('v') === 'watch') { if (!c.auth && !me.admin) return J({ error: 'No permission' }, 403); return J({ watch: await watchOf(env, co) }); }
+    if (id) { const r = await load(id); if (!r) return J({ error: 'Not found' }, 404); return J({ hits: hitsOf(r, await watchOf(env, co)), r: pub(r, true), missing: missing(r), schema: SCHEMA, brand: (await brandOf(env, co)).name, cm: (P(await kvGet(env, `x:corp:cm:${co}`), {})[r.id] || {}).d || 0, minM: await minMargin(), rev: reviewDue(r), can: { reg: !!c.reg, auth: !!c.auth, admin: !!me.admin, price: !!(c.cost || c.edit) } }); }
     let L = P(await kvGet(env, `x:corp:regs:${co}`), []);
     const old = L.filter((x) => !('exps' in x) || !('amt' in x)).slice(0, 40); for (const x of old) { const r0 = await load(x.id); if (r0) await index(env, co, r0); }
     if (old.length) L = P(await kvGet(env, `x:corp:regs:${co}`), []);
-    return J({ list: L, schema: SCHEMA, can: { reg: !!c.reg, auth: !!c.auth, admin: !!me.admin } });
+    const Q = P(await kvGet(env, `x:corp:q:${co}`), []), last = {}; for (const q of Q) if (q.cid && !last[q.cid]) last[q.cid] = q.at;
+    return J({ list: L.map((x) => ({ ...x, last: last[x.id] || null })), schema: SCHEMA, can: { reg: !!c.reg, auth: !!c.auth, admin: !!me.admin } });
   }
   const o = req.headers.get('Origin'); if (o && o !== url.origin) return J({ error: 'Bad origin' }, 403);
   const b = await req.json().catch(() => ({})), now = new Date().toISOString();
   if (b.act === 'new') { if (!c.reg) return J({ error: 'No permission' }, 403); const r = merge({ id: rid(10), st: 'draft', cr: now, crb: who, at: now, by: who, docs: {}, own: { people: [] }, log: [{ at: now, by: who, what: 'created' }] }, b); await kvPut(env, `x:corp:reg:${co}:${r.id}`, r); await index(env, co, r); return J({ r: pub(r, true), missing: missing(r) }); }
+  if (b.act === 'watch') { if (!c.auth && !me.admin) return J({ error: 'Only who has the Authorize right' }, 403);
+    const W = (Array.isArray(b.list) ? b.list : []).map((x) => ({ n: S(x.n, 120), cid: S(x.cid, 20).replace(/\D/g, ''), why: S(x.why, 160) })).filter((x) => x.n || x.cid.length >= 6).slice(0, 3000);
+    await kvPut(env, `x:corp:watch:${co}`, W); const IX = P(await kvGet(env, `x:corp:regs:${co}`), []);
+    for (const x of IX.slice(0, 300)) { const r0 = await load(x.id); if (r0) x.hit = hitsOf(r0, W).length; } await kvPut(env, `x:corp:regs:${co}`, IX);
+    await corpLog(env, co, who, [`Watch list saved: ${W.length} name${W.length === 1 ? '' : 's'}`]); return J({ ok: true, watch: W }); }
   let r = await load(b.id || id); if (!r) return J({ error: 'Not found' }, 404);
   const locked = r.st === 'authorized';
   const done = async (what) => { r.at = now; r.by = who; if (what) r.log = [...(r.log || []), { at: now, by: who, what }].slice(-80); await kvPut(env, `x:corp:reg:${co}:${r.id}`, r); await index(env, co, r); return J({ r: pub(r, true), missing: missing(r) }); };
@@ -193,7 +228,8 @@ export async function corpRegApi(req, env, me, url) {
   if (b.act === 'submit') { if (!c.reg) return J({ error: 'No permission' }, 403); const m = missing(r); if (m.length) return J({ error: 'Missing: ' + m.join(' · '), missing: m }, 400); if (r.tok) await kvDel(env, `x:corp:regt:${r.tok}`); r.tok = null; r.st = 'submitted'; return done('sent for authorization'); }
   if (b.act === 'auth' || b.act === 'reject') { if (!c.auth) return J({ error: 'Only who has the Authorize right' }, 403);
     if (b.act === 'auth') { const m = missing(r); if (m.length) return J({ error: 'Missing: ' + m.join(' · '), missing: m }, 400);
-      if (riskOf(r).lv === 'high') { if (!r.auth1) { r.auth1 = { at: now, by: who }; return done('first authorization (high risk)'); } if (r.auth1.by === who) return J({ error: 'High risk: a second, different person must authorize' }, 409); }
+      const H = hitsOf(r, await watchOf(env, co)); r.screen = { at: now, by: who, n: H.length, hits: H };
+      if (riskOf(r).lv === 'high' || H.length) { if (!r.auth1) { r.auth1 = { at: now, by: who }; return done(H.length ? `first authorization (watch list: ${H.length} match${H.length > 1 ? 'es' : ''})` : 'first authorization (high risk)'); } if (r.auth1.by === who) return J({ error: (H.length ? 'Watch list match' : 'High risk') + ': a second, different person must authorize' }, 409); }
       r.st = 'authorized'; if (r.review) { r.revAt = now; r.review = null; r.prevAuth = null; } r.auth = { at: now, by: who }; if (r.tok) await kvDel(env, `x:corp:regt:${r.tok}`); r.tok = null; return done('authorized'); }
     r.st = 'rejected'; r.auth1 = null; r.note = S(b.note, 400); return done('sent back: ' + r.note); }
   if (b.act === 'reopen') { if (!c.auth) return J({ error: 'Only who has the Authorize right' }, 403); r.st = 'draft'; r.auth = null; r.auth1 = null; return done('opened again'); }
@@ -216,7 +252,7 @@ export async function corpRegApi(req, env, me, url) {
   // 💲 a better price for this company: d fils per KWD off the margin (sell lower, buy higher); kept in x:corp:cm:<co>
   if (b.act === 'margin') { if (!(c.cost || c.edit)) return J({ error: 'Only who may change corporate prices' }, 403);
     const d = Math.max(-20, Math.min(20, Math.round((+b.d || 0) * 10) / 10)), k = `x:corp:cm:${co}`, M = P(await kvGet(env, k), {});
-    if (d) M[r.id] = { d, at: now, by: who }; else delete M[r.id]; await kvPut(env, k, M); r.cm = d || 0; return done(d ? `special price: ${d} fils` : 'special price removed'); }
+    const d0 = (M[r.id] || {}).d || 0; if (d) M[r.id] = { d, at: now, by: who }; else delete M[r.id]; await kvPut(env, k, M); r.cm = d || 0; if (d0 !== d) await corpLog(env, co, who, [`${S((r.info || {}).en, 80) || r.id}: special price ${d0} → ${d} fils`]); return done(d ? `special price: ${d} fils` : 'special price removed'); }
   if (b.act === 'del') { if (!me.admin) return J({ error: 'Only the admin deletes' }, 403); for (const d of Object.values(r.docs || {})) for (const f of d.files || []) await delFiles(env, r.id, f); if (r.tok) await kvDel(env, `x:corp:regt:${r.tok}`); await kvDel(env, `x:corp:reg:${co}:${r.id}`); await kvPut(env, `x:corp:regs:${co}`, P(await kvGet(env, `x:corp:regs:${co}`), []).filter((x) => x.id !== r.id)); return J({ ok: true }); }
   return J({ error: 'Unknown action' }, 400);
 }
