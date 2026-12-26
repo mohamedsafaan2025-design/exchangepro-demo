@@ -69,6 +69,11 @@ const KYC = ['act', 'src', 'srcx', 'cnt', 'amt', 'turn', 'ctry', 'purp', 'purpx'
 const DMY = /^(0[1-9]|[12]\d|3[01])\/(0[1-9]|1[0-2])\/\d{2}$/;
 
 // what is still missing before it can be submitted / authorized
+// ✍ every authorized signatory signs (the one who signs the declaration counts): key = civil ID, or the name
+const norm = (s) => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
+export const sigKey = (p) => (S(p.cid) ? 'c' + S(p.cid).replace(/\D/g, '') : 'n' + norm(p.name).replace(/[^a-z0-9\u0600-\u06ff ]/g, '').slice(0, 40));
+export const signers = (r) => ((r.own || {}).people || []).filter((p) => p.kind === 'signatory' && S(p.name) && norm(p.name) !== norm((r.sign || {}).name));
+const PNG = (v) => typeof v === 'string' && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(v) && v.length < 200000;
 function missing(r) {
   const m = [], i = r.info || {}, t = typeOf(i.type);
   [['en', 'English Name'], ['mob', 'Mobile'], ['cr', 'Commercial Registration Number'], ['civ', 'Entity Civil Number'], ['tln', 'Trade License Number']].forEach(([k, l]) => { if (!S(i[k])) m.push(l); });
@@ -78,6 +83,7 @@ function missing(r) {
   const k = r.kyc || {}; [['act', 'Business activity'], ['src', 'Source of funds'], ['amt', 'Expected monthly amount'], ['ctry', 'Main destination countries'], ['purp', 'Purpose of transfers'], ['pep', 'Politically exposed person']].forEach(([f, l]) => { if (!S(k[f])) m.push(l); });
   { const rp = (r.reps || []).filter((x) => S(x.name)); if (!rp.length) m.push('Authorization letter — authorized representatives'); rp.forEach((x) => { if (!S(x.cid)) m.push(`Civil ID No. — ${x.name}`); if (!x.sig) m.push(`Signature — ${x.name}`); }); }
   if (!(r.sign && r.sign.png)) m.push('Customer signature');
+  for (const p of signers(r)) if (!((r.sigs || {})[sigKey(p)] || {}).png) m.push('Signature of the authorized signatory — ' + S(p.name));
   return m;
 }
 // a copy safe to send (no token for the customer, files without their data)
@@ -96,7 +102,7 @@ export function riskOf(r) {
   if (((r.own || {}).people || []).some((p) => p.nat && HIGH_RISK.test(p.nat))) add(2, 'Owner or manager from a high-risk country');
   return { n, lv: n >= 4 ? 'high' : n >= 2 ? 'medium' : 'low', why };
 }
-const pub = (r, staff) => { const o = { ...r }; if (staff) o.risk = riskOf(r); if (!staff) { delete o.tok; delete o.log; delete o.note2; } return o; };
+const pub = (r, staff) => { const o = { ...r }; if (staff) o.risk = riskOf(r); if (!staff) { delete o.tok; delete o.log; delete o.note2; delete o.stok; delete o.rtok; } return o; };
 // documents with an expiry date: [[doc, 'YYYY-MM-DD'], …] (DD/MM/YY → ISO)
 const isoOf = (d) => (DMY.test(d || '') ? `20${d.slice(6, 8)}-${d.slice(3, 5)}-${d.slice(0, 2)}` : '');
 export const expsOf = (r) => Object.entries(r.docs || {}).filter(([k, d]) => (d.files || []).length && isoOf(d.exp) && typeOf((r.info || {}).type).docs.includes(k)).map(([k, d]) => [k, isoOf(d.exp)]).sort((a, b) => (a[1] < b[1] ? -1 : 1));
@@ -191,6 +197,7 @@ export async function corpRegApi(req, env, me, url) {
       r.st = 'authorized'; if (r.review) { r.revAt = now; r.review = null; r.prevAuth = null; } r.auth = { at: now, by: who }; if (r.tok) await kvDel(env, `x:corp:regt:${r.tok}`); r.tok = null; return done('authorized'); }
     r.st = 'rejected'; r.auth1 = null; r.note = S(b.note, 400); return done('sent back: ' + r.note); }
   if (b.act === 'reopen') { if (!c.auth) return J({ error: 'Only who has the Authorize right' }, 403); r.st = 'draft'; r.auth = null; r.auth1 = null; return done('opened again'); }
+  { const x = await sigActs(env, co, r, b, who, url.origin); if (x) { if (x.err) return J({ error: x.err }, 400); const res = await done(x.what); if (!x.link) return res; const j = await res.json(); return J({ ...j, link: x.link }); } }
   // 🔄 a link for the customer to upload one renewed document (the company stays authorized)
   if (b.act === 'renew') { if (!c.reg) return J({ error: 'No permission' }, 403); if (r.st !== 'authorized') return J({ error: 'Only for authorized companies' }, 409);
     if (!typeOf((r.info || {}).type).docs.includes(b.doc)) return J({ error: 'Unknown document' }, 400);
@@ -215,16 +222,28 @@ export async function corpRegApi(req, env, me, url) {
 }
 
 // ---------- the customer's link: /c/<token> page, /api/x/creg/<token> ----------
+async function sigActs(env, co, r, b, who, origin) {
+  if (b.act === 'sigset') { const p = signers(r).find((x) => sigKey(x) === b.key); if (!p) return { err: 'Not an authorized signatory' }; if (b.png === null) { const s = { ...(r.sigs || {}) }; delete s[b.key]; r.sigs = s; return { what: 'signature cleared — ' + p.name }; }
+    if (!PNG(b.png)) return { err: 'Bad signature' }; r.sigs = { ...(r.sigs || {}), [b.key]: { png: b.png, at: new Date().toISOString(), by: who, name: S(p.name, 120) } }; return { what: 'signed by ' + p.name }; }
+  if (b.act === 'siglink') { const p = signers(r).find((x) => sigKey(x) === b.key); if (!p) return { err: 'Not an authorized signatory' };
+    const st = Object.fromEntries(Object.entries(r.stok || {}).filter(([k, v]) => v.key !== b.key && Date.parse(v.exp) > Date.now()));
+    for (const k of Object.keys(r.stok || {})) if (!st[k]) await kvDel(env, `x:corp:regt:${k}`);
+    const tk = rid(24); st[tk] = { key: b.key, exp: new Date(Date.now() + LINK_DAYS * 864e5).toISOString() }; r.stok = st; await kvPut(env, `x:corp:regt:${tk}`, `${co}:${r.id}`);
+    return { what: 'signing link for ' + p.name, link: `${origin}/c/${tk}` }; }
+  return null;
+}
 async function byTok(env, tok) {
   if (!/^[A-Za-z0-9]{24}$/.test(tok)) return null; const v = await kvGet(env, `x:corp:regt:${tok}`); if (!v) return null;
   const [co, id] = v.split(':'), r = P(await kvGet(env, `x:corp:reg:${co}:${id}`), null);
   if (r && r.rtok === tok && Date.parse(r.rExp) > Date.now()) return { co, r, renew: r.rdoc };
+  if (r && r.stok && r.stok[tok] && Date.parse(r.stok[tok].exp) > Date.now()) return { co, r, sig: r.stok[tok].key };
   if (!r || r.tok !== tok || Date.parse(r.tokExp) < Date.now()) return null; return { co, r };
 }
 export async function cregApi(req, env, url, tok) {
   const x = await byTok(env, tok); if (!x) return J({ error: 'This link has ended. Please ask KIECO EXCHANGE for a new one.' }, 404);
   let { co, r } = x; const now = new Date().toISOString(), who = 'Customer', RN = x.renew;
   if (RN) return renewApi(req, env, url, tok, co, r, RN);
+  if (x.sig) return signApi(req, env, url, tok, co, r, x.sig);
   if (req.method === 'GET') {
     if (url.searchParams.get('f')) { const f = Object.values(r.docs || {}).flatMap((d) => d.files || []).find((y) => y.fid === url.searchParams.get('f')); return f ? fileOut(env, r.id, f, false) : J({ error: 'Not found' }, 404); }
     return J({ r: pub(r, false), missing: missing(r), schema: SCHEMA, exp: r.tokExp });
@@ -233,10 +252,25 @@ export async function cregApi(req, env, url, tok) {
   const b = await req.json().catch(() => ({}));
   const done = async (what) => { r.at = now; r.by = who; if (what) r.log = [...(r.log || []), { at: now, by: who, what }].slice(-80); await kvPut(env, `x:corp:reg:${co}:${r.id}`, r); await index(env, co, r); return J({ r: pub(r, false), missing: missing(r) }); };
   if (b.act === 'save') { if (b.sign && b.sign.png) b.sign.by = who; r = merge(r, b); return done(''); }
+  { const y = await sigActs(env, co, r, b, who, url.origin); if (y) { if (y.err) return J({ error: y.err }, 400); const res = await done(y.what); if (!y.link) return res; const j = await res.json(); return J({ ...j, link: y.link }); } }
   if (b.act === 'file') { const u = await upload(env, r, b, who); if (u.err) return J({ error: u.err }, 400); if (!u.done) return J({ part: u.part }); r = u.r; return done('customer uploaded ' + b.doc); }
   if (b.act === 'rmfile') { const d = (r.docs || {})[b.doc]; if (!d) return J({ error: 'Not found' }, 404); const mine = (d.files || []).filter((f) => f.by === who && (!b.fid || f.fid === b.fid)); for (const f of mine) await delFiles(env, r.id, f); r.docs[b.doc] = { ...d, files: (d.files || []).filter((f) => !mine.includes(f)) }; return done(''); }
   if (b.act === 'submit') { const m = missing(r); if (m.length) return J({ error: 'Missing: ' + m.join(' · '), missing: m }, 400); await kvDel(env, `x:corp:regt:${tok}`); r.tok = null; r.st = 'submitted'; await done('customer signed and submitted'); return J({ ok: true, submitted: true }); }
   return J({ error: 'Unknown action' }, 400);
+}
+
+// ✍ one authorized signatory's own link: read the declaration and sign
+async function signApi(req, env, url, tok, co, r, key) {
+  const p = signers(r).find((x) => sigKey(x) === key); if (!p) return J({ error: 'This link has ended.' }, 404);
+  const out = () => J({ sign: { name: p.name, pos: p.pos || '', key, signed: !!((r.sigs || {})[key] || {}).png }, r: { id: r.id, info: { en: (r.info || {}).en, ar: (r.info || {}).ar } }, schema: SCHEMA, exp: r.stok[tok].exp });
+  if (req.method === 'GET') return out();
+  const o = req.headers.get('Origin'); if (o && o !== url.origin) return J({ error: 'Bad origin' }, 403);
+  const b = await req.json().catch(() => ({}));
+  if (b.act !== 'sigset' || !PNG(b.png)) return J({ error: 'Sign first' }, 400);
+  const now = new Date().toISOString(); r.sigs = { ...(r.sigs || {}), [key]: { png: b.png, at: now, by: S(p.name, 120) + ' (own link)', name: S(p.name, 120) } };
+  const st = { ...r.stok }; delete st[tok]; r.stok = st; await kvDel(env, `x:corp:regt:${tok}`);
+  r.at = now; r.by = S(p.name, 80); r.log = [...(r.log || []), { at: now, by: S(p.name, 80), what: 'signed from their own link' }].slice(-80);
+  await kvPut(env, `x:corp:reg:${co}:${r.id}`, r); await index(env, co, r); return J({ ok: true, submitted: true });
 }
 
 // 🔄 the customer's renewal link: one document only, the company stays authorized

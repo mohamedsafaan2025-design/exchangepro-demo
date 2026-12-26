@@ -25,6 +25,8 @@ import CORP_COST from './corpcost.html';
 import CORP_LIST from './corplist.html';
 import CORP_POSTS from './corpposts.html';
 import CORP_REG from './corpreg.html';
+import LIB_PDF from './vendor/pdf-lib.min.userscript';
+import LIB_H2C from './vendor/html2canvas.min.userscript';
 import { corpRegApi, cregApi, cregPage, cregLogo } from './corpreg.js';
 import { corpApi, canCost as corpCost, canSee as corpSee, canPost as corpPost, corpRights, corpPages , corpTick, corpAlert } from './corp.js';
 import CORP_ROLES_JS from './corp-roles.userscript';
@@ -360,6 +362,8 @@ export default {
         return await htmlPage(req, corpPg[1] === 'corpcost' ? CORP_COST : corpPg[1] === 'corplist' ? CORP_LIST : CORP_POSTS);
       }
       // 🏢 Corporate Registration (staff) and the customer's own link (/c/<token>, no sign-in)
+      // 📦 the two libraries the Corporate full file (PDF) is made with, served from here (MIT licensed)
+      if (path === '/kx-lib/pdf-lib.js' || path === '/kx-lib/html2canvas.js') return new Response(path.endsWith('pdf-lib.js') ? LIB_PDF : LIB_H2C, { headers: { 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'public, max-age=604800', 'X-Content-Type-Options': 'nosniff' } });
       if (path === '/corpreg' || path === '/corpreg.html') {
         const me = await whoAmI(req);
         if (!me) return Response.redirect(url.origin + '/?next=corpreg.html', 302);
