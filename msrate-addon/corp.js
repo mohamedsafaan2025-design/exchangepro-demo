@@ -145,6 +145,11 @@ function diffCfg(a, z) {
     for (const k of ['sell', 'buy']) if ((num(x[k]) ?? null) !== (num(y[k]) ?? null)) L.push(`${c} ${k.toUpperCase()} by hand: ${fv(x[k])} → ${y[k] == null ? 'cost + margin' : fv(y[k])}`); }
   return L;
 }
+// 🗄 quotes past the newest 400 are kept per year (x:corp:qa:<co>:<year>) so yearly reports have every quote
+async function qArchive(env, co, old) {
+  if (!old.length) return; const by = {}; for (const q of old) (by[kwMonth(q.at).slice(0, 4)] = by[kwMonth(q.at).slice(0, 4)] || []).push(q);
+  for (const [y, L] of Object.entries(by)) { const k = `x:corp:qa:${co}:${y}`, A = P(await kvGet(env, k), []), ids = new Set(A.map((q) => q.id)); await kvPut(env, k, [...L.filter((q) => !ids.has(q.id)), ...A].slice(0, 20000)).run(); }
+}
 export async function corpLog(env, co, who, lines) { if (!lines || !lines.length) return; const k = `x:corp:log:${co}`, L = P(await kvGet(env, k), []); L.unshift({ at: new Date().toISOString(), by: who, lines: lines.slice(0, 60) }); await kvPut(env, k, L.slice(0, 500)).run(); }
 async function snap(env, co, cfg, m, me, what) {
   const k = `x:corp:h:${co}`, h = P(await kvGet(env, k), []);
@@ -176,6 +181,11 @@ export async function corpApi(req, env, me, url) {
     if (v === 'quotes') { const Q = qOut(P(await kvGet(env, `x:corp:q:${co}`), [])); return J({ quotes: canCost(me) ? Q : Q.map(({ cost, ...q }) => q), cos: await corpCos(env, co), canCost: canCost(me), reqs: P(await kvGet(env, `x:corp:qr:${co}`), []).slice(0, 60) }); }
     if (v === 'logo') return J({ logo: m.logo });
     if (v === 'log') { if (!canCost(me)) return J({ error: 'No permission' }, 403); return J({ log: P(await kvGet(env, `x:corp:log:${co}`), []) }); }
+    if (v === 'year') { const cid = String(url.searchParams.get('cid') || ''), y = String(url.searchParams.get('y') || '').slice(0, 4); if (!/^\d{4}$/.test(y)) return J({ error: 'Pick a year' }, 400);
+      const c = (await corpCos(env, co)).find((x) => x.id === cid); if (!c) return J({ error: 'Not an authorized company' }, 404);
+      const seen = new Set(), Q = [...P(await kvGet(env, `x:corp:q:${co}`), []), ...P(await kvGet(env, `x:corp:qa:${co}:${y}`), [])].filter((q) => q.cid === cid && kwMonth(q.at).startsWith(y) && !seen.has(q.id) && seen.add(q.id));
+      const out = qOut(Q).sort((a, b) => (a.at < b.at ? 1 : -1)).map((q) => { const p = q.cost != null ? (q.side === 'buy' ? q.cost - q.rate : q.rate - q.cost) * q.amt : null; const { cost, ...r } = q; return canCost(me) ? { ...r, p } : r; });
+      return J({ c, y, quotes: out, profit: canCost(me) }); }
     if (v === 'company') { const cid = String(url.searchParams.get('cid') || ''), cos = await corpCos(env, co), c = cos.find((x) => x.id === cid); if (!c) return J({ error: 'Not an authorized company' }, 404);
       const Q = qOut(P(await kvGet(env, `x:corp:q:${co}`), [])).filter((q) => q.cid === cid), A = Q.filter((q) => q.st === 'accepted'), pf = (q) => (q.cost != null ? (q.side === 'buy' ? q.cost - q.rate : q.rate - q.cost) * q.amt : 0);
       const months = {}; for (const q of A) { const k = kwMonth(q.at), o = (months[k] = months[k] || { kwd: 0, n: 0, p: 0 }); o.kwd += +q.kwd || 0; o.n++; o.p += pf(q); }
@@ -183,7 +193,7 @@ export async function corpApi(req, env, me, url) {
       const ql = P(await kvGet(env, `x:corp:ql:${co}`), {})[cid];
       return J({ c, quotes: canCost(me) ? Q.slice(0, 60) : Q.slice(0, 60).map(({ cost, ...q }) => q), n: Q.length, acc: A.length, kwd: Math.round(A.reduce((s, q) => s + (+q.kwd || 0), 0) * 1000) / 1000, profit: canCost(me) ? Math.round(A.reduce((s, q) => s + pf(q), 0) * 1000) / 1000 : undefined,
         last: A[0] ? A[0].at : null, months: Object.entries(months).sort().reverse().slice(0, 12).map(([m, o]) => ({ m, ...o, kwd: Math.round(o.kwd * 1000) / 1000, p: canCost(me) ? Math.round(o.p * 1000) / 1000 : undefined })), cur: Object.entries(cur).sort((a, b) => b[1] - a[1]).slice(0, 6),
-        reqs: P(await kvGet(env, `x:corp:qr:${co}`), []).filter((r) => r.cid === cid).slice(0, 20), link: ql ? `${url.origin}/q/${ql}` : '', canLim: canCost(me) || !!(me.kxc && me.kxc.reg), canQuote: canQuote(me) }); }
+        contacts: P(await kvGet(env, `x:corp:ct:${co}`), {})[cid] || [], reqs: P(await kvGet(env, `x:corp:qr:${co}`), []).filter((r) => r.cid === cid).slice(0, 20), link: ql ? `${url.origin}/q/${ql}` : '', canLim: canCost(me) || !!(me.kxc && me.kxc.reg), canQuote: canQuote(me) }); }
     const cfg0 = await load(env, co), h = P(await kvGet(env, `x:corp:h:${co}`), []), out = view(cfg0, m, me, h);
     // the prices before the last save, for the ▲ ▼ marks
     const before = h.find((s) => s.at && cfg0.at && s.at < cfg0.at);
@@ -248,20 +258,35 @@ export async function corpApi(req, env, me, url) {
   }
   if (b.act === 'quote') {
     if (!canQuote(me)) return J({ error: 'No permission to make quotations' }, 403);
-    const c = String(b.c || '').toUpperCase(), amt = num(b.amt), side = b.side === 'buy' ? 'buy' : 'sell';
-    const r = rowsOf(cfg, m).find((x) => x.c === c); if (!r) return J({ error: 'Pick a currency' }, 400);
-    if (!(amt > 0 && amt < 1e10)) return J({ error: 'Type the amount' }, 400);
-    const cos0 = await corpCos(env, co), pk0 = cos0.find((x) => x.id === b.cid) || cos0.find((x) => x.name.toLowerCase() === String(b.company || '').trim().toLowerCase()), adj = pk0 && pk0.d ? (side === 'sell' ? -1 : 1) * pk0.d / 1000 : 0;
-    const rate = num(b.rate) || (r[side] != null ? r6(r[side] + adj) : null); if (!(rate > 0)) return J({ error: 'No rate for ' + c }, 400);
-    const k = `x:corp:q:${co}`, list = P(await kvGet(env, k), []);
-    const mins = Math.min(24 * 60, Math.max(5, Math.round(+b.mins || 60))), until = new Date(Date.now() + mins * 6e4).toISOString();
+    // one quote, or several currencies in one quote (b.lines): each line is saved as its own quote with the same group id `g`
+    const LN = Array.isArray(b.lines) && b.lines.length ? b.lines.slice(0, 12) : [{ c: b.c, amt: b.amt, side: b.side, rate: b.rate }];
     const cos = await corpCos(env, co), pick = cos.find((x) => x.id === b.cid) || cos.find((x) => x.name.toLowerCase() === String(b.company || '').trim().toLowerCase());
-    const qt = { id: 'q' + Date.now().toString(36), at, by: me.name || me.u, company: pick ? pick.name : String(b.company || '').slice(0, 80), cid: pick ? pick.id : '', c, side, amt, rate, kwd: Math.round(amt * rate * 1000) / 1000, cost: r.cost, list: r[side], until, valid: kwTime(until), st: 'sent', re: String(b.re || '').slice(0, 20) };
-    if (b.req) { qt.req = String(b.req).slice(0, 20); const rk = `x:corp:qr:${co}`, RQ = P(await kvGet(env, rk), []), rq = RQ.find((x) => x.id === qt.req); if (rq) { rq.st = 'quoted'; rq.qid = qt.id; rq.stAt = at; rq.stBy = qt.by; await kvPut(env, rk, RQ).run(); } }
-    const over = pick ? (() => { const c0 = cos.find((x) => x.id === pick.id); return c0 && c0.lim && c0.used + qt.kwd > c0.lim ? { lim: c0.lim, used: c0.used } : null; })() : null;
-    list.unshift(qt); await kvPut(env, k, list.slice(0, 300)).run();
-    return J({ ok: true, quote: { ...qt, st: qState(qt) }, quotes: qOut(list.slice(0, 300)), over, reqs: P(await kvGet(env, `x:corp:qr:${co}`), []).slice(0, 60) });
+    const rows = rowsOf(cfg, m), mins = Math.min(24 * 60, Math.max(5, Math.round(+b.mins || 60))), until = new Date(Date.now() + mins * 6e4).toISOString();
+    const base = Date.now().toString(36), made = [];
+    for (const [i, l] of LN.entries()) {
+      const c = String(l.c || '').toUpperCase(), amt = num(l.amt), side = l.side === 'buy' ? 'buy' : 'sell', r = rows.find((x) => x.c === c);
+      if (!r) return J({ error: 'Pick a currency' + (LN.length > 1 ? ` (line ${i + 1})` : '') }, 400);
+      if (!(amt > 0 && amt < 1e10)) return J({ error: 'Type the amount' + (LN.length > 1 ? ` (${c})` : '') }, 400);
+      const adj = pick && pick.d ? (side === 'sell' ? -1 : 1) * pick.d / 1000 : 0, rate = num(l.rate) || (r[side] != null ? r6(r[side] + adj) : null);
+      if (!(rate > 0)) return J({ error: 'No rate for ' + c }, 400);
+      made.push({ id: 'q' + base + (LN.length > 1 ? String.fromCharCode(97 + i) : ''), at, by: me.name || me.u, company: pick ? pick.name : String(b.company || '').slice(0, 80), cid: pick ? pick.id : '', c, side, amt, rate, kwd: Math.round(amt * rate * 1000) / 1000, cost: r.cost, list: r[side], until, valid: kwTime(until), st: 'sent', re: String(b.re || '').slice(0, 20) || undefined });
+    }
+    if (made.length > 1) for (const q of made) q.g = made[0].id;
+    const k = `x:corp:q:${co}`, list = P(await kvGet(env, k), []);
+    if (b.req) { const rk = `x:corp:qr:${co}`, RQ = P(await kvGet(env, rk), []), rq = RQ.find((x) => x.id === String(b.req).slice(0, 20)); for (const q of made) q.req = String(b.req).slice(0, 20); if (rq) { rq.st = 'quoted'; rq.qid = made[0].id; rq.stAt = at; rq.stBy = made[0].by; await kvPut(env, rk, RQ).run(); } }
+    const sum = made.reduce((s, q) => s + q.kwd, 0), over = pick && pick.lim && pick.used + sum > pick.lim ? { lim: pick.lim, used: pick.used } : null;
+    list.unshift(...made); await qArchive(env, co, list.slice(400)); await kvPut(env, k, list.slice(0, 400)).run();
+    const qo = made.map((q) => ({ ...q, st: qState(q) }));
+    return J({ ok: true, quote: qo[0], group: qo, quotes: qOut(list.slice(0, 400)), over, reqs: P(await kvGet(env, `x:corp:qr:${co}`), []).slice(0, 60) });
   }
+  if (b.act === 'contacts') { if (!(canQuote(me) || (me.kxc && me.kxc.reg))) return J({ error: 'No permission' }, 403);
+    const cc = (await corpCos0(env, co)).find((x) => x.id === String(b.cid)); if (!cc) return J({ error: 'Not an authorized company' }, 404);
+    const S2 = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n);
+    const L = (Array.isArray(b.list) ? b.list : []).slice(0, 12).map((x) => ({ n: S2(x.n, 80), role: S2(x.role, 60), mob: S2(x.mob, 20).replace(/[^\d+]/g, ''), mail: S2(x.mail, 120), main: !!x.main })).filter((x) => x.n || x.mob || x.mail);
+    if (L.some((x) => x.mail && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x.mail))) return J({ error: 'Check the email' }, 400);
+    if (L.length && !L.some((x) => x.main)) L[0].main = true;
+    const k = `x:corp:ct:${co}`, M = P(await kvGet(env, k), {}); if (L.length) M[cc.id] = L; else delete M[cc.id]; await kvPut(env, k, M).run();
+    await corpLog(env, co, me.name || me.u, [`${cc.name}: contacts saved (${L.length})`]); return J({ ok: true, contacts: L }); }
   if (b.act === 'lim') { if (!(canCost(me) || (me.kxc && me.kxc.reg))) return J({ error: 'No permission' }, 403);
     const k = `x:corp:lim:${co}`, L = P(await kvGet(env, k), {}), v = num(b.kwd); if (v > 0 && v < 1e9) L[String(b.cid)] = Math.round(v * 1000) / 1000; else delete L[String(b.cid)];
     await kvPut(env, k, L).run(); { const cc = (await corpCos0(env, co)).find((x) => x.id === String(b.cid)); await corpLog(env, co, me.name || me.u, [`${cc ? cc.name : b.cid}: monthly limit ${L[String(b.cid)] ? L[String(b.cid)].toLocaleString('en-US') + ' KWD' : 'from the KYC'}`]); }
@@ -283,7 +308,7 @@ export async function corpApi(req, env, me, url) {
     const k = `x:corp:q:${co}`, list = P(await kvGet(env, k), []), q = list.find((x) => x.id === b.id); if (!q) return J({ error: 'Not found' }, 404);
     const st = ['accepted', 'rejected', 'sent'].includes(b.st) ? b.st : ''; if (!st) return J({ error: 'Bad status' }, 400);
     if (st === 'accepted' && qState(q) === 'expired') return J({ error: 'This quote has expired. Make a new one at the current rate.' }, 409);
-    q.st = st; q.stAt = at; q.stBy = me.name || me.u; await kvPut(env, k, list).run();
+    for (const y of q.g ? list.filter((z) => z.g === q.g) : [q]) { y.st = st; y.stAt = at; y.stBy = me.name || me.u; } await kvPut(env, k, list).run();
     return J({ ok: true, quotes: qOut(list) });
   }
   return J({ error: 'Unknown action' }, 400);
@@ -305,7 +330,7 @@ export async function corpPubApi(req, env, url, tok, push) {
   const x = await pubOf(env, tok); if (!x) return J({ error: 'This link has ended. Please ask us for a new one.' }, 404);
   const { co, cid, c } = x, cfg = await load(env, co), m = await market(env, co), adj = (c.d || 0) / 1000;
   const rates = rowsOf(cfg, m).filter((r) => r.on !== false && r.sell > 0).map((r) => ({ c: r.c, name: r.name, sell: r6(r.sell - adj) }));
-  const mine = () => qOut(P(kvCache.q, [])).filter((q) => q.cid === cid).slice(0, 15).map((q) => ({ id: q.id, at: q.at, c: q.c, side: q.side, amt: q.amt, rate: q.rate, kwd: q.kwd, until: q.until, st: q.st }));
+  const mine = () => qOut(P(kvCache.q, [])).filter((q) => q.cid === cid).slice(0, 30).map((q) => ({ id: q.id, g: q.g, at: q.at, c: q.c, side: q.side, amt: q.amt, rate: q.rate, kwd: q.kwd, until: q.until, st: q.st }));
   const kvCache = { q: await kvGet(env, `x:corp:q:${co}`) };
   const reqs = () => P(kvCache.r, []).filter((r) => r.cid === cid).slice(0, 10).map((r) => ({ id: r.id, at: r.at, c: r.c, amt: r.amt, note: r.note, st: r.st, qid: r.qid || '' }));
   kvCache.r = await kvGet(env, `x:corp:qr:${co}`);
@@ -326,8 +351,8 @@ export async function corpPubApi(req, env, url, tok, push) {
     const st = b.st === 'accepted' ? 'accepted' : b.st === 'rejected' ? 'rejected' : ''; if (!st) return J({ error: 'Bad answer' }, 400);
     const L = P(kvCache.q, []), q = L.find((y) => y.id === b.id && y.cid === cid); if (!q) return J({ error: 'Not found' }, 404);
     if (qState(q) !== 'sent') return J({ error: qState(q) === 'expired' ? 'This quote has expired. Please ask for a new one.' : 'This quote is already answered.' }, 409);
-    q.st = st; q.stAt = at; q.stBy = c.name + ' (link)'; kvCache.q = JSON.stringify(L); await kvPut(env, `x:corp:q:${co}`, kvCache.q).run();
-    await corpNotify(env, co, st === 'accepted' ? '✅ Quote accepted' : '✕ Quote rejected', `${c.name} · ${q.c} ${(+q.amt).toLocaleString('en-US')} at ${q.rate} = ${(+q.kwd).toLocaleString('en-US')} KWD`, push);
+    const G = q.g ? L.filter((z) => z.g === q.g && z.cid === cid) : [q]; for (const y of G) { y.st = st; y.stAt = at; y.stBy = c.name + ' (link)'; } kvCache.q = JSON.stringify(L); await kvPut(env, `x:corp:q:${co}`, kvCache.q).run();
+    await corpNotify(env, co, st === 'accepted' ? '✅ Quote accepted' : '✕ Quote rejected', `${c.name} · ${G.map((y) => `${y.c} ${(+y.amt).toLocaleString('en-US')} at ${y.rate}`).join(' + ')} = ${G.reduce((s, y) => s + (+y.kwd || 0), 0).toLocaleString('en-US')} KWD`, push);
     return out();
   }
   return J({ error: 'Unknown action' }, 400);

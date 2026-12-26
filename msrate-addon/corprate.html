@@ -39,6 +39,7 @@
   .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#0c1d55;color:#fff;padding:10px 18px;border-radius:12px;font-weight:800;z-index:200;box-shadow:0 10px 30px rgba(0,0,0,.3)}.toast.err{background:#b91c1c}
   [dir=rtl] th{text-align:right}
   @media (max-width:560px){ .grid{grid-template-columns:1fr} h1{font-size:22px} }
+  .qls{border-inline-start:3px solid #e2e8f0;padding-inline-start:10px;margin:6px 0}.qls .r1{font-size:14px;margin:2px 0}
 </style>
 </head>
 <body>
@@ -50,7 +51,7 @@
   const mt = (n) => { const m = document.querySelector(`meta[name="${n}"]`); return m ? m.content : ''; };
   const BRAND = mt('kx-brand') || 'KIECO Exchange';
   let AR = localStorage.getItem('crate-lang') === 'ar', D = null, timer = 0;
-  const T = { 'CORPORATE RATES': 'أسعار الشركات', "Today's transfer rates": 'أسعار التحويل اليوم', 'Your company price': 'سعر شركتك', Currency: 'العملة', 'KWD for 1,000': 'دينار لكل 1,000', '1 KWD =': '1 دينار =', 'Updated': 'آخر تحديث', 'Ask for a quote': 'اطلب عرض سعر', Amount: 'المبلغ', 'Note (optional)': 'ملاحظة (اختياري)', 'About': 'تقريباً', 'Send request': 'أرسل الطلب', 'Your quotes': 'عروضك', 'Your requests': 'طلباتك', Accept: 'موافق', Reject: 'رفض', 'Rate locked until': 'السعر ثابت لين', sent: 'بانتظار ردك', accepted: 'مقبول', rejected: 'مرفوض', expired: 'منتهي', new: 'وصلنا', quoted: 'انرسل عرض', closed: 'مغلق', 'No quotes yet.': 'ما فيه عروض للحين.', 'Request sent. We will send you a quote shortly.': 'انرسل الطلب. بنرسل لك عرض السعر قريباً.', 'Thank you — we got your answer.': 'شكراً — وصلنا ردك.', 'Accept this quote?': 'توافق على هذا العرض؟', 'This link has ended': 'الرابط انتهى', 'Rates are indicative; the final rate is the one in the quote.': 'الأسعار استرشادية، والسعر النهائي هو اللي في العرض.', 'The amount in the currency': 'المبلغ بالعملة', Total: 'المجموع' };
+  const T = { currencies: 'عملات', Total: 'المجموع', 'CORPORATE RATES': 'أسعار الشركات', "Today's transfer rates": 'أسعار التحويل اليوم', 'Your company price': 'سعر شركتك', Currency: 'العملة', 'KWD for 1,000': 'دينار لكل 1,000', '1 KWD =': '1 دينار =', 'Updated': 'آخر تحديث', 'Ask for a quote': 'اطلب عرض سعر', Amount: 'المبلغ', 'Note (optional)': 'ملاحظة (اختياري)', 'About': 'تقريباً', 'Send request': 'أرسل الطلب', 'Your quotes': 'عروضك', 'Your requests': 'طلباتك', Accept: 'موافق', Reject: 'رفض', 'Rate locked until': 'السعر ثابت لين', sent: 'بانتظار ردك', accepted: 'مقبول', rejected: 'مرفوض', expired: 'منتهي', new: 'وصلنا', quoted: 'انرسل عرض', closed: 'مغلق', 'No quotes yet.': 'ما فيه عروض للحين.', 'Request sent. We will send you a quote shortly.': 'انرسل الطلب. بنرسل لك عرض السعر قريباً.', 'Thank you — we got your answer.': 'شكراً — وصلنا ردك.', 'Accept this quote?': 'توافق على هذا العرض؟', 'This link has ended': 'الرابط انتهى', 'Rates are indicative; the final rate is the one in the quote.': 'الأسعار استرشادية، والسعر النهائي هو اللي في العرض.', 'The amount in the currency': 'المبلغ بالعملة', Total: 'المجموع' };
   const EN = { sent: 'Waiting for your answer', accepted: 'Accepted', rejected: 'Rejected', expired: 'Expired', new: 'Received', quoted: 'Quote sent', closed: 'Closed' };
   const t = (s) => (AR ? T[s] : EN[s]) || s;
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -87,8 +88,10 @@
     app.querySelectorAll('[data-qa]').forEach((b) => (b.onclick = async () => { const [id, st] = b.dataset.qa.split(':'); if (st === 'accepted' && !confirm(t('Accept this quote?'))) return; try { D = await api({ act: 'qst', id, st }); draw(); toast(t('Thank you — we got your answer.')); } catch (e) { toast(e.message, 1); load(); } }));
   }
   function quotesCard() {
-    const Q = D.quotes;
-    return `<div class="card"><div class="ch"><h2>🧾 ${t('Your quotes')}</h2></div><div class="cb">${Q.length ? Q.map((q) => `<div class="qi"><div class="r1"><b>${esc(q.c)} ${(+q.amt).toLocaleString('en-US')}</b><span>× ${fx(q.rate, D.dec)} = <b>${kw(q.kwd)}</b> KWD</span><span class="pill p-${esc(q.st)}">${t(q.st)}</span></div>
+    // a quotation with several currencies comes as several lines with the same g: shown as one card, answered once
+    const Q = [], seen = {}; for (const q of D.quotes) { if (q.g) { if (seen[q.g]) { seen[q.g].lines.push(q); continue; } seen[q.g] = { ...q, lines: [q] }; Q.push(seen[q.g]); } else Q.push({ ...q, lines: [q] }); }
+    const line = (q) => `<div class="r1"><b>${esc(q.c)} ${(+q.amt).toLocaleString('en-US')}</b><span>× ${fx(q.rate, D.dec)} = <b>${kw(q.kwd)}</b> KWD</span></div>`;
+    return `<div class="card"><div class="ch"><h2>🧾 ${t('Your quotes')}</h2></div><div class="cb">${Q.length ? Q.map((q) => `<div class="qi">${q.lines.length > 1 ? `<div class="r1"><b>${q.lines.length} ${t('currencies')}</b><span>${t('Total')} <b>${kw(q.lines.reduce((s, y) => s + (+y.kwd || 0), 0))}</b> KWD</span><span class="pill p-${esc(q.st)}">${t(q.st)}</span></div><div class="qls">${q.lines.map(line).join('')}</div>` : `<div class="r1"><b>${esc(q.c)} ${(+q.amt).toLocaleString('en-US')}</b><span>× ${fx(q.rate, D.dec)} = <b>${kw(q.kwd)}</b> KWD</span><span class="pill p-${esc(q.st)}">${t(q.st)}</span></div>`}
       <div class="muted">${dmyt(q.at)}${q.st === 'sent' && q.until ? ` · ${t('Rate locked until')} ${dmyt(q.until)}` : ''}</div>
       ${q.st === 'sent' ? `<div class="acts"><button type="button" class="kbtn b-ok sm" data-qa="${esc(q.id)}:accepted">✓ ${t('Accept')}</button><button type="button" class="kbtn b-ln sm" data-qa="${esc(q.id)}:rejected">✕ ${t('Reject')}</button></div>` : ''}</div>`).join('') : `<div class="none">${t('No quotes yet.')}</div>`}</div></div>`;
   }
