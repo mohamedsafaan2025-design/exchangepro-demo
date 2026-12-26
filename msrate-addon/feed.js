@@ -159,3 +159,12 @@ export function patchCompetitors(html) {
   for (const [a, b] of CP) { if (out.split(a).length !== 2) return html; out = out.split(a).join(b); }   // the page changed: leave it as it is
   return out;
 }
+
+// 🎄 Rate Posts: more occasions in the list (the greeting line on the post: text, two emojis, two colours)
+const PP = [["  { k:'weekend', i:'⭐', en:'Weekend special rates', ar:'أسعار مميزة لنهاية الأسبوع', c1:'#b45309', c2:'#7c2d12' },",
+  "  { k:'weekend', i:'⭐', en:'Weekend special rates', ar:'أسعار مميزة لنهاية الأسبوع', c1:'#b45309', c2:'#7c2d12' },\n  { k:'christmas', i:'🎄', i2:'🎅', en:'Merry Christmas', ar:'عيد ميلاد مجيد', c1:'#b91c1c', c2:'#166534' },\n  { k:'xmasny', i:'🎄', i2:'🎆', en:'Merry Christmas & Happy New Year', ar:'عيد ميلاد مجيد وسنة سعيدة', c1:'#b91c1c', c2:'#1e1b4b' },"]];
+export function patchPosts(html) {
+  let out = html;
+  for (let [a, b] of PP) { if (out.split(a).length !== 2) { a = a.split('\n').join('\r\n'); b = b.split('\n').join('\r\n'); } if (out.split(a).length !== 2) return html; out = out.split(a).join(b); }
+  return out;
+}

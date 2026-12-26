@@ -32,7 +32,7 @@ import { corpRegApi, cregApi, cregPage, cregLogo, brandOf } from './corpreg.js';
 import { corpPubPage, corpPubApi, corpApi, canCost as corpCost, canSee as corpSee, canPost as corpPost, corpRights, corpPages , corpTick, corpAlert } from './corp.js';
 import CORP_ROLES_JS from './corp-roles.userscript';
 import CORP_PIC_JS from './corp-pic.userscript';
-import { feedIn, feedSetup, feedStatus, compRates, patchCompetitors, tryRead, feedNeed, feedLog } from './feed.js';
+import { feedIn, feedSetup, feedStatus, compRates, patchCompetitors, patchPosts, tryRead, feedNeed, feedLog } from './feed.js';
 import { publicApi, adminApi, personalApi, myApi, linkBrand, linkPage, linkLogo, linkCard, runBal, moveInfo, moveDone, empHist, audit } from './sched.js';
 
 let UPSTREAM = 'edf44739.ms-rate.pages.dev';
@@ -528,12 +528,6 @@ export default {
       ctx.waitUntil(copy.text().then((s) => env.DB.prepare('INSERT INTO kv (k, v) VALUES (?, ?) ON CONFLICT (k) DO UPDATE SET v=excluded.v')
         .bind(key, JSON.stringify({ at: new Date().toISOString(), q: [...url.searchParams.keys()], ct: r.headers.get('Content-Type') || '', body: s.slice(0, key.endsWith('html') ? 600000 : 6000) })).run()).catch(() => {}));
     }
-    // 🔎 until 28 Dec: one copy of the Rate Posts page code (signed-in copy only), to add more occasions (Merry Christmas…)
-    if (r.status === 200 && ctx && Date.now() < Date.parse('2026-12-28T00:00:00Z') && /^\/posts(\.html)?$/.test(path) && /text\/html/.test(r.headers.get('Content-Type') || '')) {
-      const copy = r.clone();
-      ctx.waitUntil(copy.text().then((s) => s.includes('· Sign in</title>') ? null : env.DB.prepare('INSERT INTO kv (k, v) VALUES (?, ?) ON CONFLICT (k) DO UPDATE SET v=excluded.v')
-        .bind('x:dbg:posts:html', JSON.stringify({ at: new Date().toISOString(), body: s.slice(0, 900000) })).run()).catch(() => {}));
-    }
     // 🔎 until 27 Dec: the Customer Care pages' code (signed-in copy only) and the SHAPE of the answers they read
     //    (key names and types only — no chat text, names or numbers), to add quick replies without breaking the page
     if (r.status === 200 && ctx && Date.now() < Date.parse('2026-12-27T00:00:00Z')) {
@@ -554,6 +548,9 @@ export default {
     if ((path === '/ratelist' || path === '/ratelist.html') && req.method === 'GET' && r.status === 200 && /text\/html/.test(r.headers.get('Content-Type') || '')) {
       const me = await whoAmI(req).catch(() => null);
       if (me) { const html = await patchRatelist(await r.text(), env, me.co); rh.delete('Content-Length'); rh.delete('ETag'); rh.delete('Content-Encoding'); rh.set('Cache-Control', 'no-store'); return new Response(html, { status: 200, headers: rh }); }
+    }
+    if ((path === '/posts' || path === '/posts.html') && req.method === 'GET' && r.status === 200 && /text\/html/.test(r.headers.get('Content-Type') || '')) {
+      const html = patchPosts(await r.text()); rh.delete('Content-Length'); rh.delete('ETag'); rh.delete('Content-Encoding'); rh.set('Cache-Control', 'no-store'); return new Response(html, { status: 200, headers: rh });
     }
     if ((path === '/competitors' || path === '/competitors.html') && req.method === 'GET' && r.status === 200 && /text\/html/.test(r.headers.get('Content-Type') || '')) {
       const src = await r.text(), html = patchCompetitors(src); rh.delete('Content-Length'); rh.delete('ETag'); rh.delete('Content-Encoding'); rh.set('Cache-Control', 'no-store'); return new Response(html, { status: 200, headers: rh });
