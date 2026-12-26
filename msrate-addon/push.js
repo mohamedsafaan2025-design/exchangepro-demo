@@ -1,4 +1,5 @@
 import { corpExpiring, corpReviewDue, corpInactive } from './corpreg.js';
+import { ccMorning } from './cc.js';
 // ☀️ the admin's morning alert: at 8:00 (Kuwait) the minute timer builds a short summary of the Admin desk, keeps it
 // in x:desk:am:<co>, and wakes the admin's phones with the system's own push (an empty signal, signed with the system's
 // VAPID key). The phone then asks /api/changes, which adds the summary for an admin; the patched sw.js shows it.
@@ -59,6 +60,7 @@ export async function deskSummary(env, co) {
     if (late) L.push(`💳 ${late} corporate deal${late > 1 ? 's' : ''} not paid after a day`); if (hold) L.push(`✋ ${hold} quotation${hold > 1 ? 's' : ''} waiting for approval`); } catch (e) {}
   try { const Z = await corpInactive(env, co, 30); if (Z.length) L.push(`💤 ${Z.length} compan${Z.length > 1 ? 'ies' : 'y'} with no quotation for 30+ days`); } catch (e) {}
   try { const V = await corpReviewDue(env, co, 0); if (V.length) L.push(`🔁 ${V.length} compan${V.length > 1 ? 'ies' : 'y'} due for the yearly KYC review`); } catch (e) {}
+  try { L.push(...await ccMorning(env, co)); } catch (e) {}
   try { L.push(...await careYesterday(env, co)); } catch (e) {}
   return { t: L.length ? '☀️ Good morning · Admin desk' : '☀️ Good morning · all clear', b: L.length ? L.join('\n') : 'Nothing is waiting for you today.' };
 }

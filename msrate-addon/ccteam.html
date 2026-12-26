@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Customer care team — MS Rate</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box}
+  .card,.k,.sum,.it,.dlg .box{color:#13234a}
+  body{margin:0;font-family:Cairo,Tahoma,sans-serif;color:#13234a}
+  main{max-width:1440px;margin:0 auto;padding:26px 22px 60px}
+  .top{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+  .eyebrow{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:800;letter-spacing:2px;color:#a9bcdc}
+  .eyebrow::before{content:"";width:22px;height:3px;border-radius:2px;background:#f7c21e}
+  h1{font-size:28px;font-weight:800;margin:6px 0 4px}
+  .sub{font-size:14px;margin:0}
+  .fl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .fl select,.fl input{height:38px;border:1.5px solid #d5ddec;border-radius:10px;font:inherit;font-weight:700;font-size:13px;padding:0 10px;background:#fff;color:#13234a}
+  .card{background:#fff;border-radius:16px;box-shadow:0 10px 30px rgba(5,20,60,.25);overflow:hidden;margin-bottom:14px}
+  .ch{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 18px;border-bottom:1px solid #edf1f8;flex-wrap:wrap}
+  .ch h2{margin:0;font-size:16px;font-weight:800;display:flex;align-items:center;gap:8px}
+  .ch h2 .c{background:#fee2e2;color:#b91c1c;border-radius:999px;font-size:12px;padding:0 9px;line-height:22px}
+  .ch .note{font-size:12.5px;color:#64748b;font-weight:700}
+  .kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:14px}
+  .k{background:#fff;border-radius:14px;padding:12px 14px 10px;position:relative;overflow:hidden;box-shadow:0 10px 30px rgba(5,20,60,.2)}
+  .k::before{content:"";position:absolute;inset-inline-start:0;top:0;bottom:0;width:4px;background:var(--c)}
+  .k small{display:block;font-size:11.5px;font-weight:800;letter-spacing:.4px;color:#5b6b8c;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .k b{font-size:28px;font-weight:900;line-height:1.25;display:block}
+  .k em{font-style:normal;font-size:12px;font-weight:700;color:#7a879f}
+  .grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:14px;align-items:start}
+  .grid .card{margin:0}
+  table{border-collapse:collapse;width:100%;font-size:13px}
+  th{background:#0e3a6e;color:#fff;padding:8px 10px;font-weight:800;text-align:start;white-space:nowrap}
+  td{padding:8px 10px;border-bottom:1px solid #eef2f7;vertical-align:middle}
+  td.n{text-align:center;white-space:nowrap}
+  .tw{overflow-x:auto}
+  .tp{display:inline-block;border-radius:8px;padding:2px 8px;font-size:12px;font-weight:900;white-space:nowrap}
+  .tp.g{background:#dcfce7;color:#166534}.tp.y{background:#fef3c7;color:#92400e}.tp.r{background:#fee2e2;color:#b91c1c}.tp.x{background:#f1f5f9;color:#475569}.tp.b{background:#e0e7ff;color:#1e3a8a}
+  .days{display:grid;gap:4px;align-items:end;height:170px;padding:14px 18px 4px}
+  .days .d{display:flex;flex-direction:column;justify-content:flex-end;height:100%;position:relative;cursor:default}
+  .days .d i{display:block;background:#257de0;border-radius:4px 4px 0 0;min-height:2px}
+  .days .d b{position:absolute;left:0;right:0;text-align:center;font-size:11px;font-weight:800;color:#13234a}
+  .dl{display:grid;gap:4px;padding:0 18px 12px;font-size:10.5px;color:#7a879f;font-weight:700;text-align:center}
+  .heat{display:grid;grid-template-columns:38px repeat(24,minmax(0,1fr));gap:2px;padding:12px 18px 6px;font-size:10px;font-weight:700;color:#7a879f}
+  .heat .c{aspect-ratio:1/1;border-radius:3px;background:#f1f5f9}
+  .heat .l{display:flex;align-items:center}
+  .heat .h{text-align:center}
+  .lgh{display:flex;align-items:center;gap:6px;padding:2px 18px 12px;font-size:11.5px;color:#7a879f;font-weight:700}
+  .lgh i{width:16px;height:10px;border-radius:2px;display:inline-block}
+  .li{display:flex;align-items:center;gap:10px;padding:9px 18px;border-bottom:1px solid #f1f4fa;font-size:13.5px}
+  .li:last-child{border-bottom:0}
+  .li .t{flex:1;min-width:0}.li .t b{display:block;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.li .t span{font-size:12px;color:#7a879f;font-weight:700}
+  .ic{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font-size:15px;background:#eef2fb;flex:none}
+  .none{padding:16px 18px;color:#64748b;font-weight:700;font-size:13.5px}
+  .btn{height:34px;border-radius:9px;border:0;font:inherit;font-weight:800;font-size:13px;padding:0 13px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none;white-space:nowrap;background:#eef2fb;color:#1d3a9a}
+  .err{background:#fee2e2;color:#991b1b;border-radius:12px;padding:10px 14px;font-weight:800;margin-bottom:12px}
+  .sk{height:220px;border-radius:16px;background:linear-gradient(90deg,rgba(255,255,255,.06),rgba(255,255,255,.14),rgba(255,255,255,.06));background-size:200% 100%;animation:sh 1.2s infinite}
+  @keyframes sh{to{background-position:-200% 0}}
+  .who{font-weight:800}
+  .bar{height:8px;background:#eef2f7;border-radius:6px;overflow:hidden;min-width:50px;flex:1}.bar i{display:block;height:100%}
+  .pc{display:flex;align-items:center;gap:8px}.pc b{min-width:38px;text-align:end}
+  @media (max-width:1100px){.grid{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  @media (max-width:700px){main{padding:18px 12px 100px}h1{font-size:23px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.k b{font-size:23px}.heat{grid-template-columns:30px repeat(24,minmax(0,1fr));gap:1px;padding:10px 10px 6px}.heat .h:nth-child(odd){visibility:hidden}.days{padding:12px 10px 4px}.dl{padding:0 10px 10px}td,th{padding:7px 7px}}
+  .sw{display:flex;align-items:flex-start;gap:12px;padding:12px 18px;border-bottom:1px solid #eef2f7}.sw:last-child{border:0}.sw b{display:block;font-size:14px}.sw small{color:#64748b;font-size:12.5px}
+  .sw input[type=checkbox]{width:20px;height:20px;margin-top:3px;accent-color:#0e3a6e}
+  .on{background:#dcfce7;color:#166534}.off{background:#fee2e2;color:#b91c1c}.later{background:#e0e7ff;color:#1e3a8a}.none{background:#f1f5f9;color:#475569}
+  .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#cbd5e1;margin-inline-end:6px}.dot.live{background:#22c55e;box-shadow:0 0 0 3px #dcfce7}
+  td select{height:32px;border:1.5px solid #d5ddec;border-radius:9px;font:inherit;font-size:12.5px;padding:0 6px;max-width:190px;background:#fff}
+  .btn{height:32px;border:0;border-radius:9px;font:inherit;font-weight:800;font-size:12.5px;padding:0 12px;cursor:pointer;background:#0e3a6e;color:#fff}.btn.g{background:#eef2ff;color:#0e3a6e;border:1px solid #c7d2fe}
+  .bad{color:#b91c1c;font-weight:900}.mv{display:flex;gap:6px;align-items:center}.pool{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.pool label{display:flex;gap:6px;align-items:center;background:#f4f7fd;border-radius:9px;padding:4px 10px;font-size:13px;font-weight:700}
+  .lg{font-size:12.5px;color:#475569;padding:10px 18px}.lg div{padding:4px 0;border-bottom:1px dashed #e5eaf2}
+  #toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#13234a;color:#fff;padding:10px 18px;border-radius:12px;font-weight:700;display:none;z-index:99}
+</style>
+</head>
+<body>
+<main>
+  <div class="top"><div><div class="eyebrow" id="eb">CUSTOMERS</div><h1 id="h1">Customer care team</h1><p class="sub" id="sub"></p></div><div class="fl"><button class="btn g" id="rf" type="button">↻</button></div></div>
+  <div id="err"></div>
+  <div id="app"><div class="sk"></div></div>
+</main>
+<div id="toast"></div>
+<script>
+(() => {
+  const AR = (localStorage.getItem('msr-lang') || '') === 'ar';
+  if (AR) document.documentElement.dir = 'rtl';
+  const T = { CUSTOMERS: 'العملاء', 'Customer care team': 'فريق خدمة العملاء', subTxt: 'مين دوامه الحين، وكم محادثة عند كل واحد، ونقل المحادثات', Staff: 'الموظف', 'Schedule employee': 'الموظف في الجدول', 'Today': 'اليوم', Now: 'الحين', Open: 'مفتوحة', Unread: 'غير مقروءة', Late: 'متأخرة', 'Move chats': 'نقل المحادثات',
+    'On shift': 'على الدوام', 'Later today': 'دوامه بعدين', Off: 'أوف', 'Not in the schedule': 'مو في الجدول', 'Not linked': 'مو مربوط', '— pick —': '— اختر —', 'to the people on shift': 'للي على الدوام', Move: 'انقل', Nobody: 'من غير مسؤول', 'Not a user anymore': 'مو مستخدم الحين',
+    Settings: 'الإعدادات', schedT: 'التوزيع التلقائي يمشي حسب الجدول', schedS: 'المحادثات الجديدة تروح بس للي دوامهم الحين (من اللي تختارهم تحت). اللي مو مربوط بالجدول يبقى. يشتغل بس لما «توزيع تلقائي» شغّال في Customer Care setup.', autoOff: '⚠ «توزيع تلقائي» مطفي في Customer Care setup — شغّله عشان هذا يشتغل.',
+    mornT: 'كل صباح: انقل محادثات الغايبين', mornS: 'الساعة 8: المحادثات المفتوحة للي أوف اليوم (أو اللي ما صار مستخدم) تتوزع على اللي عندهم دوام اليوم، ويطلع في إشعار الصباح.', 'Who takes chats': 'مين ياخذ محادثات', 'everyone when none is ticked': 'الكل لو ما اخترت أحد', 'Last moves': 'آخر عمليات النقل', Saved: 'انحفظ', online: 'أونلاين', 'Only the admin changes these.': 'بس الأدمن يغيّر هذي.', moveAsk: 'تنقل {n} محادثة من {f}؟', Moved: 'انتقلت', 'Link users to the schedule first (column «Schedule employee»).': 'اربط الموظفين بالجدول أول (عمود «الموظف في الجدول»).', guess: 'اقتراح', Link: 'اربط' };
+  const t = (s) => (AR ? T[s] : { subTxt: 'Who is on shift now, open chats per person, and moving chats', schedT: 'Auto-assign follows the schedule', schedS: 'New chats go only to the people on shift now (from the ones ticked below). Someone not linked to the schedule stays in. Works only while Auto-assign is on in Customer Care setup.', autoOff: '⚠ Auto-assign is off in Customer Care setup — turn it on for this to work.', mornT: 'Every morning: move the chats of people who are away', mornS: 'At 8: open chats of people who are off today (or are no longer users) are spread over the people on today\'s schedule; it shows in the morning alert.', moveAsk: 'Move {n} chats from {f}?', guess: 'suggested' }[s]) || s;
+  const $ = (id) => document.getElementById(id), esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const toast = (m) => { const x = $('toast'); x.textContent = m; x.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => (x.style.display = 'none'), 2600); };
+  $('eb').textContent = t('CUSTOMERS'); $('h1').textContent = t('Customer care team'); $('sub').textContent = t('subTxt');
+  const api = async (b) => { const r = await fetch('/api/x/ccteam', b ? { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) } : { credentials: 'same-origin', cache: 'no-store' }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || r.status); return j; };
+  let D = null, ADMIN = false;
+  const shTxt = (s) => !s ? `<span class="tp none">${t('Not linked')}</span>` : s.st === 'on' ? `<span class="tp on">✓ ${t('On shift')}</span>` : s.st === 'later' ? `<span class="tp later">${t('Later today')}</span>` : s.st === 'off' ? `<span class="tp off">${t('Off')}${s.n ? ' · ' + esc(s.n) : ''}</span>` : `<span class="tp none">${t('Not in the schedule')}</span>`;
+  const hours = (s) => (s && s.s ? `${esc(s.s)}–${esc(s.t)}${s.s2 ? ` · ${esc(s.s2)}–${esc(s.t2)}` : ''}` : '');
+  function draw() {
+    const users = D.team, opts = (u) => `<option value="">${t('— pick —')}</option><option value="*">👥 ${t('to the people on shift')}</option>${users.filter((x) => x.u !== u).map((x) => `<option value="${esc(x.u)}">${esc(x.name)}</option>`).join('')}`;
+    const mv = (u, n) => (n ? `<div class="mv"><select data-to="${esc(u)}">${opts(u)}</select><button class="btn" type="button" data-mv="${esc(u)}" data-n="${n}">${t('Move')}</button></div>` : '');
+    const row = (x) => `<tr><td><span class="dot${x.online ? ' live' : ''}" title="${x.online ? t('online') : ''}"></span><b>${esc(x.name)}</b>${x.gone ? `<br><small class="tp off">${t('Not a user anymore')}</small>` : `<br><small style="color:#64748b">${esc(x.u)}</small>`}</td>
+      <td>${x.gone ? '—' : `<select data-map="${esc(x.u)}"><option value="">—</option>${D.emps.map((e) => `<option value="${esc(e.id)}"${(x.e || x.guess) === e.id ? ' selected' : ''}>${esc(e.name)}${e.br ? ' · ' + esc(e.br) : ''}</option>`).join('')}</select>${x.guess ? ` <small class="tp b">${t('guess')}</small> <button class="btn" type="button" data-acc="${esc(x.u)}" data-e="${esc(x.guess)}" title="${t('Link')}">✓</button>` : ''}`}</td>
+      <td>${x.gone ? '—' : shTxt(x.shift)}<br><small style="color:#64748b">${hours(x.shift)}</small></td><td class="n"><b>${x.open}</b></td><td class="n">${x.un}</td><td class="n ${x.late ? 'bad' : ''}">${x.late}</td><td>${mv(x.u, x.open)}</td></tr>`;
+    const C = D.cfg, onCnt = users.filter((x) => x.shift && x.shift.st === 'on').length;
+    $('app').innerHTML = `<div class="kpis"><div class="k" style="--c:#16a34a"><small>${t('On shift')}</small><b>${onCnt}</b><em>/ ${users.length}</em></div><div class="k" style="--c:#2563eb"><small>${t('Open')}</small><b>${users.concat(D.gone).reduce((s, x) => s + x.open, 0) + D.free.open}</b></div><div class="k" style="--c:#dc2626"><small>${t('Late')}</small><b>${users.concat(D.gone).reduce((s, x) => s + x.late, 0) + D.free.late}</b><em>&gt; ${D.sla} min</em></div><div class="k" style="--c:#64748b"><small>${t('Nobody')}</small><b>${D.free.open}</b></div><div class="k" style="--c:#7c3aed"><small>${t('online')}</small><b>${users.filter((x) => x.online).length}</b></div></div>
+      <div class="card"><div class="ch"><h2>👥 ${t('Customer care team')}</h2><span class="note">${esc(D.today.split('-').reverse().join('/').replace(/^(\d\d)\/(\d\d)\/\d\d(\d\d)$/, '$1/$2/$3'))}</span></div><div class="tw"><table><thead><tr><th>${t('Staff')}</th><th>${t('Schedule employee')}</th><th>${t('Today')}</th><th>${t('Open')}</th><th>${t('Unread')}</th><th>${t('Late')}</th><th>${t('Move chats')}</th></tr></thead><tbody>
+        ${users.map(row).join('')}${D.gone.map(row).join('')}<tr><td><span class="dot"></span><b>○ ${t('Nobody')}</b></td><td>—</td><td>—</td><td class="n"><b>${D.free.open}</b></td><td class="n">${D.free.un}</td><td class="n ${D.free.late ? 'bad' : ''}">${D.free.late}</td><td>${mv('', D.free.open)}</td></tr></tbody></table></div></div>
+      <div class="card"><div class="ch"><h2>⚙ ${t('Settings')}</h2>${ADMIN ? '' : `<span class="note">${t('Only the admin changes these.')}</span>`}</div>
+        <label class="sw"><input type="checkbox" id="cS" ${C.sched ? 'checked' : ''} ${ADMIN ? '' : 'disabled'}><span><b>${t('schedT')}</b><small>${t('schedS')}</small>${C.sched && !D.auto.on ? `<small class="bad" style="display:block">${t('autoOff')}</small>` : ''}</span></label>
+        <label class="sw"><input type="checkbox" id="cM" ${C.morning ? 'checked' : ''} ${ADMIN ? '' : 'disabled'}><span><b>${t('mornT')}</b><small>${t('mornS')}</small></span></label>
+        <div class="sw" style="display:block"><b>${t('Who takes chats')}</b> <small>(${t('everyone when none is ticked')})</small><div class="pool">${users.map((x) => `<label><input type="checkbox" data-pool="${esc(x.u)}" ${C.pool.includes(x.u) ? 'checked' : ''} ${ADMIN ? '' : 'disabled'}>${esc(x.name)}</label>`).join('')}</div></div></div>
+      ${D.moves.length ? `<div class="card"><div class="ch"><h2>🔀 ${t('Last moves')}</h2></div><div class="lg">${D.moves.map((m) => `<div><b>${esc(new Date(m.at).toLocaleString('en-GB', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Kuwait' }).replace(',', ''))}</b> · ${esc(m.by)} · ${esc(m.lines.join(' · '))}</div>`).join('')}</div></div>` : ''}`;
+    document.querySelectorAll('[data-map]').forEach((s) => (s.onchange = async () => { try { await api({ act: 'map', u: s.dataset.map, e: s.value }); toast(t('Saved')); load(); } catch (e) { toast(e.message); } }));
+    document.querySelectorAll('[data-acc]').forEach((b) => (b.onclick = async () => { try { await api({ act: 'map', u: b.dataset.acc, e: b.dataset.e }); toast(t('Saved')); load(); } catch (e) { toast(e.message); } }));
+    document.querySelectorAll('[data-mv]').forEach((b) => (b.onclick = async () => { const u = b.dataset.mv, to = document.querySelector(`[data-to="${CSS.escape(u)}"]`).value; if (!to) return;
+      if (!confirm(t('moveAsk').replace('{n}', b.dataset.n).replace('{f}', u || t('Nobody')))) return; try { const j = await api({ act: 'move', from: u, to }); toast(`${t('Moved')}: ${j.moved} · ${j.line}`); load(); } catch (e) { toast(e.message); } }));
+    const saveCfg = async () => { try { await api({ act: 'cfg', sched: $('cS').checked, morning: $('cM').checked, pool: [...document.querySelectorAll('[data-pool]:checked')].map((x) => x.dataset.pool) }); toast(t('Saved')); load(); } catch (e) { toast(e.message); } };
+    if (ADMIN) { $('cS').onchange = $('cM').onchange = saveCfg; document.querySelectorAll('[data-pool]').forEach((x) => (x.onchange = saveCfg)); }
+    if ((C.sched || C.morning) && !users.some((x) => x.e)) toast(t('Link users to the schedule first (column «Schedule employee»).'));
+  }
+  async function load() { try { const [j, me] = await Promise.all([api(), fetch('/api/me', { credentials: 'same-origin' }).then((r) => r.json()).catch(() => ({}))]); D = j; ADMIN = (me.role || (me.me || {}).role) === 'admin'; $('err').textContent = ''; draw(); } catch (e) { $('err').innerHTML = `<div class="card" style="padding:14px 18px;color:#b91c1c;font-weight:800">${esc(e.message)}</div>`; } }
+  $('rf').onclick = load; load(); setInterval(() => { if (!document.hidden && !document.querySelector('select:focus')) load(); }, 60e3);
+})();
+</script>
+<script src="/ms.js"></script>
+</body>
+</html>
