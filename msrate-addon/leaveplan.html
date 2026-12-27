@@ -98,6 +98,7 @@
     </div>
     <div class="tb">
       <button class="kx-tile" id="bRem" type="button"><i>📣</i><span data-t="Remind managers">Remind managers</span></button>
+      <button class="kx-tile" id="bShare" type="button" style="background:#16a34a;border-color:#16a34a;color:#fff"><i>📤</i><span data-t="Share">Share</span></button>
       <button class="kx-tile" id="bXls" type="button"><i>⬇</i><span data-t="Excel">Excel</span></button>
       <button class="kx-tile" id="bPrint" type="button"><i>🖨</i><span data-t="Print">Print</span></button>
     </div>
@@ -125,7 +126,7 @@
     Staff: 'الموظفين', 'Branches sent': 'فروع أرسلت', Approved: 'معتمدة', 'Staff planned': 'خطّطوا', 'Not planned': 'ما خطّطوا', 'No leave': 'بدون إجازة', 'No leave this year': 'ما يبي إجازة هالسنة', Overlaps: 'تداخلات', 'Not sent': 'ما أرسل', Waiting: 'بانتظار الاعتماد', travelling: 'مسافر', YEAR: 'السنة', leaves: 'إجازة', staff: 'موظف', Employee: 'الموظف', Branch: 'الفرع', 'From – To': 'من – إلى', Split: 'التقسيم', Days: 'الأيام', none: 'ما فيه', Approve: '✓ اعتماد', 'Open for the manager': 'افتح للمدير يعدّل', Edit: '✎ تعديل', Save: 'حفظ', Cancel: 'إلغاء', Periods: 'الفترات', Total: 'المجموع', Note: 'ملاحظة', 'Not planned yet': 'ما خطّط', 'Second period': 'فترة ثانية', Close: 'إغلاق',
     sentBy: 'أرسلها {b} · {t}', okBy: 'اعتمدها {b} · {t}', editBy: 'آخر تعديل من الأدمن: {b} · {t}', qOk: 'تعتمد خطة {b}؟ بتنقفل على المدير وما يعدّلها إلا الأدمن.', qOpen: 'تفتح خطة {b} للمدير عشان يعدّلها؟ (بتحتاج اعتماد من جديد)', okDone: 'اعتمدت ✓', openDone: 'انفتحت للمدير', saved: 'انحفظ ✓', bad: 'فيه تاريخ غلط (بالأحمر). اكتبه DD/MM/YY', onlyAdmin: 'الاعتماد والتعديل للأدمن بس', ovWith: 'تتداخل مع {n} · {f} – {t}', From: 'من', To: 'إلى', dfmt: 'اكتب التاريخ DD/MM/YY (مثال 05/03/27)', dmon: 'الشهر لازم من 01 إلى 12', dday: 'شهر {m} فيه {n} يوم بس', dyr: 'بداية الإجازة لازم تكون في {y}', dyrTo: 'نهاية الإجازة لازم بين 01/01/{a} و 31/01/{b}', dend: 'تاريخ النهاية قبل البداية', dlong: 'الفترة الوحدة لازم ما تزيد عن 120 يوم', 'All branches': 'كل الفروع', 'All months': 'كل الشهور', 'All jobs': 'كل الوظائف', 'Search name or ID': 'ابحث بالاسم أو الـ ID', travIn: 'المسافرين في {m}', daysIn: 'أيام {m}', 'Leave days': 'أيام الإجازات', 'Staff and their leave': 'الموظفين وإجازاتهم', Status: 'الحالة' };
   const EN = { sentBy: 'Sent by {b} · {t}', okBy: 'Approved by {b} · {t}', editBy: 'Last changed by the admin: {b} · {t}', qOk: 'Approve the plan of {b}? It locks on the manager\'s link; only the admin can change it.', qOpen: 'Open the plan of {b} again for the manager? (It needs approving again.)', okDone: 'Approved ✓', openDone: 'Opened for the manager', saved: 'Saved ✓', bad: 'A date is wrong (in red). Write it DD/MM/YY', onlyAdmin: 'Only the admin can approve or change it', ovWith: 'Overlaps with {n} · {f} – {t}', dfmt: 'Write the date DD/MM/YY (e.g. 05/03/27)', dmon: 'The month must be 01 to 12', dday: 'Month {m} has only {n} days', dyr: 'The leave must start in {y}', dyrTo: 'The leave must end between 01/01/{a} and 31/01/{b}', dend: 'The end date is before the start', dlong: 'One period can be at most 120 days', travIn: 'Travelling in {m}', daysIn: 'Days in {m}' };
-  Object.assign(T, { 'Remind managers': 'تذكير المدراء', 'Not sent': 'ما أرسل', Started: 'بدأ', 'Sent · waiting for you': 'أرسل · ينتظرك', Approved: 'معتمد', 'no Branch In charge': 'ما فيه مدير فرع', Sent: 'انرسل', Send: 'إرسال', 'no phone': 'ما فيه رقم', of: 'من', 'not finished': 'ما خلّصوا', 'All branches sent their plan': 'كل الفروع أرسلت خطتها', 'Send next': 'أرسل التالي', 'All sent': 'انرسل للكل' });
+  Object.assign(T, { Share: 'مشاركة', 'Leave plan': 'خطة الإجازات', 'All branches': 'كل الفروع', more: 'غيرهم', 'Nothing to share': 'ما فيه شي للمشاركة', Copied: 'انتسخ', 'Remind managers': 'تذكير المدراء', 'Not sent': 'ما أرسل', Started: 'بدأ', 'Sent · waiting for you': 'أرسل · ينتظرك', Approved: 'معتمد', 'no Branch In charge': 'ما فيه مدير فرع', Sent: 'انرسل', Send: 'إرسال', 'no phone': 'ما فيه رقم', of: 'من', 'not finished': 'ما خلّصوا', 'All branches sent their plan': 'كل الفروع أرسلت خطتها', 'Send next': 'أرسل التالي', 'All sent': 'انرسل للكل' });
   const t = (k) => (AR ? T[k] : null) || EN[k] || k;
   const f$ = (k, o) => t(k).replace(/\{(\w+)\}/g, (m, x) => (o[x] ?? ''));
   const $ = (id) => document.getElementById(id);
@@ -332,6 +333,27 @@
   $('fJob').onchange = () => { FJ = $('fJob').value; draw(); };
   $('fQ').oninput = () => { FQ = $('fQ').value.trim(); draw(); };
   $('bPrint').onclick = () => print();
+  // 📤 share what is on screen (month, branch, job, search and the picked tile) as a WhatsApp message
+  $('bShare').onclick = async () => {
+    const sh = shown(); if (!sh.length) return alert(t('Nothing to share'));
+    const bn = Object.fromEntries(J.branches.map((b) => [b.id, b.name])), G = {};
+    for (const e of [...sh].sort((a, b) => (+a.code || 0) - (+b.code || 0))) (G[bn[e.br] || '—'] = G[bn[e.br] || '—'] || []).push(e);
+    const d = AR ? ' يوم' : 'd', head = [`🌴 *${t('Leave plan')} ${J.year}*`, [FM >= 0 ? f$('travIn', { m: mName(FM) + ' ' + J.year }) : t('Staff and their leave'), SEL ? bn[SEL] : t('All branches')].join(' · ') + ` (${sh.length} ${t('staff')})`];
+    const L = [...head, ''];
+    let n = 0, cut = 0;
+    for (const [b, es] of Object.entries(G).sort((a, b) => a[0].localeCompare(b[0]))) {
+      if (L.join('\n').length > 3200) { cut += es.length; continue; }
+      L.push(`🏢 *${b}* — ${stTx(stOf(es[0].br))}`);
+      for (const e of es) { if (L.join('\n').length > 3200) { cut++; continue; } n++;
+        const ps = per(e).filter((p) => FM < 0 || inMonth(p, FM));
+        L.push(`• ${title(e.name)} #${e.code || ''}${ps.length ? ': ' + ps.map((p) => `${dmy(p[0])} – ${dmy(p[1])} (${FM < 0 ? nDays(p[0], p[1]) : daysIn(p, FM)}${d})`).join(' / ') : noLv(e) ? ': 🚫 ' + t('No leave') : ''}`); }
+      L.push('');
+    }
+    if (cut) L.push(`… +${cut} ${t('more')}`);
+    const txt = L.join('\n').trim();
+    if (navigator.share && matchMedia('(pointer:coarse)').matches) { try { await navigator.share({ text: txt }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+    window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank', 'noopener');
+  };
   $('bXls').onclick = () => {
     const bn = Object.fromEntries(J.branches.map((b) => [b.id, b.name])), q = (s) => `"${String(s ?? '').replace(/"/g, '""')}"`;
     const L = [['Branch', 'ID', 'Employee', 'Job', 'From', 'To', 'Days', 'Months', 'Note', 'Status'].map(q).join(',')];
