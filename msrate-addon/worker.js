@@ -49,7 +49,7 @@ import HR_COMPACT_JS from './hr-compact.userscript';
 import WORLD_COMPACT_JS from './world-compact.userscript';
 import SYS_JS from './sys.userscript';
 import SYSLOG_PAGE from './syslog.html';
-import { sysApi, sysLog, sysTick } from './sys.js';
+import { sysApi, sysLog, sysTick, sysLogin } from './sys.js';
 import { wacApi, wacHook, wacTakes, wacSend } from './wac.js';
 import { feedIn, feedSetup, feedStatus, compRates, patchCompetitors, patchPosts, tryRead, feedNeed, feedLog } from './feed.js';
 import { publicApi, adminApi, personalApi, myApi, linkBrand, linkPage, linkLogo, linkCard, runBal, moveInfo, moveDone, empHist, audit, recentMoves } from './sched.js';
@@ -643,7 +643,7 @@ const MAIN = {
       }
     }
     // 🏢 Al Muzaini: read it from here on the minute timer and whenever the rates are opened (at most once a minute)
-    if (ctx && path === '/api/tick' && req.method === 'POST') { ctx.waitUntil(deskMorning(env).catch(() => {})); ctx.waitUntil(ccTick(env).catch(() => {})); ctx.waitUntil(callsTick(env, (co) => pushAdmins(env, co, 'high')).catch(() => {})); ctx.waitUntil(cc2Tick(env, (co) => pushAdmins(env, co, 'high')).catch(() => {})); ctx.waitUntil(ccxTick(env, (co) => pushAdmins(env, co, 'high')).catch(() => {})); ctx.waitUntil(healthTick(env, (co) => pushAdmins(env, co, 'high')).catch(() => {})); ctx.waitUntil(corpTick(env, (co) => pushAdmins(env, co, 'high')).catch(() => {})); ctx.waitUntil(sysTick(env).catch(() => {})); ctx.waitUntil(corpDeskTick(env, (co) => pushAdmins(env, co, 'high')).catch(() => {})); ctx.waitUntil(backupTick(env, '1001', (co) => pushAdmins(env, co, 'high')).catch(() => {})); }
+    if (ctx && path === '/api/tick' && req.method === 'POST') { ctx.waitUntil(deskMorning(env).catch(() => {})); ctx.waitUntil(ccTick(env).catch(() => {})); ctx.waitUntil(callsTick(env, (co) => pushAdmins(env, co, 'high')).catch(() => {})); ctx.waitUntil(cc2Tick(env, (co) => pushAdmins(env, co, 'high')).catch(() => {})); ctx.waitUntil(ccxTick(env, (co) => pushAdmins(env, co, 'high')).catch(() => {})); ctx.waitUntil(healthTick(env, (co) => pushAdmins(env, co, 'high')).catch(() => {})); ctx.waitUntil(corpTick(env, (co) => pushAdmins(env, co, 'high')).catch(() => {})); ctx.waitUntil(sysTick(env, (co) => pushAdmins(env, co, 'high')).catch(() => {})); ctx.waitUntil(corpDeskTick(env, (co) => pushAdmins(env, co, 'high')).catch(() => {})); ctx.waitUntil(backupTick(env, '1001', (co) => pushAdmins(env, co, 'high')).catch(() => {})); }
     if (ctx && ((path === '/api/tick' && req.method === 'POST') || (path === '/api/comp-rates' && req.method === 'GET'))) ctx.waitUntil(tryRead(env, req.cf && req.cf.colo, path === '/api/tick' ? 'timer' : 'page').catch(() => {}));
     // 🔎 until 24 Dec: keep a copy of the Competitor Rates page code and of the answers it reads (rates only, no sign-in data),
     //    to see where each company's rates come from (Al Muzaini fails since its servers stopped answering from abroad)
@@ -716,7 +716,13 @@ export default {
     if (m === 'GET' || m === 'HEAD' || m === 'OPTIONS' || !env.DB || !ctx) return MAIN.fetch(req, env, ctx);
     const small = /json/.test(req.headers.get('Content-Type') || '') && +(req.headers.get('Content-Length') || 0) < 65536;
     const body = small ? await req.clone().text().catch(() => '') : '', cookie = req.headers.get('Cookie') || '';
-    const res = await MAIN.fetch(req, env, ctx);
+    const res = await MAIN.fetch(req, env, ctx), lp = new URL(req.url).pathname.toLowerCase();
+    // 🔐 a sign-in that worked: who is it, and is this device new for them?
+    if ((lp === '/api/login' || lp === '/api/pk-login') && res.status < 400) {
+      const sc = typeof res.headers.getSetCookie === 'function' ? res.headers.getSetCookie() : [res.headers.get('Set-Cookie') || ''];
+      const ck = sc.map((x) => String(x).split(';')[0]).filter((x) => x.includes('=')).join('; ');
+      if (ck) ctx.waitUntil((async () => { const me = await whoAmI(new Request(req.url, { headers: { Cookie: ck } })).catch(() => null); await sysLogin(env, me, req, (co) => pushAdmins(env, co, 'high')); })());
+    }
     if (cookie && res.status < 400 && new URL(req.url).pathname.toLowerCase().startsWith('/api/')) ctx.waitUntil((async () => { const me = await whoAmI(new Request(req.url, { headers: { Cookie: cookie } })).catch(() => null); await sysLog(env, me, req, body, res.status); })());
     return res;
   },

@@ -55,16 +55,60 @@
     const on = l.querySelector('.on'); if (on) on.scrollIntoView({ block: 'nearest' });
   }
   const go = (i) => { const h = HITS[i]; if (h) location.href = h.href; };
+  // ⌨ Alt+1…6 open the favourite pages, "?" shows the list
+  addEventListener('keydown', (e) => {
+    const typing = /^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || '') || (e.target && e.target.isContentEditable);
+    if (e.altKey && !e.ctrlKey && /^Digit[1-6]$/.test(e.code) && CFG && CFG.fav[+e.code.slice(5) - 1]) { e.preventDefault(); location.href = CFG.fav[+e.code.slice(5) - 1]; return; }
+    if (e.key === '?' && !typing && !e.ctrlKey && !e.altKey) { e.preventDefault(); keysHelp(); }
+  });
+  function keysHelp() {
+    const names = CFG ? CFG.fav.map((h, i) => { const a = document.querySelector(`a.sd-i[href="${CSS.escape(h)}"]`); return `<div class="kxrow"><div><b><kbd>Alt</kbd>+<kbd>${i + 1}</kbd></b></div><div>${esc(a ? (a.getAttribute('title') || a.textContent).trim() : h)}</div></div>`; }).join('') : '';
+    const w = document.createElement('div'); w.className = 'kxnt'; w.dir = AR() ? 'rtl' : 'ltr';
+    w.innerHTML = `<div class="kxnt-c"><div class="kxnt-h">⌨ ${T('Shortcuts', 'الاختصارات')}</div><div class="kxrow"><div><b><kbd>Ctrl</kbd>+<kbd>K</kbd></b></div><div>🔍 ${T('Search everything', 'ابحث في كل السيستم')}</div></div><div class="kxrow"><div><b><kbd>?</kbd></b></div><div>${T('This list', 'هالقائمة')}</div></div>${names || `<div class="none">${T('Star pages in the menu (⭐) to open them with Alt+1…6', 'حط نجمة ⭐ على صفحات في القائمة عشان تفتحها بـ Alt+1…6')}</div>`}</div>`;
+    w.addEventListener('click', (e) => { if (e.target === w) w.remove(); }); addEventListener('keydown', function k2(e) { if (e.key === 'Escape') { w.remove(); removeEventListener('keydown', k2); } }); document.body.appendChild(w);
+  }
   addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K')) { e.preventDefault(); if (box && !box.hidden) closeSearch(); else openSearch(); } });
 
-  // ---------- 🔔 alerts (admins) ----------
-  let pane = null;
-  async function openBell() {
-    if (!pane) { pane = document.createElement('div'); pane.className = 'kxnt'; document.body.appendChild(pane); pane.addEventListener('click', (e) => { if (e.target === pane) pane.hidden = true; }); }
-    pane.dir = AR() ? 'rtl' : 'ltr'; pane.hidden = false; pane.innerHTML = `<div class="kxnt-c"><div class="kxnt-h">🔔 ${T('Alerts', 'التنبيهات')}</div><div class="none">…</div></div>`;
-    const j = await api('notes'); if (!j) return;
-    pane.querySelector('.kxnt-c').innerHTML = `<div class="kxnt-h">🔔 ${T('Alerts', 'التنبيهات')}</div>` + (j.list.length ? j.list.map((x) => `<a href="${esc(x.href)}" class="${x.at > j.read ? 'new' : ''}"><b>${esc(x.t)}</b><small>${esc(dmy(x.at))}</small><span>${esc(x.b).replace(/\n/g, '<br>').slice(0, 900)}</span></a>`).join('') : `<div class="none">${T('No alerts yet', 'ما فيه تنبيهات')}</div>`);
-    await api('notes', { act: 'read' }); CFG.unread = 0; bells();
+  // ---------- 🔔 the panel: alerts, tasks, price alerts, who is online (admins) ----------
+  let pane = null, TAB = 'n';
+  const post = (p2, body) => of0('/api/x/sys/' + p2, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(async (r) => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || r.status); return j; });
+  const d2 = (s) => (s ? s.split('-').reverse().map((x, i) => (i === 2 ? x.slice(2) : x)).join('/') : '');
+  async function openBell(tab) {
+    if (!pane) { pane = document.createElement('div'); pane.className = 'kxnt'; document.body.appendChild(pane);
+      pane.addEventListener('click', async (e) => { if (e.target === pane) { pane.hidden = true; return; } const tb = e.target.closest('[data-tab]'); if (tb) { TAB = tb.dataset.tab; draw2(); return; }
+        const a = e.target.closest('a[href^="#"]'); if (a) { e.preventDefault(); TAB = a.getAttribute('href') === '#tasks' ? 't' : 'p'; draw2(); return; }
+        const x = e.target.closest('[data-do]'); if (!x) return; e.preventDefault();
+        try { const d = x.dataset.do, id = x.dataset.id;
+          if (d === 'tadd') { const f = pane.querySelector('.kxf'); await post('tasks', { act: 'add', t: f.t.value, to: f.to.value, due: f.due.value, note: f.note.value }); }
+          else if (d === 'tdone') { const note = prompt(T('A note (optional)', 'ملاحظة (اختياري)'), ''); if (note === null) return; await post('tasks', { act: 'done', id, note }); }
+          else if (d === 'treopen' || d === 'tdel') { if (d === 'tdel' && !confirm(T('Delete this task?', 'تحذف هالمهمة؟'))) return; await post('tasks', { act: d.slice(1), id }); }
+          else if (d === 'padd') { const f = pane.querySelector('.kxf'); await post('prices', { act: 'add', c: f.c.value, src: f.src.value, op: f.op.value, v: f.v.value }); }
+          else if (d === 'pdel' || d === 'pon') await post('prices', { act: d.slice(1), id });
+          draw2(); } catch (er) { alert(er.message); } });
+    }
+    TAB = tab || TAB; pane.dir = AR() ? 'rtl' : 'ltr'; pane.hidden = false; draw2();
+  }
+  async function draw2() {
+    const tabs = [['n', '🔔 ' + T('Alerts', 'التنبيهات')], ['t', '✅ ' + T('Tasks', 'المهام')], ['p', '💱 ' + T('Price alerts', 'تنبيه السعر')]].concat(CFG.admin ? [['o', '👥 ' + T('Online', 'المتصلين')]] : []);
+    const head = `<div class="kxnt-h"><div class="kxtabs">${tabs.map(([k, l]) => `<button type="button" data-tab="${k}" class="${TAB === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>`;
+    const box2 = (h) => { pane.innerHTML = `<div class="kxnt-c">${head}${h}</div>`; };
+    box2('<div class="none">…</div>');
+    if (TAB === 'n') { const j = await api('notes'); if (!j) return box2(`<div class="none">—</div>`);
+      box2(j.list.length ? j.list.map((x) => `<a href="${esc(x.href || '#')}" class="${x.at > j.read ? 'new' : ''}"><b>${esc(x.t)}</b><small>${esc(dmy(x.at))}</small><span>${esc(x.b || '').replace(/\n/g, '<br>').slice(0, 900)}</span></a>`).join('') : `<div class="none">${T('No alerts yet', 'ما فيه تنبيهات')}</div>`);
+      await post('notes', { act: 'read' }).catch(() => {}); CFG.unread = 0; bells(); return; }
+    if (TAB === 't') { const j = await api('tasks'); if (!j) return box2('<div class="none">—</div>'); const today = new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10);
+      const form = j.admin ? `<form class="kxf" onsubmit="return false"><input name="t" maxlength="160" placeholder="${T('The task…', 'المهمة…')}"><select name="to">${j.people.map((p2) => `<option value="${esc(p2.u)}">${esc(p2.name)}</option>`).join('')}</select><input name="due" type="date" title="${T('Due', 'الموعد')}"><input name="note" maxlength="500" placeholder="${T('Note (optional)', 'ملاحظة (اختياري)')}"><button type="button" data-do="tadd">＋ ${T('Add', 'أضف')}</button></form>` : '';
+      const L = j.list.slice().sort((a, b) => (a.st === b.st ? (a.due || '9') < (b.due || '9') ? -1 : 1 : a.st === 'open' ? -1 : 1));
+      CFG.tasks = L.filter((x) => x.st === 'open' && x.to === j.me).length; bells();
+      box2(form + (L.length ? L.map((x) => { const late = x.st === 'open' && x.due && x.due < today;
+        return `<div class="kxrow ${x.st === 'done' ? 'dn' : ''}"><div><b>${x.st === 'done' ? '✓ ' : late ? '⏰ ' : ''}${esc(x.t)}</b><span>${j.admin ? '👤 ' + esc(x.toN) + ' · ' : ''}${x.due ? `<em class="${late ? 'lt' : ''}">${T('Due', 'الموعد')} ${d2(x.due)}</em> · ` : ''}${T('from', 'من')} ${esc(x.by)}${x.note ? '<br>' + esc(x.note) : ''}${x.st === 'done' ? `<br>✓ ${esc(x.doneBy || '')} ${esc(dmy(x.doneAt))}${x.doneNote ? ' — ' + esc(x.doneNote) : ''}` : ''}</span></div>
+        <div class="kxb">${x.st === 'open' && (x.to === j.me || j.admin) ? `<button data-do="tdone" data-id="${x.id}">✓ ${T('Done', 'خلصت')}</button>` : ''}${j.admin && x.st === 'done' ? `<button data-do="treopen" data-id="${x.id}">↺</button>` : ''}${j.admin ? `<button data-do="tdel" data-id="${x.id}">🗑</button>` : ''}</div></div>`; }).join('') : `<div class="none">${T('No tasks', 'ما فيه مهام')}</div>`)); return; }
+    if (TAB === 'p') { const j = await api('prices'); if (!j) return box2('<div class="none">—</div>'); const SRC = { cost: T('cost', 'التكلفة'), sell: T('sell', 'البيع'), buy: T('buy', 'الشراء') }, f6 = (v) => (v == null ? '—' : (+v).toFixed(6).replace(/0+$/, '').replace(/\.$/, ''));
+      const form = `<form class="kxf" onsubmit="return false"><select name="c">${j.now.map((r) => `<option>${r.c}</option>`).join('')}</select><select name="src"><option value="cost">${SRC.cost}</option><option value="sell">${SRC.sell}</option><option value="buy">${SRC.buy}</option></select><select name="op"><option value=">=">≥</option><option value="<=">≤</option></select><input name="v" inputmode="decimal" placeholder="0.3110" style="width:100px"><button type="button" data-do="padd">＋ ${T('Add', 'أضف')}</button></form>`;
+      const now = `<div class="kxnow">${j.now.slice(0, 8).map((r) => `<span><b>${r.c}</b> ${f6(r.cost)}</span>`).join('')}</div>`;
+      box2(form + now + (j.list.length ? j.list.map((a) => `<div class="kxrow ${a.on ? '' : 'dn'}"><div><b>${a.c} ${SRC[a.src] || a.src} ${a.op === '>=' ? '≥' : '≤'} ${a.v}</b><span>${a.on ? '🟢 ' + T('Watching', 'شغّال') : `✓ ${T('Reached', 'وصل')} ${a.hv ?? ''} · ${esc(dmy(a.hit))}`}</span></div><div class="kxb">${a.on ? '' : `<button data-do="pon" data-id="${a.id}">↺</button>`}<button data-do="pdel" data-id="${a.id}">🗑</button></div></div>`).join('') : `<div class="none">${T('No price alerts. Each one fires once, then you can turn it on again.', 'ما فيه تنبيهات. كل تنبيه يشتغل مرة وحدة، وبعدين تقدر ترجّعه.')}</div>`)); return; }
+    if (TAB === 'o') { const j = await api('online'); if (!j) return box2('<div class="none">—</div>'); const ago = (ms) => { const m = Math.round((j.now - ms) / 60e3); return m < 1 ? T('now', 'الحين') : m < 60 ? m + T(' min', ' د') : Math.round(m / 60) + T(' h', ' س'); };
+      box2(j.list.length ? j.list.map((x) => `<div class="kxrow"><div><b>${x.live ? '🟢' : '⚪'} ${esc(x.n)}</b><span>${x.mob ? '📱' : '💻'} ${esc(x.page || '')} · ${x.live ? T('in for ', 'داخل من ') + ago(x.since) : T('last seen ', 'آخر ظهور ') + ago(x.at)}</span></div></div>`).join('') : `<div class="none">${T('Nobody in the last 30 minutes', 'ما فيه أحد آخر 30 دقيقة')}</div>`); }
   }
 
   // ---------- ⭐ favourites ----------
@@ -89,7 +133,7 @@
     const top = document.querySelector('.sd-top'); if (!top) return;
     let w = top.querySelector('.kxtop'); if (!w) { w = document.createElement('span'); w.className = 'kxtop'; top.appendChild(w);
       w.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; e.preventDefault(); if (b.dataset.k === 's') openSearch(); else openBell(); }); }
-    const html = `<button type="button" data-k="s" title="${T('Search everything (Ctrl+K)', 'ابحث في كل السيستم (Ctrl+K)')}">🔍</button>` + (CFG.admin ? `<button type="button" data-k="n" title="${T('Alerts', 'التنبيهات')}">🔔${CFG.unread ? `<b>${CFG.unread > 99 ? '99+' : CFG.unread}</b>` : ''}</button>` : '');
+    const html = `<button type="button" data-k="s" title="${T('Search everything (Ctrl+K)', 'ابحث في كل السيستم (Ctrl+K)')}">🔍</button>` + (() => { const n = (+CFG.unread || 0) + (+CFG.tasks || 0); return `<button type="button" data-k="n" title="${T('Alerts, tasks and price alerts', 'التنبيهات والمهام وتنبيه السعر')}">🔔${n ? `<b>${n > 99 ? '99+' : n}</b>` : ''}</button>`; })();
     if (w.innerHTML !== html) w.innerHTML = html;
   }
 
@@ -119,13 +163,21 @@
     .kxsr-l .ic{font-size:18px;width:24px;text-align:center}.kxsr-l .tx{flex:1;min-width:0}.kxsr-l .tx b{display:block;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kxsr-l small{color:#64748b;font-weight:700;font-size:12px}.kxsr-l em{font-style:normal;font-size:11.5px;font-weight:800;color:#1d3a9a;background:#eef2fb;border-radius:7px;padding:1px 8px}
     .kxsr-f{font-size:11.5px;color:#94a3b8;font-weight:700;padding:8px 18px;border-top:1px solid #f1f4fa}.kxsr .none,.kxnt .none{padding:16px 18px;color:#64748b;font-weight:700}
     .kxnt{padding-top:6vh}.kxnt-c{max-height:84vh;overflow:auto}.kxnt-h{font-weight:900;font-size:16px;padding:14px 18px;border-bottom:1px solid #e6ebf5;position:sticky;top:0;background:#fff}
+    .kxtabs{display:flex;gap:6px;flex-wrap:wrap}.kxtabs button{border:0;border-radius:9px;padding:5px 11px;font:800 13px Cairo,Tahoma,sans-serif;background:#eef2fb;color:#1d3a9a;cursor:pointer}.kxtabs button.on{background:#0c1d55;color:#fff}
+    .kxf{display:flex;gap:6px;flex-wrap:wrap;padding:10px 18px;border-bottom:1px solid #f1f4fa;background:#f8faff}.kxf input,.kxf select{height:34px;border:1.5px solid #d5ddec;border-radius:9px;font:700 13px Cairo,Tahoma,sans-serif;padding:0 8px;color:#13234a;min-width:0}.kxf input[name=t]{flex:1 1 200px}.kxf button,.kxb button{height:34px;border:0;border-radius:9px;padding:0 12px;font:800 13px Cairo,Tahoma,sans-serif;background:#16a34a;color:#fff;cursor:pointer}
+    .kxrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 18px;border-bottom:1px solid #f1f4fa;font-size:13.5px}.kxrow b{display:block}.kxrow span{display:block;color:#64748b;font-size:12px;font-weight:700}.kxrow.dn{opacity:.6}.kxrow em{font-style:normal}.kxrow em.lt{color:#dc2626}
+    .kxb{display:flex;gap:5px;flex:none}.kxb button{background:#eef2fb;color:#1d3a9a;padding:0 10px}.kxb button[data-do=tdone]{background:#16a34a;color:#fff}.kxnow{display:flex;gap:6px;flex-wrap:wrap;padding:8px 18px;font-size:12px;color:#475569}.kxnow span{background:#f1f5f9;border-radius:7px;padding:2px 8px}
+    kbd{background:#f1f5f9;border:1px solid #cbd5e1;border-bottom-width:2px;border-radius:5px;padding:0 6px;font:800 12px Cairo,Tahoma,sans-serif}
     .kxnt-c a{display:block;padding:10px 18px;border-bottom:1px solid #f1f4fa;text-decoration:none;color:inherit}.kxnt-c a:hover{background:#f6f8fd}.kxnt-c a.new{background:#fff8e1}.kxnt-c a b{font-size:14px}.kxnt-c a small{float:inline-end;color:#64748b;font-weight:700;font-size:11.5px}.kxnt-c a span{display:block;color:#475569;font-size:12.5px;font-weight:600;margin-top:2px}`;
     document.head.appendChild(css);
     if (!navigator.onLine) netBar();
     const j = await api('cfg'); if (!j) return; CFG = j; tick();
     new MutationObserver(() => { if (!q) { q = 1; requestAnimationFrame(tick); } }).observe(document.body, { childList: true, subtree: true });
     if (CFG.idle) { ['mousemove', 'keydown', 'touchstart', 'scroll', 'click'].forEach((ev) => addEventListener(ev, touch, { passive: true })); touch(); setInterval(idleCheck, 15e3); }
-    if (CFG.admin) setInterval(async () => { const k = await api('cfg'); if (k) { CFG.unread = k.unread; bells(); } }, 120e3);
+    setInterval(async () => { const k = await api('cfg'); if (k) { CFG.unread = k.unread; CFG.tasks = k.tasks; bells(); } }, 120e3);
+    // 👥 say "I am here" once a minute while the page is open and looked at
+    const beat = () => { if (document.visibilityState === 'visible') post('beat', { page: (document.title || location.pathname).replace(/\s*[—|-]\s*MS Rate.*$/i, '').slice(0, 60), mob: matchMedia('(max-width: 800px)').matches }).catch(() => {}); };
+    beat(); setInterval(beat, 60e3); document.addEventListener('visibilitychange', beat);
   };
   if (document.body) go0(); else addEventListener('DOMContentLoaded', go0);
 })();

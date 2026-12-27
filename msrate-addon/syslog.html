@@ -43,6 +43,8 @@
   @media (max-width:700px){main{padding:18px 12px 100px}h1{font-size:23px}}
   .bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:12px 16px;border-bottom:1px solid #edf1f8}
   .in{width:auto}
+  .wg{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;padding:12px 16px}.wt{background:#f6f8fd;border-radius:12px;padding:10px 12px}.wt small{display:block;color:#64748b;font-weight:800;font-size:12px}.wt b{font-size:22px}.wt em{font-style:normal;font-size:12px;font-weight:800;margin-inline-start:6px}
+  @media (max-width:900px){.wg{grid-template-columns:repeat(2,minmax(0,1fr))}}
   td small{color:#64748b;font-weight:700}
 </style>
 </head>
@@ -50,6 +52,7 @@
 <main>
   <div class="eyebrow" id="eb">OVERVIEW</div><h1 id="h1">Activity log</h1><p class="sub" id="sub"></p>
   <div id="err"></div>
+  <div id="wk"></div>
   <div class="card" style="margin-bottom:14px"><div class="ch"><h2 id="secH">🔒 Sign out when the device is left alone</h2><span class="row" style="padding:0"><input class="in" id="idle" inputmode="numeric" style="width:80px"> <span id="minT">minutes (0 = off)</span> <button class="btn g" id="idleS">Save</button></span></div><div class="note" id="secN"></div></div>
   <div class="card"><div class="bar"><input class="in" type="date" id="from"><input class="in" type="date" id="to"><select class="in" id="by"></select><input class="in" id="q" type="search" style="width:180px"><span class="tp x" id="cnt"></span></div><div class="tw"><table><thead><tr><th id="thW">When</th><th id="thB">Who</th><th id="thA">What</th><th id="thD">Details</th></tr></thead><tbody id="tb"></tbody></table></div></div>
 </main>
@@ -85,6 +88,25 @@
   ['from', 'to', 'by'].forEach((id) => $(id).addEventListener('change', load)); $('q').addEventListener('input', draw);
   fetch('/api/x/sys/cfg', { credentials: 'same-origin' }).then((r) => r.json()).then((j) => { $('idle').value = j.idle || 0; }).catch(() => {});
   $('idleS').onclick = async () => { const r = await fetch('/api/x/sys/idle', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ min: +$('idle').value || 0 }) }); $('idleS').textContent = r.ok ? '✓' : '✗'; setTimeout(() => ($('idleS').textContent = t('Save', 'احفظ')), 1500); };
+  // 📊 last week's report (made every Sunday morning)
+  const n0 = (v) => (+v || 0).toLocaleString('en-US', { maximumFractionDigits: 3 }), dd = (ms) => { const d = kw(ms); return `${p2(d.getUTCDate())}/${p2(d.getUTCMonth() + 1)}/${String(d.getUTCFullYear()).slice(2)}`; };
+  const MET = [['deals', '🏢', 'Corporate deals', 'صفقات الشركات'], ['kwd', '💰', 'Corporate KWD', 'حجم الشركات د.ك'], ['msgs', '💬', 'Customer messages', 'رسائل العملاء'], ['chats', '👥', 'Customers who wrote', 'عملاء راسلونا'], ['calls', '📞', 'Calls', 'المكالمات'], ['missed', '📵', 'Missed calls', 'مكالمات فايتة']];
+  let WK = null;
+  fetch('/api/x/sys/week', { credentials: 'same-origin' }).then((r) => r.json()).then((w) => { if (!w || !w.cur) return; WK = w;
+    const ch = (k) => { const a = +w.cur[k] || 0, b = +w.prev[k] || 0; if (!b) return ''; const pc = Math.round(((a - b) / b) * 100), good = k === 'missed' ? pc <= 0 : pc >= 0; return `<em style="color:${good ? '#16a34a' : '#dc2626'}">${pc >= 0 ? '▲' : '▼'} ${Math.abs(pc)}%</em>`; };
+    $('wk').innerHTML = `<div class="card" style="margin-bottom:14px"><div class="ch"><h2>📊 ${t('Weekly report', 'تقرير الأسبوع')} <span class="tp x">${dd(w.start)} – ${dd(w.end - 864e5)}</span></h2><button class="btn g" id="wkPic">📸 ${t('Share picture', 'شير صورة')}</button></div><div class="wg">${MET.map(([k, ic, en, ar]) => `<div class="wt"><small>${ic} ${t(en, ar)}</small><b>${n0(w.cur[k])}</b>${ch(k)}</div>`).join('')}</div><div class="note">${t('Compared with the week before. Made every Sunday at 9 AM.', 'مقارنة بالأسبوع اللي قبله. ينعمل كل أحد الساعة 9 الصبح.')}</div></div>`;
+    $('wkPic').onclick = wkPic; if (new URLSearchParams(location.search).get('week')) $('wk').scrollIntoView(); }).catch(() => {});
+  async function wkPic() {
+    const w = WK, W = 1080, H = 1080, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d'), F = (wt, s) => `${wt} ${s}px Cairo, Tahoma, sans-serif`;
+    g.fillStyle = '#0b1f5c'; g.fillRect(0, 0, W, H); const gr = g.createLinearGradient(0, 0, W, 0); gr.addColorStop(0, '#ffe066'); gr.addColorStop(1, '#f2a600'); g.fillStyle = gr; g.fillRect(0, 0, W, 10);
+    g.direction = AR ? 'rtl' : 'ltr'; g.textAlign = AR ? 'right' : 'left'; const X = (x) => (AR ? W - x : x);
+    g.fillStyle = '#ffd84d'; g.font = F(800, 26); g.fillText(t('WEEKLY REPORT', 'تقرير الأسبوع'), X(60), 80); g.fillStyle = '#fff'; g.font = F(900, 54); g.fillText(`${dd(w.start)} – ${dd(w.end - 864e5)}`, X(60), 150);
+    MET.forEach(([k, ic, en, ar], i) => { const cx = 60 + (i % 2) * 490, cy = 210 + Math.floor(i / 2) * 270; g.fillStyle = 'rgba(255,255,255,.08)'; g.beginPath(); g.roundRect(AR ? W - cx - 470 : cx, cy, 470, 240, 22); g.fill();
+      const x0 = AR ? W - cx - 30 : cx + 30; g.textAlign = AR ? 'right' : 'left'; g.fillStyle = '#a9bcdc'; g.font = F(800, 28); g.fillText(`${ic} ${t(en, ar)}`, x0, cy + 60); g.fillStyle = '#fff'; g.font = F(900, 72); g.fillText(n0(w.cur[k]), x0, cy + 150);
+      const a = +w.cur[k] || 0, b = +w.prev[k] || 0; if (b) { const pc = Math.round(((a - b) / b) * 100), good = k === 'missed' ? pc <= 0 : pc >= 0; g.fillStyle = good ? '#4ade80' : '#f87171'; g.font = F(800, 30); g.fillText(`${pc >= 0 ? '▲' : '▼'} ${Math.abs(pc)}% ${t('vs week before', 'عن الأسبوع اللي قبله')}`, x0, cy + 205); } });
+    let blob = await new Promise((ok) => cv.toBlob(ok, 'image/png')); const K = window.KIECO, name = `weekly-report-${iso(kw(w.start))}.png`;
+    try { if (K && K.mark) blob = await K.mark(blob, 'Weekly'); const r = K && K.waImage ? await K.waImage(blob, name) : 'failed'; if (r === 'failed') { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); } } catch (e) { alert(e.message); }
+  }
   load();
 })();
 </script>

@@ -6,6 +6,7 @@
 // kv x:nt:seen              = { "<source key>": "<last id>" }
 // kv x:ntr:<co>:<u>         = ISO time of the last alert this user has read
 // D1 sys_act (co, at, by, path, act, info)   who changed what (writes only; ids, never values)
+import { load, market, rowsOf } from './corp.js';
 const kvGet = async (env, k) => (await env.DB.prepare('SELECT v FROM kv WHERE k=?').bind(k).first())?.v ?? null;
 const kvPut = (env, k, v) => env.DB.prepare('INSERT INTO kv (k, v) VALUES (?, ?) ON CONFLICT (k) DO UPDATE SET v=excluded.v').bind(k, typeof v === 'string' ? v : JSON.stringify(v)).run();
 const J = (d, s = 200) => new Response(JSON.stringify(d), { status: s, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
@@ -41,7 +42,7 @@ export async function sysLog(env, me, req, body, status) {
 
 // ---------- 🔔 copy every new alert the admin phones get into one list ----------
 const SRC = [['x:corp:alert:', 'corp', 'corpdesk.html'], ['x:cc:callalert:', 'care', 'ccdesk.html'], ['x:health:', 'health', 'health.html'], ['x:desk:am:', 'desk', 'dash.html']];
-export async function sysTick(env) {
+export async function sysTick(env, push) {
   const now = Date.now(), lt = +(await kvGet(env, 'x:nt:tick')) || 0; if (now - lt < 55e3) return; await kvPut(env, 'x:nt:tick', String(now));
   const seen = P(await kvGet(env, 'x:nt:seen'), {}); let dirty = false; const add = {};
   for (const [pre, k, href] of SRC) {
@@ -55,6 +56,69 @@ export async function sysTick(env) {
   for (const [co, A] of Object.entries(add)) { const key = `x:nt:${co}`, old = P(await kvGet(env, key), []), ids = new Set(old.map((x) => x.id));
     await kvPut(env, key, [...A.filter((x) => !ids.has(x.id)).sort((a, b) => (a.at < b.at ? 1 : -1)), ...old].slice(0, 200)); }
   if (dirty) await kvPut(env, 'x:nt:seen', seen);
+  await sysTick2(env, push).catch(() => {});
+}
+async function sysTick2(env, push) {
+  const today = kwDay(), { results } = await env.DB.prepare("SELECT k FROM kv WHERE k LIKE 'co:%:users'").all();
+  for (const row of results || []) { const co = row.k.split(':')[1]; if (!/^\d{1,12}$/.test(co)) continue;
+    // ⏰ late tasks: one reminder a day to whoever has it
+    const tk = `x:task:${co}`, T = P(await kvGet(env, tk), []); let ch = false;
+    for (const x of T) if (x.st === 'open' && x.due && x.due < today && x.rem !== today) { x.rem = today; ch = true; await noteFor(env, co, x.to, { t: '⏰ Late task', b: `${x.t} — due ${x.due.split('-').reverse().join('/')}`, k: 'task', href: '#tasks' }); }
+    if (ch) await kvPut(env, tk, T);
+    // 💱 price alerts
+    const pk = `x:pa:${co}`, PA = P(await kvGet(env, pk), []);
+    if (PA.some((x) => x.on)) { let rows = []; try { rows = rowsOf(await load(env, co), await market(env, co)); } catch (e) {} let c2 = false;
+      for (const a of PA) { if (!a.on) continue; const r = rows.find((x) => x.c === a.c), v = r ? r[a.src || 'cost'] : null; if (v == null) continue;
+        if (a.op === '>=' ? v >= a.v : v <= a.v) { a.on = false; a.hit = new Date().toISOString(); a.hv = v; c2 = true;
+          const msg = { t: `💱 ${a.c} ${a.src || 'cost'} ${a.op === '>=' ? '≥' : '≤'} ${a.v}`, b: `Now ${v} — your price alert`, k: 'price', href: '#prices' };
+          await noteFor(env, co, a.u, msg);
+          if (a.admin) { const ak = `x:corp:alert:${co}`, st = P(await kvGet(env, ak), { sent: {} }); st.last = { id: 'pa' + Date.now(), at: a.hit, t: msg.t, b: `${msg.b} (${a.n || a.u})` }; await kvPut(env, ak, st); if (push) await push(co).catch(() => {}); } } }
+      if (c2) await kvPut(env, pk, PA); }
+    await weekly(env, co).catch(() => {});
+  }
+}
+
+// ---------- shared helpers ----------
+const kwNow = (ms = Date.now()) => new Date(ms + 3 * 3600e3);
+const kwDay = (ms = Date.now()) => kwNow(ms).toISOString().slice(0, 10);
+const uid = (p) => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+async function users(env, co) { return P(await kvGet(env, `co:${co}:users`), []).filter((u) => u && u.u && u.active !== false).map((u) => ({ u: u.u, name: u.name || u.u, admin: u.role === 'admin' })); }
+// a note for one person (tasks, price alerts) / for the admins (the 🔔 list they already have)
+export async function noteFor(env, co, u, n) { const k = `x:ntu:${co}:${u}`, L = P(await kvGet(env, k), []); L.unshift({ id: uid('u'), at: new Date().toISOString(), ...n }); await kvPut(env, k, L.slice(0, 100)); }
+export async function noteAdmins(env, co, n) { const k = `x:nt:${co}`, L = P(await kvGet(env, k), []); L.unshift({ id: uid('a'), at: new Date().toISOString(), ...n }); await kvPut(env, k, L.slice(0, 200)); }
+
+// ---------- 🔐 sign-in from a new device → the admins get an alert (the first device of a person is only remembered) ----------
+const devOf = (ua) => { ua = String(ua || ''); const os = /iPhone|iPad/.test(ua) ? 'iPhone/iPad' : /Android/.test(ua) ? 'Android' : /Windows/.test(ua) ? 'Windows' : /Mac OS/.test(ua) ? 'Mac' : /Linux/.test(ua) ? 'Linux' : 'Other';
+  const br = /Edg\//.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /SamsungBrowser/.test(ua) ? 'Samsung' : /Chrome\//.test(ua) ? 'Chrome' : /Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : 'Browser'; return `${br} · ${os}`; };
+export async function sysLogin(env, me, req, push) {
+  try { if (!me || !me.u) return; const dev = devOf(req.headers.get('User-Agent')), ip = S(req.headers.get('CF-Connecting-IP'), 45), cc = S(req.headers.get('CF-IPCountry'), 4);
+    const k = `x:dev:${me.co}:${me.u}`, L = P(await kvGet(env, k), []), now = new Date().toISOString(), old = L.find((x) => x.d === dev);
+    if (old) { old.last = now; old.ip = ip; await kvPut(env, k, L); return; }
+    L.push({ d: dev, first: now, last: now, ip, cc }); await kvPut(env, k, L.slice(-20));
+    if (L.length === 1) return;
+    await noteAdmins(env, me.co, { t: '🔐 Sign-in from a new device', b: `${me.name || me.u} · ${dev}${cc ? ' · ' + cc : ''}${ip ? ' · ' + ip : ''}`, k: 'login', href: 'syslog.html' });
+    if (push) await push(me.co).catch(() => {});
+  } catch (e) {}
+}
+
+// ---------- 📊 the week in one report (Sunday to Saturday, Kuwait time) ----------
+async function weekOf(env, co, from, to) {
+  const out = { deals: 0, kwd: 0, msgs: 0, chats: 0, calls: 0, missed: 0 }, y = new Set([kwDay(from).slice(0, 4), kwDay(to - 1).slice(0, 4)]);
+  const lists = [P(await kvGet(env, `x:corp:q:${co}`), [])]; for (const yy of y) lists.push(P(await kvGet(env, `x:corp:qa:${co}:${yy}`), [])); const seen = new Set();
+  for (const L of lists) for (const q of L) { if (!q || seen.has(q.id) || q.st !== 'accepted') continue; seen.add(q.id); const a = Date.parse(q.stAt || q.at); if (a >= from && a < to) { out.deals++; out.kwd += +q.kwd || 0; } }
+  out.kwd = Math.round(out.kwd * 1000) / 1000;
+  const one = async (sql, ...b) => (await env.DB.prepare(sql).bind(...b).first().catch(() => null)) || {};
+  const m = await one("SELECT COUNT(*) n, COUNT(DISTINCT cid) c FROM ibx_msg WHERE co=? AND dir='in' AND at>=? AND at<?", co, from, to); out.msgs = m.n || 0; out.chats = m.c || 0;
+  const c = await one("SELECT COUNT(*) n, SUM(CASE WHEN st IN ('missed','noanswer','no_answer','new') THEN 1 ELSE 0 END) x FROM cc_calls WHERE co=? AND at>=? AND at<? AND COALESCE(test,0)=0", co, from, to); out.calls = c.n || 0; out.missed = c.x || 0;
+  return out;
+}
+const sundayStart = (ms) => { const d = kwNow(ms); d.setUTCHours(0, 0, 0, 0); d.setUTCDate(d.getUTCDate() - d.getUTCDay()); return d.getTime() - 3 * 3600e3; };
+async function weekly(env, co) {
+  const now = Date.now(), k = kwNow(now); if (k.getUTCDay() !== 0 || k.getUTCHours() < 9) return;
+  const end = sundayStart(now), start = end - 7 * 864e5, key = `x:wk:${co}`, old = P(await kvGet(env, key), {}); if (old.start === start) return;
+  await kvPut(env, key, { start, end, at: new Date().toISOString(), cur: await weekOf(env, co, start, end), prev: await weekOf(env, co, start - 7 * 864e5, start) });
+  const w = P(await kvGet(env, key), {}), f = (n) => (+n || 0).toLocaleString('en-US');
+  await noteAdmins(env, co, { t: '📊 Weekly report', b: `Corporate ${f(w.cur.deals)} deals · ${f(w.cur.kwd)} KWD | Messages ${f(w.cur.msgs)} from ${f(w.cur.chats)} customers | Calls ${f(w.cur.calls)} (${f(w.cur.missed)} missed)`, k: 'week', href: 'syslog.html?week=1' });
 }
 
 // ---------- the API ----------
@@ -63,18 +127,58 @@ export async function sysApi(req, env, me, url, corpSee) {
   const co = me.co, sub = url.pathname.toLowerCase().replace(/^\/api\/x\/sys\/?/, '');
   const fk = `x:fav:${co}:${me.u}`;
   if (sub === 'cfg' && req.method === 'GET') {
-    let unread = 0; if (me.admin) { const L = P(await kvGet(env, `x:nt:${co}`), []), r = (await kvGet(env, `x:ntr:${co}:${me.u}`)) || ''; unread = L.filter((x) => x.at > r).length; }
-    return J({ idle: +(await kvGet(env, `x:sys:idle:${co}`)) || 0, fav: P(await kvGet(env, fk), []), admin: !!me.admin, unread });
+    const r = (await kvGet(env, `x:ntr:${co}:${me.u}`)) || '', L = [...P(await kvGet(env, `x:ntu:${co}:${me.u}`), []), ...(me.admin ? P(await kvGet(env, `x:nt:${co}`), []) : [])];
+    const unread = L.filter((x) => x.at > r).length, tasks = P(await kvGet(env, `x:task:${co}`), []).filter((x) => x.to === me.u && x.st === 'open').length;
+    return J({ idle: +(await kvGet(env, `x:sys:idle:${co}`)) || 0, fav: P(await kvGet(env, fk), []), admin: !!me.admin, unread, tasks });
   }
   const b = req.method === 'POST' ? await req.json().catch(() => ({})) : {};
   if (sub === 'fav' && req.method === 'POST') { const L = [...new Set((Array.isArray(b.fav) ? b.fav : []).map((x) => S(x, 60)).filter((x) => /^[a-z0-9_-]+\.html$/i.test(x)))].slice(0, 6); await kvPut(env, fk, L); return J({ ok: true, fav: L }); }
   if (sub === 'idle' && req.method === 'POST') { if (!me.admin) return J({ error: 'Admins only' }, 403); const m = Math.max(0, Math.min(480, Math.round(+b.min || 0))); await kvPut(env, `x:sys:idle:${co}`, String(m)); return J({ ok: true, idle: m }); }
   if (sub === 'notes') {
-    if (!me.admin) return J({ error: 'Admins only' }, 403);
     const rk = `x:ntr:${co}:${me.u}`;
     if (req.method === 'POST') { await kvPut(env, rk, new Date().toISOString()); return J({ ok: true }); }
-    return J({ read: (await kvGet(env, rk)) || '', list: P(await kvGet(env, `x:nt:${co}`), []).slice(0, 60) });
+    const L = [...P(await kvGet(env, `x:ntu:${co}:${me.u}`), []), ...(me.admin ? P(await kvGet(env, `x:nt:${co}`), []) : [])].sort((a, b) => (a.at < b.at ? 1 : -1)).slice(0, 60);
+    return J({ read: (await kvGet(env, rk)) || '', list: L });
   }
+  // 👥 who is in the system now: every open page says so once a minute
+  if (sub === 'beat' && req.method === 'POST') {
+    const k = `x:on:${co}`, M = P(await kvGet(env, k), {}), now = Date.now(), o = M[me.u];
+    M[me.u] = { n: S(me.name || me.u, 60), page: S(b.page, 60), mob: !!b.mob, at: now, since: o && now - o.at < 5 * 60e3 ? o.since : now };
+    for (const [u, x] of Object.entries(M)) if (now - x.at > 30 * 60e3) delete M[u];
+    await kvPut(env, k, M); return J({ ok: true });
+  }
+  if (sub === 'online') { if (!me.admin) return J({ error: 'Admins only' }, 403); const M = P(await kvGet(env, `x:on:${co}`), {}), now = Date.now();
+    return J({ now, list: Object.entries(M).map(([u, x]) => ({ u, ...x, live: now - x.at < 3 * 60e3 })).sort((a, b) => b.at - a.at) }); }
+  // ✅ tasks
+  if (sub === 'tasks') {
+    const k = `x:task:${co}`, T = P(await kvGet(env, k), []);
+    if (req.method === 'GET') return J({ admin: !!me.admin, me: me.u, people: me.admin ? await users(env, co) : [], list: (me.admin ? T : T.filter((x) => x.to === me.u)).slice(0, 200) });
+    if (b.act === 'add') { if (!me.admin) return J({ error: 'Admins only' }, 403); const P2 = await users(env, co), who = P2.find((x) => x.u === S(b.to, 60)); const tt = S(b.t, 160);
+      if (!who || !tt) return J({ error: 'Write the task and pick who' }, 400); const due = /^\d{4}-\d{2}-\d{2}$/.test(String(b.due || '')) ? b.due : '';
+      const x = { id: uid('t'), t: tt, note: S(b.note, 500), to: who.u, toN: who.name, by: S(me.name || me.u, 60), at: new Date().toISOString(), due, st: 'open' }; T.unshift(x); await kvPut(env, k, T.slice(0, 500));
+      await noteFor(env, co, who.u, { t: '✅ New task', b: `${tt}${due ? ' — due ' + due.split('-').reverse().join('/') : ''} (from ${x.by})`, k: 'task', href: '#tasks' }); return J({ ok: true }); }
+    const x = T.find((y) => y.id === S(b.id, 40)); if (!x) return J({ error: 'Not found' }, 404);
+    if (b.act === 'done') { if (!me.admin && x.to !== me.u) return J({ error: 'Not your task' }, 403); x.st = 'done'; x.doneAt = new Date().toISOString(); x.doneNote = S(b.note, 300); x.doneBy = S(me.name || me.u, 60); await kvPut(env, k, T);
+      if (x.to === me.u) await noteAdmins(env, co, { t: '✅ Task done', b: `${x.t} — ${x.doneBy}${x.doneNote ? ': ' + x.doneNote : ''}`, k: 'task', href: '#tasks' }); return J({ ok: true }); }
+    if (!me.admin) return J({ error: 'Admins only' }, 403);
+    if (b.act === 'reopen') { x.st = 'open'; delete x.doneAt; delete x.rem; await kvPut(env, k, T); return J({ ok: true }); }
+    if (b.act === 'del') { await kvPut(env, k, T.filter((y) => y !== x)); return J({ ok: true }); }
+    return J({ error: 'Unknown action' }, 400);
+  }
+  // 💱 price alerts (corporate cost / sell / buy)
+  if (sub === 'prices') {
+    const k = `x:pa:${co}`, PA = P(await kvGet(env, k), []);
+    if (req.method === 'GET') { let rows = []; try { rows = rowsOf(await load(env, co), await market(env, co)).filter((r) => r.on); } catch (e) {}
+      return J({ list: PA.filter((x) => x.u === me.u), now: rows.map((r) => ({ c: r.c, cost: r.cost, sell: r.sell, buy: r.buy })) }); }
+    if (b.act === 'add') { const c = S(b.c, 3).toUpperCase(), v = +b.v, src = ['cost', 'sell', 'buy'].includes(b.src) ? b.src : 'cost';
+      if (!/^[A-Z]{3}$/.test(c) || !(v > 0)) return J({ error: 'Pick the currency and the price' }, 400); if (PA.filter((x) => x.u === me.u).length >= 10) return J({ error: 'Up to 10 alerts' }, 400);
+      PA.push({ id: uid('p'), u: me.u, n: S(me.name || me.u, 60), admin: !!me.admin, c, src, op: b.op === '<=' ? '<=' : '>=', v, on: true, at: new Date().toISOString() }); await kvPut(env, k, PA); return J({ ok: true }); }
+    const x = PA.find((y) => y.id === S(b.id, 40) && y.u === me.u); if (!x) return J({ error: 'Not found' }, 404);
+    if (b.act === 'del') { await kvPut(env, k, PA.filter((y) => y !== x)); return J({ ok: true }); }
+    if (b.act === 'on') { x.on = true; delete x.hit; await kvPut(env, k, PA); return J({ ok: true }); }
+    return J({ error: 'Unknown action' }, 400);
+  }
+  if (sub === 'week') { if (!me.admin) return J({ error: 'Admins only' }, 403); return J(P(await kvGet(env, `x:wk:${co}`), {})); }
   if (sub === 'search') {
     const q = S(url.searchParams.get('q'), 40).toLowerCase(); if (q.length < 2) return J({ hits: [] });
     const hits = [], has = (s) => String(s || '').toLowerCase().includes(q);
