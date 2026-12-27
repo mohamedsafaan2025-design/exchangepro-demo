@@ -392,6 +392,9 @@
   }
   function confirmDoc(G, payTxt) { const ST = STAMP || {}; stampGet();
     const q = G[0], w = window.open('', '_blank'); if (!w) return msg(t('Allow pop-ups to open it'));
+    // ⭐ a rating link for the company: made here, kept by the server in the background (the window is already open)
+    let rtUrl = ''; if (q.st === 'accepted') { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789', tok = [...crypto.getRandomValues(new Uint8Array(24))].map((x) => A[x % A.length]).join('');
+      rtUrl = location.origin + '/cr/' + tok; fetch('/api/x/corpdesk', { method: 'POST', credentials: 'same-origin', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ act: 'ratelink', qid: q.id, tok }) }).catch(() => {}); }
     const RT = opt.lang === 'ar', T2 = (en, ar) => (RT ? ar : en), k3 = (v) => (+v || 0).toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 }), sum = G.reduce((s, y) => s + (+y.kwd || 0), 0);
     const pay = (q.pay && q.pay.st) || 'due', PS = { due: T2('Waiting for payment', 'بانتظار الدفع'), paid: T2('Paid', 'مدفوع'), done: T2('Transferred', 'تم التحويل') };
     w.document.write(`<!DOCTYPE html><html dir="${RT ? 'rtl' : 'ltr'}"><head><meta charset="utf-8"><title>${T2('Deal confirmation', 'تأكيد صفقة')} ${esc((q.g || q.id).toUpperCase())}</title><style>
@@ -408,6 +411,7 @@
         <tfoot><tr><td colspan="4">${T2('Total', 'المجموع')}</td><td class="n">${k3(sum)} ${T2('KWD', 'دينار')}</td></tr></tfoot></table>
       ${q.bn ? `<div class="pay"><b>🏦 ${T2('Beneficiary', 'المستفيد')}</b>\n${esc(q.bn.n)}${q.bn.bank ? ' · ' + esc(q.bn.bank) : ''}${q.bn.country ? ' · ' + esc(q.bn.country) : ''}${q.bn.iban ? '\nIBAN: ' + esc(q.bn.iban) : ''}${q.bn.swift ? ' · SWIFT: ' + esc(q.bn.swift) : ''}${q.bn.cur ? ' · ' + esc(q.bn.cur) : ''}</div>` : ''}
       ${payTxt ? `<div class="pay"><b>${T2('Payment details', 'بيانات الدفع')}</b>\n${esc(payTxt)}</div>` : ''}
+      ${rtUrl ? `<div class="pay" style="white-space:normal">⭐ <b>${T2('How was our service?', 'كيف كانت خدمتنا؟')}</b> ${T2('Rate us here', 'قيّمنا هنا')}: <a href="${rtUrl}">${rtUrl}</a></div>` : ''}
       <div class="sig"><div>${ST.stamp || ST.sign ? `<div style="position:relative;height:110px;margin-top:-118px">${ST.stamp ? `<img src="${ST.stamp}" style="position:absolute;bottom:0;${RT ? 'left' : 'right'}:0;max-height:105px;max-width:130px;opacity:.92">` : ''}${ST.sign ? `<img src="${ST.sign}" style="position:absolute;bottom:4px;${RT ? 'right' : 'left'}:0;max-height:70px;max-width:180px">` : ''}</div>` : ''}${T2('For KIECO EXCHANGE', 'عن KIECO EXCHANGE')}${ST.name ? `<br><b style="color:#0f172a">${esc(ST.name)}</b>` : ''}</div><div>${T2('For the company', 'عن الشركة')}</div></div></body></html>`);
     w.document.close();
   }

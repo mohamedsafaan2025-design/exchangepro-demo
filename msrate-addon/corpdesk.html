@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Corporate desk — MS Rate</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Cairo,Tahoma,sans-serif;color:#13234a}
+  main{max-width:1440px;margin:0 auto;padding:26px 22px 60px}
+  .eyebrow{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:800;letter-spacing:2px;color:#a9bcdc}
+  .eyebrow::before{content:"";width:22px;height:3px;border-radius:2px;background:#f7c21e}
+  h1{font-size:28px;font-weight:800;margin:6px 0 4px}
+  .sub{font-size:14px;margin:0 0 16px}
+  .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+  .col{display:flex;flex-direction:column;gap:14px;min-width:0}
+  .card{background:#fff;border-radius:16px;box-shadow:0 10px 30px rgba(5,20,60,.25);overflow:hidden;color:#13234a}
+  .ch{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;border-bottom:1px solid #edf1f8;flex-wrap:wrap}
+  .ch h2{margin:0;font-size:15.5px;font-weight:800;display:flex;align-items:center;gap:8px}
+  .ch .c{background:#fee2e2;color:#b91c1c;border-radius:999px;font-size:12px;padding:0 9px;line-height:22px}
+  .note{font-size:12px;color:#64748b;font-weight:700;padding:10px 16px}
+  table{border-collapse:collapse;width:100%;font-size:13px}
+  th{background:#f4f7fc;color:#475569;padding:7px 10px;font-weight:800;text-align:start;white-space:nowrap;font-size:12px}
+  td{padding:7px 10px;border-bottom:1px solid #eef2f7;vertical-align:middle}
+  td.n,th.n{text-align:end;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .tw{overflow-x:auto}
+  .tp{display:inline-block;border-radius:8px;padding:1px 8px;font-size:12px;font-weight:900;white-space:nowrap}
+  .tp.g{background:#dcfce7;color:#166534}.tp.y{background:#fef3c7;color:#92400e}.tp.r{background:#fee2e2;color:#b91c1c}.tp.x{background:#f1f5f9;color:#475569}
+  .btn{height:32px;border-radius:9px;border:0;font:inherit;font-weight:800;font-size:12.5px;padding:0 12px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none;white-space:nowrap;background:#eef2fb;color:#1d3a9a}
+  .btn.g{background:#16a34a;color:#fff}.btn.wa{background:#25d366;color:#fff}.btn.w{background:#f7c21e;color:#0c1d55}.btn:disabled{opacity:.5;cursor:default}
+  .in{height:32px;border:1.5px solid #d5ddec;border-radius:9px;font:inherit;font-weight:700;font-size:13px;padding:0 8px;width:110px;color:#13234a}
+  .none{padding:14px 16px;color:#64748b;font-weight:700;font-size:13px}
+  .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 16px}
+  .err{background:#fee2e2;color:#991b1b;border-radius:12px;padding:10px 14px;font-weight:800;margin-bottom:12px}
+  .sk{height:220px;border-radius:16px;background:rgba(255,255,255,.08)}
+  .stars{color:#f2a600;letter-spacing:1px;white-space:nowrap}
+  .tier{display:grid;grid-template-columns:70px repeat(3,minmax(0,1fr));gap:6px;align-items:center;padding:6px 16px;border-bottom:1px solid #f1f4fa;font-size:12.5px;font-weight:700}
+  .tier .in{width:100%}
+  .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#0c1d55;color:#fff;padding:10px 18px;border-radius:12px;font-weight:800;z-index:50}
+  @media (max-width:1000px){.grid{grid-template-columns:1fr}}
+  @media (max-width:700px){main{padding:18px 12px 100px}h1{font-size:23px}}
+</style>
+</head>
+<body>
+<main>
+  <div class="eyebrow" id="eb">CORPORATE</div><h1 id="h1">Corporate desk</h1><p class="sub" id="sub"></p>
+  <div id="err"></div>
+  <div id="app"><div class="sk"></div></div>
+</main>
+<script>
+(() => {
+  const AR = (localStorage.getItem('msr-lang') || '') === 'ar';
+  if (AR) document.documentElement.dir = 'rtl';
+  const T = { CORPORATE: 'الشركات', 'Corporate desk': 'مكتب الشركات', subTxt: 'المركز المفتوح، الصفقات الكبيرة، إرسال السعر، ترتيب الشركات، السعر حسب المبلغ وتقييم الشركات',
+    'Open position today': 'المركز المفتوح اليوم', Currency: 'العملة', Bought: 'اشترينا', Sold: 'بعنا', Net: 'الصافي', Limit: 'الحد', Deals: 'صفقات', long: 'زيادة', short: 'نقص', 'Save limits': 'احفظ الحدود',
+    posNote: 'من الصفقات المقبولة اليوم. فوق الحد يوصل تنبيه لجوال الأدمن مرة باليوم.', 'No deals today': 'ما فيه صفقات اليوم',
+    'Large deals (AML)': 'الصفقات الكبيرة (AML)', 'Review from': 'المراجعة من', KWD: 'د.ك', Save: 'احفظ', Reviewed: 'تمت المراجعة', 'Mark reviewed': 'تمت المراجعة', 'Needs review': 'تحتاج مراجعة', Undo: 'تراجع',
+    amlOff: 'اكتب المبلغ (د.ك) اللي فوقه الصفقة تحتاج مراجعة.', 'No large deals': 'ما فيه صفقات كبيرة', 'Review note (optional)': 'ملاحظة المراجعة (اختياري)',
+    "Send today's price": 'إرسال سعر اليوم', sendNote: 'زر لكل شركة يفتح الواتس بالرسالة جاهزة. أنت اللي ترسل، والسيستم يحفظ إنه انرسل اليوم.', 'Sent': 'انرسل', 'No phone': 'ما فيه رقم', 'Mark sent': 'انرسل',
+    'Company ranking': 'ترتيب الشركات', Company: 'الشركة', 'This month': 'هالشهر', 'Last month': 'الشهر اللي قبل', Profit: 'الربح', 'Share picture': 'شير صورة', 'No deals this month': 'ما فيه صفقات هالشهر',
+    'Price by amount': 'السعر حسب المبلغ', tierNote: 'لكل عملة لين 3 شرائح: «لين مبلغ» و«أفضل بـ فلس». الشريحة الأخيرة بدون مبلغ = فوقها. تنطبق على عروض الأسعار لما السعر ما ينكتب يدوي.', 'Up to': 'لين', 'better by (fils)': 'أفضل بـ (فلس)', 'Save tiers': 'احفظ الشرائح', above: 'فوق',
+    'Company ratings': 'تقييم الشركات', rateNote: 'تأكيد الصفقة فيه رابط تقييم. التقييم 2 أو أقل يوصل تنبيه للأدمن.', 'No ratings yet': 'ما فيه تقييمات للحين', 'By company': 'حسب الشركة', 'By staff': 'حسب الموظف', Latest: 'آخر التقييمات',
+    Saved: 'انحفظ', 'Could not load': 'ما قدرنا نحمّل', buy: 'شراء', sell: 'بيع' };
+  const EN = { posNote: 'From the deals accepted today. Over the limit, the admin phones get one alert a day.', amlOff: 'Type the amount (KWD) from which a deal needs a review.',
+    sendNote: 'One button per company opens WhatsApp with the message ready. You press send; the system only notes it was sent today.',
+    tierNote: 'Up to 3 steps per currency: "up to" an amount and "better by" fils. The last step with no amount = above. Used in quotes when the rate is not typed by hand.',
+    rateNote: 'The deal confirmation carries a rating link. A rating of 2 or less alerts the admin.' };
+  const t = (s) => (AR && T[s]) || EN[s] || s;
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const dmy = (iso) => { const d = new Date(Date.parse(iso) + 3 * 3600e3), p = (n) => String(n).padStart(2, '0'); return `${p(d.getUTCDate())}/${p(d.getUTCMonth() + 1)}/${String(d.getUTCFullYear()).slice(2)}`; };
+  const n0 = (v) => (+v || 0).toLocaleString('en-US', { maximumFractionDigits: 0 }), n3 = (v) => (+v || 0).toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+  const toast = (m) => { const d = document.createElement('div'); d.className = 'toast'; d.textContent = m; document.body.appendChild(d); setTimeout(() => d.remove(), 2200); };
+  $('eb').textContent = t('CORPORATE'); $('h1').textContent = t('Corporate desk'); $('sub').textContent = AR ? T.subTxt : 'Open position, large deals, sending the price, company ranking, price by amount and company ratings';
+  const post = async (b) => { const r = await fetch('/api/x/corpdesk', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || r.status); return j; };
+  let D = null;
+  async function load() {
+    try { const r = await fetch('/api/x/corpdesk', { credentials: 'same-origin', cache: 'no-store' }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || r.status); D = j; draw(); }
+    catch (e) { $('app').innerHTML = ''; $('err').innerHTML = `<div class="err">${esc(t('Could not load'))}: ${esc(e.message)}</div>`; }
+  }
+  const card = (title, body, right = '') => `<div class="card"><div class="ch"><h2>${title}</h2>${right}</div>${body}</div>`;
+  function draw() {
+    const C = D.cost;
+    // 📊 position
+    const pos = D.position.length ? `<div class="tw"><table><thead><tr><th>${t('Currency')}</th><th class="n">${t('Bought')}</th><th class="n">${t('Sold')}</th><th class="n">${t('Net')}</th><th class="n">${t('Deals')}</th><th class="n">${t('Limit')}</th></tr></thead><tbody>${D.position.map((x) => {
+      const over = x.lim > 0 && Math.abs(x.net) > x.lim, cls = !x.net ? 'x' : over ? 'r' : 'g';
+      return `<tr><td><b>${x.c}</b></td><td class="n">${n0(x.bought)}</td><td class="n">${n0(x.sold)}</td><td class="n"><span class="tp ${cls}">${x.net > 0 ? '+' : ''}${n0(x.net)} ${x.net ? t(x.net > 0 ? 'long' : 'short') : ''}</span></td><td class="n">${x.n}</td>
+        <td class="n">${C ? `<input class="in" data-lim="${x.c}" inputmode="numeric" value="${x.lim || ''}" placeholder="—">` : x.lim ? n0(x.lim) : '—'}</td></tr>`; }).join('')}</tbody></table></div>` : `<div class="none">${t('No deals today')}</div>`;
+    const posAdd = C ? `<div class="row"><select class="in" id="limC">${D.curs.filter((c) => !D.position.some((x) => x.c === c)).map((c) => `<option>${c}</option>`).join('')}</select><input class="in" id="limV" inputmode="numeric" placeholder="${t('Limit')}"><button class="btn g" id="limS">${t('Save limits')}</button></div>` : '';
+    // 🚩 large deals
+    const A = D.aml, amlHead = C ? `<span class="row" style="padding:0">${t('Review from')} <input class="in" id="amlV" inputmode="numeric" value="${A.kwd || ''}" placeholder="0"> ${t('KWD')} <button class="btn" id="amlS">${t('Save')}</button></span>` : (A.kwd ? `<span class="tp x">≥ ${n0(A.kwd)} ${t('KWD')}</span>` : '');
+    const open = A.list.filter((x) => !x.ok).length;
+    const aml = !A.kwd ? `<div class="none">${t('amlOff')}</div>` : A.list.length ? `<div class="tw"><table><tbody>${A.list.map((x) => `<tr><td>${dmy(x.at)}</td><td><b>${esc(x.company || '—')}</b><br><span style="font-size:11.5px;color:#64748b">${t(x.side)} ${x.c} ${n0(x.amt)} · ${esc(x.by)}</span></td><td class="n"><b>${n3(x.kwd)}</b></td>
+      <td class="n">${x.ok ? `<span class="tp g" title="${esc(x.ok.note || '')}">✓ ${esc(x.ok.by)}</span>${C ? ` <button class="btn" data-undo="${x.id}">${t('Undo')}</button>` : ''}` : C ? `<button class="btn w" data-ok="${x.id}">${t('Mark reviewed')}</button>` : `<span class="tp r">${t('Needs review')}</span>`}</td></tr>`).join('')}</tbody></table></div>` : `<div class="none">${t('No large deals')}</div>`;
+    // 📣 send the price
+    const sentN = D.send.filter((x) => x.sent).length;
+    const send = D.send.length ? `<div class="tw"><table><tbody>${D.send.map((x) => `<tr><td><b>${esc(x.name)}</b>${x.d ? ` <span class="tp x">−${x.d}</span>` : ''}</td><td class="n">${x.phones.length ? x.phones.map((p, i) => `<button class="btn wa" data-wa="${x.id}" data-mob="${p.mob}">🟢 ${esc(p.n || 'WhatsApp')}</button>`).join(' ') : `<span class="tp x">${t('No phone')}</span>`}</td>
+      <td class="n">${x.sent ? `<span class="tp g">✓ ${t('Sent')}</span> <button class="btn" data-unsent="${x.id}">${t('Undo')}</button>` : `<button class="btn" data-sent="${x.id}">${t('Mark sent')}</button>`}</td></tr>`).join('')}</tbody></table></div>` : `<div class="none">—</div>`;
+    // 🏆 ranking
+    const rank = D.rank.length ? `<div class="tw"><table><thead><tr><th>#</th><th>${t('Company')}</th><th class="n">${t('This month')}</th><th class="n">${t('Deals')}</th><th class="n">${t('Last month')}</th>${C ? `<th class="n">${t('Profit')}</th>` : ''}</tr></thead><tbody>${D.rank.slice(0, 15).map((x, i) => {
+      const ch = x.prev ? Math.round(((x.kwd - x.prev) / x.prev) * 100) : null;
+      return `<tr><td>${['🥇', '🥈', '🥉'][i] || i + 1}</td><td><b>${esc(x.name)}</b></td><td class="n"><b>${n3(x.kwd)}</b></td><td class="n">${x.n}</td><td class="n">${n3(x.prev)} ${ch != null ? `<span class="tp ${ch >= 0 ? 'g' : 'r'}">${ch >= 0 ? '▲' : '▼'} ${Math.abs(ch)}%</span>` : ''}</td>${C ? `<td class="n">${n3(x.p)}</td>` : ''}</tr>`; }).join('')}</tbody></table></div>` : `<div class="none">${t('No deals this month')}</div>`;
+    // 📶 tiers
+    const tierRows = D.curs.map((c) => { const L = (D.tiers[c] || []).concat([{}, {}, {}]).slice(0, 3);
+      return `<div class="tier"><b>${c}</b>${L.map((x, i) => `<span><input class="in" data-tc="${c}" data-ti="${i}" data-k="upTo" inputmode="numeric" placeholder="${i === 2 ? t('above') : t('Up to')}" value="${x.upTo ?? ''}" ${C ? '' : 'disabled'}><input class="in" style="margin-top:4px" data-tc="${c}" data-ti="${i}" data-k="f" inputmode="decimal" placeholder="${t('better by (fils)')}" value="${x.f ?? ''}" ${C ? '' : 'disabled'}></span>`).join('')}</div>`; }).join('');
+    // ⭐ ratings
+    const R = D.ratings, st = (v) => '★'.repeat(Math.round(v)) + '☆'.repeat(5 - Math.round(v));
+    const rates = R.n ? `<div class="tw"><table><thead><tr><th>${t('By company')}</th><th class="n"></th></tr></thead><tbody>${R.byCo.slice(0, 8).map((x) => `<tr><td>${esc(x.name)}</td><td class="n"><span class="stars">${st(x.avg)}</span> ${x.avg} · ${x.n}</td></tr>`).join('')}</tbody></table>
+      <table><thead><tr><th>${t('By staff')}</th><th class="n"></th></tr></thead><tbody>${R.byStaff.slice(0, 8).map((x) => `<tr><td>${esc(x.by)}</td><td class="n"><span class="stars">${st(x.avg)}</span> ${x.avg} · ${x.n}</td></tr>`).join('')}</tbody></table>
+      <table><thead><tr><th>${t('Latest')}</th><th class="n"></th></tr></thead><tbody>${R.last.map((x) => `<tr><td>${dmy(x.at)} · <b>${esc(x.company)}</b>${x.note ? `<br><span style="font-size:11.5px;color:#64748b">${esc(x.note)}</span>` : ''}</td><td class="n"><span class="stars">${st(x.s)}</span></td></tr>`).join('')}</tbody></table></div>` : `<div class="none">${t('No ratings yet')}</div>`;
+    $('app').innerHTML = `<div class="grid"><div class="col">
+      ${card('📊 ' + t('Open position today'), pos + posAdd + `<div class="note">${t('posNote')}</div>`)}
+      ${card('🚩 ' + t('Large deals (AML)') + (open ? ` <span class="c">${open}</span>` : ''), aml, amlHead)}
+      ${card('🏆 ' + t('Company ranking') + ` <span class="tp x">${D.month}</span>`, rank, D.rank.length ? `<button class="btn g" id="rkPic">📸 ${t('Share picture')}</button>` : '')}
+    </div><div class="col">
+      ${card("📣 " + t("Send today's price") + ` <span class="tp ${sentN === D.send.length && sentN ? 'g' : 'x'}">${sentN}/${D.send.length}</span>`, send + `<div class="note">${t('sendNote')}</div>`)}
+      ${card('📶 ' + t('Price by amount'), tierRows + `<div class="note">${t('tierNote')}</div>`, C ? `<button class="btn g" id="tierS">${t('Save tiers')}</button>` : '')}
+      ${card('⭐ ' + t('Company ratings') + (R.avg ? ` <span class="tp y">${R.avg} / 5 · ${R.n}</span>` : ''), rates + `<div class="note">${t('rateNote')}</div>`)}
+    </div></div>`;
+    wire();
+  }
+  const act = async (b, again = true) => { try { await post(b); toast('✓ ' + t('Saved')); if (again) load(); } catch (e) { toast(e.message); } };
+  function wire() {
+    const el = (id) => $(id);
+    if (el('limS')) el('limS').onclick = () => { const L = {}; document.querySelectorAll('[data-lim]').forEach((i) => { if (+i.value > 0) L[i.dataset.lim] = +i.value; }); if (+el('limV').value > 0) L[el('limC').value] = +el('limV').value; act({ act: 'poslim', lim: L }); };
+    document.querySelectorAll('[data-lim]').forEach((i) => i.addEventListener('change', () => el('limS') && el('limS').click()));
+    if (el('amlS')) el('amlS').onclick = () => act({ act: 'aml', kwd: +el('amlV').value || 0 });
+    document.querySelectorAll('[data-ok]').forEach((b) => (b.onclick = () => { const note = prompt(t('Review note (optional)'), ''); if (note === null) return; act({ act: 'amlok', id: b.dataset.ok, note }); }));
+    document.querySelectorAll('[data-undo]').forEach((b) => (b.onclick = () => act({ act: 'amlok', id: b.dataset.undo, undo: true })));
+    document.querySelectorAll('[data-sent]').forEach((b) => (b.onclick = () => act({ act: 'sent', cid: b.dataset.sent })));
+    document.querySelectorAll('[data-unsent]').forEach((b) => (b.onclick = () => act({ act: 'sent', cid: b.dataset.unsent, undo: true })));
+    // the button opens WhatsApp with this company's prices (its own discount included); staff press send there
+    document.querySelectorAll('[data-wa]').forEach((b) => (b.onclick = async () => {
+      const w = window.open('about:blank', '_blank'); let text = D.text;
+      try { text = (await post({ act: 'text', cid: b.dataset.wa })).text || text; } catch (e) {}
+      const msg = `${AR ? 'أسعار اليوم' : "Today's rates"} · ${dmy(new Date().toISOString())}\n${text}`, u = `https://wa.me/${b.dataset.mob}?text=${encodeURIComponent(msg)}`;
+      if (w) w.location.href = u; else location.href = u;
+      act({ act: 'sent', cid: b.dataset.wa });
+    }));
+    if (el('tierS')) el('tierS').onclick = () => { const TT = {}; document.querySelectorAll('[data-tc]').forEach((i) => { const c = i.dataset.tc, k = i.dataset.k, ix = +i.dataset.ti; (TT[c] = TT[c] || [{}, {}, {}])[ix][k] = i.value.trim(); });
+      const out = {}; for (const [c, L] of Object.entries(TT)) { const rows = L.filter((x) => x.f !== '' && x.f != null).map((x) => ({ upTo: x.upTo === '' || x.upTo == null ? null : +x.upTo, f: +x.f })); if (rows.length) out[c] = rows; } act({ act: 'tiers', tiers: out }); };
+    if (el('rkPic')) el('rkPic').onclick = () => rankPic();
+  }
+  async function rankPic() {
+    const L = D.rank.slice(0, 8), W = 1080, H = 260 + L.length * 96 + 60, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d'), F = (w, s) => `${w} ${s}px Cairo, Tahoma, sans-serif`;
+    g.fillStyle = '#0b1f5c'; g.fillRect(0, 0, W, H); const gr = g.createLinearGradient(0, 0, W, 0); gr.addColorStop(0, '#ffe066'); gr.addColorStop(1, '#f2a600'); g.fillStyle = gr; g.fillRect(0, 0, W, 10);
+    g.direction = AR ? 'rtl' : 'ltr'; const X = (x) => (AR ? W - x : x), S0 = AR ? 'right' : 'left', E0 = AR ? 'left' : 'right';
+    g.textAlign = S0; g.fillStyle = '#ffd84d'; g.font = F(800, 26); g.fillText(t('CORPORATE'), X(60), 78); g.fillStyle = '#fff'; g.font = F(900, 52); g.fillText(t('Company ranking'), X(60), 146); g.fillStyle = '#a9bcdc'; g.font = F(700, 28); g.fillText(D.month, X(60), 192);
+    const mx = Math.max(1, ...L.map((x) => x.kwd));
+    L.forEach((x, i) => { const y = 250 + i * 96; g.fillStyle = 'rgba(255,255,255,.07)'; g.beginPath(); g.roundRect(60, y, 960, 80, 16); g.fill();
+      const w = Math.max(8, Math.round((x.kwd / mx) * 940)); g.fillStyle = i === 0 ? 'rgba(255,216,77,.28)' : 'rgba(59,142,240,.28)'; g.beginPath(); g.roundRect(AR ? 1020 - w : 60, y, w, 80, 16); g.fill();
+      g.textAlign = S0; g.fillStyle = i === 0 ? '#ffd84d' : '#fff'; g.font = F(900, 30); g.fillText(`${['🥇', '🥈', '🥉'][i] || i + 1 + '.'}  ${x.name}`.slice(0, 40), X(84), y + 52);
+      g.textAlign = E0; g.fillStyle = '#fff'; g.font = F(900, 30); g.fillText(`${n3(x.kwd)} ${t('KWD')}`, X(996), y + 52); });
+    let blob = await new Promise((ok) => cv.toBlob(ok, 'image/png')); const K = window.KIECO, name = `corporate-ranking-${D.month}.png`;
+    try { if (K && K.mark) blob = await K.mark(blob, 'Corporate'); const r = K && K.waImage ? await K.waImage(blob, name) : 'failed'; if (r === 'failed') { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); } } catch (e) { toast(e.message); }
+  }
+  load();
+})();
+</script>
+<script src="/ms.js"></script>
+</body>
+</html>

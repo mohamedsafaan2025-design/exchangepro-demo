@@ -23,9 +23,11 @@ const kwMonth = (iso) => new Date(Date.parse(iso) + 3 * 3600e3).toISOString().sl
 const rTok = (n) => { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789', b = crypto.getRandomValues(new Uint8Array(n)); return [...b].map((x) => a[x % a.length]).join(''); };
 // 📏 monthly limit per company: typed here (x:corp:lim:<co>), else the "expected monthly amount" from its KYC; used = accepted quotes this month
 const usedOf = (Q, cid, month) => Math.round(Q.filter((q) => q.cid === cid && qState(q) === 'accepted' && kwMonth(q.at) === month).reduce((s, q) => s + (+q.kwd || 0), 0) * 1000) / 1000;
+// 📶 price by amount: kv x:corp:tier:<co> = { USD: [{ upTo, f }] } — f = fils per unit better for amounts up to upTo (null = above)
+export const tierFils = (T, c, amt) => { const L = (T && T[c]) || []; for (const x of L) if (x && (x.upTo == null || amt <= +x.upTo)) return +x.f || 0; return 0; };
 // 🔔 a phone alert to the admins (the push itself is empty: the phone reads /api/changes, which shows the newest alert)
 async function corpNotify(env, co, t, b, push) { const k = `x:corp:alert:${co}`, st = P(await kvGet(env, k), { sent: {} }); st.last = { id: 'r' + Date.now(), at: new Date().toISOString(), t, b }; await kvPut(env, k, st).run(); if (push) await push(co).catch(() => {}); }
-const corpCos0 = async (env, co) => { const M = P(await kvGet(env, `x:corp:cm:${co}`), {}); return P(await kvGet(env, `x:corp:regs:${co}`), []).filter((x) => x.st === 'authorized' || x.review).map((x) => ({ id: x.id, name: x.name, d: (M[x.id] || {}).d || 0, risk: x.risk || '' })).sort((a, b) => a.name.localeCompare(b.name)); };
+export const corpCos0 = async (env, co) => { const M = P(await kvGet(env, `x:corp:cm:${co}`), {}); return P(await kvGet(env, `x:corp:regs:${co}`), []).filter((x) => x.st === 'authorized' || x.review).map((x) => ({ id: x.id, name: x.name, d: (M[x.id] || {}).d || 0, risk: x.risk || '' })).sort((a, b) => a.name.localeCompare(b.name)); };
 const corpCos = async (env, co) => { const L = await corpCos0(env, co), LIM = P(await kvGet(env, `x:corp:lim:${co}`), {}), IX = P(await kvGet(env, `x:corp:regs:${co}`), []), Q = P(await kvGet(env, `x:corp:q:${co}`), []), mo = kwMonth(new Date().toISOString());
   return L.map((c) => { const ix = IX.find((x) => x.id === c.id) || {}, set = +LIM[c.id] || 0; return { ...c, lim: set || +ix.amt || 0, limSrc: set ? 'set' : ix.amt ? 'kyc' : '', used: usedOf(Q, c.id, mo) }; }); };
 const num = (v) => { const n = typeof v === 'number' ? v : parseFloat(String(v ?? '').replace(/,/g, '')); return isFinite(n) ? n : null; };
@@ -58,7 +60,7 @@ export const canSee = (me) => (me.kxc ? me.kxc.see : me.admin || me.pages.includ
 const canEdit = (me) => (me.kxc ? me.kxc.edit : me.admin || me.perms.includes('ratelist.edit'));
 const canQuote = (me) => (me.kxc ? me.kxc.quote : canSee(me));
 
-async function market(env, co) {
+export async function market(env, co) {
   const [cbk, world, posts] = await Promise.all([kvGet(env, 'cbk'), kvGet(env, 'world:cache:KWD'), kvGet(env, `co:${co}:posts:state`)]);
   const c = P(cbk, {}), w = P(world, {}), F = {}, N = {};
   (c.rows || []).forEach((r) => { if (r && r.code && r.fils > 0) { F[r.code] = r.fils / 1000; N[r.code] = r.name || r.code; } });
@@ -75,7 +77,7 @@ function ibrNow(m, cur) {
 const toKwd = (cur, usdK, ibr) => (cur === 'USD' ? usdK : usdK > 0 && ibr > 0 ? (DIRECT.has(cur) ? usdK * ibr : usdK / ibr) : null);
 const r6 = (v) => (v == null ? null : Math.round(v * 1e8) / 1e8);
 
-function rowsOf(cfg, m) {
+export function rowsOf(cfg, m) {
   const base = cfg.base === 'cbk' ? 'cbk' : 'ib';
   return (cfg.cur || []).map((x) => {
     const now = ibrNow(m, x.c), ibr = x.c === 'USD' ? 1 : num(x.ibr) || now.v;
@@ -151,7 +153,7 @@ export async function corpTick(env, push) {
   }
 }
 export async function corpAlert(env, co) { const st = P(await kvGet(env, `x:corp:alert:${co}`), {}); return st.last && Date.now() - Date.parse(st.last.at) < 3 * 3600e3 ? st.last : null; }
-async function load(env, co) {
+export async function load(env, co) {
   const c = P(await kvGet(env, `x:corp:${co}`), null);
   if (c && Array.isArray(c.cur)) return c;
   return { usdIb: null, usdCbk: null, base: 'ib', dec: 6, cur: DEF.map((x) => ({ c: x, ms: 0, mb: 0, on: true })), at: null, by: null };
@@ -351,14 +353,14 @@ export async function corpApi(req, env, me, url, push = async () => {}) {
     const LN = Array.isArray(b.lines) && b.lines.length ? b.lines.slice(0, 12) : [{ c: b.c, amt: b.amt, side: b.side, rate: b.rate }];
     const cos = await corpCos(env, co), pick = cos.find((x) => x.id === b.cid) || cos.find((x) => x.name.toLowerCase() === String(b.company || '').trim().toLowerCase());
     const rows = rowsOf(cfg, m), mins = Math.min(24 * 60, Math.max(5, Math.round(+b.mins || 60))), until = new Date(Date.now() + mins * 6e4).toISOString();
-    const base = Date.now().toString(36), made = [];
+    const base = Date.now().toString(36), made = [], TIERS = P(await kvGet(env, `x:corp:tier:${co}`), {});
     for (const [i, l] of LN.entries()) {
       const c = String(l.c || '').toUpperCase(), amt = num(l.amt), side = l.side === 'buy' ? 'buy' : 'sell', r = rows.find((x) => x.c === c);
       if (!r) return J({ error: 'Pick a currency' + (LN.length > 1 ? ` (line ${i + 1})` : '') }, 400);
       if (!(amt > 0 && amt < 1e10)) return J({ error: 'Type the amount' + (LN.length > 1 ? ` (${c})` : '') }, 400);
-      const adj = pick && pick.d ? (side === 'sell' ? -1 : 1) * pick.d / 1000 : 0, rate = num(l.rate) || (r[side] != null ? r6(r[side] + adj) : null);
+      const tf = tierFils(TIERS, c, amt), adj = (pick && pick.d ? (side === 'sell' ? -1 : 1) * pick.d / 1000 : 0) + (side === 'sell' ? -1 : 1) * tf / 1000, rate = num(l.rate) || (r[side] != null ? r6(r[side] + adj) : null);
       if (!(rate > 0)) return J({ error: 'No rate for ' + c }, 400);
-      made.push({ id: 'q' + base + (LN.length > 1 ? String.fromCharCode(97 + i) : ''), at, by: me.name || me.u, company: pick ? pick.name : String(b.company || '').slice(0, 80), cid: pick ? pick.id : '', c, side, amt, rate, kwd: Math.round(amt * rate * 1000) / 1000, cost: r.cost, list: r[side], until, valid: kwTime(until), st: 'sent', re: String(b.re || '').slice(0, 20) || undefined });
+      made.push({ id: 'q' + base + (LN.length > 1 ? String.fromCharCode(97 + i) : ''), at, by: me.name || me.u, company: pick ? pick.name : String(b.company || '').slice(0, 80), cid: pick ? pick.id : '', c, side, amt, rate, kwd: Math.round(amt * rate * 1000) / 1000, cost: r.cost, list: r[side], until, valid: kwTime(until), st: 'sent', re: String(b.re || '').slice(0, 20) || undefined, tier: (!num(l.rate) && tf) || undefined });
     }
     if (made.length > 1) for (const q of made) q.g = made[0].id;
     if (b.bn && pick) { const bn = (await bnOf(env, co, pick.id)).find((x) => x.id === b.bn); if (bn) for (const q of made) q.bn = bn; }
