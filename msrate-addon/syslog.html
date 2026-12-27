@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Activity log — MS Rate</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Cairo,Tahoma,sans-serif;color:#13234a}
+  main{max-width:1440px;margin:0 auto;padding:26px 22px 60px}
+  .eyebrow{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:800;letter-spacing:2px;color:#a9bcdc}
+  .eyebrow::before{content:"";width:22px;height:3px;border-radius:2px;background:#f7c21e}
+  h1{font-size:28px;font-weight:800;margin:6px 0 4px}
+  .sub{font-size:14px;margin:0 0 16px}
+  .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+  .col{display:flex;flex-direction:column;gap:14px;min-width:0}
+  .card{background:#fff;border-radius:16px;box-shadow:0 10px 30px rgba(5,20,60,.25);overflow:hidden;color:#13234a}
+  .ch{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;border-bottom:1px solid #edf1f8;flex-wrap:wrap}
+  .ch h2{margin:0;font-size:15.5px;font-weight:800;display:flex;align-items:center;gap:8px}
+  .ch .c{background:#fee2e2;color:#b91c1c;border-radius:999px;font-size:12px;padding:0 9px;line-height:22px}
+  .note{font-size:12px;color:#64748b;font-weight:700;padding:10px 16px}
+  table{border-collapse:collapse;width:100%;font-size:13px}
+  th{background:#f4f7fc;color:#475569;padding:7px 10px;font-weight:800;text-align:start;white-space:nowrap;font-size:12px}
+  td{padding:7px 10px;border-bottom:1px solid #eef2f7;vertical-align:middle}
+  td.n,th.n{text-align:end;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .tw{overflow-x:auto}
+  .tp{display:inline-block;border-radius:8px;padding:1px 8px;font-size:12px;font-weight:900;white-space:nowrap}
+  .tp.g{background:#dcfce7;color:#166534}.tp.y{background:#fef3c7;color:#92400e}.tp.r{background:#fee2e2;color:#b91c1c}.tp.x{background:#f1f5f9;color:#475569}
+  .btn{height:32px;border-radius:9px;border:0;font:inherit;font-weight:800;font-size:12.5px;padding:0 12px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none;white-space:nowrap;background:#eef2fb;color:#1d3a9a}
+  .btn.g{background:#16a34a;color:#fff}.btn.wa{background:#25d366;color:#fff}.btn.w{background:#f7c21e;color:#0c1d55}.btn:disabled{opacity:.5;cursor:default}
+  .in{height:32px;border:1.5px solid #d5ddec;border-radius:9px;font:inherit;font-weight:700;font-size:13px;padding:0 8px;width:110px;color:#13234a}
+  .none{padding:14px 16px;color:#64748b;font-weight:700;font-size:13px}
+  .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 16px}
+  .err{background:#fee2e2;color:#991b1b;border-radius:12px;padding:10px 14px;font-weight:800;margin-bottom:12px}
+  .sk{height:220px;border-radius:16px;background:rgba(255,255,255,.08)}
+  .stars{color:#f2a600;letter-spacing:1px;white-space:nowrap}
+  .tier{display:grid;grid-template-columns:70px repeat(3,minmax(0,1fr));gap:6px;align-items:center;padding:6px 16px;border-bottom:1px solid #f1f4fa;font-size:12.5px;font-weight:700}
+  .tier .in{width:100%}
+  .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#0c1d55;color:#fff;padding:10px 18px;border-radius:12px;font-weight:800;z-index:50}
+  @media (max-width:1000px){.grid{grid-template-columns:1fr}}
+  @media (max-width:700px){main{padding:18px 12px 100px}h1{font-size:23px}}
+  .bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:12px 16px;border-bottom:1px solid #edf1f8}
+  .in{width:auto}
+  td small{color:#64748b;font-weight:700}
+</style>
+</head>
+<body>
+<main>
+  <div class="eyebrow" id="eb">OVERVIEW</div><h1 id="h1">Activity log</h1><p class="sub" id="sub"></p>
+  <div id="err"></div>
+  <div class="card" style="margin-bottom:14px"><div class="ch"><h2 id="secH">🔒 Sign out when the device is left alone</h2><span class="row" style="padding:0"><input class="in" id="idle" inputmode="numeric" style="width:80px"> <span id="minT">minutes (0 = off)</span> <button class="btn g" id="idleS">Save</button></span></div><div class="note" id="secN"></div></div>
+  <div class="card"><div class="bar"><input class="in" type="date" id="from"><input class="in" type="date" id="to"><select class="in" id="by"></select><input class="in" id="q" type="search" style="width:180px"><span class="tp x" id="cnt"></span></div><div class="tw"><table><thead><tr><th id="thW">When</th><th id="thB">Who</th><th id="thA">What</th><th id="thD">Details</th></tr></thead><tbody id="tb"></tbody></table></div></div>
+</main>
+<script>
+(() => {
+  const AR = (localStorage.getItem('msr-lang') || '') === 'ar'; if (AR) document.documentElement.dir = 'rtl';
+  const t = (en, ar) => (AR ? ar : en), $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const p2 = (n) => String(n).padStart(2, '0'), kw = (ms) => new Date(ms + 3 * 3600e3), iso = (d) => d.toISOString().slice(0, 10);
+  const when = (ms) => { const d = kw(ms); return `${p2(d.getUTCDate())}/${p2(d.getUTCMonth() + 1)}/${String(d.getUTCFullYear()).slice(2)} ${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}`; };
+  $('eb').textContent = t('OVERVIEW', 'نظرة عامة'); $('h1').textContent = t('Activity log', 'سجل النشاط'); $('sub').textContent = t('Who changed what in the system, and when. Only saved changes are kept, never the values typed.', 'مين غيّر وش في السيستم ومتى. ينحفظ التعديل بس، مو القيم اللي انكتبت.');
+  $('secH').textContent = '🔒 ' + t('Sign out when the device is left alone', 'خروج تلقائي إذا الجهاز ما انلمس'); $('minT').textContent = t('minutes (0 = off)', 'دقيقة (0 = مقفول)'); $('idleS').textContent = t('Save', 'احفظ');
+  $('secN').textContent = t('For shared branch computers: after this many minutes with no mouse, keys or touch, the user is signed out (a warning shows a minute before). Applies to everyone.', 'لأجهزة الفروع المشتركة: بعد هالدقائق بدون ماوس أو كيبورد أو لمس، يطلع المستخدم من السيستم (يطلع تنبيه قبلها بدقيقة). ينطبق على الكل.');
+  $('thW').textContent = t('When', 'الوقت'); $('thB').textContent = t('Who', 'مين'); $('thA').textContent = t('What', 'وش'); $('thD').textContent = t('Details', 'التفاصيل'); $('q').placeholder = t('Filter…', 'فلتر…');
+  // friendly names for the parts of the system
+  const AREA = [[/^\/api\/x\/corpdesk/, '📊', 'Corporate desk', 'مكتب الشركات'], [/^\/api\/x\/corpreg|^\/api\/x\/creg/, '🏢', 'Companies', 'الشركات'], [/^\/api\/x\/corp/, '🏢', 'Corporate prices', 'أسعار الشركات'], [/sched|staff|hr|leave|att/, '👥', 'Staff & schedule', 'الموظفين والجدول'],
+    [/ratelist|rl/, '📋', 'Rate list', 'قائمة الأسعار'], [/cost/, '💰', 'Cost', 'التكلفة'], [/rate/, '💱', 'Rates', 'الأسعار'], [/inbox|cc|call/, '💬', 'Customer care', 'خدمة العملاء'], [/user|role|perm/, '🔐', 'Users & roles', 'المستخدمين والصلاحيات'], [/post|feed/, '🖼', 'Posts', 'المنشورات']];
+  const area = (p) => { const a = AREA.find((x) => x[0].test(p)); return a ? `${a[1]} ${t(a[2], a[3])}` : '⚙ ' + t('System', 'السيستم'); };
+  const today = iso(kw(Date.now())); $('from').value = iso(kw(Date.now() - 6 * 864e5)); $('to').value = today;
+  let ROWS = [], PPL = null;
+  async function load() {
+    const u = `/api/x/sys/log?from=${$('from').value}&to=${$('to').value}${$('by').value ? '&by=' + encodeURIComponent($('by').value) : ''}`;
+    const r = await fetch(u, { credentials: 'same-origin', cache: 'no-store' }); const j = await r.json().catch(() => ({}));
+    if (!r.ok) { $('err').innerHTML = `<div class="err">${esc(j.error || r.status)}</div>`; return; }
+    ROWS = j.rows; if (!PPL) { PPL = j.people; $('by').innerHTML = `<option value="">${t('Everyone', 'الكل')}</option>` + PPL.map((x) => `<option>${esc(x)}</option>`).join(''); } draw();
+  }
+  function draw() {
+    const q = $('q').value.trim().toLowerCase();
+    const L = ROWS.filter((x) => !q || [x.by, x.path, x.act, x.info, area(x.path)].join(' ').toLowerCase().includes(q));
+    $('cnt').textContent = L.length; $('tb').innerHTML = L.length ? L.map((x) => { let i = {}; try { i = JSON.parse(x.info || '{}'); } catch (e) {}
+      return `<tr><td style="white-space:nowrap">${when(x.at)}</td><td><b>${esc(x.by)}</b></td><td>${area(x.path)}<br><small>${esc(x.act)} · ${esc(x.path.replace(/^\/api\//, ''))}</small></td><td><small>${esc(Object.entries(i).map(([k, v]) => k + ': ' + v).join(' · '))}</small></td></tr>`; }).join('') : `<tr><td colspan="4" class="none">${t('Nothing in these days', 'ما فيه شي في هالأيام')}</td></tr>`;
+  }
+  ['from', 'to', 'by'].forEach((id) => $(id).addEventListener('change', load)); $('q').addEventListener('input', draw);
+  fetch('/api/x/sys/cfg', { credentials: 'same-origin' }).then((r) => r.json()).then((j) => { $('idle').value = j.idle || 0; }).catch(() => {});
+  $('idleS').onclick = async () => { const r = await fetch('/api/x/sys/idle', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ min: +$('idle').value || 0 }) }); $('idleS').textContent = r.ok ? '✓' : '✗'; setTimeout(() => ($('idleS').textContent = t('Save', 'احفظ')), 1500); };
+  load();
+})();
+</script>
+<script src="/ms.js"></script>
+</body>
+</html>

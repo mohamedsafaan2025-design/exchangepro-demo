@@ -446,6 +446,7 @@
         const j = await r.json(); if (!r.ok) throw new Error(j.error || r.status); toast(t('Saved') + ' · ' + j.saved); w.remove(); load(); } catch (x) { w.querySelector('.msg').textContent = x.message; ok.disabled = false; } });
   }
   // 🔁 the Transfers tab (staffinfo.html#moves) opens the transfers window
+  { const q0 = new URLSearchParams(location.search).get('q'); if (q0) setTimeout(() => { const f = document.getElementById('fQ'); if (f) { f.value = q0; f.dispatchEvent(new Event('input', { bubbles: true })); } }, 600); }
   const movesTab = () => { if (location.hash === '#moves') { movesDlg(); history.replaceState(null, '', location.pathname + location.search); } };
   addEventListener('hashchange', movesTab); setTimeout(movesTab, 600);
   document.addEventListener('click', (ev) => { const a = ev.target.closest('.kx-tabs a[href$="#moves"]'); if (a) { ev.preventDefault(); movesDlg(); } });

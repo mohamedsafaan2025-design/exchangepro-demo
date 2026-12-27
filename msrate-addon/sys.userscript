@@ -1,0 +1,131 @@
+;(() => {
+  // 🧭 on every system page (added to ms.js): search everything (Ctrl+K), 🔔 alerts, ⭐ favourite pages, sign-out when left alone, no-internet guard
+  if (window.__kxsys) return; window.__kxsys = 1;
+  const AR = () => (localStorage.getItem('msr-lang') || '') === 'ar';
+  const T = (en, ar) => (AR() ? ar : en);
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const dmy = (iso) => { const d = new Date(Date.parse(iso) + 3 * 3600e3), p = (n) => String(n).padStart(2, '0'); return `${p(d.getUTCDate())}/${p(d.getUTCMonth() + 1)}/${String(d.getUTCFullYear()).slice(2)} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`; };
+
+  // ---------- 📶 no internet: a red bar, and nothing is sent to be saved until it is back ----------
+  const of0 = window.fetch.bind(window);
+  window.fetch = (input, init) => {
+    const m = String((init && init.method) || (input && input.method) || 'GET').toUpperCase();
+    if (!navigator.onLine && m !== 'GET' && m !== 'HEAD') { netBar(); return Promise.resolve(new Response(JSON.stringify({ error: T('No internet — not saved. Try again when it is back.', 'ما فيه نت — ما انحفظ. جرّب لما يرجع النت.') }), { status: 503, headers: { 'Content-Type': 'application/json' } })); }
+    return of0(input, init);
+  };
+  let nb = null;
+  function netBar() {
+    if (!document.body) return;
+    if (!nb) { nb = document.createElement('div'); nb.className = 'kxnet'; document.body.appendChild(nb); }
+    if (navigator.onLine) { nb.dataset.ok = '1'; nb.textContent = '✓ ' + T('Back online', 'رجع النت'); setTimeout(() => { if (navigator.onLine && nb) { nb.remove(); nb = null; } }, 2500); }
+    else { delete nb.dataset.ok; nb.textContent = '📵 ' + T('No internet — changes will not be saved until it is back', 'ما فيه نت — التعديلات ما تنحفظ لين يرجع النت'); }
+  }
+  addEventListener('offline', netBar); addEventListener('online', () => { if (nb) netBar(); });
+
+  let CFG = null;
+  const api = (p, b) => of0('/api/x/sys/' + p, b ? { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) } : { credentials: 'same-origin', cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+
+  // ---------- 🔍 search everything ----------
+  let box = null, sel = 0, HITS = [], tq = 0;
+  const KIND = { page: ['📄', 'Page', 'صفحة'], company: ['🏢', 'Company', 'شركة'], quote: ['🧾', 'Quote', 'عرض سعر'], staff: ['👤', 'Staff', 'موظف'] };
+  function pages(q) {
+    const seen = new Set(), out = [];
+    document.querySelectorAll('a.sd-i[href]').forEach((a) => { const h = a.getAttribute('href'), t = (a.getAttribute('title') || a.textContent || '').trim(); if (!h || seen.has(h)) return; seen.add(h); if (t.toLowerCase().includes(q)) out.push({ k: 'page', t, s: '', href: h }); });
+    return out.slice(0, 8);
+  }
+  function openSearch() {
+    if (!box) {
+      box = document.createElement('div'); box.className = 'kxsr'; box.hidden = true;
+      box.innerHTML = `<div class="kxsr-c" role="dialog" aria-label="Search"><input type="search" class="kxsr-i" autocomplete="off"><div class="kxsr-l"></div><div class="kxsr-f"></div></div>`;
+      document.body.appendChild(box);
+      const inp = box.querySelector('input');
+      box.addEventListener('click', (e) => { if (e.target === box) closeSearch(); const a = e.target.closest('[data-i]'); if (a) go(+a.dataset.i); });
+      inp.addEventListener('input', () => { clearTimeout(tq); const q = inp.value.trim().toLowerCase(); HITS = q ? pages(q) : []; sel = 0; draw(); if (q.length >= 2) tq = setTimeout(async () => { const j = await api('search?q=' + encodeURIComponent(q)); if (j && inp.value.trim().toLowerCase() === q) { HITS = pages(q).concat(j.hits || []); draw(); } }, 250); });
+      inp.addEventListener('keydown', (e) => { if (e.key === 'ArrowDown') { sel = Math.min(HITS.length - 1, sel + 1); draw(); e.preventDefault(); } else if (e.key === 'ArrowUp') { sel = Math.max(0, sel - 1); draw(); e.preventDefault(); } else if (e.key === 'Enter') { go(sel); e.preventDefault(); } else if (e.key === 'Escape') closeSearch(); });
+    }
+    box.querySelector('input').placeholder = T('Search pages, companies, staff, quote No.…', 'ابحث عن صفحة، شركة، موظف، رقم عرض…');
+    box.querySelector('.kxsr-f').textContent = T('↑ ↓ to move · Enter to open · Esc to close', '↑ ↓ للتنقل · Enter للفتح · Esc للإغلاق');
+    box.dir = AR() ? 'rtl' : 'ltr'; box.hidden = false; HITS = []; draw(); const i = box.querySelector('input'); i.value = ''; i.focus();
+  }
+  const closeSearch = () => { if (box) box.hidden = true; };
+  function draw() {
+    const l = box.querySelector('.kxsr-l'), q = box.querySelector('input').value.trim();
+    l.innerHTML = HITS.length ? HITS.map((h, i) => { const K = KIND[h.k] || ['•', h.k, h.k]; return `<a data-i="${i}" class="${i === sel ? 'on' : ''}"><span class="ic">${K[0]}</span><span class="tx"><b>${esc(h.t)}</b>${h.s ? `<small>${esc(h.s)}</small>` : ''}</span><em>${T(K[1], K[2])}</em></a>`; }).join('')
+      : q ? `<div class="none">${T('Nothing found', 'ما لقينا شي')}</div>` : '';
+    const on = l.querySelector('.on'); if (on) on.scrollIntoView({ block: 'nearest' });
+  }
+  const go = (i) => { const h = HITS[i]; if (h) location.href = h.href; };
+  addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K')) { e.preventDefault(); if (box && !box.hidden) closeSearch(); else openSearch(); } });
+
+  // ---------- 🔔 alerts (admins) ----------
+  let pane = null;
+  async function openBell() {
+    if (!pane) { pane = document.createElement('div'); pane.className = 'kxnt'; document.body.appendChild(pane); pane.addEventListener('click', (e) => { if (e.target === pane) pane.hidden = true; }); }
+    pane.dir = AR() ? 'rtl' : 'ltr'; pane.hidden = false; pane.innerHTML = `<div class="kxnt-c"><div class="kxnt-h">🔔 ${T('Alerts', 'التنبيهات')}</div><div class="none">…</div></div>`;
+    const j = await api('notes'); if (!j) return;
+    pane.querySelector('.kxnt-c').innerHTML = `<div class="kxnt-h">🔔 ${T('Alerts', 'التنبيهات')}</div>` + (j.list.length ? j.list.map((x) => `<a href="${esc(x.href)}" class="${x.at > j.read ? 'new' : ''}"><b>${esc(x.t)}</b><small>${esc(dmy(x.at))}</small><span>${esc(x.b).replace(/\n/g, '<br>').slice(0, 900)}</span></a>`).join('') : `<div class="none">${T('No alerts yet', 'ما فيه تنبيهات')}</div>`);
+    await api('notes', { act: 'read' }); CFG.unread = 0; bells();
+  }
+
+  // ---------- ⭐ favourites ----------
+  const favSave = () => api('fav', { fav: CFG.fav });
+  function favs() {
+    const nav = document.querySelector('.sd-n'); if (!nav) return;
+    nav.querySelectorAll('a.sd-i[href]').forEach((a) => {
+      if (a.closest('.kxfav')) return; const h = a.getAttribute('href'); let st = a.querySelector('.kxst');
+      if (!st) { st = document.createElement('span'); st.className = 'kxst'; st.setAttribute('role', 'button');
+        st.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); const i = CFG.fav.indexOf(h); if (i >= 0) CFG.fav.splice(i, 1); else { if (CFG.fav.length >= 6) { alert(T('Up to 6 favourite pages', 'لين 6 صفحات مفضلة')); return; } CFG.fav.push(h); } favSave(); favs(); }); a.appendChild(st); }
+      const on = CFG.fav.includes(h), ch = on ? '★' : '☆'; if (st.textContent !== ch) st.textContent = ch; st.dataset.on = on ? '1' : ''; st.title = on ? T('Remove from favourites', 'شيل من المفضلة') : T('Add to favourites', 'ضيف للمفضلة');
+    });
+    let g = nav.querySelector('.kxfav'); const L = CFG.fav.map((h) => nav.querySelector(`.sd-g a.sd-i[href="${CSS.escape(h)}"]`)).filter(Boolean);
+    if (!L.length) { if (g) g.remove(); return; }
+    if (!g) { g = document.createElement('div'); g.className = 'kxfav'; nav.prepend(g); }
+    const key = L.map((a) => a.getAttribute('href')).join('|') + (AR() ? 'a' : 'e'); if (g.dataset.k === key) return; g.dataset.k = key;
+    g.innerHTML = `<div class="kxfav-h">⭐ ${T('Favourites', 'المفضلة')}</div>`; L.forEach((a) => { const c = a.cloneNode(true); c.querySelectorAll('.kxst,.kxmb').forEach((x) => x.remove()); g.appendChild(c); });
+  }
+
+  // ---------- buttons in the menu top ----------
+  function bells() {
+    const top = document.querySelector('.sd-top'); if (!top) return;
+    let w = top.querySelector('.kxtop'); if (!w) { w = document.createElement('span'); w.className = 'kxtop'; top.appendChild(w);
+      w.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; e.preventDefault(); if (b.dataset.k === 's') openSearch(); else openBell(); }); }
+    const html = `<button type="button" data-k="s" title="${T('Search everything (Ctrl+K)', 'ابحث في كل السيستم (Ctrl+K)')}">🔍</button>` + (CFG.admin ? `<button type="button" data-k="n" title="${T('Alerts', 'التنبيهات')}">🔔${CFG.unread ? `<b>${CFG.unread > 99 ? '99+' : CFG.unread}</b>` : ''}</button>` : '');
+    if (w.innerHTML !== html) w.innerHTML = html;
+  }
+
+  // ---------- 🔒 sign out when the device is left alone ----------
+  let lastAct = Date.now(), warn = null;
+  const touch = () => { lastAct = Date.now(); try { localStorage.setItem('kx-act', String(lastAct)); } catch (e) {} if (warn) { warn.remove(); warn = null; } };
+  function idleCheck() {
+    const min = +CFG.idle || 0; if (!min) return;
+    const other = +(localStorage.getItem('kx-act') || 0), last = Math.max(lastAct, other), left = last + min * 60e3 - Date.now();
+    if (left <= 0) { of0('/api/logout', { method: 'POST', credentials: 'same-origin' }).catch(() => {}).finally(() => location.replace('/')); return; }
+    if (left <= 60e3 && !warn) { warn = document.createElement('div'); warn.className = 'kxnet'; warn.dataset.w = '1'; warn.textContent = '🔒 ' + T('No activity — signing out in a minute. Move the mouse or tap to stay.', 'ما فيه حركة — بيطلعك من السيستم بعد دقيقة. حرّك الماوس أو المس الشاشة عشان تبقى.'); document.body.appendChild(warn); }
+  }
+
+  let q = 0;
+  const tick = () => { q = 0; bells(); favs(); };
+  const go0 = async () => {
+    const css = document.createElement('style');
+    css.textContent = `.kxnet{position:fixed;top:0;left:0;right:0;z-index:99999;background:#dc2626;color:#fff;font:800 14px Cairo,Tahoma,sans-serif;text-align:center;padding:8px 12px}.kxnet[data-ok]{background:#16a34a}.kxnet[data-w]{background:#f59e0b;color:#1a1a1a}
+    .kxtop{display:inline-flex;gap:4px;margin-inline-start:auto}.kxtop button{position:relative;width:32px;height:32px;border-radius:9px;border:0;background:rgba(255,255,255,.08);color:inherit;cursor:pointer;font-size:15px;line-height:1}.kxtop button:hover{background:rgba(255,255,255,.16)}
+    .kxtop b{position:absolute;top:-4px;inset-inline-end:-4px;background:#dc2626;color:#fff;border-radius:999px;font:900 10px Cairo,Tahoma,sans-serif;padding:0 5px;line-height:16px}
+    .sd-i{position:relative}.sd-i .kxst{margin-inline-start:6px;opacity:0;font-size:14px;color:#f7c21e;cursor:pointer;flex:none;padding:0 2px}.sd-i:hover .kxst,.sd-i .kxst[data-on="1"]{opacity:.9}@media (hover:none){.sd-i .kxst{opacity:.55}}
+    .kxfav{margin:2px 0 8px;padding-bottom:6px;border-bottom:1px solid rgba(255,255,255,.1)}.kxfav-h{font:800 11px Cairo,Tahoma,sans-serif;letter-spacing:1px;opacity:.7;padding:4px 12px}
+    .kxsr,.kxnt{position:fixed;inset:0;z-index:99998;background:rgba(5,12,40,.55);display:flex;justify-content:center;align-items:flex-start;padding-top:10vh;font-family:Cairo,Tahoma,sans-serif}.kxsr[hidden],.kxnt[hidden]{display:none}
+    .kxsr-c,.kxnt-c{width:min(620px,94vw);background:#fff;color:#13234a;border-radius:16px;box-shadow:0 30px 80px rgba(0,0,0,.45);overflow:hidden}
+    .kxsr-i{width:100%;box-sizing:border-box;border:0;border-bottom:1px solid #e6ebf5;padding:16px 18px;font:700 17px Cairo,Tahoma,sans-serif;outline:none;color:#13234a}
+    .kxsr-l{max-height:55vh;overflow:auto}.kxsr-l a{display:flex;align-items:center;gap:12px;padding:9px 18px;cursor:pointer;text-decoration:none;color:inherit}.kxsr-l a.on,.kxsr-l a:hover{background:#eef3ff}
+    .kxsr-l .ic{font-size:18px;width:24px;text-align:center}.kxsr-l .tx{flex:1;min-width:0}.kxsr-l .tx b{display:block;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kxsr-l small{color:#64748b;font-weight:700;font-size:12px}.kxsr-l em{font-style:normal;font-size:11.5px;font-weight:800;color:#1d3a9a;background:#eef2fb;border-radius:7px;padding:1px 8px}
+    .kxsr-f{font-size:11.5px;color:#94a3b8;font-weight:700;padding:8px 18px;border-top:1px solid #f1f4fa}.kxsr .none,.kxnt .none{padding:16px 18px;color:#64748b;font-weight:700}
+    .kxnt{padding-top:6vh}.kxnt-c{max-height:84vh;overflow:auto}.kxnt-h{font-weight:900;font-size:16px;padding:14px 18px;border-bottom:1px solid #e6ebf5;position:sticky;top:0;background:#fff}
+    .kxnt-c a{display:block;padding:10px 18px;border-bottom:1px solid #f1f4fa;text-decoration:none;color:inherit}.kxnt-c a:hover{background:#f6f8fd}.kxnt-c a.new{background:#fff8e1}.kxnt-c a b{font-size:14px}.kxnt-c a small{float:inline-end;color:#64748b;font-weight:700;font-size:11.5px}.kxnt-c a span{display:block;color:#475569;font-size:12.5px;font-weight:600;margin-top:2px}`;
+    document.head.appendChild(css);
+    if (!navigator.onLine) netBar();
+    const j = await api('cfg'); if (!j) return; CFG = j; tick();
+    new MutationObserver(() => { if (!q) { q = 1; requestAnimationFrame(tick); } }).observe(document.body, { childList: true, subtree: true });
+    if (CFG.idle) { ['mousemove', 'keydown', 'touchstart', 'scroll', 'click'].forEach((ev) => addEventListener(ev, touch, { passive: true })); touch(); setInterval(idleCheck, 15e3); }
+    if (CFG.admin) setInterval(async () => { const k = await api('cfg'); if (k) { CFG.unread = k.unread; bells(); } }, 120e3);
+  };
+  if (document.body) go0(); else addEventListener('DOMContentLoaded', go0);
+})();
