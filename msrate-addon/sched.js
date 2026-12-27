@@ -1557,7 +1557,7 @@ export async function moveDone(env, co, id, from, to, histId, info, note) {
 
 // 🔁 transfers of the last `days` days (newest first), for the WhatsApp picture on the staff list
 export async function recentMoves(env, co, days) {
-  const since = Date.now() - Math.min(62, Math.max(1, +days || 7)) * 864e5;
+  const since = String(days) === '0' ? Date.parse(kwDay() + 'T00:00:00+03:00') : Date.now() - Math.min(62, Math.max(1, +days || 7)) * 864e5;
   const { results } = await env.DB.prepare(`SELECT h.id, h.e, h.at, h.a, h.b, h."by" by_, e.name, e.code, e.job, p.v prof FROM stf_hist h JOIN stf_emp e ON e.co=h.co AND e.id=h.e LEFT JOIN stf_prof p ON p.co=h.co AND p.e=h.e WHERE h.co=? AND h.k='transfer' AND h.at>=? ORDER BY h.at DESC LIMIT 200`).bind(co, since).all();
   const L = results || [], ks = L.map((x) => `x:mv:${co}:${x.id}`), info = {};
   if (ks.length) { const r = await env.DB.prepare(`SELECT k, v FROM kv WHERE k IN (${ks.map(() => '?').join(',')})`).bind(...ks).all(); for (const x of r.results || []) { try { info[x.k.split(':').pop()] = JSON.parse(x.v); } catch (y) {} } }
