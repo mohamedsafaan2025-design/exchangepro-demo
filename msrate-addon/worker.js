@@ -42,6 +42,7 @@ import { corpPubPage, corpPubApi, corpApi, canCost as corpCost, canSee as corpSe
 import CORP_ROLES_JS from './corp-roles.userscript';
 import CORP_PIC_JS from './corp-pic.userscript';
 import CC_CORP_JS from './cc-corp.userscript';
+import { wacApi, wacHook, wacTakes, wacSend } from './wac.js';
 import { feedIn, feedSetup, feedStatus, compRates, patchCompetitors, patchPosts, tryRead, feedNeed, feedLog } from './feed.js';
 import { publicApi, adminApi, personalApi, myApi, linkBrand, linkPage, linkLogo, linkCard, runBal, moveInfo, moveDone, empHist, audit } from './sched.js';
 
@@ -390,6 +391,14 @@ export default {
         const me = await whoAmI(req); if (!me) return json({ error: 'Sign in again' }, 401);
         if (!env.DB) return json({ error: 'Database not linked' }, 500);
         return await corpApi(req, env, me, url, (co) => pushAdmins(env, co, 'high'));
+      }
+      // 🟢 WhatsApp official (Meta): Meta posts customer messages here (signed); staff replies to WhatsApp chats go out from here
+      const wh = url.pathname.match(/^\/api\/x\/wac\/hook\/(\d{1,10})$/);
+      if (wh) return env.DB ? await wacHook(req, env, url, wh[1], ctx) : new Response('', { status: 500 });
+      if (path === '/api/x/wac') { const me = await whoAmI(req); if (!me) return json({ error: 'Sign in again' }, 401); if (!env.DB) return json({ error: 'Database not linked' }, 500); return await wacApi(req, env, me, url); }
+      if ((path === '/api/inbox/send' || path === '/api/inbox/retry') && req.method === 'POST' && env.DB && await env.DB.prepare(`SELECT 1 FROM kv WHERE k LIKE 'x:wac:%' AND k NOT LIKE 'x:wac:%:%' AND v LIKE '%"on":true%' LIMIT 1`).first().catch(() => null)) {
+        const me = await whoAmI(req), b = await req.clone().json().catch(() => null);
+        if (me && b && await wacTakes(env, me.co, path, b)) return await wacSend(env, me, path, b, (req.headers.get('Accept-Language') || '').startsWith('ar') || /msr-lang=ar/.test(req.headers.get('Cookie') || ''));
       }
       if (path === '/api/x/cc2') { const me = await whoAmI(req); if (!me) return json({ error: 'Sign in again' }, 401); if (!env.DB) return json({ error: 'Database not linked' }, 500); return await cc2Api(req, env, me, url); }
       if (path === '/api/x/ccx') { const me = await whoAmI(req); if (!me) return json({ error: 'Sign in again' }, 401); if (!env.DB) return json({ error: 'Database not linked' }, 500); return await ccxApi(req, env, me, url); }
