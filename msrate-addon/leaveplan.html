@@ -93,6 +93,9 @@
   .mpk{border:1.5px solid #dbe3f1;border-radius:14px;padding:12px 14px;margin:10px 0}.mpk b{display:block;font-size:15px;font-weight:900;color:#13234a}.mpk .sm2{display:block;font-size:12.5px;color:#5b6b8c;margin:3px 0 8px}.mgr{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
   .mgr button{border:1.5px solid #dbe3f1;background:#fff;border-radius:10px;padding:6px 2px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer;color:#13234a}.mgr button small{display:block;font-size:10.5px;color:#64748b;font-weight:700}.mgr button.on{background:#16a34a;border-color:#16a34a;color:#fff}.mgr button.on small{color:#dcfce7}.mgr button:disabled{opacity:.35;cursor:default}
   .mrow{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.mrow button{border:1.5px solid #dbe3f1;background:#fff;border-radius:10px;padding:7px 12px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer}.mrow .go{background:#16a34a;border-color:#16a34a;color:#fff;flex:1}.mrow .go:disabled{opacity:.5}
+  .mdd{position:relative}.mdd>button{height:40px;border:1px solid #d5ddec;border-radius:11px;padding:0 34px 0 12px;font:inherit;font-size:14px;font-weight:700;color:#13234a;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%2313234a' stroke-width='2' fill='none'/%3E%3C/svg%3E") no-repeat right 12px center;cursor:pointer;min-width:130px;text-align:start;white-space:nowrap;max-width:300px;overflow:hidden;text-overflow:ellipsis}[dir=rtl] .mdd>button{padding:0 12px 0 34px;background-position:left 12px center}
+  .mpop{position:fixed;z-index:9000;max-height:calc(100vh - 20px);overflow:auto;background:#fff;border:1px solid #d5ddec;border-radius:14px;box-shadow:0 14px 40px rgba(12,29,85,.22);padding:10px;width:270px}.mpop .mh{display:flex;gap:6px;margin-bottom:8px}.mpop .mh button{flex:1 1 auto;border:1px solid #d5ddec;background:#f8fafc;border-radius:9px;padding:6px;font:inherit;font-size:12px;font-weight:800;cursor:pointer;color:#13234a}
+  .mpop label{display:flex!important;align-items:center;justify-content:flex-start;gap:9px;margin:0;width:auto;padding:7px 8px;border-radius:9px;font-size:14px;font-weight:700;color:#13234a;cursor:pointer}.mpop label:hover{background:#f1f5fb}.mpop label.on{background:#eef4ff}.mpop input{width:17px!important;height:17px!important;min-width:0;flex:0 0 17px;margin:0;padding:0;accent-color:#2547b8;border:0}.mpop label small{margin-inline-start:auto;font-size:11.5px;color:#64748b;font-weight:800}.mpop .mg{display:grid;grid-template-columns:1fr 1fr;gap:2px}
   .shd .cl{display:flex;justify-content:flex-end}.shd .cl button{border:1.5px solid #dbe3f1;background:#fff;border-radius:10px;padding:7px 16px;font:inherit;font-weight:800;cursor:pointer}
 </style>
 </head>
@@ -112,7 +115,7 @@
     </div>
   </div>
   <div class="card fc">
-    <div class="bar"><select id="fBr"></select><select id="fM"></select><select id="fJob"></select><input id="fQ" type="search" autocomplete="off"></div>
+    <div class="bar"><select id="fBr"></select><select id="fM" data-nosearch hidden></select><div class="mdd" id="fMw"><button type="button" id="fMb"></button><div class="mpop" id="fMp" hidden></div></div><select id="fJob"></select><input id="fQ" type="search" autocomplete="off"></div>
     <div class="stats" id="kpis"><div class="empty" data-t="Loading…">Loading…</div></div>
     <div class="brs" id="brs"></div>
   </div>
@@ -144,7 +147,7 @@
   if (AR) { document.documentElement.lang = 'ar'; document.documentElement.dir = 'rtl'; }
   document.querySelectorAll('[data-t]').forEach((el) => { const v = t(el.dataset.t); if (v !== el.dataset.t) el.textContent = v; });
   const MN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], MNA = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
-  const mName = (i) => (AR ? MNA : MN)[i];
+  const mName = (i) => (i === 99 ? MSEL.map((j) => (AR ? MNA : MN)[j]).join(' + ') : (AR ? MNA : MN)[i]);
   const addD = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
   const dmy = (d) => (d ? `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(2, 4)}` : '');
   // 📅 strict DD/MM/YY: two digits each, a real day of that month; FROM inside the plan year, TO by 31/01 of the next year
@@ -166,7 +169,7 @@
   const nDays = (f, e) => Math.round((Date.parse(e) - Date.parse(f)) / 864e5) + 1;
   const mSplit = (f, e) => { const out = []; let d = f; while (d <= e) { const m = +d.slice(5, 7) - 1, last = new Date(Date.UTC(+d.slice(0, 4), m + 1, 0)).toISOString().slice(0, 10), end = last < e ? last : e; out.push([m, nDays(d, end)]); d = addD(end, 1); } return out; };
   const fmtAt = (s) => { try { return new Date(s).toLocaleString(AR ? 'ar-KW' : 'en-GB', { timeZone: 'Asia/Kuwait', day: '2-digit', month: '2-digit', year: '2-digit', hour: 'numeric', minute: '2-digit' }); } catch (e) { return ''; } };
-  let J = null, SEL = '', EDIT = null, FM = -1, FJ = '', FQ = '', FK = '';
+  let MSEL = [], J = null, SEL = '', EDIT = null, FM = -1, FJ = '', FQ = '', FK = '';
   // each employee's periods (from the plan of their own branch)
   const per = (e) => { const p = (J.plans[e.br] || {}).rows || {}; return ((p[e.id] || {}).p || []).filter((x) => x && x[0] && x[1]); };
   const noLv = (e) => !!(((J.plans[e.br] || {}).rows || {})[e.id] || {}).no;
@@ -227,12 +230,13 @@
       $('fJob').innerHTML = `<option value="">${esc(t('All jobs'))}</option>` + jobs.map((j) => `<option value="${esc(j)}">${esc(j)}</option>`).join('');
       $('fQ').placeholder = t('Search name or ID');
     }
+    mLabel();
     draw();
   }
   // 🔎 the filters: branch · month · job · name or ID
   const mRange = (i) => { const y = String(J.year); return [`${y}-${String(i + 1).padStart(2, '0')}-01`, new Date(Date.UTC(+y, i + 1, 0)).toISOString().slice(0, 10)]; };
-  const inMonth = (p, i) => { const [f, e] = mRange(i); return p[0] <= e && p[1] >= f; };
-  const daysIn = (p, i) => { const [f, e] = mRange(i), a = p[0] > f ? p[0] : f, b = p[1] < e ? p[1] : e; return a <= b ? nDays(a, b) : 0; };
+  const inMonth = (p, i) => { if (i === 99) return MSEL.some((j) => inMonth(p, j)); const [f, e] = mRange(i); return p[0] <= e && p[1] >= f; };
+  const daysIn = (p, i) => { if (i === 99) return MSEL.reduce((s, j) => s + daysIn(p, j), 0); const [f, e] = mRange(i), a = p[0] > f ? p[0] : f, b = p[1] < e ? p[1] : e; return a <= b ? nDays(a, b) : 0; };
   const qOk = (e) => { if (!FQ) return true; const q = FQ.toLowerCase(); return String(e.name || '').toLowerCase().includes(q) || String(e.code || '').includes(q); };
   const scope = () => J.staff.filter((e) => (!SEL || e.br === SEL) && (!FJ || e.job === FJ) && qOk(e));
   // 🔎 a number tile filters the names below (click it again to show everyone)
@@ -250,10 +254,10 @@
     drawList(sh);
     // months × branches
     const tot = [...Array(12)].map((_, i) => brIn.reduce((a, b) => a + monthOf(b.id, i).n, 0));
-    let h = `<tr><th></th>${tot.map((n, i) => `<th class="mo${FM === i ? ' on' : ''}" data-fm="${i}" style="cursor:pointer">${esc(mName(i).toUpperCase().slice(0, AR ? 9 : 3))}<b>${n}</b><i>${esc(t('travelling'))}</i></th>`).join('')}<th class="mo">${esc(t('YEAR'))}<b>${J.staff.filter((e) => !SEL || e.br === SEL).reduce((a, e) => a + per(e).length, 0)}</b><i>${esc(t('leaves'))}</i></th></tr>`;
+    let h = `<tr><th></th>${tot.map((n, i) => `<th class="mo${(FM === i || (FM === 99 && MSEL.includes(i))) ? ' on' : ''}" data-fm="${i}" style="cursor:pointer">${esc(mName(i).toUpperCase().slice(0, AR ? 9 : 3))}<b>${n}</b><i>${esc(t('travelling'))}</i></th>`).join('')}<th class="mo">${esc(t('YEAR'))}<b>${J.staff.filter((e) => !SEL || e.br === SEL).reduce((a, e) => a + per(e).length, 0)}</b><i>${esc(t('leaves'))}</i></th></tr>`;
     for (const b of brIn) {
       const n = J.staff.filter((e) => e.br === b.id).length, lv = J.staff.filter((e) => e.br === b.id).reduce((a, e) => a + per(e).length, 0);
-      h += `<tr class="${SEL === b.id ? 'sel' : ''}"><td class="br" data-br="${esc(b.id)}">${esc(b.name)}<small>${n} ${esc(t('staff'))} · ${esc(stTx(stOf(b.id)))}</small></td>${[...Array(12)].map((_, i) => { const m = monthOf(b.id, i); return `<td class="${m.ov ? 'ov' : m.n >= 3 ? 'l3' : m.n === 2 ? 'l2' : m.n === 1 ? 'l1' : ''}${FM === i ? ' on' : ''}">${m.n || '·'}${m.cross ? '<sup>↪</sup>' : ''}</td>`; }).join('')}<td class="tt">${lv}</td></tr>`;
+      h += `<tr class="${SEL === b.id ? 'sel' : ''}"><td class="br" data-br="${esc(b.id)}">${esc(b.name)}<small>${n} ${esc(t('staff'))} · ${esc(stTx(stOf(b.id)))}</small></td>${[...Array(12)].map((_, i) => { const m = monthOf(b.id, i); return `<td class="${m.ov ? 'ov' : m.n >= 3 ? 'l3' : m.n === 2 ? 'l2' : m.n === 1 ? 'l1' : ''}${(FM === i || (FM === 99 && MSEL.includes(i))) ? ' on' : ''}">${m.n || '·'}${m.cross ? '<sup>↪</sup>' : ''}</td>`; }).join('')}<td class="tt">${lv}</td></tr>`;
     }
     $('mt').innerHTML = h;
     // across two months
@@ -307,7 +311,7 @@
   }
   document.addEventListener('click', async (ev) => {
     const fk = ev.target.closest('[data-fk]'); if (fk) { const k = fk.dataset.fk; FK = FK === k ? '' : k; draw(); const l = $('lst'); if (l && FK) l.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
-    const fm = ev.target.closest('[data-fm]'); if (fm) { FM = FM === +fm.dataset.fm ? -1 : +fm.dataset.fm; $('fM').value = FM; return draw(); }
+    const fm = ev.target.closest('[data-fm]'); if (fm) { setM(FM === +fm.dataset.fm ? [] : [+fm.dataset.fm]); return draw(); }
     const br = ev.target.closest('[data-br]');
     if (br) { if (EDIT && !confirm(AR ? 'فيه تعديل ما انحفظ. تتركه؟' : 'Leave without saving?')) return; EDIT = null; SEL = SEL === br.dataset.br ? '' : br.dataset.br; $('fBr').value = SEL; draw(); if (SEL) $('panel').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
     const a = ev.target.closest('[data-a],[data-add],[data-rm]'); if (!a) return;
@@ -337,7 +341,18 @@
     if (n) EDIT.rows[n].n = ev.target.value;
   });
   $('fBr').onchange = () => { if (EDIT && !confirm(AR ? 'فيه تعديل ما انحفظ. تتركه؟' : 'Leave without saving?')) { $('fBr').value = SEL; return; } EDIT = null; SEL = $('fBr').value; draw(); };
-  $('fM').onchange = () => { FM = +$('fM').value; draw(); };
+  $('fM').onchange = () => { const v = +$('fM').value; setM(v < 0 ? [] : [v]); draw(); };
+  // 📅 several months at once: tick the months; one month works as before
+  function setM(L) { MSEL = [...new Set(L)].filter((i) => i >= 0 && i < 12).sort((a, b) => a - b); FM = !MSEL.length ? -1 : MSEL.length === 1 ? MSEL[0] : 99; $('fM').value = MSEL.length === 1 ? MSEL[0] : -1; mLabel(); }
+  function mLabel() { $('fMb').textContent = !MSEL.length ? t('All months') : MSEL.length <= 3 ? MSEL.map((i) => mName(i) + (MSEL.length === 1 ? ' ' + J.year : '')).join(' + ') : `${MSEL.length} ${AR ? 'أشهر' : 'months'}`; }
+  function mPop() { const cnt = (i) => J.staff.filter((e) => per(e).some((p) => inMonth(p, i))).length;
+    $('fMp').innerHTML = `<div class="mh"><button type="button" data-ma="all">${esc(t('All months'))}</button>${[0, 1, 2, 3].map((q) => `<button type="button" data-ma="q${q}" title="${esc(mName(q * 3) + ' – ' + mName(q * 3 + 2))}">Q${q + 1}</button>`).join('')}</div><div class="mg">${MN.map((m, i) => `<label class="${MSEL.includes(i) ? 'on' : ''}"><input type="checkbox" data-mi="${i}"${MSEL.includes(i) ? ' checked' : ''}>${esc(mName(i))}<small>${cnt(i)}</small></label>`).join('')}</div>`; }
+  $('fMb').onclick = (ev) => { ev.stopPropagation(); const p = $('fMp'); if (p.hidden) { mPop(); const r = $('fMb').getBoundingClientRect(); p.style.top = r.bottom + 6 + 'px'; p.style.left = (AR ? Math.max(8, r.right - 270) : Math.min(r.left, innerWidth - 280)) + 'px'; p.hidden = false; } else p.hidden = true; };
+  addEventListener('scroll', () => { $('fMp').hidden = true; }, { passive: true });
+  $('fMp').addEventListener('click', (ev) => { ev.stopPropagation(); const a = ev.target.closest('[data-ma]'); if (!a) return;
+    const k = a.dataset.ma, q = +k.slice(1) * 3; setM(k === 'all' ? [] : [q, q + 1, q + 2]); mPop(); draw(); });
+  $('fMp').addEventListener('change', (ev) => { const c = ev.target.closest('[data-mi]'); if (!c) return; const i = +c.dataset.mi; setM(c.checked ? [...MSEL, i] : MSEL.filter((x) => x !== i)); mPop(); draw(); });
+  document.addEventListener('click', () => { $('fMp').hidden = true; });
   $('fJob').onchange = () => { FJ = $('fJob').value; draw(); };
   $('fQ').oninput = () => { FQ = $('fQ').value.trim(); draw(); };
   $('bPrint').onclick = () => print();
@@ -365,6 +380,7 @@
   // 🖼 pictures of what is on screen: one landscape page with the branches side by side, or one picture per branch
   let CO_NAME = '', CO_LOGO = '';
   fetch('/api/brand', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : {})).then((b) => { CO_NAME = (b && b.name) || ''; CO_LOGO = (b && b.logo) || ''; }).catch(() => {});
+  const mEn = (i, s) => (i === 99 ? MSEL.map((j) => MNE[j].slice(0, 3)).join(' + ') : s ? MNE[i].slice(0, 3) : MNE[i]);
   const MNE = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   const rr = (x, a, b, w, h, r) => { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); };
   const fitT = (x, s, w) => { s = String(s || ''); if (x.measureText(s).width <= w) return s; while (s.length > 1 && x.measureText(s + '…').width > w) s = s.slice(0, -1); return s + '…'; };
@@ -388,9 +404,9 @@
     if (CO_LOGO) { try { const im = new Image(); im.src = CO_LOGO; await im.decode(); x.fillStyle = '#fff'; rr(x, PAD, 28, 88, 88, 16); x.fill(); const s = Math.min(74 / im.width, 74 / im.height); x.drawImage(im, PAD + (88 - im.width * s) / 2, 28 + (88 - im.height * s) / 2, im.width * s, im.height * s); lx = PAD + 110; } catch (e) {} }
     x.fillStyle = '#9fb3e6'; x.font = F(800, 17); x.fillText(((CO_NAME ? CO_NAME + ' · ' : '') + 'Leave plan ' + J.year).toUpperCase(), lx, 56);
     x.fillStyle = '#fff'; x.font = F(900, 36); x.fillText(fitT(x, G.length === 1 ? G[0].b.name : 'All branches', W - lx - PAD - 330), lx, 98);
-    x.fillStyle = '#ffd84d'; x.font = F(800, 19); x.fillText(FM >= 0 ? `Travelling in ${MNE[FM]} ${J.year}` : `Whole year ${J.year}`, lx, 128);
+    x.fillStyle = '#ffd84d'; x.font = F(800, 19); x.fillText(FM >= 0 ? `Travelling in ${mEn(FM)} ${J.year}` : `Whole year ${J.year}`, lx, 128);
     const all = G.flatMap((g) => g.es), days = all.reduce((s, e) => s + perOf(e).reduce((a, p) => a + dOf(p), 0), 0), okN = G.filter((g) => stOf(g.b.id) === 'ok').length;
-    const tiles = [[all.length, FM >= 0 ? 'Travelling' : 'Staff', '#86efac'], [days, FM >= 0 ? 'Days in ' + MNE[FM].slice(0, 3) : 'Leave days', '#7ee0cf']].concat(G.length > 1 ? [[`${okN}/${G.length}`, 'Approved', '#fde68a']] : []);
+    const tiles = [[all.length, FM >= 0 ? 'Travelling' : 'Staff', '#86efac'], [days, FM >= 0 ? (FM === 99 ? 'Days' : 'Days in ' + mEn(FM, 1)) : 'Leave days', '#7ee0cf']].concat(G.length > 1 ? [[`${okN}/${G.length}`, 'Approved', '#fde68a']] : []);
     let rx = W - PAD;
     for (let i = tiles.length - 1; i >= 0; i--) { const [v, l, cl] = tiles[i]; x.font = F(900, 30); const vw = x.measureText(String(v)).width; x.font = F(700, 15); const w = Math.max(vw, x.measureText(l).width) + 34; rx -= w; x.fillStyle = 'rgba(255,255,255,.10)'; rr(x, rx, 34, w, 82, 14); x.fill(); x.fillStyle = cl; x.font = F(900, 30); x.textAlign = 'center'; x.fillText(String(v), rx + w / 2, 72); x.fillStyle = '#c9d6f2'; x.font = F(700, 15); x.fillText(l, rx + w / 2, 100); x.textAlign = 'left'; rx -= 12; }
     cols.forEach((col, ci) => {
@@ -429,11 +445,11 @@
     for (const f of files) { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); await new Promise((r) => setTimeout(r, 350)); }
     toast(files.length > 1 ? `${files.length} ${t('pictures saved — attach them in WhatsApp')}` : t('Picture saved — attach it in WhatsApp'));
   }
-  const fn = (s) => String(s).replace(/[^\w-]+/g, '-'), tag = () => (FM >= 0 ? MNE[FM].slice(0, 3).toLowerCase() + '-' : '') + J.year;
+  const fn = (s) => String(s).replace(/[^\w-]+/g, '-'), tag = () => (FM >= 0 ? mEn(FM, 1).replace(/ \+ /g, '-').toLowerCase() + '-' : '') + J.year;
   $('bShare').onclick = () => {
     const G = groupsLp(); if (!G.length) return alert(t('Nothing to share'));
     const keep = FM, MC = []; for (let i = 0; i < 12; i++) { FM = i; MC[i] = groupsLp().reduce((a, g) => a + g.es.length, 0); } FM = keep;
-    const PICK = new Set(keep >= 0 ? [keep] : []);
+    const PICK = new Set(keep === 99 ? MSEL : keep >= 0 ? [keep] : []);
     const s = document.createElement('div'); s.className = 'shd'; if (AR) s.dir = 'rtl';
     s.innerHTML = `<div class="shbox"><h3>${esc(t('Share the plan'))} · ${G.length} ${esc(AR ? (G.length > 2 && G.length < 11 ? 'فروع' : 'فرع') : G.length === 1 ? 'branch' : 'branches')}</h3>
       ${G.length > 1 ? `<button class="shopt" data-o="wide" type="button"><b>🖼 ${esc(t('One page — all branches'))} · ${esc(FM >= 0 ? mName(FM) + ' ' + J.year : t('Whole year'))}</b><span>${esc(t('wideNoteLp'))}</span><em>${esc(t('Recommended'))}</em></button>
