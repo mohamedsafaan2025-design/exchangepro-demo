@@ -1,0 +1,62 @@
+// 🧩 HR (system page): tidier, smaller home — finds the parts by their labels and only changes their size.
+// Nothing is moved or hidden; if a part is not found it is left as it is.
+(() => {
+  if (window.__kxhr) return; window.__kxhr = 1;
+  const css = document.createElement('style');
+  css.textContent = `
+  .kx-hr-head{padding:14px 20px!important;min-height:0!important}
+  .kx-hr-head :is(h1,h2){font-size:26px!important;margin:2px 0!important;line-height:1.15!important}
+  .kx-hr-hello{padding:12px 20px!important;min-height:0!important}
+  .kx-hr-hello :is(h1,h2,h3){font-size:19px!important;margin:0 0 2px!important;line-height:1.2!important}
+  .kx-hr-hello :is(select){height:38px!important;padding-top:0!important;padding-bottom:0!important}
+  .kx-hr-qa{display:flex!important;flex-wrap:wrap!important;gap:8px!important;grid-template-columns:none!important}
+  .kx-hr-qb{display:inline-flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:7px!important;width:auto!important;min-width:0!important;height:38px!important;min-height:0!important;padding:0 14px!important;border-radius:11px!important;font-size:12.5px!important;white-space:nowrap!important}
+  .kx-hr-qb > *{margin:0!important}
+  .kx-hr-qb .kx-hr-ic{font-size:16px!important;width:auto!important;height:auto!important;max-width:18px!important;max-height:18px!important;line-height:1!important}
+  .kx-hr-stats{gap:10px!important}
+  .kx-hr-tile{padding:10px 14px!important;min-height:0!important;border-radius:14px!important}
+  .kx-hr-tile .kx-hr-num{font-size:24px!important;line-height:1.15!important;margin:2px 0!important}
+  .kx-hr-chips{padding:6px 10px!important;gap:6px!important}
+  .kx-hr-chips > *{font-size:11.5px!important}
+  .kx-hr-cards{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(300px,1fr))!important;gap:10px!important;align-items:start!important}
+  .kx-hr-cards :is(h2,h3,h4){margin:0 0 6px!important}
+  .kx-hr-cards > *{width:auto!important;max-width:none!important;padding:12px 16px!important;min-height:0!important;margin:0!important}
+  @media (max-width:700px){ .kx-hr-stats{grid-template-columns:repeat(2,minmax(0,1fr))!important} .kx-hr-qb{height:34px!important;padding:0 10px!important} }`;
+  const own = (el) => { let s = ''; for (const n of el.childNodes) if (n.nodeType === 3) s += n.textContent; return s.replace(/\s+/g, ' ').trim(); };
+  const txt = (el) => (el.textContent || '').replace(/\s+/g, ' ').trim();
+  // the smallest element whose text is (or starts with) the label
+  const find = (root, re) => { const out = []; for (const el of root.querySelectorAll('*')) { if (el.children.length > 3) continue; const t = (own(el) || (el.children.length <= 2 ? txt(el) : '')).replace(/^[^\p{L}\p{N}]+/u, ''); if (t && re.test(t)) out.push(el); } return out; };
+  // climb from each label until one ancestor holds at least `min` of the labels: its children are the boxes
+  const row = (root, labels, min) => {
+    const hits = labels.map((re) => find(root, re)[0]).filter(Boolean); if (hits.length < min) return null;
+    let p = hits[0].parentElement;
+    while (p && p !== root.parentElement) { if (hits.filter((h) => p.contains(h)).length >= min) break; p = p.parentElement; }
+    if (!p || p === root.parentElement) return null;
+    const boxes = [...p.children].filter((c) => !/^(SCRIPT|STYLE|TEMPLATE)$/.test(c.tagName));   // every box of the row, also those without a known label
+    return boxes.length >= min ? { row: p, boxes } : null;
+  };
+  const bigText = (box) => { let best = null, bs = 0; for (const el of box.querySelectorAll('*')) { if (el.children.length) continue; const t = txt(el); if (!t || t.length > 8) continue; const fs = parseFloat(getComputedStyle(el).fontSize) || 0; if (fs > bs) { bs = fs; best = el; } } return bs >= 26 ? best : null; };
+  const up = (el, ok) => { let p = el; while (p && p !== document.body) { if (ok(p)) return p; p = p.parentElement; } return null; };
+  const painted = (el) => { const s = getComputedStyle(el); return s.backgroundImage !== 'none' || (s.backgroundColor && !/rgba\(0, 0, 0, 0\)|transparent/.test(s.backgroundColor)); };
+  let q = 0;
+  const run = () => {
+    q = 0; const root = document.querySelector('main') || document.body; if (!root) return;
+    const st = row(root, [/^Working$/i, /^Came today$/i, /^On leave today$/i, /^Waiting for you$/i, /^يعملون|^على رأس العمل/, /^حضروا اليوم/, /^في إجازة اليوم/, /^بانتظارك/], 3);
+    if (st && !st.row.classList.contains('kx-hr-stats')) { st.row.classList.add('kx-hr-stats'); st.boxes.forEach((b) => { b.classList.add('kx-hr-tile'); const n = bigText(b); if (n) n.classList.add('kx-hr-num'); }); }
+    const qa = row(root, [/^Add leave$/i, /^Overtime$/i, /^New applicant$/i, /^Training$/i, /^Post news$/i, /^Files from Excel$/i], 3);
+    if (qa && !qa.row.classList.contains('kx-hr-qa') && qa.boxes.every((b) => b.getBoundingClientRect().height < 140)) {
+      qa.row.classList.add('kx-hr-qa');
+      qa.boxes.forEach((b) => { b.classList.add('kx-hr-qb'); const ic = b.querySelector('img,svg') || [...b.children].find((c) => txt(c) && txt(c).length <= 3); if (ic) ic.classList.add('kx-hr-ic'); });
+    }
+    const hello = find(root, /^Good (morning|afternoon|evening)|^(صباح|مساء) الخير/)[0];
+    if (hello) { const box = up(hello, (p) => painted(p) && p.getBoundingClientRect().width > root.getBoundingClientRect().width * 0.6); if (box && !box.classList.contains('kx-hr-hello')) box.classList.add('kx-hr-hello'); }
+    const rules = find(root, /^Rules:/i)[0];
+    if (rules) { const box = up(rules, (p) => painted(p) && p.getBoundingClientRect().width > root.getBoundingClientRect().width * 0.6); if (box && !box.classList.contains('kx-hr-head') && !box.classList.contains('kx-hr-hello')) box.classList.add('kx-hr-head'); }
+    const ch = row(root, [/^No shifts today$|shifts today$/i, /^All answered$/i, /papers ending$/i, /open checklist$/i, /open jobs$/i, /birthdays/i, /probation$/i], 3);
+    if (ch && !ch.row.classList.contains('kx-hr-chips')) ch.row.classList.add('kx-hr-chips');
+    const cd = row(root, [/^Away$/i, /^Employee files$/i, /^Birthdays$/i, /^Papers ending$/i, /^On probation$/i, /^Open jobs$/i], 2);
+    if (cd && !cd.row.classList.contains('kx-hr-cards') && !cd.row.classList.contains('kx-hr-stats')) cd.row.classList.add('kx-hr-cards');
+  };
+  const go = () => { document.head.appendChild(css); run(); new MutationObserver(() => { if (!q) { q = 1; setTimeout(run, 120); } }).observe(document.body, { childList: true, subtree: true }); };
+  if (document.body) go(); else addEventListener('DOMContentLoaded', go);
+})();

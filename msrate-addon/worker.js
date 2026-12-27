@@ -43,6 +43,7 @@ import { corpPubPage, corpPubApi, corpApi, canCost as corpCost, canSee as corpSe
 import CORP_ROLES_JS from './corp-roles.userscript';
 import CORP_PIC_JS from './corp-pic.userscript';
 import CC_CORP_JS from './cc-corp.userscript';
+import HR_COMPACT_JS from './hr-compact.userscript';
 import { wacApi, wacHook, wacTakes, wacSend } from './wac.js';
 import { feedIn, feedSetup, feedStatus, compRates, patchCompetitors, patchPosts, tryRead, feedNeed, feedLog } from './feed.js';
 import { publicApi, adminApi, personalApi, myApi, linkBrand, linkPage, linkLogo, linkCard, runBal, moveInfo, moveDone, empHist, audit, recentMoves } from './sched.js';
@@ -568,6 +569,13 @@ export default {
       const out = withTabs(html, dash ? 'ccdash' : 'ccsetup', me, dash ? 'perf' : 'desk');
       rh.delete('Content-Length'); rh.delete('ETag'); rh.delete('Content-Encoding'); rh.set('Cache-Control', 'no-store');
       return new Response(m ? out.replace('<script>(()=>{if((localStorage', `<script nonce="${m[1]}">(()=>{if((localStorage`) : out, { status: 200, headers: rh });
+    }
+    // 🧩 HR (system page): a tidier, smaller home
+    if (/^\/hr(\.html)?$/.test(path) && req.method === 'GET' && r.status === 200 && /text\/html/.test(r.headers.get('Content-Type') || '')) {
+      let html = await r.text(); const m = /\snonce="([^"]+)"/.exec(html), tag = `<script${m ? ` nonce="${m[1]}"` : ''}>${HR_COMPACT_JS.replace(/<\/script/gi, '<\\/script')}</script>`;
+      html = html.includes('</body>') ? html.replace('</body>', () => tag + '</body>') : html + tag;
+      rh.delete('Content-Length'); rh.delete('ETag'); rh.delete('Content-Encoding'); rh.set('Cache-Control', 'no-store');
+      return new Response(html, { status: 200, headers: rh });
     }
     // 👥 Staff incentive (system page): the Staff tabs on top
     if (/^\/incentive(\.html)?$/.test(path) && req.method === 'GET' && r.status === 200 && /text\/html/.test(r.headers.get('Content-Type') || '')) {
