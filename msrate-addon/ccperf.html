@@ -75,7 +75,7 @@
 <body>
 <main>
   <div class="top"><div><div class="eyebrow" id="eb">CUSTOMERS</div><h1 id="h1">Customer care performance</h1><p class="sub" id="sub"></p></div>
-    <div class="fl"><select id="rng"></select><input type="date" id="f" hidden><input type="date" id="to" hidden></div></div>
+    <div class="fl"><button class="btn" id="pic" type="button" style="height:38px;background:#16a34a;color:#fff">📸 <span id="picT">Share picture</span></button><select id="rng"></select><input type="date" id="f" hidden><input type="date" id="to" hidden></div></div>
   <div id="err"></div>
   <div id="app"><div class="sk"></div></div>
 </main>
@@ -83,7 +83,7 @@
 (() => {
   const AR = (localStorage.getItem('msr-lang') || '') === 'ar';
   if (AR) document.documentElement.dir = 'rtl';
-  const T = { 'Busiest hour': 'أكثر ساعة', 'Busiest day': 'أكثر يوم', CUSTOMERS: 'العملاء', 'Customer care performance': 'أداء خدمة العملاء', subTxt: 'كم محادثة، ومين يرد، وبكم دقيقة', Today: 'اليوم', 'Last 7 days': 'آخر 7 أيام', 'Last 30 days': 'آخر 30 يوم', 'This month': 'هالشهر', 'Pick dates': 'اختار التواريخ',
+  const T = { 'Share picture': 'شير صورة', 'Customer care': 'خدمة العملاء', 'Top staff': 'أكثر الموظفين ردود', 'Busiest hour': 'أكثر ساعة', 'Busiest hour': 'أكثر ساعة', 'Busiest day': 'أكثر يوم', CUSTOMERS: 'العملاء', 'Customer care performance': 'أداء خدمة العملاء', subTxt: 'كم محادثة، ومين يرد، وبكم دقيقة', Today: 'اليوم', 'Last 7 days': 'آخر 7 أيام', 'Last 30 days': 'آخر 30 يوم', 'This month': 'هالشهر', 'Pick dates': 'اختار التواريخ',
     Chats: 'محادثات', 'Messages in': 'رسائل واردة', 'Answers': 'ردود', 'Typical answer time': 'وقت الرد المعتاد', 'Answered within 5 min': 'انرد خلال 5 دقايق', 'within 1 hour': 'خلال ساعة',
     'Not answered': 'ما انرد عليها', 'customers waiting over 15 min': 'عملاء ينتظرون أكثر من 15 دقيقة', min: 'د', h: 'س', 'Chats per day': 'المحادثات كل يوم', 'Each staff member': 'كل موظف',
     Staff: 'الموظف', 'Messages sent': 'رسائل مرسلة', 'Typical time': 'الوقت المعتاد', 'Within 5 min': 'خلال 5 د', 'Waiting for an answer now': 'ينتظرون رد الحين', 'Busiest hours': 'أكثر الساعات زحمة',
@@ -131,7 +131,50 @@
     } catch (e) { $('app').innerHTML = ''; $('err').innerHTML = `<div class="err">${esc(t('Could not load'))}: ${esc(e.message)}</div>`; }
   }
 
+  let LAST = null;
+  // 📸 one picture of the chosen days, to send on WhatsApp
+  async function picOf(j) {
+    const S = j.sum, W = 1080, H = 1180, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
+    const F = (w, s) => `${w} ${s}px Cairo, Tahoma, sans-serif`, RTL = AR;
+    g.fillStyle = '#0b1f5c'; g.fillRect(0, 0, W, H);
+    const gr = g.createLinearGradient(0, 0, W, 0); gr.addColorStop(0, '#ffe066'); gr.addColorStop(1, '#f2a600'); g.fillStyle = gr; g.fillRect(0, 0, W, 10);
+    g.direction = RTL ? 'rtl' : 'ltr'; g.textAlign = RTL ? 'right' : 'left'; const X = (x) => (RTL ? W - x : x);
+    g.fillStyle = '#ffd84d'; g.font = F(800, 26); g.fillText(t('Customer care').toUpperCase(), X(60), 78);
+    g.fillStyle = '#fff'; g.font = F(900, 52); g.fillText(t('Customer care performance'), X(60), 144);
+    g.fillStyle = '#a9bcdc'; g.font = F(700, 28); g.fillText(dmy(j.from) + (j.from !== j.to ? ' – ' + dmy(j.to) : ''), X(60), 190);
+    const tiles = [[t('Chats'), String(S.chats), '#3b8ef0'], [t('Answers'), String(S.replies), '#8b5cf6'], [t('Typical answer time'), mins(S.med), '#16a34a'], [t('Answered within 5 min'), pct(S.fast), '#f2a600']];
+    tiles.forEach(([l, v, c], i) => { const x = 60 + (i % 2) * 490, y = 230 + Math.floor(i / 2) * 170, bx = RTL ? W - x - 470 : x;
+      g.fillStyle = '#fff'; g.beginPath(); g.roundRect(bx, y, 470, 150, 22); g.fill(); g.fillStyle = c; g.beginPath(); g.roundRect(RTL ? bx + 462 : bx, y, 8, 150, [RTL ? 0 : 22, RTL ? 22 : 0, RTL ? 22 : 0, RTL ? 0 : 22]); g.fill();
+      g.fillStyle = '#5b6b8c'; g.font = F(800, 24); g.fillText(l, RTL ? bx + 440 : bx + 34, y + 50); g.fillStyle = '#0c1d55'; g.font = F(900, 58); g.fillText(v, RTL ? bx + 440 : bx + 34, y + 118); });
+    // chats per day
+    const cy = 650, chH = 220, n = j.days.length, mx = Math.max(1, ...j.days.map((d) => d.chats)), bw = Math.min(70, (960 - (n - 1) * 8) / n), tot = n * bw + (n - 1) * 8, x0 = 60 + (960 - tot) / 2, pk = Math.max(...j.days.map((d) => d.chats));
+    g.fillStyle = '#fff'; g.font = F(800, 28); g.fillText(t('Chats per day'), X(60), cy - 18);
+    g.strokeStyle = 'rgba(255,255,255,.25)'; g.lineWidth = 2; g.beginPath(); g.moveTo(60, cy + chH); g.lineTo(1020, cy + chH); g.stroke();
+    g.textAlign = 'center';
+    j.days.forEach((d, i) => { const h = Math.round((d.chats / mx) * (chH - 40)), x = x0 + (RTL ? n - 1 - i : i) * (bw + 8);
+      g.fillStyle = d.chats && d.chats === pk ? '#ffd84d' : '#3b8ef0'; if (h) { g.beginPath(); g.roundRect(x, cy + chH - h, bw, h, [8, 8, 0, 0]); g.fill(); }
+      g.fillStyle = '#fff'; g.font = F(800, 22); if (n <= 14 && d.chats) g.fillText(String(d.chats), x + bw / 2, cy + chH - h - 10);
+      g.fillStyle = '#a9bcdc'; g.font = F(700, 18); if (n <= 14 || i % 5 === 0) g.fillText(dmy(d.d).slice(0, 5), x + bw / 2, cy + chH + 30); });
+    g.textAlign = RTL ? 'right' : 'left';
+    // top staff and busiest hour
+    const top = j.staff.filter((s) => s.replies > 0).sort((a, b) => b.replies - a.replies).slice(0, 3), hr = Array.from({ length: 24 }, (_, h) => j.heat.reduce((a, r) => a + (r[h] || 0), 0)), pH = hr.indexOf(Math.max(...hr));
+    let y = 975; g.fillStyle = '#fff'; g.font = F(800, 28); g.fillText(t('Top staff'), X(60), y);
+    top.forEach((s, i) => { y += 50; g.fillStyle = '#ffd84d'; g.font = F(900, 26); g.fillText(['🥇', '🥈', '🥉'][i] + ' ' + who(s.by), X(80), y); g.fillStyle = '#a9bcdc'; g.font = F(700, 24); g.textAlign = RTL ? 'left' : 'right'; g.fillText(`${s.replies} ${t('Answers')} · ${mins(s.med)}`, X(1020), y); g.textAlign = RTL ? 'right' : 'left'; });
+    if (!top.length) { g.fillStyle = '#a9bcdc'; g.font = F(700, 24); g.fillText('—', X(80), y + 50); }
+    if (hr.some(Boolean)) { g.fillStyle = '#a9bcdc'; g.font = F(800, 24); g.fillText(`⏰ ${t('Busiest hour')}: ${String(pH).padStart(2, '0')}:00–${String((pH + 1) % 24).padStart(2, '0')}:00`, X(60), H - 40); }
+    return await new Promise((ok) => cv.toBlob(ok, 'image/png'));
+  }
+  $('picT').textContent = t('Share picture');
+  $('pic').onclick = async () => {
+    if (!LAST) return; const b = $('pic'); b.disabled = true;
+    try { let blob = await picOf(LAST); const K = window.KIECO, name = `customer-care-${LAST.from}.png`;
+      if (K && K.mark) blob = await K.mark(blob, 'Customer care');
+      const r = K && K.waImage ? await K.waImage(blob, name) : 'failed';
+      if (r === 'failed') { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); }
+    } catch (e) { alert(e.message); } b.disabled = false;
+  };
   function draw(j) {
+    LAST = j;
     const S = j.sum, n = j.days.length, dmax = Math.max(1, ...j.days.map((d) => d.chats));
     const cols = `grid-template-columns:repeat(${n},minmax(0,1fr))`;
     const every = n > 20 ? 5 : n > 10 ? 2 : 1;
