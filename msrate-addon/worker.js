@@ -18,6 +18,7 @@ import MY_PAGE from './myschedule.html';
 import { rlOffApi, patchRatelist } from './ratelist.js';
 import { deskMorning, addDesk, patchSw, pushAdmins } from './push.js';
 import { ratesApi, ccApi, healthApi, healthTick, healthAlert } from './site.js';
+import { todayApi, backupApi, backupTick } from './today.js';
 import RATES_PAGE from './ratehist.html';
 import CC_PAGE from './ccperf.html';
 import CCTEAM_PAGE from './ccteam.html';
@@ -404,6 +405,7 @@ export default {
       if (path === '/api/x/ccx') { const me = await whoAmI(req); if (!me) return json({ error: 'Sign in again' }, 401); if (!env.DB) return json({ error: 'Database not linked' }, 500); return await ccxApi(req, env, me, url); }
       if (path === '/api/x/calls') { const me = await whoAmI(req); if (!me) return json({ error: 'Sign in again' }, 401); if (!env.DB) return json({ error: 'Database not linked' }, 500); return await callsApi(req, env, me, url); }
       if (path === '/api/x/ccteam') { const me = await whoAmI(req); if (!me) return json({ error: 'Sign in again' }, 401); if (!env.DB) return json({ error: 'Database not linked' }, 500); return await ccTeamApi(req, env, me, url); }
+      if (path === '/api/x/today' || path === '/api/x/backup') { const me = await whoAmI(req); if (!me) return json({ error: 'Sign in again' }, 401); if (!env.DB) return json({ error: 'Database not linked' }, 500); return path === '/api/x/today' ? await todayApi(req, env, me) : await backupApi(req, env, me); }
       if (path === '/api/x/rates' || path === '/api/x/cc' || path === '/api/x/health') {
         const me = await whoAmI(req); if (!me) return json({ error: 'Sign in again' }, 401);
         if (!env.DB) return json({ error: 'Database not linked' }, 500);
@@ -556,7 +558,7 @@ export default {
       }
     }
     // 🏢 Al Muzaini: read it from here on the minute timer and whenever the rates are opened (at most once a minute)
-    if (ctx && path === '/api/tick' && req.method === 'POST') { ctx.waitUntil(deskMorning(env).catch(() => {})); ctx.waitUntil(ccTick(env).catch(() => {})); ctx.waitUntil(callsTick(env, (co) => pushAdmins(env, co, 'high')).catch(() => {})); ctx.waitUntil(cc2Tick(env, (co) => pushAdmins(env, co, 'high')).catch(() => {})); ctx.waitUntil(ccxTick(env, (co) => pushAdmins(env, co, 'high')).catch(() => {})); ctx.waitUntil(healthTick(env, (co) => pushAdmins(env, co, 'high')).catch(() => {})); ctx.waitUntil(corpTick(env, (co) => pushAdmins(env, co, 'high')).catch(() => {})); }
+    if (ctx && path === '/api/tick' && req.method === 'POST') { ctx.waitUntil(deskMorning(env).catch(() => {})); ctx.waitUntil(ccTick(env).catch(() => {})); ctx.waitUntil(callsTick(env, (co) => pushAdmins(env, co, 'high')).catch(() => {})); ctx.waitUntil(cc2Tick(env, (co) => pushAdmins(env, co, 'high')).catch(() => {})); ctx.waitUntil(ccxTick(env, (co) => pushAdmins(env, co, 'high')).catch(() => {})); ctx.waitUntil(healthTick(env, (co) => pushAdmins(env, co, 'high')).catch(() => {})); ctx.waitUntil(corpTick(env, (co) => pushAdmins(env, co, 'high')).catch(() => {})); ctx.waitUntil(backupTick(env, '1001', (co) => pushAdmins(env, co, 'high')).catch(() => {})); }
     if (ctx && ((path === '/api/tick' && req.method === 'POST') || (path === '/api/comp-rates' && req.method === 'GET'))) ctx.waitUntil(tryRead(env, req.cf && req.cf.colo, path === '/api/tick' ? 'timer' : 'page').catch(() => {}));
     // 🔎 until 24 Dec: keep a copy of the Competitor Rates page code and of the answers it reads (rates only, no sign-in data),
     //    to see where each company's rates come from (Al Muzaini fails since its servers stopped answering from abroad)

@@ -101,7 +101,7 @@
 (() => {
   const AR = (localStorage.getItem('msr-lang') || '') === 'ar';
   if (AR) document.documentElement.dir = 'rtl';
-  const T = { 'TEAM · ADMIN': 'الفريق · الأدمن', 'Admin desk': 'لوحة الأدمن', subTxt: 'كل شي ينتظرك في مكان واحد', Overview: 'نظرة عامة', Approvals: 'الموافقات', 'Branch managers': 'مدراء الفروع', Log: 'السجل',
+  const T = { 'Today across the system': 'اليوم في السيستم كله', 'Download backup': 'تنزيل نسخة احتياطية', 'One Excel file: staff, schedule, companies, prices, quotes, customers': 'ملف Excel واحد: الموظفين والدوام والشركات والأسعار والعروض والعملاء', 'Corporate prices at a loss': 'أسعار شركات بخسارة', 'None': 'لا يوجد', 'Quotes waiting for the company': 'عروض أسعار تنتظر الشركة', 'Company rate requests': 'طلبات أسعار الشركات', 'Company documents ending': 'مستندات شركات تنتهي', 'Chats waiting over 15 min': 'محادثات تنتظر أكثر من 15 دقيقة', 'waiting in all': 'تنتظر بالمجموع', 'Open cases': 'حالات مفتوحة', 'late': 'متأخرة', 'Customer rate alerts reached': 'تنبيهات أسعار العملاء وصلت', 'System health': 'صحة السيستم', 'All working': 'كله شغال', 'Last backup': 'آخر نسخة احتياطية', 'Never': 'أبداً', 'Due': 'مطلوبة', 'TEAM · ADMIN': 'الفريق · الأدمن', 'Admin desk': 'لوحة الأدمن', subTxt: 'كل شي ينتظرك في مكان واحد', Overview: 'نظرة عامة', Approvals: 'الموافقات', 'Branch managers': 'مدراء الفروع', Log: 'السجل',
     'Waiting for you': 'تنتظرك', 'Not filled tomorrow': 'ما تعبّى بكرة', 'Late today': 'متأخرين اليوم', 'Not arrived': 'ما وصلوا', Documents: 'الوثائق', 'Links not opened': 'ما فتحوا لينكهم',
     'to approve': 'للموافقة', branches: 'فرع', staff: 'موظف', 'within 30 days': 'خلال 30 يوم', ended: 'منتهية', 'no phone': 'بدون رقم', 'Open': 'افتح', 'Every branch filled tomorrow': 'كل الفروع عبّت بكرة',
     'Nobody late': 'ما فيه أحد متأخر', 'Nothing here': 'ما فيه شي', 'Requests in HR': 'طلبات في HR', 'Open HR': 'افتح HR', 'Leave and employee requests made in HR are approved there.': 'طلبات الإجازة والموظفين اللي في HR تنوافق من هناك.',
@@ -153,6 +153,26 @@
       else logView(j);
     } catch (e) { $('app').innerHTML = ''; $('err').innerHTML = `<div class="err">${t('Could not load')}: ${esc(e.message)}</div>`; }
   }
+  // ☀️ today across the system: corporate prices at a loss, chats waiting, open cases, company documents, health + 💾 backup
+  async function sysCard() {
+    let s; try { const r = await fetch('/api/x/today', { credentials: 'same-origin' }); if (!r.ok) return; s = await r.json(); } catch (e) { return; }
+    if (V !== 'overview' || !$('app').querySelector('.grid')) return;
+    const C = s.care || {}, K = s.corp || { loss: [], margins: [] }, fm = (n) => (n > 0 ? '+' : '') + Number(n).toLocaleString('en-US');
+    const li = (ic, l, sub, tag, href) => `<a class="li" href="${href}" style="text-decoration:none;color:inherit"><div class="t"><b>${ic} ${t(l)}</b>${sub ? `<span>${sub}</span>` : ''}</div>${tag}</a>`;
+    const tp = (n, cls) => `<span class="tp ${n ? cls : 'g'}">${n}</span>`;
+    let h = `<div class="ch"><h2>☀️ ${t('Today across the system')}</h2><button class="btn b-gh" id="bkBtn" title="${t('One Excel file: staff, schedule, companies, prices, quotes, customers')}">💾 ${t('Download backup')}</button></div>`;
+    h += li('🔴', 'Corporate prices at a loss', K.loss.length ? K.loss.map((x) => `${x.c} ${fm(x.p1m)}`).join(' · ') : t('None'), tp(K.loss.length, 'r'), 'corplist.html');
+    h += li('📄', 'Quotes waiting for the company', '', tp(K.quotesWaiting || 0, 'y'), 'corpposts.html');
+    h += li('🙋', 'Company rate requests', '', tp(K.requests || 0, 'b'), 'corpposts.html');
+    h += li('🪪', 'Company documents ending', (s.corpDocs || []).slice(0, 3).map((x) => `${esc(x.name)} · ${esc(x.doc)} ${dmy(x.exp)}`).join(' | '), tp((s.corpDocs || []).length, 'y'), 'corpreg.html');
+    h += li('💬', 'Chats waiting over 15 min', `${C.waiting || 0} ${t('waiting in all')}`, tp(C.late || 0, 'r'), 'customers.html');
+    h += li('📌', 'Open cases', C.casesLate ? `${C.casesLate} ${t('late')}` : '', tp(C.cases || 0, C.casesLate ? 'r' : 'y'), 'ccfollow.html');
+    h += li('🎯', 'Customer rate alerts reached', '', tp(C.rateAlerts || 0, 'b'), 'ccdesk.html');
+    h += li('🩺', 'System health', s.health.length ? s.health.map(esc).join(' · ') : t('All working'), tp(s.health.length, 'r'), 'health.html');
+    h += `<div class="li"><div class="t"><b>💾 ${t('Last backup')}</b><span>${s.backupAt ? dmy(new Date(s.backupAt + 3 * 3600e3).toISOString().slice(0, 10)) : t('Never')}</span></div>${!s.backupAt || Date.now() - s.backupAt > 7 * 864e5 ? `<span class="tp y">${t('Due')}</span>` : '<span class="tp g">✓</span>'}</div>`;
+    const c = document.createElement('div'); c.className = 'card'; c.id = 'sys'; c.innerHTML = h; $('app').querySelector('.grid').prepend(c);
+    $('bkBtn').onclick = () => { location.href = '/api/x/backup'; setTimeout(() => { $('sys')?.remove(); sysCard(); }, 4000); };
+  }
   const badge = (n) => { $('apc').hidden = !n; $('apc').textContent = n; };
 
   // 🧭 overview: tiles + one card for each kind of thing waiting
@@ -172,7 +192,7 @@
     h += `<div class="card" id="docs"><div class="ch"><h2>🪪 ${t('Documents')} <span class="c">${j.docsN}</span></h2><a href="staffinfo.html">${t('Open')} ›</a></div>
       ${j.docs.length ? j.docs.slice(0, 12).map((x) => `<div class="li"><div class="t"><b>${esc(title(x.name))}</b><span>${esc(brName(x.br))} · ${esc(x.what)}</span></div><span class="tp ${x.d < j.today ? 'r' : 'y'}">${dmy(x.d)}</span></div>`).join('') : `<div class="none">✓ ${t('Nothing here')}</div>`}</div>`;
     h += `<div class="card"><div class="ch"><h2>📱 ${t('Links not opened')}</h2><a href="staffinfo.html">${t('Open')} ›</a></div><div class="li"><div class="t"><b>${j.notOpened} ${t('staff')}</b><span>${j.staff} ${t('staff')} · ${j.noPhone} ${t('no phone')}</span></div><div class="bar" style="width:120px"><i style="width:${j.staff ? Math.round(((j.staff - j.notOpened - j.noPhone) / j.staff) * 100) : 0}%;background:#16a34a"></i></div></div></div>`;
-    $('app').innerHTML = h + '</div>';
+    $('app').innerHTML = h + '</div>'; sysCard();
     $('app').onclick = (ev) => { const g = ev.target.closest('[data-go]'); if (!g) return; ev.preventDefault(); const to = g.dataset.go; if (to === 'approvals') setTab('approvals'); else if (to.startsWith('#')) document.querySelector(to)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); else location.href = to; };
   }
 

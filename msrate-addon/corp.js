@@ -90,6 +90,23 @@ function rowsOf(cfg, m) {
       pSell: sell != null && b != null ? r6((b - sell) * 1e5) : null, pBuy: buy != null && b != null ? r6((b - buy) * 1e5) : null };
   });
 }
+// 🔴 currencies whose price is over cost (a loss with profit = cost − price), KWD for 1,000 units
+function lossOf(cfg, m) { return rowsOf(cfg, m).filter((r) => r.on && r.sell > 0 && r.cost > 0 && r.sell - r.cost > 1e-9).map((r) => ({ c: r.c, price: (r.sell * 1000).toFixed(3), cost: (r.cost * 1000).toFixed(3), p1m: Math.round((r.cost - r.sell) * 1e6) })); }
+export async function corpToday(env, co) {
+  const cfg = await load(env, co), m = await market(env, co), rows = rowsOf(cfg, m).filter((r) => r.on && r.sell > 0 && r.cost > 0);
+  const Q = P(await kvGet(env, `x:corp:q:${co}`), []), RQ = P(await kvGet(env, `x:corp:qr:${co}`), []);
+  return { loss: lossOf(cfg, m), margins: rows.map((r) => ({ c: r.c, p1m: Math.round((r.cost - r.sell) * 1e6) })).sort((a, b) => a.p1m - b.p1m),
+    quotesWaiting: Q.filter((q) => q.st === 'sent' && (!q.until || Date.parse(q.until) > Date.now())).length, requests: RQ.filter((x) => x.st === 'new').length, savedAt: cfg.at };
+}
+// 🌙 23:00 Kuwait: the day's corporate margins on the admins' phones, once a day
+export async function corpNightly(env, co, push) {
+  const kw = new Date(Date.now() + 3 * 3600e3), day = kw.toISOString().slice(0, 10); if (kw.getUTCHours() !== 23 || kw.getUTCMinutes() > 30) return false;
+  const k = `x:corp:night:${co}`; if ((await kvGet(env, k)) === day) return false; await kvPut(env, k, day).run();
+  const T = await corpToday(env, co); if (!T.margins.length) return false;
+  const f = (n) => (n > 0 ? '+' : '') + n.toLocaleString('en-US');
+  await corpNotify(env, co, '🌙 Corporate margins today', T.margins.slice().reverse().slice(0, 6).map((x) => `${x.c} ${f(x.p1m)}`).join(' · ') + ' KD per 1M' + (T.loss.length ? ` — ⚠ at a loss: ${T.loss.map((x) => x.c).join(', ')}` : ''), push);
+  return true;
+}
 // 🔔 how far the inter-bank rate moved since the corporate prices were last saved (per currency, in %)
 function movedOf(cfg, m, h) {
   const last = (h || [])[0]; if (!last || !last.rows) return [];
@@ -118,6 +135,11 @@ export async function corpTick(env, push) {
           for (const x of hit) RQ.unshift({ id: 'r' + now.toString(36) + x.id.slice(-3), at: x.hitAt, cid: x.cid, company: x.company, c: x.c, amt: x.amt || 0, side: 'sell', note: `🎯 Target rate reached: ${x.c} ${x.rate} (now ${x.now})`, st: 'new', tg: x.id });
           await kvPut(env, qk, RQ.slice(0, 300)).run();
           await corpNotify(env, co, '🎯 Target rate reached', hit.slice(0, 4).map((x) => `${x.company} · ${x.c} target ${x.rate} · now ${x.now}`).join(' | ') + ' — open Corporate Rate Post', push); } } } catch (e){}
+    // 🔴 a price that now loses money (profit = cost − price): one phone alert per currency every 6 hours, never blocks saving
+    try { const cfL = await load(env, co), mL = await market(env, co), lk = `x:corp:loss:${co}`, LS = P(await kvGet(env, lk), {}), bad = lossOf(cfL, mL), fresh = bad.filter((x) => now - (LS[x.c] || 0) >= 6 * 3600e3);
+      if (fresh.length) { for (const x of fresh) LS[x.c] = now; for (const c of Object.keys(LS)) if (!bad.some((x) => x.c === c)) delete LS[c]; await kvPut(env, lk, LS).run();
+        await corpNotify(env, co, '🔴 Corporate price at a loss', fresh.slice(0, 5).map((x) => `${x.c} 1000 = ${x.price} vs cost ${x.cost} (${x.p1m} per 1M)`).join(' · ') + ' — open Corporate Internal List', push); } } catch (e) {}
+    try { await corpNightly(env, co, push); } catch (e) {}
     const cfg = await load(env, co); if (cfg.alertOff) continue;
     const m = await market(env, co), h = P(await kvGet(env, `x:corp:h:${co}`), []), mv = movedOf(cfg, m, h); if (!mv.length) continue;
     const k = `x:corp:alert:${co}`, st = P(await kvGet(env, k), { sent: {} }); st.sent = st.sent || {};
