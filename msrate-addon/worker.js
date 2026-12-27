@@ -53,10 +53,10 @@ let UP_ORIGIN = 'https://' + UPSTREAM;  // the ms-rate deployment live on 2026-1
 
 const PATCHES = [
   ["{ id: 'reports', href: 'reports.html'",
-    "{ id: 'team', href: 'team.html', also: ['schedule.html', 'schedview.html', 'staffreport.html'], en: 'Team today', short: 'Today', ic: '<circle cx=\"9\" cy=\"8\" r=\"3\"/><path d=\"M3 19c.5-3 2.8-5 6-5s5.5 2 6 5\"/><circle cx=\"17.5\" cy=\"7.5\" r=\"2.5\"/><path d=\"M16.5 13.2c2.4.2 4 1.8 4.5 4.3\"/>' },\n    { id: 'staffinfo', href: 'staffinfo.html', en: 'Staff list', short: 'Staff list', ic: '<circle cx=\"8\" cy=\"8\" r=\"3\"/><path d=\"M2.5 19c.5-3 2.7-4.8 5.5-4.8s5 1.8 5.5 4.8\"/><path d=\"M15 7h6M15 11h6M15 15h4\"/>' },\n    { id: 'admindesk', href: 'admindesk.html', en: 'Admin desk', short: 'Admin', ic: '<path d=\"M12 3l8 3v5c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6z\"/><path d=\"M8.5 12l2.5 2.5 4.5-5\"/>' },\n    { id: 'leaveplan', href: 'leaveplan.html', en: 'Leave plan 2027', short: 'Leave plan', ic: '<path d=\"M12 21V11\"/><path d=\"M12 11c-1-3.5-4-5-7.5-4.5 1.5-3 5.5-4 7.5-1.5 2-2.5 6-1.5 7.5 1.5C16 6 13 7.5 12 11z\"/><path d=\"M7 21h10\"/>' },\n    { id: 'schedule', href: 'schedule.html', en: 'Daily schedule', short: 'Schedule', ic: '<rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 10h18M8 3v4M16 3v4\"/><path d=\"M12 13v3l2 1.5\"/>' },\n    { id: 'schedview', href: 'schedview.html', en: 'View schedule', short: 'View', ic: '<rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 10h18M8 3v4M16 3v4\"/><circle cx=\"12\" cy=\"15.5\" r=\"2\"/><path d=\"M7 15.5c1.3-2 3-3 5-3s3.7 1 5 3c-1.3 2-3 3-5 3s-3.7-1-5-3z\"/>' },\n    { id: 'staffreport', href: 'staffreport.html', en: 'Staff report', short: 'Report', ic: '<path d=\"M6 3h9l4 4v14H6z\"/><path d=\"M15 3v4h4\"/><path d=\"M9 17v-3M12 17v-6M15 17v-4\"/>' },\n    { id: 'reports', href: 'reports.html'"],
+    "{ id: 'team', href: 'team.html', also: ['schedule.html', 'schedview.html', 'staffreport.html', 'admindesk.html'], en: 'Team today', short: 'Today', ic: '<circle cx=\"9\" cy=\"8\" r=\"3\"/><path d=\"M3 19c.5-3 2.8-5 6-5s5.5 2 6 5\"/><circle cx=\"17.5\" cy=\"7.5\" r=\"2.5\"/><path d=\"M16.5 13.2c2.4.2 4 1.8 4.5 4.3\"/>' },\n    { id: 'staffinfo', href: 'staffinfo.html', also: ['leaveplan.html', 'incentive.html'], en: 'Staff', short: 'Staff', ic: '<circle cx=\"8\" cy=\"8\" r=\"3\"/><path d=\"M2.5 19c.5-3 2.7-4.8 5.5-4.8s5 1.8 5.5 4.8\"/><path d=\"M15 7h6M15 11h6M15 15h4\"/>' },\n    { id: 'admindesk', href: 'admindesk.html', en: 'Admin desk', short: 'Admin', ic: '<path d=\"M12 3l8 3v5c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6z\"/><path d=\"M8.5 12l2.5 2.5 4.5-5\"/>' },\n    { id: 'leaveplan', href: 'leaveplan.html', en: 'Leave plan 2027', short: 'Leave plan', ic: '<path d=\"M12 21V11\"/><path d=\"M12 11c-1-3.5-4-5-7.5-4.5 1.5-3 5.5-4 7.5-1.5 2-2.5 6-1.5 7.5 1.5C16 6 13 7.5 12 11z\"/><path d=\"M7 21h10\"/>' },\n    { id: 'schedule', href: 'schedule.html', en: 'Daily schedule', short: 'Schedule', ic: '<rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 10h18M8 3v4M16 3v4\"/><path d=\"M12 13v3l2 1.5\"/>' },\n    { id: 'schedview', href: 'schedview.html', en: 'View schedule', short: 'View', ic: '<rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 10h18M8 3v4M16 3v4\"/><circle cx=\"12\" cy=\"15.5\" r=\"2\"/><path d=\"M7 15.5c1.3-2 3-3 5-3s3.7 1 5 3c-1.3 2-3 3-5 3s-3.7-1-5-3z\"/>' },\n    { id: 'staffreport', href: 'staffreport.html', en: 'Staff report', short: 'Report', ic: '<path d=\"M6 3h9l4 4v14H6z\"/><path d=\"M15 3v4h4\"/><path d=\"M9 17v-3M12 17v-6M15 17v-4\"/>' },\n    { id: 'reports', href: 'reports.html'"],
   ["incentive: 'staff', hr: 'staff',", "incentive: 'staff', hr: 'staff', team: 'staff', admindesk: 'staff', staffinfo: 'staff', leaveplan: 'staff', schedule: 'staff', schedview: 'staff', staffreport: 'staff',"],
   ["p.id === 'dash' || p.id === 'customers' || p.id === 'staff'", "(p.id === 'team' || p.id === 'admindesk' || p.id === 'staffinfo' || p.id === 'leaveplan' || p.id === 'schedule' || p.id === 'schedview' || p.id === 'staffreport') ? (m.perms || []).includes('hr') : p.id === 'dash' || p.id === 'customers' || p.id === 'staff'"],
-  ["['Team', ['staff', 'hr', 'incentive']]", "['Team', ['team', 'admindesk', 'hr', 'staffinfo', 'leaveplan', 'incentive']]"],
+  ["['Team', ['staff', 'hr', 'incentive']]", "['Team', ['team', 'staffinfo', 'hr']]"],
   // Daily schedule, View schedule and Staff report open from the tabs on Team today: Team today stays lit while one of them is open
   ["return item(p.href, p.ic, p.en, p.short || p.en, p.href === page); })])", "return item(p.href, p.ic, p.en, p.short || p.en, p.href === page || (p.also || []).includes(page)); })])"],
   // the old "Staff schedule" (staff.html) is hidden from the menus and search; the page itself still works
@@ -75,8 +75,17 @@ const PATCHES = [
   ["    Reports: '<path d=\"M4 20V10M10 20V4M16 20v-7M21 20H3\"/>',", "    Corporate: '<rect x=\"4\" y=\"3\" width=\"16\" height=\"18\" rx=\"2\"/><path d=\"M9 7h2M13 7h2M9 11h2M13 11h2M10 21v-4h4v4\"/>',\n    Reports: '<path d=\"M4 20V10M10 20V4M16 20v-7M21 20H3\"/>',"],
   ["['Customers', ['customers', 'ccdash', 'ccsetup']]", "['Customers', ['customers', 'ccdash', 'ccdesk', 'ccfollow', 'calls', 'ccperf', 'ccteam', 'ccsetup']]"],
   ["'Competitors rate': 'أسعار المنافسين',", "'Competitors rate': 'أسعار المنافسين', 'Customer Care desk': 'مكتب خدمة العملاء', 'Desk': 'المكتب', 'Corporate': 'الشركات', 'Corporate Cost Rate': 'تكلفة أسعار الشركات', 'Corp. cost': 'تكلفة الشركات', 'Corporate Internal List': 'قائمة أسعار الشركات', 'Corp. list': 'قائمة الشركات', 'Corporate Rate Post': 'صور أسعار الشركات', 'Corp. posts': 'صور الشركات', 'Corporate Registration': 'تسجيل الشركات', 'Corp. register': 'تسجيل الشركات', 'Rate history': 'سجل الأسعار', 'Customer care performance': 'أداء خدمة العملاء', 'Customer care team': 'فريق خدمة العملاء', 'Calls': 'المكالمات', 'Customer follow-up': 'متابعة العملاء', 'Follow-up': 'المتابعة', 'CC team': 'فريق العملاء', 'CC performance': 'أداء خدمة العملاء', 'System health': 'صحة السيستم', 'Health': 'صحة السيستم',"],
-  ["'Staff incentive': 'حوافز الموظفين',", "'Staff incentive': 'حوافز الموظفين', 'Staff list': 'قائمة الموظفين', 'Team today': 'الفريق اليوم', 'Daily schedule': 'جدول الدوام', 'View schedule': 'عرض الجدول', 'Staff report': 'تقرير الموظفين', 'Leave plan 2027': 'خطة الإجازات 2027',"],
+  ["'Staff incentive': 'حوافز الموظفين',", "'Staff incentive': 'حوافز الموظفين', 'Staff list': 'قائمة الموظفين', 'Staff': 'الموظفين', 'Team today': 'الفريق اليوم', 'Daily schedule': 'جدول الدوام', 'View schedule': 'عرض الجدول', 'Staff report': 'تقرير الموظفين', 'Leave plan 2027': 'خطة الإجازات 2027',"],
 ];
+// 🔢 small numbers next to Team today (approvals), Staff (documents ending) and HR (requests) in the menu — admins only
+const MENU_BADGE_JS = `
+;(()=>{if(window.__kxmb)return;window.__kxmb=1;let J=null,q=0;
+const L=[['team.html','team','r',''],['staffinfo.html','staff','y','⚠ '],['hr.html','hr','r','']];
+const put=()=>{q=0;if(!J)return;for(const [h,k,c,p] of L){const n=+J[k]||0;document.querySelectorAll('.sd-i[href="'+h+'"]').forEach((a)=>{let b=a.querySelector('.kxmb');if(!n){if(b)b.remove();return;}if(!b){b=document.createElement('b');b.className='kxmb';b.dataset.c=c;a.appendChild(b);}const s=p+n;if(b.textContent!==s)b.textContent=s;});}};
+const go=()=>{const css=document.createElement('style');css.textContent='.sd-i .kxmb{margin-inline-start:auto;border-radius:999px;font:900 10.5px Cairo,Tahoma,sans-serif;padding:0 7px;line-height:18px;background:#dc2626;color:#fff;flex:none}.sd-i .kxmb[data-c=y]{background:#f59e0b;color:#1a1a1a}.sd-i.on .kxmb{background:#0c1d55;color:#ffd84d}html.kx-sl .kxmb{display:none}';document.head.appendChild(css);
+fetch('/api/x/menubadge',{credentials:'same-origin'}).then((r)=>(r.ok?r.json():null)).then((j)=>{if(!j)return;J=j;put();new MutationObserver(()=>{if(!q){q=1;requestAnimationFrame(put);}}).observe(document.body,{childList:true,subtree:true});}).catch(()=>{});};
+if(document.body)go();else addEventListener('DOMContentLoaded',go);})();
+`;
 function patchMs(src) {
   let out = src;
   for (const [a, b] of PATCHES) {
@@ -104,9 +113,12 @@ const TABS_CSS = `<style>
   @media print{ .kx-tabs{display:none!important} }
 </style>`;
 // 🏪 Branch hours sits in the tabs row for whoever can edit the schedule (opens Branch settings in Daily schedule)
-function withTabs(html, on, me) {
-  const cfg = me && me.edit ? `<span class="sep"></span><a href="schedule.html?cfg=1" class="cfg" data-cfg data-ar="ساعات الفروع" data-sa="الساعات"><i>🏪</i><span class="ln">Branch hours</span><span class="sh">Hours</span></a>` : '';
-  const nav = `<nav class="kx-tabs" style="--n:${cfg ? 5 : 4}">${TEAM_TABS.map(([id, href, ic, en, ar, se, sa]) => `<a href="${href}"${id === on ? ' class="on" aria-current="page"' : ''} data-ar="${ar}" data-sa="${sa}"><i>${ic}</i><span class="ln">${en}</span><span class="sh">${se}</span></a>`).join('')}${cfg}</nav>`
+const STAFF_TABS = [['staffinfo', 'staffinfo.html', '📋', 'Staff list', 'قائمة الموظفين', 'Staff', 'الموظفين'], ['leaveplan', 'leaveplan.html', '🌴', 'Leave plan 2027', 'خطة الإجازات 2027', 'Leave', 'الإجازات'], ['moves', 'staffinfo.html#moves', '🔁', 'Transfers', 'التنقلات', 'Moves', 'التنقلات'], ['incentive', 'incentive.html', '💲', 'Staff incentive', 'حوافز الموظفين', 'Incentive', 'الحوافز']];
+const DESK_TAB = ['admindesk', 'admindesk.html', '🛡', 'Admin desk', 'لوحة الأدمن', 'Admin', 'الأدمن'];
+function withTabs(html, on, me, staff) {
+  const TT = staff ? STAFF_TABS : me && me.admin ? [...TEAM_TABS, DESK_TAB] : TEAM_TABS;
+  const cfg = !staff && me && me.edit ? `<span class="sep"></span><a href="schedule.html?cfg=1" class="cfg" data-cfg data-ar="ساعات الفروع" data-sa="الساعات"><i>🏪</i><span class="ln">Branch hours</span><span class="sh">Hours</span></a>` : '';
+  const nav = `<nav class="kx-tabs" style="--n:${TT.length + (cfg ? 1 : 0)}">${TT.map(([id, href, ic, en, ar, se, sa]) => `<a href="${href}"${id === on ? ' class="on" aria-current="page"' : ''} data-ar="${ar}" data-sa="${sa}"><i>${ic}</i><span class="ln">${en}</span><span class="sh">${se}</span></a>`).join('')}${cfg}</nav>`
     + `<script>(()=>{if((localStorage.getItem('msr-lang')||'')==='ar')document.querySelectorAll('.kx-tabs a').forEach((a)=>{a.querySelector('.ln').textContent=a.dataset.ar;a.querySelector('.sh').textContent=a.dataset.sa;});`
     + `const c=document.querySelector('.kx-tabs [data-cfg]');if(c)c.addEventListener('click',(e)=>{const b=document.getElementById('bCfg');if(b&&!b.hidden){e.preventDefault();b.click();}});})();</script>`;
   if (html.split('<main>').length !== 2) return html;
@@ -319,7 +331,7 @@ export default {
         const me = await whoAmI(req);
         if (!me) return Response.redirect(url.origin + '/?next=staffinfo.html', 302);
         if (!me.ok) return Response.redirect(url.origin + '/', 302);
-        return await htmlPage(req, PAGE);
+        return await htmlPage(req, withTabs(PAGE, 'staffinfo', me, true));
       }
       // 📋 Rate list: Active / Inactive per currency
       if (path === '/api/x/rl-off') { const me = await whoAmI(req); if (!me) return json({ error: 'Sign in again' }, 401); return await rlOffApi(req, env, me); }
@@ -354,7 +366,7 @@ export default {
         const me = await whoAmI(req);
         if (!me) return Response.redirect(url.origin + '/?next=leaveplan.html', 302);
         if (!me.ok) return Response.redirect(url.origin + '/', 302);
-        return await htmlPage(req, LP_PAGE);
+        return await htmlPage(req, withTabs(LP_PAGE, 'leaveplan', me, true));
       }
       // 🌐 site-wide pages (23 Dec): Rate history (Market), Customer care performance (Customers), System health (admin)
       const sitePg = /^\/(ratehist|ccperf|ccteam|calls|callboard|ccfollow|ccdesk|health)(\.html)?$/.exec(path);
@@ -405,6 +417,10 @@ export default {
       if (path === '/api/x/ccx') { const me = await whoAmI(req); if (!me) return json({ error: 'Sign in again' }, 401); if (!env.DB) return json({ error: 'Database not linked' }, 500); return await ccxApi(req, env, me, url); }
       if (path === '/api/x/calls') { const me = await whoAmI(req); if (!me) return json({ error: 'Sign in again' }, 401); if (!env.DB) return json({ error: 'Database not linked' }, 500); return await callsApi(req, env, me, url); }
       if (path === '/api/x/ccteam') { const me = await whoAmI(req); if (!me) return json({ error: 'Sign in again' }, 401); if (!env.DB) return json({ error: 'Database not linked' }, 500); return await ccTeamApi(req, env, me, url); }
+      if (path === '/api/x/menubadge') { const me = await whoAmI(req); if (!me || !me.admin || !env.DB) return json({}, me ? 200 : 401);
+        const k = `x:mb:${me.co}`, c = await env.DB.prepare('SELECT v FROM kv WHERE k=?').bind(k).first().catch(() => null); let o = null; try { o = c && JSON.parse(c.v); } catch (e) {}
+        if (!o || Date.now() - o.at > 5 * 60e3) { try { const r2 = await adminApi(env, req, new URL(url.origin + '/api/x/sched-admin/desk?v=overview'), me, 'desk'); const j = await r2.json(); o = { at: Date.now(), team: (j.approvals && j.approvals.n) || 0, staff: j.docsN || 0, hr: (j.approvals && j.approvals.hr) || 0 }; await env.DB.prepare('INSERT INTO kv (k, v) VALUES (?, ?) ON CONFLICT (k) DO UPDATE SET v=excluded.v').bind(k, JSON.stringify(o)).run(); } catch (e) { o = o || { team: 0, staff: 0, hr: 0 }; } }
+        return json({ team: o.team, staff: o.staff, hr: o.hr }); }
       if (path === '/api/x/today' || path === '/api/x/backup') { const me = await whoAmI(req); if (!me) return json({ error: 'Sign in again' }, 401); if (!env.DB) return json({ error: 'Database not linked' }, 500); return path === '/api/x/today' ? await todayApi(req, env, me) : await backupApi(req, env, me); }
       if (path === '/api/x/rates' || path === '/api/x/cc' || path === '/api/x/health') {
         const me = await whoAmI(req); if (!me) return json({ error: 'Sign in again' }, 401);
@@ -415,7 +431,7 @@ export default {
         const me = await whoAmI(req);
         if (!me) return Response.redirect(url.origin + '/?next=admindesk.html', 302);
         if (!me.ok) return Response.redirect(url.origin + '/', 302);
-        return await htmlPage(req, DESK_PAGE);
+        return await htmlPage(req, withTabs(DESK_PAGE, 'admindesk', me));
       }
       if (path === '/staffreport' || path === '/staffreport.html') {
         const me = await whoAmI(req);
@@ -539,6 +555,12 @@ export default {
         return new Response(JSON.stringify(j), { status: 200, headers: rh });
       }
     }
+    // 👥 Staff incentive (system page): the Staff tabs on top
+    if (/^\/incentive(\.html)?$/.test(path) && req.method === 'GET' && r.status === 200 && /text\/html/.test(r.headers.get('Content-Type') || '')) {
+      const me = await whoAmI(req).catch(() => null); const html = await r.text(), m = /\snonce="([^"]+)"/.exec(html), out = withTabs(html, 'incentive', me, true);
+      rh.delete('Content-Length'); rh.delete('ETag'); rh.delete('Content-Encoding'); rh.set('Cache-Control', 'no-store');
+      return new Response(m ? out.replace('<script>(()=>{if((localStorage', `<script nonce="${m[1]}">(()=>{if((localStorage`) : out, { status: 200, headers: rh });
+    }
     // 🏢 Customer Care: a company card when the open chat's number belongs to an authorized company
     if (/^\/customers(\.html)?$/.test(path) && req.method === 'GET' && r.status === 200 && /text\/html/.test(r.headers.get('Content-Type') || '')) {
       const me = await whoAmI(req).catch(() => null);
@@ -615,7 +637,7 @@ export default {
     }
     if (path === '/ms.js' && r.status === 200) {
       const src = await r.text();
-      return await withEtag(req, patchMs(src), rh);
+      return await withEtag(req, patchMs(src) + MENU_BADGE_JS, rh);
     }
     // 🔄 once per device: an installed app / browser that kept the old ms.js in its HTTP cache drops that cache
     //    (Clear-Site-Data "cache" only: sign-in, cookies and saved settings stay)
