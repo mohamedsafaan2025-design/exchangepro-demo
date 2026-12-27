@@ -113,8 +113,8 @@
   const ago = (iso) => { if (!iso) return ''; const m = Math.max(0, (Date.now() - new Date(iso)) / 6e4); return m < 60 ? Math.round(m) + 'm' : m < 1440 ? Math.round(m / 60) + 'h' : Math.round(m / 1440) + 'd'; };
   const arrow = (c, k, v) => { const p = D.prev && D.prev[c] && D.prev[c][k]; if (!p || v == null || Math.abs(v - p) < 1e-9) return ''; return v > p ? '<span class="ar up">▲</span>' : '<span class="ar dn">▼</span>'; };
   // profit of the corporate SELL price over cost: KD for 1,000,000 units, and KD made on an amount in KD
-  const pf1m = (r) => (r.sell != null && r.cost != null ? (r.sell - r.cost) * 1e6 : null);
-  const pfKd = (r) => (r.sell && r.cost != null ? PK * (1 - r.cost / r.sell) : null);
+  const pf1m = (r) => (r.sell != null && r.cost != null ? (r.cost - r.sell) * 1e6 : null);   // profit = cost − price (KWD for 1,000 units)
+  const pfKd = (r) => (r.sell && r.cost != null ? PK * (r.cost / r.sell - 1) : null);
   // the corporate SELL price shown the way the Rate list shows it: units for 1 KWD, and KWD for 1,000 units
   const per = (v) => (v ? gr(1 / v, 3) : '—'), k1 = (v) => (v ? gr(v * 1000, v * 1000 < 10 ? 5 : v * 1000 < 100 ? 4 : 3) : '—');
   const sg = (v, d) => (v == null ? '—' : (v >= 0 ? '+' : '') + gr(v, d));

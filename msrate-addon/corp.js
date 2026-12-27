@@ -87,7 +87,7 @@ function rowsOf(cfg, m) {
       ib: r6(ib), cbk: r6(cbk), cost: r6(b), cbkOwn: m.F[x.c] || null, ms, mb, sellCost: r6(sellC), buyCost: r6(buyC), sell: r6(sell), buy: r6(buy),
       sellHand: !!num(x.sell), buyHand: !!num(x.buy), on: x.on !== false, note: String(x.note || '').slice(0, 120),
       // profit for 100,000 units of the currency, against the rate the prices come from (inter bank or CBK)
-      pSell: sell != null && b != null ? r6((sell - b) * 1e5) : null, pBuy: buy != null && b != null ? r6((b - buy) * 1e5) : null };
+      pSell: sell != null && b != null ? r6((b - sell) * 1e5) : null, pBuy: buy != null && b != null ? r6((b - buy) * 1e5) : null };
   });
 }
 // 🔔 how far the inter-bank rate moved since the corporate prices were last saved (per currency, in %)
