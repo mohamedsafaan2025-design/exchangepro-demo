@@ -64,7 +64,7 @@ const PATCHES = [
   ["PAGES.filter(p => mayOpen(m, p)).forEach(p => out.push(", "PAGES.filter(p => p.id !== 'staff' && mayOpen(m, p)).forEach(p => out.push("],
   // 🌐 23 Dec: Rate history (Market), Customer care performance (Customers), System health (Overview, admins only)
   ["{ id: 'world', href: 'world.html'", "{ id: 'ratehist', href: 'ratehist.html', en: 'Rate history', short: 'Rate history', need: 'competitors', ic: '<path d=\"M3 3v18h18\"/><path d=\"M7 15l4-4 3 3 5-6\"/>' },\n    { id: 'world', href: 'world.html'"],
-  ["{ id: 'ccsetup', href: 'ccsetup.html'", "{ id: 'ccdesk', href: 'ccdesk.html', en: 'Customer Care desk', short: 'Desk', ic: '<rect x=\"3\" y=\"7\" width=\"18\" height=\"13\" rx=\"2\"/><path d=\"M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2\"/><path d=\"M3 13h18\"/>' },\n    { id: 'ccfollow', href: 'ccfollow.html', en: 'Customer follow-up', short: 'Follow-up', ic: '<path d=\"M4 12a8 8 0 0 1 14-5.3L20 9\"/><path d=\"M20 4v5h-5\"/><path d=\"M20 12a8 8 0 0 1-14 5.3L4 15\"/><path d=\"M4 20v-5h5\"/>' },\n    { id: 'calls', href: 'calls.html', en: 'Calls', short: 'Calls', need: 'customers', ic: '<path d=\"M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2\"/>' },\n    { id: 'ccteam', href: 'ccteam.html', en: 'Customer care team', short: 'CC team', ic: '<circle cx=\"9\" cy=\"8\" r=\"3.2\"/><path d=\"M3 20c.6-3.4 3-5 6-5s5.4 1.6 6 5\"/><circle cx=\"17\" cy=\"9\" r=\"2.6\"/><path d=\"M16 14.2c2.6.1 4.4 1.6 5 4.8\"/>' },\n    { id: 'ccperf', href: 'ccperf.html', en: 'Customer care performance', short: 'CC performance', ic: '<path d=\"M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z\"/><path d=\"M8 12.5l2.5 2.5L16 9.5\"/>' },\n    { id: 'ccsetup', href: 'ccsetup.html'"],
+  ["{ id: 'ccsetup', href: 'ccsetup.html'", "{ id: 'ccdesk', href: 'ccdesk.html', also: ['ccfollow.html', 'calls.html', 'callboard.html', 'ccsetup.html'], en: 'Desk', short: 'Desk', ic: '<rect x=\"3\" y=\"7\" width=\"18\" height=\"13\" rx=\"2\"/><path d=\"M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2\"/><path d=\"M3 13h18\"/>' },\n    { id: 'ccfollow', href: 'ccfollow.html', en: 'Customer follow-up', short: 'Follow-up', ic: '<path d=\"M4 12a8 8 0 0 1 14-5.3L20 9\"/><path d=\"M20 4v5h-5\"/><path d=\"M20 12a8 8 0 0 1-14 5.3L4 15\"/><path d=\"M4 20v-5h5\"/>' },\n    { id: 'calls', href: 'calls.html', en: 'Calls', short: 'Calls', need: 'customers', ic: '<path d=\"M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2\"/>' },\n    { id: 'ccteam', href: 'ccteam.html', en: 'Customer care team', short: 'CC team', ic: '<circle cx=\"9\" cy=\"8\" r=\"3.2\"/><path d=\"M3 20c.6-3.4 3-5 6-5s5.4 1.6 6 5\"/><circle cx=\"17\" cy=\"9\" r=\"2.6\"/><path d=\"M16 14.2c2.6.1 4.4 1.6 5 4.8\"/>' },\n    { id: 'ccperf', href: 'ccperf.html', also: ['ccdash.html', 'ccteam.html'], en: 'Performance', short: 'Performance', ic: '<path d=\"M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z\"/><path d=\"M8 12.5l2.5 2.5L16 9.5\"/>' },\n    { id: 'ccsetup', href: 'ccsetup.html'"],
   ["{ id: 'rcalc', href: 'rcalc.html'", "{ id: 'health', href: 'health.html', en: 'System health', short: 'Health', ic: '<path d=\"M3 12h4l3-8 4 16 3-8h4\"/>' },\n    { id: 'rcalc', href: 'rcalc.html'"],
   ["competitors: 'comps', cbk: 'cbk',", "competitors: 'comps', ratehist: 'comps', ccperf: 'inbox', ccteam: 'inbox', calls: 'inbox', ccfollow: 'inbox', ccdesk: 'inbox', cbk: 'cbk',"],
   ["p.id === 'ccdash' ? (m.perms || []).includes('customers.dash')", "(p.id === 'ccdash' || p.id === 'ccperf' || p.id === 'ccteam') ? (m.perms || []).includes('customers.dash') : p.id === 'health' ? false"],
@@ -73,14 +73,15 @@ const PATCHES = [
   // 🏢 23 Dec: Corporate — rate cost and rate list (Pricing), posts (Market)
   ["{ id: 'smart', href: 'smart.html'", "{ id: 'corpreg', href: 'corpreg.html', en: 'Corporate Registration', short: 'Corp. register', ic: '<path d=\"M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z\"/><path d=\"M14 3v6h6M8 13h8M8 17h5\"/>' },\n    { id: 'corpcost', href: 'corpcost.html', en: 'Corporate Cost Rate', short: 'Corp. cost', ic: '<rect x=\"4\" y=\"3\" width=\"16\" height=\"18\" rx=\"2\"/><path d=\"M9 7h2M13 7h2M9 11h2M13 11h2M9 15h2M13 15h2\"/>' },\n    { id: 'corplist', href: 'corplist.html', en: 'Corporate Internal List', short: 'Corp. list', ic: '<path d=\"M3 21h18M5 21V7l7-4 7 4v14\"/><path d=\"M9 21v-6h6v6\"/>' },\n    { id: 'corpposts', href: 'corpposts.html', en: 'Corporate Rate Post', short: 'Corp. posts', ic: '<rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"3\"/><path d=\"M7 9h10M7 13h6\"/>' },\n    { id: 'smart', href: 'smart.html'"],
   ["    Reports: '<path d=\"M4 20V10M10 20V4M16 20v-7M21 20H3\"/>',", "    Corporate: '<rect x=\"4\" y=\"3\" width=\"16\" height=\"18\" rx=\"2\"/><path d=\"M9 7h2M13 7h2M9 11h2M13 11h2M10 21v-4h4v4\"/>',\n    Reports: '<path d=\"M4 20V10M10 20V4M16 20v-7M21 20H3\"/>',"],
-  ["['Customers', ['customers', 'ccdash', 'ccsetup']]", "['Customers', ['customers', 'ccdash', 'ccdesk', 'ccfollow', 'calls', 'ccperf', 'ccteam', 'ccsetup']]"],
+  ["{ id: 'customers', href: 'customers.html', en: 'Customer Care', short: 'Customers'", "{ id: 'customers', href: 'customers.html', en: 'Chats', short: 'Chats'"],
+  ["['Customers', ['customers', 'ccdash', 'ccsetup']]", "['Customers', ['customers', 'ccdesk', 'ccperf']]"],
   ["'Competitors rate': 'أسعار المنافسين',", "'Competitors rate': 'أسعار المنافسين', 'Customer Care desk': 'مكتب خدمة العملاء', 'Desk': 'المكتب', 'Corporate': 'الشركات', 'Corporate Cost Rate': 'تكلفة أسعار الشركات', 'Corp. cost': 'تكلفة الشركات', 'Corporate Internal List': 'قائمة أسعار الشركات', 'Corp. list': 'قائمة الشركات', 'Corporate Rate Post': 'صور أسعار الشركات', 'Corp. posts': 'صور الشركات', 'Corporate Registration': 'تسجيل الشركات', 'Corp. register': 'تسجيل الشركات', 'Rate history': 'سجل الأسعار', 'Customer care performance': 'أداء خدمة العملاء', 'Customer care team': 'فريق خدمة العملاء', 'Calls': 'المكالمات', 'Customer follow-up': 'متابعة العملاء', 'Follow-up': 'المتابعة', 'CC team': 'فريق العملاء', 'CC performance': 'أداء خدمة العملاء', 'System health': 'صحة السيستم', 'Health': 'صحة السيستم',"],
-  ["'Staff incentive': 'حوافز الموظفين',", "'Staff incentive': 'حوافز الموظفين', 'Staff list': 'قائمة الموظفين', 'Staff': 'الموظفين', 'Team today': 'الفريق اليوم', 'Daily schedule': 'جدول الدوام', 'View schedule': 'عرض الجدول', 'Staff report': 'تقرير الموظفين', 'Leave plan 2027': 'خطة الإجازات 2027',"],
+  ["'Staff incentive': 'حوافز الموظفين',", "'Staff incentive': 'حوافز الموظفين', 'Staff list': 'قائمة الموظفين', 'Staff': 'الموظفين', 'Chats': 'المحادثات', 'Desk': 'المكتب', 'Performance': 'الأداء', 'Team today': 'الفريق اليوم', 'Daily schedule': 'جدول الدوام', 'View schedule': 'عرض الجدول', 'Staff report': 'تقرير الموظفين', 'Leave plan 2027': 'خطة الإجازات 2027',"],
 ];
 // 🔢 small numbers next to Team today (approvals), Staff (documents ending) and HR (requests) in the menu — admins only
 const MENU_BADGE_JS = `
 ;(()=>{if(window.__kxmb)return;window.__kxmb=1;let J=null,q=0;
-const L=[['team.html','team','r',''],['staffinfo.html','staff','y','⚠ '],['hr.html','hr','r','']];
+const L=[['team.html','team','r',''],['staffinfo.html','staff','y','⚠ '],['hr.html','hr','r',''],['ccdesk.html','desk','r','']];
 const put=()=>{q=0;if(!J)return;for(const [h,k,c,p] of L){const n=+J[k]||0;document.querySelectorAll('.sd-i[href="'+h+'"]').forEach((a)=>{let b=a.querySelector('.kxmb');if(!n){if(b)b.remove();return;}if(!b){b=document.createElement('b');b.className='kxmb';b.dataset.c=c;a.appendChild(b);}const s=p+n;if(b.textContent!==s)b.textContent=s;});}};
 const go=()=>{const css=document.createElement('style');css.textContent='.sd-i .kxmb{margin-inline-start:auto;border-radius:999px;font:900 10.5px Cairo,Tahoma,sans-serif;padding:0 7px;line-height:18px;background:#dc2626;color:#fff;flex:none}.sd-i .kxmb[data-c=y]{background:#f59e0b;color:#1a1a1a}.sd-i.on .kxmb{background:#0c1d55;color:#ffd84d}html.kx-sl .kxmb{display:none}';document.head.appendChild(css);
 fetch('/api/x/menubadge',{credentials:'same-origin'}).then((r)=>(r.ok?r.json():null)).then((j)=>{if(!j)return;J=j;put();new MutationObserver(()=>{if(!q){q=1;requestAnimationFrame(put);}}).observe(document.body,{childList:true,subtree:true});}).catch(()=>{});};
@@ -114,15 +115,18 @@ const TABS_CSS = `<style>
 </style>`;
 // 🏪 Branch hours sits in the tabs row for whoever can edit the schedule (opens Branch settings in Daily schedule)
 const STAFF_TABS = [['staffinfo', 'staffinfo.html', '📋', 'Staff list', 'قائمة الموظفين', 'Staff', 'الموظفين'], ['leaveplan', 'leaveplan.html', '🌴', 'Leave plan 2027', 'خطة الإجازات 2027', 'Leave', 'الإجازات'], ['moves', 'staffinfo.html#moves', '🔁', 'Transfers', 'التنقلات', 'Moves', 'التنقلات'], ['incentive', 'incentive.html', '💲', 'Staff incentive', 'حوافز الموظفين', 'Incentive', 'الحوافز']];
+const CCDESK_TABS = [['ccdesk', 'ccdesk.html', '🧰', 'Desk', 'المكتب', 'Desk', 'المكتب'], ['ccfollow', 'ccfollow.html', '🔁', 'Follow-up', 'المتابعة', 'Follow-up', 'المتابعة'], ['calls', 'calls.html', '📞', 'Calls', 'المكالمات', 'Calls', 'المكالمات']];
+const CCSET_TAB = ['ccsetup', 'ccsetup.html', '⚙', 'Setup', 'الإعداد', 'Setup', 'الإعداد'];
+const CCPERF_TABS = [['ccdash', 'ccdash.html', '📊', 'Dashboard', 'لوحة الأرقام', 'Dashboard', 'الأرقام'], ['ccperf', 'ccperf.html', '📈', 'Performance', 'الأداء', 'Performance', 'الأداء'], ['ccteam', 'ccteam.html', '👥', 'Team', 'الفريق', 'Team', 'الفريق']];
 const DESK_TAB = ['admindesk', 'admindesk.html', '🛡', 'Admin desk', 'لوحة الأدمن', 'Admin', 'الأدمن'];
 function withTabs(html, on, me, staff) {
-  const TT = staff ? STAFF_TABS : me && me.admin ? [...TEAM_TABS, DESK_TAB] : TEAM_TABS;
+  const TT = staff === 'desk' ? (me && me.admin ? [...CCDESK_TABS, CCSET_TAB] : CCDESK_TABS) : staff === 'perf' ? CCPERF_TABS : staff ? STAFF_TABS : me && me.admin ? [...TEAM_TABS, DESK_TAB] : TEAM_TABS;
   const cfg = !staff && me && me.edit ? `<span class="sep"></span><a href="schedule.html?cfg=1" class="cfg" data-cfg data-ar="ساعات الفروع" data-sa="الساعات"><i>🏪</i><span class="ln">Branch hours</span><span class="sh">Hours</span></a>` : '';
   const nav = `<nav class="kx-tabs" style="--n:${TT.length + (cfg ? 1 : 0)}">${TT.map(([id, href, ic, en, ar, se, sa]) => `<a href="${href}"${id === on ? ' class="on" aria-current="page"' : ''} data-ar="${ar}" data-sa="${sa}"><i>${ic}</i><span class="ln">${en}</span><span class="sh">${se}</span></a>`).join('')}${cfg}</nav>`
     + `<script>(()=>{if((localStorage.getItem('msr-lang')||'')==='ar')document.querySelectorAll('.kx-tabs a').forEach((a)=>{a.querySelector('.ln').textContent=a.dataset.ar;a.querySelector('.sh').textContent=a.dataset.sa;});`
     + `const c=document.querySelector('.kx-tabs [data-cfg]');if(c)c.addEventListener('click',(e)=>{const b=document.getElementById('bCfg');if(b&&!b.hidden){e.preventDefault();b.click();}});})();</script>`;
-  if (html.split('<main>').length !== 2) return html;
-  return html.replace('</head>', TABS_CSS + '</head>').replace('<main>', '<main>' + nav);
+  const mt = html.match(/<main\b[^>]*>/g); if (!mt || mt.length !== 1) return html;
+  return html.replace('</head>', TABS_CSS + '</head>').replace(mt[0], mt[0] + nav);
 }
 
 async function pass(req, url) {
@@ -375,7 +379,9 @@ export default {
         if (!me) return Response.redirect(url.origin + '/?next=' + sitePg[1] + '.html', 302);
         const may = sitePg[1] === 'health' ? me.admin : sitePg[1] === 'calls' || sitePg[1] === 'callboard' ? canCalls(me) : sitePg[1] === 'ccfollow' ? canCcx(me) : sitePg[1] === 'ccdesk' ? canDesk(me) : sitePg[1] === 'ccperf' || sitePg[1] === 'ccteam' ? me.admin || me.perms.includes('customers.dash') : me.admin || me.pages.includes('competitors');
         if (!may) return Response.redirect(url.origin + '/', 302);
-        return await htmlPage(req, sitePg[1] === 'ratehist' ? RATES_PAGE : sitePg[1] === 'ccperf' ? CC_PAGE : sitePg[1] === 'ccteam' ? CCTEAM_PAGE : sitePg[1] === 'calls' ? CALLS_PAGE : sitePg[1] === 'callboard' ? CALLBOARD_PAGE : sitePg[1] === 'ccfollow' ? CCFOLLOW_PAGE : sitePg[1] === 'ccdesk' ? CCDESK_PAGE : HEALTH_PAGE);
+        const pg0 = sitePg[1] === 'ratehist' ? RATES_PAGE : sitePg[1] === 'ccperf' ? CC_PAGE : sitePg[1] === 'ccteam' ? CCTEAM_PAGE : sitePg[1] === 'calls' ? CALLS_PAGE : sitePg[1] === 'callboard' ? CALLBOARD_PAGE : sitePg[1] === 'ccfollow' ? CCFOLLOW_PAGE : sitePg[1] === 'ccdesk' ? CCDESK_PAGE : HEALTH_PAGE;
+        const set = /^(ccdesk|ccfollow|calls|callboard)$/.test(sitePg[1]) ? 'desk' : /^(ccperf|ccteam)$/.test(sitePg[1]) ? 'perf' : '';
+        return await htmlPage(req, set ? withTabs(pg0, sitePg[1] === 'callboard' ? 'calls' : sitePg[1], me, set) : pg0);
       }
       // 🏢 Corporate pages and their API
       const corpPg = /^\/(corpcost|corplist|corpposts)(\.html)?$/.exec(path);
@@ -419,8 +425,9 @@ export default {
       if (path === '/api/x/ccteam') { const me = await whoAmI(req); if (!me) return json({ error: 'Sign in again' }, 401); if (!env.DB) return json({ error: 'Database not linked' }, 500); return await ccTeamApi(req, env, me, url); }
       if (path === '/api/x/menubadge') { const me = await whoAmI(req); if (!me || !me.admin || !env.DB) return json({}, me ? 200 : 401);
         const k = `x:mb:${me.co}`, c = await env.DB.prepare('SELECT v FROM kv WHERE k=?').bind(k).first().catch(() => null); let o = null; try { o = c && JSON.parse(c.v); } catch (e) {}
-        if (!o || Date.now() - o.at > 5 * 60e3) { try { const r2 = await adminApi(env, req, new URL(url.origin + '/api/x/sched-admin/desk?v=overview'), me, 'desk'); const j = await r2.json(); o = { at: Date.now(), team: (j.approvals && j.approvals.n) || 0, staff: j.docsN || 0, hr: (j.approvals && j.approvals.hr) || 0 }; await env.DB.prepare('INSERT INTO kv (k, v) VALUES (?, ?) ON CONFLICT (k) DO UPDATE SET v=excluded.v').bind(k, JSON.stringify(o)).run(); } catch (e) { o = o || { team: 0, staff: 0, hr: 0 }; } }
-        return json({ team: o.team, staff: o.staff, hr: o.hr }); }
+        if (!o || Date.now() - o.at > 5 * 60e3) { try { const r2 = await adminApi(env, req, new URL(url.origin + '/api/x/sched-admin/desk?v=overview'), me, 'desk'); const j = await r2.json(); const q1 = async (s) => { try { const x = await env.DB.prepare(s).bind(me.co).first(); return (x && x.n) || 0; } catch (e) { return 0; } };
+          o = { at: Date.now(), team: (j.approvals && j.approvals.n) || 0, staff: j.docsN || 0, hr: (j.approvals && j.approvals.hr) || 0, desk: (await q1("SELECT COUNT(*) n FROM cc_case WHERE co=? AND st<>'done'")) + (await q1("SELECT COUNT(*) n FROM cc_calls WHERE co=? AND st='new' AND IFNULL(test,0)=0")) }; await env.DB.prepare('INSERT INTO kv (k, v) VALUES (?, ?) ON CONFLICT (k) DO UPDATE SET v=excluded.v').bind(k, JSON.stringify(o)).run(); } catch (e) { o = o || { team: 0, staff: 0, hr: 0 }; } }
+        return json({ team: o.team, staff: o.staff, hr: o.hr, desk: o.desk || 0 }); }
       if (path === '/api/x/today' || path === '/api/x/backup') { const me = await whoAmI(req); if (!me) return json({ error: 'Sign in again' }, 401); if (!env.DB) return json({ error: 'Database not linked' }, 500); return path === '/api/x/today' ? await todayApi(req, env, me) : await backupApi(req, env, me); }
       if (path === '/api/x/rates' || path === '/api/x/cc' || path === '/api/x/health') {
         const me = await whoAmI(req); if (!me) return json({ error: 'Sign in again' }, 401);
@@ -554,6 +561,13 @@ export default {
         rh.delete('Content-Length'); rh.delete('ETag'); rh.delete('Content-Encoding'); rh.set('Cache-Control', 'no-store');
         return new Response(JSON.stringify(j), { status: 200, headers: rh });
       }
+    }
+    // 💬 CC Dashboard / CC Setup (system pages): the Customers tabs on top
+    if (/^\/(ccdash|ccsetup)(\.html)?$/.test(path) && req.method === 'GET' && r.status === 200 && /text\/html/.test(r.headers.get('Content-Type') || '')) {
+      const me = await whoAmI(req).catch(() => null); const html = await r.text(), m = /\snonce="([^"]+)"/.exec(html), dash = path.startsWith('/ccdash');
+      const out = withTabs(html, dash ? 'ccdash' : 'ccsetup', me, dash ? 'perf' : 'desk');
+      rh.delete('Content-Length'); rh.delete('ETag'); rh.delete('Content-Encoding'); rh.set('Cache-Control', 'no-store');
+      return new Response(m ? out.replace('<script>(()=>{if((localStorage', `<script nonce="${m[1]}">(()=>{if((localStorage`) : out, { status: 200, headers: rh });
     }
     // 👥 Staff incentive (system page): the Staff tabs on top
     if (/^\/incentive(\.html)?$/.test(path) && req.method === 'GET' && r.status === 200 && /text\/html/.test(r.headers.get('Content-Type') || '')) {
