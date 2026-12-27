@@ -46,6 +46,7 @@ import CORP_ROLES_JS from './corp-roles.userscript';
 import CORP_PIC_JS from './corp-pic.userscript';
 import CC_CORP_JS from './cc-corp.userscript';
 import HR_COMPACT_JS from './hr-compact.userscript';
+import WORLD_COMPACT_JS from './world-compact.userscript';
 import { wacApi, wacHook, wacTakes, wacSend } from './wac.js';
 import { feedIn, feedSetup, feedStatus, compRates, patchCompetitors, patchPosts, tryRead, feedNeed, feedLog } from './feed.js';
 import { publicApi, adminApi, personalApi, myApi, linkBrand, linkPage, linkLogo, linkCard, runBal, moveInfo, moveDone, empHist, audit, recentMoves } from './sched.js';
@@ -595,7 +596,9 @@ export default {
       const me = await whoAmI(req).catch(() => null); const html = await r.text(), m = /\snonce="([^"]+)"/.exec(html), id = tabPg[1];
       const out = withTabs(html, id, me, id === 'dash' ? 'ov' : id === 'ccdash' ? 'perf' : id === 'ccsetup' ? 'desk' : id === 'cost' || id === 'costrate' ? 'cost' : id === 'smart' ? 'rl' : 'mkt');
       rh.delete('Content-Length'); rh.delete('ETag'); rh.delete('Content-Encoding'); rh.set('Cache-Control', 'no-store');
-      return new Response(m ? out.replace('<script>(()=>{if((localStorage', `<script nonce="${m[1]}">(()=>{if((localStorage`) : out, { status: 200, headers: rh });
+      let out2 = m ? out.replace('<script>(()=>{if((localStorage', `<script nonce="${m[1]}">(()=>{if((localStorage`) : out;
+      if (id === 'world') { const tag = `<script${m ? ` nonce="${m[1]}"` : ''}>${WORLD_COMPACT_JS.replace(/<\/script/gi, '<\\/script')}</script>`; out2 = out2.includes('</body>') ? out2.replace('</body>', () => tag + '</body>') : out2 + tag; }
+      return new Response(out2, { status: 200, headers: rh });
     }
     // 🧩 HR (system page): a tidier, smaller home
     if (/^\/hr(\.html)?$/.test(path) && req.method === 'GET' && r.status === 200 && /text\/html/.test(r.headers.get('Content-Type') || '')) {

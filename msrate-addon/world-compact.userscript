@@ -1,0 +1,33 @@
+// 🧩 World Markets (system page): smaller boxes — any row of 3 or more white boxes that each show one big number gets less padding
+// and a smaller number; table rows get less height. Nothing is moved or hidden; the page redraws every 30 s, so this runs again after.
+(() => {
+  if (window.__kxwm) return; window.__kxwm = 1;
+  const css = document.createElement('style');
+  css.textContent = `
+  .kx-w-row{gap:8px!important;row-gap:8px!important}
+  .kx-w-tile{padding:8px 12px!important;min-height:0!important;height:auto!important;border-radius:14px!important}
+  .kx-w-tile .kx-w-num{font-size:22px!important;line-height:1.15!important;margin-top:2px!important;margin-bottom:2px!important}
+  .kx-w-tile :is(svg,canvas):not(.kx-w-ic){max-height:28px!important}
+  .kx-w-tbl td{padding-top:6px!important;padding-bottom:6px!important}
+  .kx-w-tbl tr{height:auto!important}`;
+  const txt = (el) => (el.textContent || '').replace(/\s+/g, ' ').trim();
+  // the biggest short text in a box (the price), when it is clearly a headline number
+  const bigNum = (box) => { let best = null, bs = 0; for (const el of box.querySelectorAll('*')) { if (el.children.length > 1) continue; const s = txt(el); if (!s || s.length > 16 || !/\d/.test(s)) continue; const fs = parseFloat(getComputedStyle(el).fontSize) || 0; if (fs > bs) { bs = fs; best = el; } } return bs >= 24 ? best : null; };
+  const white = (el) => { const c = getComputedStyle(el).backgroundColor; const m = c.match(/\d+(\.\d+)?/g); if (!m) return false; const [r, g, b, a = 1] = m.map(Number); return a > 0.5 && r > 225 && g > 225 && b > 225; };
+  let q = 0;
+  const run = () => {
+    q = 0; const root = document.querySelector('main'); if (!root) return;
+    for (const p of root.querySelectorAll('*')) {
+      if (p.classList.contains('kx-w-row') || p.children.length < 3 || p.children.length > 40) continue;
+      const ds = getComputedStyle(p).display; if (!/grid|flex/.test(ds)) continue;
+      const kids = [...p.children].filter((c) => c.offsetParent !== null); if (kids.length < 3) continue;
+      const ok = kids.every((c) => { const h = c.getBoundingClientRect().height; return h >= 70 && h <= 220 && white(c); });
+      if (!ok) continue;
+      const nums = kids.map(bigNum); if (nums.filter(Boolean).length < Math.ceil(kids.length * 0.6)) continue;
+      p.classList.add('kx-w-row'); kids.forEach((c, i) => { c.classList.add('kx-w-tile'); if (nums[i]) nums[i].classList.add('kx-w-num'); });
+    }
+    for (const tb of root.querySelectorAll('table')) if (!tb.classList.contains('kx-w-tbl') && tb.rows.length > 3) tb.classList.add('kx-w-tbl');
+  };
+  const go = () => { document.head.appendChild(css); run(); new MutationObserver(() => { if (!q) { q = 1; setTimeout(run, 150); } }).observe(document.body, { childList: true, subtree: true }); };
+  if (document.body) go(); else addEventListener('DOMContentLoaded', go);
+})();
