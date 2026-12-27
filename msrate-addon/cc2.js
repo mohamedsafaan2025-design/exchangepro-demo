@@ -31,6 +31,7 @@ async function ensure(env) {
     `CREATE TABLE IF NOT EXISTS cc_qa (co TEXT NOT NULL, id TEXT NOT NULL, at INTEGER, cid TEXT, staff TEXT, rev TEXT, s1 INTEGER, s2 INTEGER, s3 INTEGER, s4 INTEGER, note TEXT, PRIMARY KEY (co, id))`,
     `CREATE TABLE IF NOT EXISTS cc_out (co TEXT NOT NULL, cid TEXT NOT NULL, at INTEGER NOT NULL, res TEXT, cur TEXT, by_ TEXT, t8 TEXT, PRIMARY KEY (co, cid, at))`,
     `CREATE TABLE IF NOT EXISTS cc_ral (co TEXT NOT NULL, id TEXT NOT NULL, at INTEGER, cid TEXT, t8 TEXT, num TEXT, name TEXT, cur TEXT, target REAL, st TEXT, hit_at INTEGER, hit_rate REAL, sent_at INTEGER, by_ TEXT, PRIMARY KEY (co, id))`,
+    `CREATE TABLE IF NOT EXISTS cc_trq (co TEXT NOT NULL, id TEXT NOT NULL, at INTEGER, cid TEXT, t8 TEXT, num TEXT, name TEXT, cur TEXT, amt REAL, kwd REAL, br TEXT, note TEXT, st TEXT, by_ TEXT, done_by TEXT, done_at INTEGER, PRIMARY KEY (co, id))`,
     `CREATE INDEX IF NOT EXISTS cc_out_at ON cc_out (co, at)`, `CREATE INDEX IF NOT EXISTS cc_case_st ON cc_case (co, st)`]) await env.DB.prepare(s).run();
   ready = true;
 }
@@ -86,6 +87,17 @@ export async function cc2Api(req, env, me, url) {
       const days = Math.min(92, Math.max(1, +url.searchParams.get('days') || 30)), from = kwStart(kwDay()) - (days - 1) * DAY;
       const { results } = await env.DB.prepare(`SELECT o.res, o.cur, o.by_ by, o.at, o.cid, c.name, c.wname FROM cc_out o LEFT JOIN ibx_conv c ON c.co=o.co AND c.cid=o.cid WHERE o.co=? AND o.at>=? ORDER BY o.at DESC LIMIT 5000`).bind(co, from).all();
       return J({ outs: (results || []).map((r) => ({ res: r.res, cur: r.cur, by: r.by, at: r.at, cid: r.cid, name: S(r.name || r.wname, 60) })), days, list: OUTS });
+    }
+    // 💸 transfer requests made from a chat (the branch / desk follows them up)
+    if (v === 'trq') {
+      const { results } = await env.DB.prepare(`SELECT * FROM cc_trq WHERE co=? AND (st='new' OR at>?) ORDER BY CASE st WHEN 'new' THEN 0 ELSE 1 END, at DESC LIMIT 500`).bind(co, now - 30 * DAY).all();
+      return J({ list: (results || []).map((a) => ({ ...a, by: a.by_, by_: undefined })), rates: await retailRates(env, co) });
+    }
+    // 🧾 a short summary of one chat, made here from the messages (nothing leaves the system)
+    if (v === 'sum') {
+      const cid = S(url.searchParams.get('cid'), 120); if (!cid) return J({ error: 'No chat' }, 400);
+      const { results } = await env.DB.prepare(`SELECT dir, kind, txt, at, by FROM ibx_msg WHERE co=? AND cid=? ORDER BY at DESC LIMIT 80`).bind(co, cid).all();
+      return J(chatSum((results || []).reverse(), now));
     }
     if (v === 'ral') {
       const R = await retailRates(env, co), { results } = await env.DB.prepare(`SELECT * FROM cc_ral WHERE co=? AND (st<>'sent' OR sent_at>?) ORDER BY CASE st WHEN 'hit' THEN 0 WHEN 'wait' THEN 1 ELSE 2 END, at DESC LIMIT 500`).bind(co, now - 14 * DAY).all();
@@ -181,6 +193,11 @@ export async function cc2Api(req, env, me, url) {
   if (b.act === 'ral_new') { const cur = String(b.cur || '').toUpperCase(), target = +b.target; if (!/^[A-Z]{3}$/.test(cur) || !(target > 0)) return J({ error: 'Pick the currency and the rate' }, 400); if (tail8(b.num).length < 8 && !b.cid) return J({ error: 'No number' }, 400);
     const R = await retailRates(env, co); if (!R[cur]) return J({ error: 'This currency is not in today\'s rates' }, 400); if (R[cur] >= target) return J({ error: `Today's rate is already ${R[cur]} — the target must be higher` }, 400);
     await env.DB.prepare(`INSERT INTO cc_ral (co, id, at, cid, t8, num, name, cur, target, st, by_) VALUES (?,?,?,?,?,?,?,?,?,?,?)`).bind(co, 'r' + now.toString(36) + rid(3), now, S(b.cid, 80) || null, tail8(b.num), S(b.num, 30), S(b.name, 60), cur, target, 'wait', who).run(); return J({ ok: true, now: R[cur] }); }
+  if (b.act === 'trq_new') { const cur = String(b.cur || '').toUpperCase(), amt = +b.amt; if (!/^[A-Z]{3}$/.test(cur) || !(amt > 0)) return J({ error: 'Pick the currency and the amount' }, 400);
+    const R = await retailRates(env, co), kwd = R[cur] ? Math.round((amt / R[cur]) * 1000) / 1000 : null, id = 't' + now.toString(36) + rid(3);
+    await env.DB.prepare(`INSERT INTO cc_trq (co, id, at, cid, t8, num, name, cur, amt, kwd, br, note, st, by_) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).bind(co, id, now, S(b.cid, 120) || null, tail8(b.num), S(b.num, 30), S(b.name, 60), cur, amt, kwd, S(b.br, 60), S(b.note, 300), 'new', who).run();
+    return J({ ok: true, id, kwd, rate: R[cur] || null }); }
+  if (b.act === 'trq_st') { const st = ['done', 'cancel', 'new'].includes(b.st) ? b.st : 'done'; await env.DB.prepare(`UPDATE cc_trq SET st=?, done_by=?, done_at=? WHERE co=? AND id=?`).bind(st, st === 'new' ? null : who, st === 'new' ? null : now, co, S(b.id, 40)).run(); return J({ ok: true }); }
   if (b.act === 'ral_del') { await env.DB.prepare(`DELETE FROM cc_ral WHERE co=? AND id=?`).bind(co, S(b.id, 40)).run(); return J({ ok: true }); }
   if (b.act === 'ral_sent') { const ids = [].concat(b.ids || []).slice(0, 100); if (ids.length) await env.DB.batch(ids.map((id) => env.DB.prepare(`UPDATE cc_ral SET st='sent', sent_at=? WHERE co=? AND id=?`).bind(now, co, S(id, 40)))); return J({ ok: true }); }
   if (b.act === 'status') {
@@ -268,4 +285,23 @@ export async function cc2Tick(env, push) {
     if (DC.eod && kwMin() >= 23 * 60 && kwMin() < 23 * 60 + 30) { const ek = `x:cc:eod:${co}`; if ((await kvGet(env, ek)) !== kwDay()) { await kvSet(env, ek, kwDay()); const e = await daySummary(env, co); if (e) msgs.push(e); } }
     if (msgs.length) { const ak = `x:cc:callalert:${co}`, A = pj(await kvGet(env, ak), {}), m = msgs[msgs.length - 1]; A.last = { id: 'desk' + now, at: new Date(now).toISOString(), t: m.t, b: m.b + (msgs.length > 1 ? ` (+${msgs.length - 1})` : '') }; await kvSet(env, ak, A); if (push) await push(co).catch(() => {}); }
   } catch (e) {} }
+}
+
+// 🧾 chat summary without AI: what the customer asked (last visit), what was done, what is left
+export function chatSum(M, now) {
+  const W = CUR_WORDS(), real = M.filter((m) => m.dir === 'in' || m.dir === 'out');
+  if (!real.length) return { ask: '', done: '', left: '', n: 0 };
+  // the last visit: messages after a 6-hour silence
+  let s = 0; for (let i = real.length - 1; i > 0; i--) if (real[i].at - real[i - 1].at > 6 * 3600e3) { s = i; break; }
+  const V = real.slice(s), ins = V.filter((m) => m.dir === 'in'), outs = V.filter((m) => m.dir === 'out');
+  const text = ins.map((m) => String(m.txt || '')).join(' \n '), curs = [];
+  for (const [c, re] of W) if (re.test(text) && !curs.includes(c)) curs.push(c);
+  const nums = [...text.matchAll(/(?:^|\s)(\d{2,3}(?:[,.]\d{3})+|\d{3,7})(?:\s*(?:k|K|الف|ألف))?/g)].map((x) => x[1]).slice(0, 3);
+  const kinds = {}; for (const m of ins) if (m.kind && m.kind !== 'text') kinds[m.kind] = (kinds[m.kind] || 0) + 1;
+  const first = ins[0] ? String(ins[0].txt || '').replace(/\s+/g, ' ').trim().slice(0, 140) : '';
+  const asks = /\?|؟|كم|سعر|rate|price|how much/i.test(text) ? 'price' : /حوال|تحويل|transfer|send|ارسل|أرسل/i.test(text) ? 'transfer' : /شكو|مشكل|complain|problem|تأخ|late|delay/i.test(text) ? 'problem' : '';
+  const by = [...new Set(outs.map((m) => m.by).filter((x) => x && x !== '📱 Phone'))], last = real[real.length - 1];
+  const wait = last.dir === 'in' ? Math.round((now - last.at) / 60e3) : 0;
+  return { n: V.length, since: V[0].at, ask: first, topic: asks, curs: curs.slice(0, 4), nums, media: kinds, ins: ins.length, outs: outs.length, by: by.slice(0, 3),
+    lastOut: outs.length ? String(outs[outs.length - 1].txt || '').replace(/\s+/g, ' ').trim().slice(0, 120) : '', turn: last.dir === 'in' ? 'us' : 'customer', wait };
 }
