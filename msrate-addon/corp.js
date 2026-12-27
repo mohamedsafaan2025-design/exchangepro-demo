@@ -253,6 +253,7 @@ export async function corpApi(req, env, me, url, push = async () => {}) {
     if (v === 'hist') { const h = P(await kvGet(env, `x:corp:h:${co}`), []); return J({ hist: canCost(me) ? h : h.map((s) => ({ at: s.at, by: s.by, what: s.what, rows: s.rows.map((r) => ({ c: r.c, buy: r.buy, sell: r.sell, on: r.on })) })) }); }
     if (v === 'quotes') { const Q = qOut(P(await kvGet(env, `x:corp:q:${co}`), [])); return J({ quotes: canCost(me) ? Q : Q.map(({ cost, ...q }) => q), cos: await corpCos(env, co), canCost: canCost(me), qset: await qSetOf(env, co), benes: P(await kvGet(env, `x:corp:bn:${co}`), {}), me: me.name || me.u, reqs: P(await kvGet(env, `x:corp:qr:${co}`), []).slice(0, 60) }); }
     if (v === 'logo') return J({ logo: m.logo });
+    if (v === 'stamp') { const s = P(await kvGet(env, `x:corp:stamp:${co}`), {}); return J({ stamp: s.stamp || '', sign: s.sign || '', name: s.name || '', canSet: canCost(me) }); }
     if (v === 'log') { if (!canCost(me)) return J({ error: 'No permission' }, 403); return J({ log: P(await kvGet(env, `x:corp:log:${co}`), []) }); }
     if (v === 'rcpt') { if (!canQuote(me)) return J({ error: 'No permission' }, 403); const f = P(await kvGet(env, `x:corp:rc:${co}:${String(url.searchParams.get('id') || '').replace(/[^a-z0-9]/gi, '')}`), null); return f ? J(f) : J({ error: 'Not found' }, 404); }
     if (v === 'stmt') { const cid = String(url.searchParams.get('cid') || ''), mm = String(url.searchParams.get('m') || ''); if (!/^\d{4}-\d{2}$/.test(mm)) return J({ error: 'Pick a month' }, 400);
@@ -379,6 +380,13 @@ export async function corpApi(req, env, me, url, push = async () => {}) {
     const k = `x:corp:q:${co}`, list = P(await kvGet(env, k), []), q = list.find((x) => x.id === b.id); if (!q || q.st !== 'accepted') return J({ error: 'Only accepted deals' }, 409);
     for (const y of q.g ? list.filter((z) => z.g === q.g) : [q]) y.pay = { st, at, by: me.name || me.u, ref: String(b.ref || (y.pay || {}).ref || '').slice(0, 60), ...((y.pay || {}).rc ? { rc: y.pay.rc } : {}) };
     await kvPut(env, k, list).run(); return J({ ok: true, quotes: qFor(me, list) }); }
+  // ✍ stamp + signature printed on the deal confirmation (PNG/JPEG, ≤ 400 KB each)
+  if (b.act === 'stamp') { if (!canCost(me)) return J({ error: 'Only who may open Rate Cost' }, 403);
+    const ok = (s) => s === '' || (typeof s === 'string' && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(s) && s.length < 560000);
+    const k = `x:corp:stamp:${co}`, s = P(await kvGet(env, k), {});
+    for (const f of ['stamp', 'sign']) if (b[f] !== undefined) { if (!ok(b[f])) return J({ error: 'Use a PNG or JPG picture under 400 KB' }, 400); s[f] = b[f]; }
+    if (b.name !== undefined) s.name = String(b.name || '').slice(0, 80);
+    await kvPut(env, k, s).run(); return J({ ok: true }); }
   if (b.act === 'qset') { if (!canCost(me)) return J({ error: 'Only who may open Rate Cost' }, 403);
     const o = { pct: Math.max(0, Math.min(100, Math.round(+b.pct || 0))), pay: String(b.pay || '').slice(0, 600) }; await kvPut(env, `x:corp:qset:${co}`, o).run();
     await corpLog(env, co, me.name || me.u, [`Quotation settings: approval below ${o.pct}% of the margin`]); return J({ ok: true, qset: o }); }
