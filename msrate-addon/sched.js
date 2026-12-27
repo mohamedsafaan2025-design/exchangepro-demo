@@ -1555,6 +1555,15 @@ export async function moveDone(env, co, id, from, to, histId, info, note) {
   await env.DB.batch(st);
 }
 
+// 🔁 transfers of the last `days` days (newest first), for the WhatsApp picture on the staff list
+export async function recentMoves(env, co, days) {
+  const since = Date.now() - Math.min(62, Math.max(1, +days || 7)) * 864e5;
+  const { results } = await env.DB.prepare(`SELECT h.id, h.e, h.at, h.a, h.b, h."by" by_, e.name, e.code, e.job, p.v prof FROM stf_hist h JOIN stf_emp e ON e.co=h.co AND e.id=h.e LEFT JOIN stf_prof p ON p.co=h.co AND p.e=h.e WHERE h.co=? AND h.k='transfer' AND h.at>=? ORDER BY h.at DESC LIMIT 200`).bind(co, since).all();
+  const L = results || [], ks = L.map((x) => `x:mv:${co}:${x.id}`), info = {};
+  if (ks.length) { const r = await env.DB.prepare(`SELECT k, v FROM kv WHERE k IN (${ks.map(() => '?').join(',')})`).bind(...ks).all(); for (const x of r.results || []) { try { info[x.k.split(':').pop()] = JSON.parse(x.v); } catch (y) {} } }
+  return L.map((x) => { let p = {}; try { p = JSON.parse(x.prof || '{}') || {}; } catch (y) {} const i = info[x.id] || {};
+    return { id: x.id, e: x.e, at: x.at, from: x.a, to: x.b, by: x.by_ || '', name: x.name, code: x.code, job: x.job || '', nat: p.nat || '', note: i.n || '', hrs: i.hrs ?? null, wo: i.wo ?? null }; });
+}
 // 🕘 one employee's history: joined, transfers (with what was kept then) and days lent to other branches (last 12 months)
 export async function empHist(env, co, id) {
   const e = await env.DB.prepare('SELECT id, br FROM stf_emp WHERE co=? AND id=?').bind(co, id).first();

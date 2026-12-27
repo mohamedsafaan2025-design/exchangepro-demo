@@ -45,7 +45,7 @@ import CORP_PIC_JS from './corp-pic.userscript';
 import CC_CORP_JS from './cc-corp.userscript';
 import { wacApi, wacHook, wacTakes, wacSend } from './wac.js';
 import { feedIn, feedSetup, feedStatus, compRates, patchCompetitors, patchPosts, tryRead, feedNeed, feedLog } from './feed.js';
-import { publicApi, adminApi, personalApi, myApi, linkBrand, linkPage, linkLogo, linkCard, runBal, moveInfo, moveDone, empHist, audit } from './sched.js';
+import { publicApi, adminApi, personalApi, myApi, linkBrand, linkPage, linkLogo, linkCard, runBal, moveInfo, moveDone, empHist, audit, recentMoves } from './sched.js';
 
 let UPSTREAM = 'edf44739.ms-rate.pages.dev';
 const CC_SEEN = new Map();
@@ -493,6 +493,12 @@ export default {
         if (!me.ok || !me.edit) return json({ error: 'No permission to edit staff' }, 403);
         const o = await moveInfo(env, me.co, str(url.searchParams.get('id'), 20));
         return o ? json(o) : json({ error: 'Employee not found' }, 404);
+      }
+      if (path === '/api/x/staffinfo/moves' && req.method === 'GET') {
+        const me = await whoAmI(req);
+        if (!me) return json({ error: 'Sign in again' }, 401);
+        if (!me.ok) return json({ error: 'No permission' }, 403);
+        return json({ moves: await recentMoves(env, me.co, url.searchParams.get('days')) });
       }
       if (path === '/api/x/staffinfo/hist' && req.method === 'GET') {
         const me = await whoAmI(req);
