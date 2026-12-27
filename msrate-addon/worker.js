@@ -69,7 +69,9 @@ const PATCHES = [
   ["{ id: 'rcalc', href: 'rcalc.html'", "{ id: 'health', href: 'health.html', en: 'System health', short: 'Health', ic: '<path d=\"M3 12h4l3-8 4 16 3-8h4\"/>' },\n    { id: 'rcalc', href: 'rcalc.html'"],
   ["competitors: 'comps', cbk: 'cbk',", "competitors: 'comps', ratehist: 'comps', ccperf: 'inbox', ccteam: 'inbox', calls: 'inbox', ccfollow: 'inbox', ccdesk: 'inbox', cbk: 'cbk',"],
   ["p.id === 'ccdash' ? (m.perms || []).includes('customers.dash')", "(p.id === 'ccdash' || p.id === 'ccperf' || p.id === 'ccteam') ? (m.perms || []).includes('customers.dash') : p.id === 'health' ? false"],
-  ["['Overview', ['dash', 'rcalc']]", "['Overview', ['dash', 'rcalc', 'health']]"],
+  ["['Overview', ['dash', 'rcalc']]", "['Overview', ['dash', 'rcalc', 'reports']]"],
+  [", ['Reports', ['reports']]];", "];"],
+  ["{ id: 'dash', href: 'dash.html', en: 'Dashboard', short: 'Dashboard'", "{ id: 'dash', href: 'dash.html', also: ['health.html'], en: 'Dashboard', short: 'Dashboard'"],
   ["['Market', ['competitors', 'cbk', 'world', 'egypt', 'posts']]", "['Market', ['competitors', 'world', 'posts']], ['Corporate', ['corplist', 'corpreg']]"],
   // 🏢 23 Dec: Corporate — rate cost and rate list (Pricing), posts (Market)
   ["{ id: 'smart', href: 'smart.html'", "{ id: 'corpreg', href: 'corpreg.html', en: 'Companies', short: 'Companies', ic: '<path d=\"M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z\"/><path d=\"M14 3v6h6M8 13h8M8 17h5\"/>' },\n    { id: 'corpcost', href: 'corpcost.html', en: 'Corporate Cost Rate', short: 'Corp. cost', ic: '<rect x=\"4\" y=\"3\" width=\"16\" height=\"18\" rx=\"2\"/><path d=\"M9 7h2M13 7h2M9 11h2M13 11h2M9 15h2M13 15h2\"/>' },\n    { id: 'corplist', href: 'corplist.html', also: ['corpcost.html', 'corpposts.html'], en: 'Prices', short: 'Prices', ic: '<path d=\"M3 21h18M5 21V7l7-4 7 4v14\"/><path d=\"M9 21v-6h6v6\"/>' },\n    { id: 'corpposts', href: 'corpposts.html', en: 'Corporate Rate Post', short: 'Corp. posts', ic: '<rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"3\"/><path d=\"M7 9h10M7 13h6\"/>' },\n    { id: 'smart', href: 'smart.html'"],
@@ -87,7 +89,7 @@ const PATCHES = [
 // 🔢 small numbers next to Team today (approvals), Staff (documents ending) and HR (requests) in the menu — admins only
 const MENU_BADGE_JS = `
 ;(()=>{if(window.__kxmb)return;window.__kxmb=1;let J=null,q=0;
-const L=[['team.html','team','r',''],['staffinfo.html','staff','y','⚠ '],['hr.html','hr','r',''],['ccdesk.html','desk','r',''],['corpreg.html','corp','y','⚠ ']];
+const L=[['team.html','team','r',''],['staffinfo.html','staff','y','⚠ '],['hr.html','hr','r',''],['ccdesk.html','desk','r',''],['corpreg.html','corp','y','⚠ '],['dash.html','health','r','']];
 const put=()=>{q=0;if(!J)return;for(const [h,k,c,p] of L){const n=+J[k]||0;document.querySelectorAll('.sd-i[href="'+h+'"]').forEach((a)=>{let b=a.querySelector('.kxmb');if(!n){if(b)b.remove();return;}if(!b){b=document.createElement('b');b.className='kxmb';b.dataset.c=c;a.appendChild(b);}const s=p+n;if(b.textContent!==s)b.textContent=s;});}};
 const go=()=>{const css=document.createElement('style');css.textContent='.sd-i .kxmb{margin-inline-start:auto;border-radius:999px;font:900 10.5px Cairo,Tahoma,sans-serif;padding:0 7px;line-height:18px;background:#dc2626;color:#fff;flex:none}.sd-i .kxmb[data-c=y]{background:#f59e0b;color:#1a1a1a}.sd-i.on .kxmb{background:#0c1d55;color:#ffd84d}html.kx-sl .kxmb{display:none}';document.head.appendChild(css);
 fetch('/api/x/menubadge',{credentials:'same-origin'}).then((r)=>(r.ok?r.json():null)).then((j)=>{if(!j)return;J=j;put();new MutationObserver(()=>{if(!q){q=1;requestAnimationFrame(put);}}).observe(document.body,{childList:true,subtree:true});}).catch(()=>{});};
@@ -133,15 +135,16 @@ const MKT_TABS = [['world', 'world.html', '🌍', 'World', 'العالم', 'Worl
 const COST_TABS = [['costrate', 'costrate.html', '💰', 'Cost rate', 'سعر التكلفة', 'Cost', 'التكلفة', 'costrate'], ['cost', 'cost.html', '🧮', 'Calculator', 'الحاسبة', 'Calculator', 'الحاسبة', 'cost']];
 const RL_TABS = [['ratelist', 'ratelist.html', '📋', 'Rate list', 'قائمة الأسعار', 'Rate list', 'الأسعار', 'ratelist'], ['smart', 'smart.html', '✨', 'Smart Pricing', 'التسعير الذكي', 'Smart', 'الذكي', 'ratelist']];
 const CORP_TABS = [['corpcost', 'corpcost.html', '💰', 'Cost rate', 'سعر التكلفة', 'Cost', 'التكلفة', 'cost'], ['corplist', 'corplist.html', '📋', 'Internal list', 'القائمة الداخلية', 'List', 'القائمة', 'see'], ['corpposts', 'corpposts.html', '🖼', 'Rate post & quotes', 'المنشور وعروض الأسعار', 'Post', 'المنشور', 'post']];
+const OV_TABS = [['dash', 'dash.html', '🏠', 'Dashboard', 'لوحة التحكم', 'Dashboard', 'اللوحة'], ['health', 'health.html', '🩺', 'System health', 'صحة النظام', 'Health', 'الصحة', 'admin']];
 const DESK_TAB = ['admindesk', 'admindesk.html', '🛡', 'Admin desk', 'لوحة الأدمن', 'Admin', 'الأدمن'];
 function withTabs(html, on, me, staff) {
   const may = (x) => !x[7] || (me && (me.admin || (me.pages || []).includes(x[7])));
-  const TT = staff === 'corp' ? CORP_TABS.filter((x) => me && (me.admin || (me.kxc && me.kxc[x[7]]))) : staff === 'cost' ? COST_TABS.filter(may) : staff === 'rl' ? RL_TABS.filter(may) : staff === 'comp' ? MKT_COMP_TABS.filter(may) : staff === 'mkt' ? MKT_TABS.filter(may) : staff === 'desk' ? (me && me.admin ? [...CCDESK_TABS, CCSET_TAB] : CCDESK_TABS) : staff === 'perf' ? CCPERF_TABS : staff ? STAFF_TABS : me && me.admin ? [...TEAM_TABS, DESK_TAB] : TEAM_TABS;
+  const TT = staff === 'ov' ? OV_TABS.filter((x) => !x[7] || (me && me.admin)) : staff === 'corp' ? CORP_TABS.filter((x) => me && (me.admin || (me.kxc && me.kxc[x[7]]))) : staff === 'cost' ? COST_TABS.filter(may) : staff === 'rl' ? RL_TABS.filter(may) : staff === 'comp' ? MKT_COMP_TABS.filter(may) : staff === 'mkt' ? MKT_TABS.filter(may) : staff === 'desk' ? (me && me.admin ? [...CCDESK_TABS, CCSET_TAB] : CCDESK_TABS) : staff === 'perf' ? CCPERF_TABS : staff ? STAFF_TABS : me && me.admin ? [...TEAM_TABS, DESK_TAB] : TEAM_TABS;
   const cfg = !staff && me && me.edit ? `<span class="sep"></span><a href="schedule.html?cfg=1" class="cfg" data-cfg data-ar="ساعات الفروع" data-sa="الساعات"><i>🏪</i><span class="ln">Branch hours</span><span class="sh">Hours</span></a>` : '';
   const nav = `<nav class="kx-tabs" style="--n:${TT.length + (cfg ? 1 : 0)}">${TT.map(([id, href, ic, en, ar, se, sa]) => `<a href="${href}"${id === on ? ' class="on" aria-current="page"' : ''} data-ar="${ar}" data-sa="${sa}"><i>${ic}</i><span class="ln">${en}</span><span class="sh">${se}</span></a>`).join('')}${cfg}</nav>`
     + `<script>(()=>{if((localStorage.getItem('msr-lang')||'')==='ar')document.querySelectorAll('.kx-tabs a').forEach((a)=>{a.querySelector('.ln').textContent=a.dataset.ar;a.querySelector('.sh').textContent=a.dataset.sa;});`
     + `const c=document.querySelector('.kx-tabs [data-cfg]');if(c)c.addEventListener('click',(e)=>{const b=document.getElementById('bCfg');if(b&&!b.hidden){e.preventDefault();b.click();}});})();</script>`;
-  const mt = html.match(/<main\b[^>]*>/g); if (!mt || mt.length !== 1) return html;
+  const mt = html.match(/<main\b[^>]*>/g); if (!mt || mt.length !== 1 || TT.length < 2) return html;
   return html.replace('</head>', TABS_CSS + '</head>').replace(mt[0], mt[0] + nav);
 }
 
@@ -396,7 +399,7 @@ export default {
         const may = sitePg[1] === 'health' ? me.admin : sitePg[1] === 'calls' || sitePg[1] === 'callboard' ? canCalls(me) : sitePg[1] === 'ccfollow' ? canCcx(me) : sitePg[1] === 'ccdesk' ? canDesk(me) : sitePg[1] === 'ccperf' || sitePg[1] === 'ccteam' ? me.admin || me.perms.includes('customers.dash') : me.admin || me.pages.includes('competitors');
         if (!may) return Response.redirect(url.origin + '/', 302);
         const pg0 = sitePg[1] === 'ratehist' ? RATES_PAGE : sitePg[1] === 'ccperf' ? CC_PAGE : sitePg[1] === 'ccteam' ? CCTEAM_PAGE : sitePg[1] === 'calls' ? CALLS_PAGE : sitePg[1] === 'callboard' ? CALLBOARD_PAGE : sitePg[1] === 'ccfollow' ? CCFOLLOW_PAGE : sitePg[1] === 'ccdesk' ? CCDESK_PAGE : HEALTH_PAGE;
-        const set = /^(ccdesk|ccfollow|calls|callboard)$/.test(sitePg[1]) ? 'desk' : /^(ccperf|ccteam)$/.test(sitePg[1]) ? 'perf' : sitePg[1] === 'ratehist' ? 'comp' : '';
+        const set = sitePg[1] === 'health' ? 'ov' : /^(ccdesk|ccfollow|calls|callboard)$/.test(sitePg[1]) ? 'desk' : /^(ccperf|ccteam)$/.test(sitePg[1]) ? 'perf' : sitePg[1] === 'ratehist' ? 'comp' : '';
         return await htmlPage(req, set ? withTabs(pg0, sitePg[1] === 'callboard' ? 'calls' : sitePg[1], me, set) : pg0);
       }
       // 🏢 Corporate pages and their API
@@ -442,8 +445,8 @@ export default {
       if (path === '/api/x/menubadge') { const me = await whoAmI(req); if (!me || !me.admin || !env.DB) return json({}, me ? 200 : 401);
         const k = `x:mb:${me.co}`, c = await env.DB.prepare('SELECT v FROM kv WHERE k=?').bind(k).first().catch(() => null); let o = null; try { o = c && JSON.parse(c.v); } catch (e) {}
         if (!o || Date.now() - o.at > 5 * 60e3) { try { const r2 = await adminApi(env, req, new URL(url.origin + '/api/x/sched-admin/desk?v=overview'), me, 'desk'); const j = await r2.json(); const q1 = async (s) => { try { const x = await env.DB.prepare(s).bind(me.co).first(); return (x && x.n) || 0; } catch (e) { return 0; } };
-          o = { at: Date.now(), team: (j.approvals && j.approvals.n) || 0, staff: j.docsN || 0, hr: (j.approvals && j.approvals.hr) || 0, desk: (await q1("SELECT COUNT(*) n FROM cc_case WHERE co=? AND st<>'done'")) + (await q1("SELECT COUNT(*) n FROM cc_calls WHERE co=? AND st='new' AND IFNULL(test,0)=0")), corp: await corpBadge(env, me.co) }; await env.DB.prepare('INSERT INTO kv (k, v) VALUES (?, ?) ON CONFLICT (k) DO UPDATE SET v=excluded.v').bind(k, JSON.stringify(o)).run(); } catch (e) { o = o || { team: 0, staff: 0, hr: 0 }; } }
-        return json({ team: o.team, staff: o.staff, hr: o.hr, desk: o.desk || 0, corp: o.corp || 0 }); }
+          o = { at: Date.now(), team: (j.approvals && j.approvals.n) || 0, staff: j.docsN || 0, hr: (j.approvals && j.approvals.hr) || 0, desk: (await q1("SELECT COUNT(*) n FROM cc_case WHERE co=? AND st<>'done'")) + (await q1("SELECT COUNT(*) n FROM cc_calls WHERE co=? AND st='new' AND IFNULL(test,0)=0")), corp: await corpBadge(env, me.co), health: await healthApi(req, env, me).then((x) => x.json()).then((h) => (Array.isArray(h.list) ? h.list.filter((x) => x.st === 'bad' || x.st === 'warn' || x.ok === false).length : 0)).catch(() => 0) }; await env.DB.prepare('INSERT INTO kv (k, v) VALUES (?, ?) ON CONFLICT (k) DO UPDATE SET v=excluded.v').bind(k, JSON.stringify(o)).run(); } catch (e) { o = o || { team: 0, staff: 0, hr: 0 }; } }
+        return json({ team: o.team, staff: o.staff, hr: o.hr, desk: o.desk || 0, corp: o.corp || 0, health: o.health || 0 }); }
       if (path === '/api/x/today' || path === '/api/x/backup') { const me = await whoAmI(req); if (!me) return json({ error: 'Sign in again' }, 401); if (!env.DB) return json({ error: 'Database not linked' }, 500); return path === '/api/x/today' ? await todayApi(req, env, me) : await backupApi(req, env, me); }
       if (path === '/api/x/rates' || path === '/api/x/cc' || path === '/api/x/health') {
         const me = await whoAmI(req); if (!me) return json({ error: 'Sign in again' }, 401);
@@ -579,10 +582,10 @@ export default {
       }
     }
     // 💬 CC Dashboard / CC Setup (system pages): the Customers tabs on top
-    const tabPg = /^\/(ccdash|ccsetup|world|cbk|egypt|cost|costrate|smart)(\.html)?$/.exec(path);
+    const tabPg = /^\/(ccdash|ccsetup|world|cbk|egypt|cost|costrate|smart|dash)(\.html)?$/.exec(path);
     if (tabPg && req.method === 'GET' && r.status === 200 && /text\/html/.test(r.headers.get('Content-Type') || '')) {
       const me = await whoAmI(req).catch(() => null); const html = await r.text(), m = /\snonce="([^"]+)"/.exec(html), id = tabPg[1];
-      const out = withTabs(html, id, me, id === 'ccdash' ? 'perf' : id === 'ccsetup' ? 'desk' : id === 'cost' || id === 'costrate' ? 'cost' : id === 'smart' ? 'rl' : 'mkt');
+      const out = withTabs(html, id, me, id === 'dash' ? 'ov' : id === 'ccdash' ? 'perf' : id === 'ccsetup' ? 'desk' : id === 'cost' || id === 'costrate' ? 'cost' : id === 'smart' ? 'rl' : 'mkt');
       rh.delete('Content-Length'); rh.delete('ETag'); rh.delete('Content-Encoding'); rh.set('Cache-Control', 'no-store');
       return new Response(m ? out.replace('<script>(()=>{if((localStorage', `<script nonce="${m[1]}">(()=>{if((localStorage`) : out, { status: 200, headers: rh });
     }
