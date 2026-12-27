@@ -70,14 +70,16 @@ const PATCHES = [
   ["competitors: 'comps', cbk: 'cbk',", "competitors: 'comps', ratehist: 'comps', ccperf: 'inbox', ccteam: 'inbox', calls: 'inbox', ccfollow: 'inbox', ccdesk: 'inbox', cbk: 'cbk',"],
   ["p.id === 'ccdash' ? (m.perms || []).includes('customers.dash')", "(p.id === 'ccdash' || p.id === 'ccperf' || p.id === 'ccteam') ? (m.perms || []).includes('customers.dash') : p.id === 'health' ? false"],
   ["['Overview', ['dash', 'rcalc']]", "['Overview', ['dash', 'rcalc', 'health']]"],
-  ["['Market', ['competitors', 'cbk', 'world', 'egypt', 'posts']]", "['Market', ['competitors', 'ratehist', 'cbk', 'world', 'egypt', 'posts']], ['Corporate', ['corpcost', 'corplist', 'corpposts', 'corpreg']]"],
+  ["['Market', ['competitors', 'cbk', 'world', 'egypt', 'posts']]", "['Market', ['competitors', 'world', 'posts']], ['Corporate', ['corpcost', 'corplist', 'corpposts', 'corpreg']]"],
   // 🏢 23 Dec: Corporate — rate cost and rate list (Pricing), posts (Market)
   ["{ id: 'smart', href: 'smart.html'", "{ id: 'corpreg', href: 'corpreg.html', en: 'Corporate Registration', short: 'Corp. register', ic: '<path d=\"M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z\"/><path d=\"M14 3v6h6M8 13h8M8 17h5\"/>' },\n    { id: 'corpcost', href: 'corpcost.html', en: 'Corporate Cost Rate', short: 'Corp. cost', ic: '<rect x=\"4\" y=\"3\" width=\"16\" height=\"18\" rx=\"2\"/><path d=\"M9 7h2M13 7h2M9 11h2M13 11h2M9 15h2M13 15h2\"/>' },\n    { id: 'corplist', href: 'corplist.html', en: 'Corporate Internal List', short: 'Corp. list', ic: '<path d=\"M3 21h18M5 21V7l7-4 7 4v14\"/><path d=\"M9 21v-6h6v6\"/>' },\n    { id: 'corpposts', href: 'corpposts.html', en: 'Corporate Rate Post', short: 'Corp. posts', ic: '<rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"3\"/><path d=\"M7 9h10M7 13h6\"/>' },\n    { id: 'smart', href: 'smart.html'"],
   ["    Reports: '<path d=\"M4 20V10M10 20V4M16 20v-7M21 20H3\"/>',", "    Corporate: '<rect x=\"4\" y=\"3\" width=\"16\" height=\"18\" rx=\"2\"/><path d=\"M9 7h2M13 7h2M9 11h2M13 11h2M10 21v-4h4v4\"/>',\n    Reports: '<path d=\"M4 20V10M10 20V4M16 20v-7M21 20H3\"/>',"],
+  ["{ id: 'competitors', href: 'competitors.html', en: 'Competitors rate', short: 'Competitors'", "{ id: 'competitors', href: 'competitors.html', also: ['ratehist.html'], en: 'Competitors', short: 'Competitors'"],
+  ["{ id: 'world', href: 'world.html', en: 'World Markets', short: 'World'", "{ id: 'world', href: 'world.html', also: ['cbk.html', 'egypt.html'], en: 'Markets', short: 'Markets'"],
   ["{ id: 'customers', href: 'customers.html', en: 'Customer Care', short: 'Customers'", "{ id: 'customers', href: 'customers.html', en: 'Chats', short: 'Chats'"],
   ["['Customers', ['customers', 'ccdash', 'ccsetup']]", "['Customers', ['customers', 'ccdesk', 'ccperf']]"],
   ["'Competitors rate': 'أسعار المنافسين',", "'Competitors rate': 'أسعار المنافسين', 'Customer Care desk': 'مكتب خدمة العملاء', 'Desk': 'المكتب', 'Corporate': 'الشركات', 'Corporate Cost Rate': 'تكلفة أسعار الشركات', 'Corp. cost': 'تكلفة الشركات', 'Corporate Internal List': 'قائمة أسعار الشركات', 'Corp. list': 'قائمة الشركات', 'Corporate Rate Post': 'صور أسعار الشركات', 'Corp. posts': 'صور الشركات', 'Corporate Registration': 'تسجيل الشركات', 'Corp. register': 'تسجيل الشركات', 'Rate history': 'سجل الأسعار', 'Customer care performance': 'أداء خدمة العملاء', 'Customer care team': 'فريق خدمة العملاء', 'Calls': 'المكالمات', 'Customer follow-up': 'متابعة العملاء', 'Follow-up': 'المتابعة', 'CC team': 'فريق العملاء', 'CC performance': 'أداء خدمة العملاء', 'System health': 'صحة السيستم', 'Health': 'صحة السيستم',"],
-  ["'Staff incentive': 'حوافز الموظفين',", "'Staff incentive': 'حوافز الموظفين', 'Staff list': 'قائمة الموظفين', 'Staff': 'الموظفين', 'Chats': 'المحادثات', 'Desk': 'المكتب', 'Performance': 'الأداء', 'Team today': 'الفريق اليوم', 'Daily schedule': 'جدول الدوام', 'View schedule': 'عرض الجدول', 'Staff report': 'تقرير الموظفين', 'Leave plan 2027': 'خطة الإجازات 2027',"],
+  ["'Staff incentive': 'حوافز الموظفين',", "'Staff incentive': 'حوافز الموظفين', 'Staff list': 'قائمة الموظفين', 'Staff': 'الموظفين', 'Chats': 'المحادثات', 'Markets': 'الأسواق', 'Desk': 'المكتب', 'Performance': 'الأداء', 'Team today': 'الفريق اليوم', 'Daily schedule': 'جدول الدوام', 'View schedule': 'عرض الجدول', 'Staff report': 'تقرير الموظفين', 'Leave plan 2027': 'خطة الإجازات 2027',"],
 ];
 // 🔢 small numbers next to Team today (approvals), Staff (documents ending) and HR (requests) in the menu — admins only
 const MENU_BADGE_JS = `
@@ -119,9 +121,12 @@ const STAFF_TABS = [['staffinfo', 'staffinfo.html', '📋', 'Staff list', 'قا�
 const CCDESK_TABS = [['ccdesk', 'ccdesk.html', '🧰', 'Desk', 'المكتب', 'Desk', 'المكتب'], ['ccfollow', 'ccfollow.html', '🔁', 'Follow-up', 'المتابعة', 'Follow-up', 'المتابعة'], ['calls', 'calls.html', '📞', 'Calls', 'المكالمات', 'Calls', 'المكالمات']];
 const CCSET_TAB = ['ccsetup', 'ccsetup.html', '⚙', 'Setup', 'الإعداد', 'Setup', 'الإعداد'];
 const CCPERF_TABS = [['ccdash', 'ccdash.html', '📊', 'Dashboard', 'لوحة الأرقام', 'Dashboard', 'الأرقام'], ['ccperf', 'ccperf.html', '📈', 'Performance', 'الأداء', 'Performance', 'الأداء'], ['ccteam', 'ccteam.html', '👥', 'Team', 'الفريق', 'Team', 'الفريق']];
+const MKT_COMP_TABS = [['competitors', 'competitors.html', '🏷', "Today's rates", 'أسعار اليوم', 'Today', 'اليوم', 'competitors'], ['ratehist', 'ratehist.html', '🕘', 'Rate history', 'سجل الأسعار', 'History', 'السجل', 'competitors']];
+const MKT_TABS = [['world', 'world.html', '🌍', 'World', 'العالم', 'World', 'العالم', 'competitors'], ['cbk', 'cbk.html', '🏛', 'Central Bank', 'البنك المركزي', 'CBK', 'المركزي', 'cbk'], ['egypt', 'egypt.html', '🇪🇬', 'Egypt', 'مصر', 'Egypt', 'مصر', 'competitors']];
 const DESK_TAB = ['admindesk', 'admindesk.html', '🛡', 'Admin desk', 'لوحة الأدمن', 'Admin', 'الأدمن'];
 function withTabs(html, on, me, staff) {
-  const TT = staff === 'desk' ? (me && me.admin ? [...CCDESK_TABS, CCSET_TAB] : CCDESK_TABS) : staff === 'perf' ? CCPERF_TABS : staff ? STAFF_TABS : me && me.admin ? [...TEAM_TABS, DESK_TAB] : TEAM_TABS;
+  const may = (x) => !x[7] || (me && (me.admin || (me.pages || []).includes(x[7])));
+  const TT = staff === 'comp' ? MKT_COMP_TABS.filter(may) : staff === 'mkt' ? MKT_TABS.filter(may) : staff === 'desk' ? (me && me.admin ? [...CCDESK_TABS, CCSET_TAB] : CCDESK_TABS) : staff === 'perf' ? CCPERF_TABS : staff ? STAFF_TABS : me && me.admin ? [...TEAM_TABS, DESK_TAB] : TEAM_TABS;
   const cfg = !staff && me && me.edit ? `<span class="sep"></span><a href="schedule.html?cfg=1" class="cfg" data-cfg data-ar="ساعات الفروع" data-sa="الساعات"><i>🏪</i><span class="ln">Branch hours</span><span class="sh">Hours</span></a>` : '';
   const nav = `<nav class="kx-tabs" style="--n:${TT.length + (cfg ? 1 : 0)}">${TT.map(([id, href, ic, en, ar, se, sa]) => `<a href="${href}"${id === on ? ' class="on" aria-current="page"' : ''} data-ar="${ar}" data-sa="${sa}"><i>${ic}</i><span class="ln">${en}</span><span class="sh">${se}</span></a>`).join('')}${cfg}</nav>`
     + `<script>(()=>{if((localStorage.getItem('msr-lang')||'')==='ar')document.querySelectorAll('.kx-tabs a').forEach((a)=>{a.querySelector('.ln').textContent=a.dataset.ar;a.querySelector('.sh').textContent=a.dataset.sa;});`
@@ -381,7 +386,7 @@ export default {
         const may = sitePg[1] === 'health' ? me.admin : sitePg[1] === 'calls' || sitePg[1] === 'callboard' ? canCalls(me) : sitePg[1] === 'ccfollow' ? canCcx(me) : sitePg[1] === 'ccdesk' ? canDesk(me) : sitePg[1] === 'ccperf' || sitePg[1] === 'ccteam' ? me.admin || me.perms.includes('customers.dash') : me.admin || me.pages.includes('competitors');
         if (!may) return Response.redirect(url.origin + '/', 302);
         const pg0 = sitePg[1] === 'ratehist' ? RATES_PAGE : sitePg[1] === 'ccperf' ? CC_PAGE : sitePg[1] === 'ccteam' ? CCTEAM_PAGE : sitePg[1] === 'calls' ? CALLS_PAGE : sitePg[1] === 'callboard' ? CALLBOARD_PAGE : sitePg[1] === 'ccfollow' ? CCFOLLOW_PAGE : sitePg[1] === 'ccdesk' ? CCDESK_PAGE : HEALTH_PAGE;
-        const set = /^(ccdesk|ccfollow|calls|callboard)$/.test(sitePg[1]) ? 'desk' : /^(ccperf|ccteam)$/.test(sitePg[1]) ? 'perf' : '';
+        const set = /^(ccdesk|ccfollow|calls|callboard)$/.test(sitePg[1]) ? 'desk' : /^(ccperf|ccteam)$/.test(sitePg[1]) ? 'perf' : sitePg[1] === 'ratehist' ? 'comp' : '';
         return await htmlPage(req, set ? withTabs(pg0, sitePg[1] === 'callboard' ? 'calls' : sitePg[1], me, set) : pg0);
       }
       // 🏢 Corporate pages and their API
@@ -564,9 +569,10 @@ export default {
       }
     }
     // 💬 CC Dashboard / CC Setup (system pages): the Customers tabs on top
-    if (/^\/(ccdash|ccsetup)(\.html)?$/.test(path) && req.method === 'GET' && r.status === 200 && /text\/html/.test(r.headers.get('Content-Type') || '')) {
-      const me = await whoAmI(req).catch(() => null); const html = await r.text(), m = /\snonce="([^"]+)"/.exec(html), dash = path.startsWith('/ccdash');
-      const out = withTabs(html, dash ? 'ccdash' : 'ccsetup', me, dash ? 'perf' : 'desk');
+    const tabPg = /^\/(ccdash|ccsetup|world|cbk|egypt)(\.html)?$/.exec(path);
+    if (tabPg && req.method === 'GET' && r.status === 200 && /text\/html/.test(r.headers.get('Content-Type') || '')) {
+      const me = await whoAmI(req).catch(() => null); const html = await r.text(), m = /\snonce="([^"]+)"/.exec(html), id = tabPg[1];
+      const out = withTabs(html, id, me, id === 'ccdash' ? 'perf' : id === 'ccsetup' ? 'desk' : 'mkt');
       rh.delete('Content-Length'); rh.delete('ETag'); rh.delete('Content-Encoding'); rh.set('Cache-Control', 'no-store');
       return new Response(m ? out.replace('<script>(()=>{if((localStorage', `<script nonce="${m[1]}">(()=>{if((localStorage`) : out, { status: 200, headers: rh });
     }
@@ -643,7 +649,8 @@ export default {
       const html = patchPosts(await r.text()); rh.delete('Content-Length'); rh.delete('ETag'); rh.delete('Content-Encoding'); rh.set('Cache-Control', 'no-store'); return new Response(html, { status: 200, headers: rh });
     }
     if ((path === '/competitors' || path === '/competitors.html') && req.method === 'GET' && r.status === 200 && /text\/html/.test(r.headers.get('Content-Type') || '')) {
-      const src = await r.text(), html = patchCompetitors(src); rh.delete('Content-Length'); rh.delete('ETag'); rh.delete('Content-Encoding'); rh.set('Cache-Control', 'no-store'); return new Response(html, { status: 200, headers: rh });
+      const src = await r.text(), me = await whoAmI(req).catch(() => null), nm = /\snonce="([^"]+)"/.exec(src), h0 = withTabs(patchCompetitors(src), 'competitors', me, 'comp');
+      const html = nm ? h0.replace('<script>(()=>{if((localStorage', `<script nonce="${nm[1]}">(()=>{if((localStorage`) : h0; rh.delete('Content-Length'); rh.delete('ETag'); rh.delete('Content-Encoding'); rh.set('Cache-Control', 'no-store'); return new Response(html, { status: 200, headers: rh });
     }
     if (path === '/api/comp-rates' && (req.method === 'GET' || req.method === 'POST') && r.status === 200) {
       const j = await compRates(env, r).catch(() => null);
