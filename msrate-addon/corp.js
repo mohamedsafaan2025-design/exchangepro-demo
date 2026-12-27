@@ -276,6 +276,7 @@ export async function corpApi(req, env, me, url, push = async () => {}) {
       if (ibr != null && !(ibr > 0)) return J({ error: c + ': IBR must be more than 0' }, 400);
       if (ibrC != null && !(ibrC > 0)) return J({ error: c + ': CBK cross rate must be more than 0' }, 400);
       const ms = num(x.ms) || 0, mb = num(x.mb) || 0; if (Math.abs(ms) > 500 || Math.abs(mb) > 500) return J({ error: c + ': margin looks too big (it is in fils for 1 unit)' }, 400);
+      if (ms < 0 || mb < 0) return J({ error: `${c}: a margin below 0 sells under cost — هامش أقل من صفر يعني بيع بأقل من التكلفة` }, 400);
       cur.push({ c, ibr, ibrC, ms, mb, on: o.on !== false, note: o.note || '', sell: o.sell ?? null, buy: o.buy ?? null });
     }
     if (!cur.length) return J({ error: 'Add at least one currency' }, 400);
@@ -299,6 +300,11 @@ export async function corpApi(req, env, me, url, push = async () => {}) {
       if ('note' in y) x.note = String(y.note || '').slice(0, 120);
       for (const k of ['sell', 'buy']) if (k in y) { const v = num(y[k]); if (v != null && !(v > 0)) return J({ error: x.c + ': price must be more than 0' }, 400); x[k] = v; }
     }
+    // 🚫 never under cost: selling a currency for less KWD than it costs, or buying it for more (only the rows changed now)
+    for (const r of rowsOf(cfg, m)) { if (!by.has(r.c) || !r.on || !(r.cost > 0)) continue;
+      const t1 = (v) => (v * 1000).toFixed(3);
+      if (r.sell != null && r.sell < r.cost - 1e-9) return J({ error: `${r.c}: sell 1000 = ${t1(r.sell)} KWD is under cost ${t1(r.cost)} KWD. Lowest price: 1 KWD = ${(Math.floor(1 / r.cost * 1e4) / 1e4).toFixed(4)} (1000 = ${t1(r.cost)} KWD or more). — سعر البيع أقل من التكلفة: أقل سعر 1 د.ك = ${(Math.floor(1 / r.cost * 1e4) / 1e4).toFixed(4)}`, under: r.c }, 400);
+      if (r.buy != null && r.buy > r.cost + 1e-9) return J({ error: `${r.c}: buy 1000 = ${t1(r.buy)} KWD is over cost ${t1(r.cost)} KWD. Highest buy price: 1000 = ${t1(r.cost)} KWD or less. — سعر الشراء أعلى من التكلفة`, under: r.c }, 400); }
     // a hand price far from cost + margin is most likely a typing slip
     for (const r of rowsOf(cfg, m)) for (const k of ['sell', 'buy']) { const hand = r[k + 'Hand'], c = r[k + 'Cost']; if (hand && c && Math.abs(r[k] / c - 1) > 0.03 && !b.sure) return J({ ask: `${r.c} ${k.toUpperCase()} ${r[k]} is ${((r[k] / c - 1) * 100).toFixed(1)}% from cost + margin (${c}). Save anyway?` }, 409); }
     cfg.at = at; cfg.by = me.name || me.u;
