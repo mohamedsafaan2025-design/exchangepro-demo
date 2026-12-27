@@ -854,30 +854,43 @@
     const sel = document.querySelector('.dlg [data-mvd]'); sel.onchange = async () => { try { L = await get(sel.value); document.querySelector('.dlg [data-mvl]').innerHTML = rows(); } catch (e) { toast(e.message); } };
   }
   async function movesPic(M, bal) {
-    const F = (w, s) => `${w} ${s}px Cairo, Tahoma, Arial, sans-serif`, W = 1200, PAD = 48, HEAD = 190, ROW = 112, c = document.createElement('canvas'), x = c.getContext('2d');
-    c.width = W; c.height = HEAD + 30 + M.length * (ROW + 14) + 50;
+    const F = (w, s) => `${w} ${s}px Cairo, Tahoma, Arial, sans-serif`, PAD = 40, HEAD = 190, TH = 52, ROW = 60, n2 = (v) => String(Math.round((+v || 0) * 100) / 100);
+    const notes = M.some((m) => m.note), B = bal && M.some((m) => m.hrs != null);
+    // columns: #, name, ID, nationality, job, FROM, TO, date, (balance), (note)
+    const cols = [['#', 46, 'c'], ['Name', 330], ['ID', 90], ['Nationality', 170], ['Job', 170], ['FROM', 220, 'c'], ['', 60, 'c'], ['TO', 220, 'c'], ['Date', 110, 'c']].concat(B ? [['Balance', 170, 'c']] : []).concat(notes ? [['Note', 220]] : []);
+    const W = PAD * 2 + cols.reduce((s, c) => s + c[1], 0), c = document.createElement('canvas'), x = c.getContext('2d');
+    c.width = W; c.height = HEAD + 30 + TH + M.length * ROW + 44;
     x.fillStyle = '#fff'; x.fillRect(0, 0, W, c.height);
     const gr = x.createLinearGradient(0, 0, W, HEAD); gr.addColorStop(0, '#0e3a6e'); gr.addColorStop(1, '#081f44'); x.fillStyle = gr; x.fillRect(0, 0, W, HEAD); x.fillStyle = '#f7c21e'; x.fillRect(0, HEAD - 6, W, 6);
     const logoEl = document.querySelector('.sd-brand img, .kx-brand img, aside img'), logo = await loadImg(logoEl ? logoEl.src : '/ms-logo.png'); let tx = PAD;
     if (logo) { const lh = 72, lw = Math.min(130, logo.width * lh / logo.height); x.fillStyle = '#fff'; roundRect(x, PAD - 8, 44, lw + 16, lh + 16, 16); x.fill(); x.drawImage(logo, PAD, 52, lw, lh); tx = PAD + lw + 32; }
     const me = (window.KIECO && window.KIECO.cached && window.KIECO.cached()) || {};
     x.textAlign = 'left'; x.fillStyle = '#a9bcdc'; x.font = F(800, 20); x.fillText(String(me.coName || 'STAFF').toUpperCase() + ' · TEAM', tx, 74);
-    x.fillStyle = '#fff'; x.font = F(900, 46); x.fillText(M.length === 1 ? 'Staff transfer' : `Staff transfers · ${M.length}`, tx, 126);
+    x.fillStyle = '#fff'; x.font = F(900, 46); x.fillText(M.length === 1 ? 'Staff transfer' : 'Staff transfers', tx, 126);
     x.fillStyle = '#ffd84d'; x.font = F(700, 20); x.fillText(new Date().toLocaleDateString('en-GB', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' }), tx, 158);
-    let y = HEAD + 30; const n2 = (v) => String(Math.round((+v || 0) * 100) / 100);
-    for (const m of M) {
-      x.fillStyle = '#f6f8fc'; roundRect(x, PAD, y, W - PAD * 2, ROW, 18); x.fill(); x.fillStyle = '#1d3a9a'; roundRect(x, PAD, y, 10, ROW, 5); x.fill();
-      x.textAlign = 'left'; x.fillStyle = '#13234a'; x.font = F(900, 26); const nm = fit(x, title(m.name), 470); x.fillText(nm, PAD + 34, y + 44);
-      x.fillStyle = '#5b6b8c'; x.font = F(700, 18); let fx = PAD + 34; const fw = drawFlag(x, m.nat, fx, y + 64, 18); x.fillText(fit(x, `#${m.code}${m.job ? ' · ' + m.job : ''}${m.nat ? ' · ' + m.nat : ''}`, 470 - fw), fx + fw + (fw ? 8 : 0), y + 80);
-      const bx = 600, bw = W - PAD - 24 - bx; x.font = F(800, 21);
-      const from = brName(m.from), to = brName(m.to);
-      x.fillStyle = '#e8edf7'; roundRect(x, bx, y + 22, bw * 0.42, 44, 12); x.fill(); x.fillStyle = '#334155'; x.textAlign = 'center'; x.fillText(fit(x, from, bw * 0.42 - 20), bx + bw * 0.21, y + 52);
-      x.fillStyle = '#f7c21e'; x.font = F(900, 30); x.fillText('→', bx + bw * 0.5, y + 54);
-      x.fillStyle = '#1d3a9a'; roundRect(x, bx + bw * 0.58, y + 22, bw * 0.42, 44, 12); x.fill(); x.fillStyle = '#fff'; x.font = F(800, 21); x.fillText(fit(x, to, bw * 0.42 - 20), bx + bw * 0.79, y + 52);
-      x.fillStyle = '#5b6b8c'; x.font = F(700, 16); const d = new Date(m.at + 3 * 3600e3).toISOString();
-      x.fillText(fit(x, `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(2, 4)}${bal && m.hrs != null ? ` · ⏱ ${n2(m.hrs)}h · ⏳ ${n2(m.wo)} days` : ''}${m.note ? ' · ' + m.note : ''}`, bw), bx + bw / 2, y + 94);
-      y += ROW + 14;
-    }
+    { const s = String(M.length), l = M.length === 1 ? 'Transfer' : 'Transfers'; x.font = F(900, 40); const vw = x.measureText(s).width; x.font = F(700, 17); const w = Math.max(vw, x.measureText(l).width) + 44;
+      x.fillStyle = 'rgba(255,255,255,.10)'; roundRect(x, W - PAD - w, 46, w, 96, 16); x.fill(); x.fillStyle = '#fff'; x.font = F(900, 40); x.fillText(s, W - PAD - w + 22, 98); x.fillStyle = '#a9bcdc'; x.font = F(700, 17); x.fillText(l, W - PAD - w + 22, 126); }
+    let y = HEAD + 30; const X = []; { let cx = PAD; for (const col of cols) { X.push(cx); cx += col[1]; } }
+    x.fillStyle = '#1d3a9a'; roundRect(x, PAD, y, W - PAD * 2, TH, 10); x.fill();
+    x.font = F(800, 17); cols.forEach(([l, w, al], i) => { x.fillStyle = l === 'TO' ? '#ffd84d' : '#fff'; x.textAlign = al === 'c' ? 'center' : 'left'; x.fillText(l, al === 'c' ? X[i] + w / 2 : X[i] + 12, y + 33); });
+    y += TH;
+    M.forEach((m, i) => {
+      if (i % 2) { x.fillStyle = '#f6f8fc'; x.fillRect(PAD, y, W - PAD * 2, ROW); } x.fillStyle = '#e8edf6'; x.fillRect(PAD, y + ROW - 1, W - PAD * 2, 1);
+      const mid = y + ROW / 2 + 6, cell = (k, s, f, col, al) => { const [, w, a0] = cols[k]; x.font = f; x.fillStyle = col; const A = al || a0; x.textAlign = A === 'c' ? 'center' : 'left'; x.fillText(fit(x, s, w - 20), A === 'c' ? X[k] + w / 2 : X[k] + 12, mid); };
+      let k = 0;
+      cell(k++, String(i + 1), F(700, 16), '#8a97b0');
+      cell(k++, title(m.name), F(800, 19), '#13234a');
+      cell(k++, '#' + m.code, F(700, 17), '#1d4ed8');
+      { const fw = drawFlag(x, m.nat, X[k] + 12, y + ROW / 2 - 9, 18); x.font = F(700, 16); x.fillStyle = '#13234a'; x.textAlign = 'left'; x.fillText(fit(x, m.nat || '—', cols[k][1] - 24 - fw), X[k] + 12 + fw + (fw ? 8 : 0), mid); k++; }
+      cell(k++, m.job || '—', F(700, 16), '#334155');
+      { const w = cols[k][1] - 16; x.fillStyle = '#e8edf7'; roundRect(x, X[k] + 8, y + 12, w, ROW - 24, 10); x.fill(); cell(k++, brName(m.from), F(800, 16), '#334155'); }
+      cell(k++, '→', F(900, 24), '#f7b500');
+      { const w = cols[k][1] - 16; x.fillStyle = '#1d3a9a'; roundRect(x, X[k] + 8, y + 12, w, ROW - 24, 10); x.fill(); cell(k++, brName(m.to), F(800, 16), '#fff'); }
+      { const d = new Date(m.at + 3 * 3600e3).toISOString(); cell(k++, `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(2, 4)}`, F(700, 16), '#334155'); }
+      if (B) cell(k++, m.hrs != null ? `⏱ ${n2(m.hrs)}h · ⏳ ${n2(m.wo)}d` : '—', F(700, 15), '#5b6b8c');
+      if (notes) cell(k++, m.note || '', F(600, 15), '#5b6b8c');
+      y += ROW;
+    });
     x.textAlign = 'left';
     return await new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('Picture failed'))), 'image/png'));
   }
