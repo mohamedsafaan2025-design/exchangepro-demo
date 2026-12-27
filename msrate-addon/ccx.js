@@ -19,6 +19,7 @@ const CUR = { INR: ['inr', 'india', 'indian', 'rupee', 'هند', 'روبي', 'ر
   USD: ['usd', 'dollar', 'دولار'], EUR: ['eur', 'euro', 'يورو'], GBP: ['gbp', 'pound sterling', 'british', 'استرليني', 'إسترليني'], SAR: ['sar', 'saudi', 'سعود', 'ريال سعودي'], AED: ['aed', 'dirham', 'emirat', 'امارات', 'إمارات', 'درهم'], JOD: ['jod', 'jordan', 'اردن', 'أردن'], LBP: ['lbp', 'lebanon', 'لبنان'], SYP: ['syp', 'syria', 'سوري'], TRY: ['turkey', 'turkish', 'تركي', 'ترك'], IDR: ['idr', 'indonesia', 'اندونيس', 'إندونيس'], CNY: ['cny', 'yuan', 'china', 'صين', 'يوان'], ETB: ['etb', 'ethiopia', 'اثيوبي', 'إثيوبي'], SDG: ['sdg', 'sudan', 'سودان'], MAD: ['mad', 'morocc', 'مغرب'] };
 const rx = (a) => a.map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
 // Latin words need a word start (so "try" is not inside "country"); Arabic words can carry ال / ب / لل before them
+export const CUR_WORDS = () => WORD;
 const WORD = Object.entries(CUR).map(([c, w]) => { const la = w.filter((x) => /^[ -~]+$/.test(x)), ar = w.filter((x) => !/^[ -~]+$/.test(x));
   return [c, new RegExp([la.length ? '(^|[^a-z])(' + rx(la) + ')' : '', ar.length ? '(' + rx(ar) + ')' : ''].filter(Boolean).join('|'), 'i')]; });
 

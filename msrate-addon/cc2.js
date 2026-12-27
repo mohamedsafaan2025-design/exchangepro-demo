@@ -2,7 +2,8 @@
 // of each closed chat (transfer / rate only / complaint / no answer), customer rate alerts, the shift handover, daily
 // targets per person, and a search for any customer. Message text is never read here.
 import { cfgOf as callsCfg, after } from './calls.js';
-import { shiftsToday } from './cc.js';
+import { shiftsToday, ccShiftSync } from './cc.js';
+import { CUR_WORDS } from './ccx.js';
 const kvGet = async (env, k) => (await env.DB.prepare('SELECT v FROM kv WHERE k=?').bind(k).first())?.v ?? null;
 const kvSet = (env, k, v) => env.DB.prepare('INSERT INTO kv (k, v) VALUES (?, ?) ON CONFLICT (k) DO UPDATE SET v=excluded.v').bind(k, typeof v === 'string' ? v : JSON.stringify(v)).run();
 const J = (d, s = 200) => new Response(JSON.stringify(d), { status: s, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
@@ -33,6 +34,9 @@ async function ensure(env) {
     `CREATE INDEX IF NOT EXISTS cc_out_at ON cc_out (co, at)`, `CREATE INDEX IF NOT EXISTS cc_case_st ON cc_case (co, st)`]) await env.DB.prepare(s).run();
   ready = true;
 }
+const DCFG = { reopen: false, prio: false, prioWho: '', prioSla: 5, eod: true, csatCase: true };
+const dcfgOf = async (env, co) => ({ ...DCFG, ...pj(await kvGet(env, `x:cc:dcfg:${co}`), {}) });
+const kbOf = async (env, co) => pj(await kvGet(env, `x:cc:kb:${co}`), []);
 const goalsOf = async (env, co) => ({ med: 5, late: 0, replies: 1, sla: 15, ...pj(await kvGet(env, `x:cc:goal:${co}`), {}) });
 async function usersOf(env, co) { return pj(await kvGet(env, `co:${co}:users`), []).filter((u) => u && u.u && u.active !== false).map((u) => ({ u: u.u, name: u.name || u.u })); }
 // today's retail rates: units of each currency for 1 KWD
@@ -102,6 +106,27 @@ export async function cc2Api(req, env, me, url) {
       const days = [kwDay(), kwDay(now - DAY)], L = []; for (const d of days) L.push(...pj(await kvGet(env, `x:cc:ho:${co}:${d}`), []).map((x) => ({ ...x, d })));
       return J({ handovers: L.sort((a, b) => b.at - a.at) });
     }
+    if (v === 'rates') return J({ rates: await retailRates(env, co) });
+    if (v === 'kb') return J({ kb: await kbOf(env, co), edit: isMgr(me) });
+    if (v === 'cfg') return J({ cfg: await dcfgOf(env, co), users: await usersOf(env, co), admin: !!me.admin });
+    if (v === 'status') {   // 🟢 who is available / busy / on a break, and break minutes today
+      const ST = pj(await kvGet(env, `x:cc:st:${co}`), {}), LG = pj(await kvGet(env, `x:cc:stlog:${co}:${kwDay()}`), []), U = await usersOf(env, co), d0 = kwStart(kwDay()), mins = {};
+      for (const u of U) { let t0 = null, st = 'on', brk = 0, busy = 0; const L = LG.filter((x) => x.u === u.u);
+        for (const x of L) { if (t0 != null) { const m = (x.at - t0) / 60e3; if (st === 'brk') brk += m; if (st === 'busy') busy += m; } t0 = x.at; st = x.s; }
+        if (t0 != null) { const m = (now - t0) / 60e3; if (st === 'brk') brk += m; if (st === 'busy') busy += m; }
+        mins[u.u] = { brk: Math.round(brk), busy: Math.round(busy), n: L.filter((x) => x.s === 'brk').length }; }
+      return J({ me: me.u, team: U.map((u) => ({ ...u, s: (ST[u.u] || {}).s || 'on', at: (ST[u.u] || {}).at || null, ...mins[u.u] })), day: d0 });
+    }
+    if (v === 'curlist') {   // 💱 customers who asked about a currency (counted from their messages; no text is returned)
+      const cur = String(url.searchParams.get('cur') || '').toUpperCase(), days = Math.min(180, Math.max(7, +url.searchParams.get('days') || 90)), W = (CUR_WORDS().find(([c]) => c === cur) || [])[1];
+      if (!W) return J({ error: 'Unknown currency' }, 400);
+      const { results } = await env.DB.prepare(`SELECT cid, at, txt FROM ibx_msg WHERE co=? AND dir='in' AND at>? AND kind='text' AND cid NOT LIKE '%@g.us' AND txt IS NOT NULL ORDER BY at DESC LIMIT 40000`).bind(co, now - days * DAY).all();
+      const by = {}; for (const m of results || []) if (W.test(m.txt)) { const o = (by[m.cid] = by[m.cid] || { n: 0, last: 0 }); o.n++; if (m.at > o.last) o.last = m.at; }
+      const ids = Object.keys(by), C = {};
+      for (let i = 0; i < ids.length; i += 90) { const part = ids.slice(i, i + 90); const { results: cv } = await env.DB.prepare(`SELECT cid, name, wname, phone, who, last_at FROM ibx_conv WHERE co=? AND cid IN (${part.map(() => '?').join(',')})`).bind(co, ...part).all(); for (const c of cv || []) C[c.cid] = c; }
+      const done = pj(await kvGet(env, `x:cc:cmp:${co}:${cur}`), {}), R2 = await retailRates(env, co);
+      return J({ cur, rate: R2[cur] || null, days, list: ids.map((cid) => ({ cid, name: S((C[cid] || {}).name || (C[cid] || {}).wname, 60), phone: S((C[cid] || {}).phone, 30), who: (C[cid] || {}).who || '', n: by[cid].n, last: by[cid].last, done: done[cid] || null })).sort((a, b) => (a.done ? 1 : 0) - (b.done ? 1 : 0) || b.last - a.last).slice(0, 400), curs: CUR_WORDS().map(([c]) => c) });
+    }
     if (v === 'board') {   // 📺 chats on the team screen: waiting now, the longest wait, answers today per person
       const G = await goalsOf(env, co), cfg = await callsCfg(env, co), d0 = kwStart(kwDay()), D = (await staffDays(env, co, d0, now, cfg))[kwDay()] || {};
       const { results: w } = await env.DB.prepare(`SELECT last_at, who FROM ibx_conv WHERE co=? AND COALESCE(done,0)=0 AND COALESCE(hid,0)=0 AND last_dir='in' AND cid NOT LIKE '%@g.us' AND last_at>?`).bind(co, now - DAY).all();
@@ -158,12 +183,44 @@ export async function cc2Api(req, env, me, url) {
     await env.DB.prepare(`INSERT INTO cc_ral (co, id, at, cid, t8, num, name, cur, target, st, by_) VALUES (?,?,?,?,?,?,?,?,?,?,?)`).bind(co, 'r' + now.toString(36) + rid(3), now, S(b.cid, 80) || null, tail8(b.num), S(b.num, 30), S(b.name, 60), cur, target, 'wait', who).run(); return J({ ok: true, now: R[cur] }); }
   if (b.act === 'ral_del') { await env.DB.prepare(`DELETE FROM cc_ral WHERE co=? AND id=?`).bind(co, S(b.id, 40)).run(); return J({ ok: true }); }
   if (b.act === 'ral_sent') { const ids = [].concat(b.ids || []).slice(0, 100); if (ids.length) await env.DB.batch(ids.map((id) => env.DB.prepare(`UPDATE cc_ral SET st='sent', sent_at=? WHERE co=? AND id=?`).bind(now, co, S(id, 40)))); return J({ ok: true }); }
+  if (b.act === 'status') {
+    const s = ['on', 'busy', 'brk'].includes(b.s) ? b.s : 'on', u = me.admin && b.u ? S(b.u, 60) : me.u, k = `x:cc:st:${co}`, ST = pj(await kvGet(env, k), {});
+    if ((ST[u] || {}).s === s) return J({ ok: true, s });
+    ST[u] = { s, at: now }; await kvSet(env, k, ST);
+    const lk = `x:cc:stlog:${co}:${kwDay()}`, LG = pj(await kvGet(env, lk), []); LG.push({ u, s, at: now }); await kvSet(env, lk, LG.slice(-600));
+    // auto-assign follows at once: away people out, back people in (only those this step took out, or the shift sync)
+    const ck = `co:${co}:ibx:cfg`, cfg = pj(await kvGet(env, ck), null);
+    if (cfg && cfg.auto && cfg.auto.on) { const rk = `x:cc:stout:${co}`, OUT = pj(await kvGet(env, rk), []), who = (cfg.auto.who || []).slice();
+      if (s !== 'on' && who.includes(u) && who.length > 1) { cfg.auto.who = who.filter((x) => x !== u); await kvSet(env, ck, cfg); if (!OUT.includes(u)) OUT.push(u); await kvSet(env, rk, OUT); }
+      else if (s === 'on' && OUT.includes(u)) { if (!who.includes(u)) { cfg.auto.who = [...who, u]; await kvSet(env, ck, cfg); } await kvSet(env, rk, OUT.filter((x) => x !== u)); }
+      await ccShiftSync(env, co, false).catch(() => {}); }
+    return J({ ok: true, s });
+  }
+  if (b.act === 'kb_save') { if (!isMgr(me)) return J({ error: 'Only managers' }, 403);
+    const L = [].concat(b.kb || []).slice(0, 300).map((x) => ({ id: S(x.id, 20) || rid(6), q: S(x.q, 160), a: String(x.a == null ? '' : x.a).replace(/\u0000/g, '').slice(0, 2000), g: S(x.g, 40) })).filter((x) => x.q && x.a);
+    await kvSet(env, `x:cc:kb:${co}`, L); return J({ ok: true, n: L.length }); }
+  if (b.act === 'cmp') { const cur = String(b.cur || '').toUpperCase(); if (!/^[A-Z]{3}$/.test(cur)) return J({ error: 'Currency' }, 400); const k = `x:cc:cmp:${co}:${cur}`, M = pj(await kvGet(env, k), {}), cid = S(b.cid, 80);
+    if (b.undo) delete M[cid]; else M[cid] = { at: now, by: who }; for (const [c, x] of Object.entries(M)) if (now - x.at > 60 * DAY) delete M[c]; await kvSet(env, k, M); return J({ ok: true }); }
+  if (b.act === 'dcfg') { if (!me.admin) return J({ error: 'Only the admin' }, 403); const C = await dcfgOf(env, co);
+    for (const k of ['reopen', 'prio', 'eod', 'csatCase']) if (k in b) C[k] = !!b[k];
+    if ('prioWho' in b) C.prioWho = S(b.prioWho, 60); if ('prioSla' in b) { const x = Math.round(+b.prioSla); if (!(x >= 1 && x <= 120)) return J({ error: 'VIP answer time: 1–120 min' }, 400); C.prioSla = x; }
+    await kvSet(env, `x:cc:dcfg:${co}`, C); return J({ ok: true }); }
   if (b.act === 'goal_cfg') { if (!me.admin) return J({ error: 'Only the admin' }, 403); const G = await goalsOf(env, co);
     for (const [k, lo, hi] of [['med', 1, 240], ['late', 0, 100], ['replies', 0, 1000], ['sla', 1, 240]]) if (b[k] != null && b[k] !== '') { const x = Math.round(+b[k]); if (!(x >= lo && x <= hi)) return J({ error: `${k}: ${lo}–${hi}` }, 400); G[k] = x; }
     await kvSet(env, `x:cc:goal:${co}`, G); return J({ ok: true }); }
   return J({ error: 'Unknown action' }, 400);
 }
 
+// 🌙 today in numbers: chats answered, calls, complaints, transfers made, the best person
+export async function daySummary(env, co) {
+  await ensure(env); const now = Date.now(), d0 = kwStart(kwDay()), cfg = await callsCfg(env, co), D = (await staffDays(env, co, d0, now, cfg))[kwDay()] || {};
+  const ans = Object.values(D).reduce((s, x) => s + x.r, 0), best = Object.entries(D).sort((a, b) => b[1].r - a[1].r)[0];
+  const one = async (sql, ...a) => ((await env.DB.prepare(sql).bind(...a).first().catch(() => null)) || {}).n || 0;
+  const calls = await one(`SELECT count(*) n FROM cc_calls WHERE co=? AND at>=? AND COALESCE(test,0)=0`, co, d0), cNew = await one(`SELECT count(*) n FROM cc_case WHERE co=? AND at>=?`, co, d0), cDone = await one(`SELECT count(*) n FROM cc_case WHERE co=? AND done_at>=?`, co, d0);
+  const outs = await one(`SELECT count(*) n FROM cc_out WHERE co=? AND at>=?`, co, d0), tr = await one(`SELECT count(*) n FROM cc_out WHERE co=? AND at>=? AND res='transfer'`, co, d0);
+  if (!ans && !calls && !cNew) return null;
+  return { t: `🌙 Today: ${ans} answers · ${calls} calls · ${cNew} new complaints (${cDone} solved)`, b: `${outs ? `${tr}/${outs} chats became a transfer (${Math.round((tr / outs) * 100)}%) · ` : ''}${best ? `best: ${best[0]} (${best[1].r})` : ''}` };
+}
 // ⏱ every 5 minutes: complaints past their due time, customer rate alerts that were reached, and shift handovers
 export async function cc2Tick(env, push) {
   const last = +(await kvGet(env, 'x:cc2:tick')) || 0; if (Date.now() - last < 5 * 60e3) return; await kvSet(env, 'x:cc2:tick', String(Date.now()));
@@ -187,6 +244,28 @@ export async function cc2Tick(env, push) {
       if (chats.length) msgs.push({ t: `🔄 ${(users.find((x) => x.u === u) || {}).name || u} ended the shift with ${chats.length} open chat${chats.length === 1 ? '' : 's'}`, b: `${chats.filter((c) => c.wait).length} waiting for an answer — hand them over in Customer Care desk` });
     }
     await kvSet(env, hk, HO.slice(-60));
+    const DC = await dcfgOf(env, co), CCFG = await callsCfg(env, co);
+    // 🔁 a closed chat where the customer wrote again: open it again for the same person (setting, off at first)
+    { const sk = `x:cc:donesnap:${co}`, SN = pj(await kvGet(env, sk), null), { results: dn } = await env.DB.prepare(`SELECT cid, last_at, last_dir, who, name, wname FROM ibx_conv WHERE co=? AND done=1 AND cid NOT LIKE '%@g.us' AND last_at>?`).bind(co, now - 30 * DAY).all();
+      const nx = {}, back = []; for (const c of dn || []) { const was = SN && SN[c.cid]; if (SN && was != null && c.last_at > was && c.last_dir === 'in') back.push(c); else nx[c.cid] = was != null ? was : c.last_at; }
+      if (DC.reopen && back.length) { await env.DB.batch(back.map((c) => env.DB.prepare(`UPDATE ibx_conv SET done=0, unread=COALESCE(unread,0)+1, ver=? WHERE co=? AND cid=? AND done=1`).bind(now, co, c.cid))); msgs.push({ t: `🔁 ${back.length} customer${back.length === 1 ? '' : 's'} wrote again after the chat was closed`, b: back.slice(0, 3).map((c) => `${S(c.name || c.wname, 30)}${c.who ? ' → ' + c.who : ''}`).join(' · ') + ' — opened again' }); }
+      else for (const c of back) nx[c.cid] = c.last_at;
+      await kvSet(env, sk, nx); }
+    // ⭐ VIP customers and open complaints: a shorter answer time, and (setting) new chats go to one person
+    { const vip = pj(await kvGet(env, `x:cc:vip:${co}`), {}), { results: oc } = await env.DB.prepare(`SELECT t8, cid FROM cc_case WHERE co=? AND st<>'done'`).bind(co).all(), c8 = new Set((oc || []).map((x) => x.t8).filter(Boolean)), cc = new Set((oc || []).map((x) => x.cid).filter(Boolean));
+      const { results: wt } = await env.DB.prepare(`SELECT cid, phone, name, wname, who, last_at FROM ibx_conv WHERE co=? AND COALESCE(done,0)=0 AND COALESCE(hid,0)=0 AND last_dir='in' AND cid NOT LIKE '%@g.us' AND last_at>?`).bind(co, now - DAY).all();
+      const P = (wt || []).filter((c) => { const k = tail8(c.phone); return vip[k] || c8.has(k) || cc.has(c.cid); });
+      if (DC.prio && DC.prioWho) { const nw = P.filter((c) => !c.who); if (nw.length) await env.DB.batch(nw.map((c, i) => env.DB.prepare(`UPDATE ibx_conv SET who=?, ver=? WHERE co=? AND cid=? AND (who IS NULL OR who='')`).bind(DC.prioWho, now + i, co, c.cid))); }
+      const ak = `x:cc:prioal:${co}`, AL = pj(await kvGet(env, ak), {}), late = P.filter((c) => !after(c.last_at, CCFG) && now - c.last_at > DC.prioSla * 60e3 && AL[c.cid] !== c.last_at);
+      if (late.length) { late.forEach((c) => (AL[c.cid] = c.last_at)); msgs.push({ t: `⭐ ${late.length} VIP / complaint chat${late.length === 1 ? '' : 's'} waiting over ${DC.prioSla} min`, b: late.slice(0, 3).map((c) => `${S(c.name || c.wname, 30)} (${c.who || '—'})`).join(' · ') }); }
+      for (const [k, v] of Object.entries(AL)) if (now - v > 2 * DAY) delete AL[k]; await kvSet(env, ak, AL); }
+    // 📝 a rating of 1 or 2 opens a complaint for the manager
+    if (DC.csatCase) { const lk = `x:cc:csatlast:${co}`, last = +(await kvGet(env, lk)) || now - H, { results: bad } = await env.DB.prepare(`SELECT e.cid, e.by, e.v, e.at, c.name, c.wname, c.phone FROM ibx_ev e LEFT JOIN ibx_conv c ON c.co=e.co AND c.cid=e.cid WHERE e.co=? AND e.k LIKE 'csat%' AND e.at>? AND e.v BETWEEN 1 AND 2 ORDER BY e.at LIMIT 50`).bind(co, last).all();
+      for (const e of bad || []) await env.DB.prepare(`INSERT OR IGNORE INTO cc_case (co, id, at, src, cid, t8, num, name, rsn, txt, own, st, due, by_, log) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).bind(co, 'k' + e.at.toString(36) + tail8(e.phone), now, 'csat', e.cid, tail8(e.phone), S(e.phone, 30), S(e.name || e.wname, 60), 'service', `Low rating ${e.v}/5 — served by ${S(e.by, 40) || '—'}`, null, 'open', now + 24 * H, '🤖 Rating', JSON.stringify([{ at: now, by: '🤖', t: 'opened' }])).run();
+      if ((bad || []).length) msgs.push({ t: `📝 ${bad.length} low rating${bad.length === 1 ? '' : 's'} — complaint opened`, b: bad.slice(0, 3).map((e) => `${S(e.name || e.wname, 30)} ${e.v}/5 (${S(e.by, 20)})`).join(' · ') });
+      await kvSet(env, lk, String(Math.max(now - 60e3, ...(bad || []).map((e) => e.at)))); }
+    // 🌙 the day in one line at 11 pm
+    if (DC.eod && kwMin() >= 23 * 60 && kwMin() < 23 * 60 + 30) { const ek = `x:cc:eod:${co}`; if ((await kvGet(env, ek)) !== kwDay()) { await kvSet(env, ek, kwDay()); const e = await daySummary(env, co); if (e) msgs.push(e); } }
     if (msgs.length) { const ak = `x:cc:callalert:${co}`, A = pj(await kvGet(env, ak), {}), m = msgs[msgs.length - 1]; A.last = { id: 'desk' + now, at: new Date(now).toISOString(), t: m.t, b: m.b + (msgs.length > 1 ? ` (+${msgs.length - 1})` : '') }; await kvSet(env, ak, A); if (push) await push(co).catch(() => {}); }
   } catch (e) {} }
 }

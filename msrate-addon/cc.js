@@ -93,7 +93,8 @@ export async function ccShiftSync(env, co, force) {
   const k = `co:${co}:ibx:cfg`, cfg = pj(await kvGet(env, k), null); if (!cfg || !cfg.auto || !cfg.auto.on) return;
   const U = (await usersOf(env, co)).map((u) => u.u), pool = (C.pool.length ? C.pool : U).filter((u) => U.includes(u));
   const SH = await shifts(env, co, await mapOf(env, co)), on = pool.filter((u) => (SH[u] || {}).st === 'on' || !(SH[u]));   // a user not linked to the schedule stays in
-  const want = (on.length ? on : pool).slice().sort();
+  const ST = pj(await kvGet(env, `x:cc:st:${co}`), {}), away = (u) => ST[u] && ST[u].s && ST[u].s !== 'on';
+  const on2 = on.filter((u) => !away(u)), want = (on2.length ? on2 : on.length ? on : pool).slice().sort();
   if (!force && JSON.stringify((cfg.auto.who || []).slice().sort()) === JSON.stringify(want)) return;
   cfg.auto.who = want; await kvSet(env, k, cfg);
 }
