@@ -86,6 +86,11 @@
   .rst{border-radius:8px;padding:2px 9px;font-size:12px;font-weight:900;justify-self:start} .rst.ns{background:#fee2e2;color:#b91c1c} .rst.part{background:#fef3c7;color:#92400e} .rst.wt{background:#e0e7ff;color:#1e3a8a} .rst.ok{background:#dcfce7;color:#166534}
   .rsb{background:#16a34a;color:#fff;border-radius:10px;padding:6px 14px;font-weight:900;font-size:13px;text-decoration:none;white-space:nowrap} .rsb.done{background:#dcfce7;color:#166534} .rsb.big{display:inline-block;padding:10px 18px;font-size:14px} .rmf{padding:12px 18px;text-align:end;border-top:1px solid #eef2f7}
   @media(max-width:520px){.rmr{grid-template-columns:1fr auto}.rmr .rst{grid-column:1}}
+  .shd{position:fixed;inset:0;background:rgba(7,21,52,.55);display:flex;align-items:center;justify-content:center;z-index:9999;padding:16px}.shd .shbox{background:#fff;border-radius:18px;padding:18px 20px;max-width:540px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.35)}.shd h3{margin:0 0 6px;font-size:18px;color:#13234a}
+  .shopt{display:block;width:100%;text-align:start;border:1.5px solid #dbe3f1;background:#fff;border-radius:14px;padding:14px 16px;margin:10px 0;cursor:pointer;font:inherit;position:relative}
+  .shopt:hover{border-color:#16a34a;background:#f3fcf6}.shopt b{display:block;font-size:15.5px;font-weight:900;color:#13234a}.shopt span{display:block;font-size:13px;color:#5b6b8c;margin-top:4px;line-height:1.6}
+  .shopt em{position:absolute;top:12px;inset-inline-end:14px;font-style:normal;font-size:11px;font-weight:900;color:#15803d;background:#e7f8ee;border-radius:999px;padding:2px 9px}.shopt.busy{opacity:.6}.shopt:disabled{cursor:wait}
+  .shd .cl{display:flex;justify-content:flex-end}.shd .cl button{border:1.5px solid #dbe3f1;background:#fff;border-radius:10px;padding:7px 16px;font:inherit;font-weight:800;cursor:pointer}
 </style>
 </head>
 <body>
@@ -126,7 +131,7 @@
     Staff: 'الموظفين', 'Branches sent': 'فروع أرسلت', Approved: 'معتمدة', 'Staff planned': 'خطّطوا', 'Not planned': 'ما خطّطوا', 'No leave': 'بدون إجازة', 'No leave this year': 'ما يبي إجازة هالسنة', Overlaps: 'تداخلات', 'Not sent': 'ما أرسل', Waiting: 'بانتظار الاعتماد', travelling: 'مسافر', YEAR: 'السنة', leaves: 'إجازة', staff: 'موظف', Employee: 'الموظف', Branch: 'الفرع', 'From – To': 'من – إلى', Split: 'التقسيم', Days: 'الأيام', none: 'ما فيه', Approve: '✓ اعتماد', 'Open for the manager': 'افتح للمدير يعدّل', Edit: '✎ تعديل', Save: 'حفظ', Cancel: 'إلغاء', Periods: 'الفترات', Total: 'المجموع', Note: 'ملاحظة', 'Not planned yet': 'ما خطّط', 'Second period': 'فترة ثانية', Close: 'إغلاق',
     sentBy: 'أرسلها {b} · {t}', okBy: 'اعتمدها {b} · {t}', editBy: 'آخر تعديل من الأدمن: {b} · {t}', qOk: 'تعتمد خطة {b}؟ بتنقفل على المدير وما يعدّلها إلا الأدمن.', qOpen: 'تفتح خطة {b} للمدير عشان يعدّلها؟ (بتحتاج اعتماد من جديد)', okDone: 'اعتمدت ✓', openDone: 'انفتحت للمدير', saved: 'انحفظ ✓', bad: 'فيه تاريخ غلط (بالأحمر). اكتبه DD/MM/YY', onlyAdmin: 'الاعتماد والتعديل للأدمن بس', ovWith: 'تتداخل مع {n} · {f} – {t}', From: 'من', To: 'إلى', dfmt: 'اكتب التاريخ DD/MM/YY (مثال 05/03/27)', dmon: 'الشهر لازم من 01 إلى 12', dday: 'شهر {m} فيه {n} يوم بس', dyr: 'بداية الإجازة لازم تكون في {y}', dyrTo: 'نهاية الإجازة لازم بين 01/01/{a} و 31/01/{b}', dend: 'تاريخ النهاية قبل البداية', dlong: 'الفترة الوحدة لازم ما تزيد عن 120 يوم', 'All branches': 'كل الفروع', 'All months': 'كل الشهور', 'All jobs': 'كل الوظائف', 'Search name or ID': 'ابحث بالاسم أو الـ ID', travIn: 'المسافرين في {m}', daysIn: 'أيام {m}', 'Leave days': 'أيام الإجازات', 'Staff and their leave': 'الموظفين وإجازاتهم', Status: 'الحالة' };
   const EN = { sentBy: 'Sent by {b} · {t}', okBy: 'Approved by {b} · {t}', editBy: 'Last changed by the admin: {b} · {t}', qOk: 'Approve the plan of {b}? It locks on the manager\'s link; only the admin can change it.', qOpen: 'Open the plan of {b} again for the manager? (It needs approving again.)', okDone: 'Approved ✓', openDone: 'Opened for the manager', saved: 'Saved ✓', bad: 'A date is wrong (in red). Write it DD/MM/YY', onlyAdmin: 'Only the admin can approve or change it', ovWith: 'Overlaps with {n} · {f} – {t}', dfmt: 'Write the date DD/MM/YY (e.g. 05/03/27)', dmon: 'The month must be 01 to 12', dday: 'Month {m} has only {n} days', dyr: 'The leave must start in {y}', dyrTo: 'The leave must end between 01/01/{a} and 31/01/{b}', dend: 'The end date is before the start', dlong: 'One period can be at most 120 days', travIn: 'Travelling in {m}', daysIn: 'Days in {m}' };
-  Object.assign(T, { Share: 'مشاركة', 'Leave plan': 'خطة الإجازات', 'All branches': 'كل الفروع', more: 'غيرهم', 'Nothing to share': 'ما فيه شي للمشاركة', Copied: 'انتسخ', 'Remind managers': 'تذكير المدراء', 'Not sent': 'ما أرسل', Started: 'بدأ', 'Sent · waiting for you': 'أرسل · ينتظرك', Approved: 'معتمد', 'no Branch In charge': 'ما فيه مدير فرع', Sent: 'انرسل', Send: 'إرسال', 'no phone': 'ما فيه رقم', of: 'من', 'not finished': 'ما خلّصوا', 'All branches sent their plan': 'كل الفروع أرسلت خطتها', 'Send next': 'أرسل التالي', 'All sent': 'انرسل للكل' });
+  Object.assign(T, { 'Share the plan': 'مشاركة الخطة', 'One page — all branches': 'صفحة وحدة — كل الفروع', wideNoteLp: 'صورة عرضية فيها الفروع جنب بعض، وفوقها المجموع. مناسبة للإدارة أو قروب المدراء.', 'pictures — one per branch': 'صور — صورة لكل فرع', eachNoteLp: 'كل فرع في صورة باسمه. على الموبايل تنرسل كلها مع بعض في محادثة وحدة، وعلى الكمبيوتر تنحفظ عشان ترفقها.', 'Text message': 'رسالة نصية', textNoteLp: 'الأسماء والتواريخ كتابة في رسالة واتساب، تختار لمين ترسلها.', Recommended: 'الأفضل', Close: 'إغلاق', 'Picture saved — attach it in WhatsApp': 'انحفظت الصورة — أرفقها في واتساب', 'pictures saved — attach them in WhatsApp': 'صور انحفظت — أرفقها في واتساب', Share: 'مشاركة', 'Leave plan': 'خطة الإجازات', 'All branches': 'كل الفروع', more: 'غيرهم', 'Nothing to share': 'ما فيه شي للمشاركة', Copied: 'انتسخ', 'Remind managers': 'تذكير المدراء', 'Not sent': 'ما أرسل', Started: 'بدأ', 'Sent · waiting for you': 'أرسل · ينتظرك', Approved: 'معتمد', 'no Branch In charge': 'ما فيه مدير فرع', Sent: 'انرسل', Send: 'إرسال', 'no phone': 'ما فيه رقم', of: 'من', 'not finished': 'ما خلّصوا', 'All branches sent their plan': 'كل الفروع أرسلت خطتها', 'Send next': 'أرسل التالي', 'All sent': 'انرسل للكل' });
   const t = (k) => (AR ? T[k] : null) || EN[k] || k;
   const f$ = (k, o) => t(k).replace(/\{(\w+)\}/g, (m, x) => (o[x] ?? ''));
   const $ = (id) => document.getElementById(id);
@@ -334,7 +339,7 @@
   $('fQ').oninput = () => { FQ = $('fQ').value.trim(); draw(); };
   $('bPrint').onclick = () => print();
   // 📤 share what is on screen (month, branch, job, search and the picked tile) as a WhatsApp message
-  $('bShare').onclick = async () => {
+  const shareText = async () => {
     const sh = shown(); if (!sh.length) return alert(t('Nothing to share'));
     const bn = Object.fromEntries(J.branches.map((b) => [b.id, b.name])), G = {};
     for (const e of [...sh].sort((a, b) => (+a.code || 0) - (+b.code || 0))) (G[bn[e.br] || '—'] = G[bn[e.br] || '—'] || []).push(e);
@@ -353,6 +358,94 @@
     const txt = L.join('\n').trim();
     if (navigator.share && matchMedia('(pointer:coarse)').matches) { try { await navigator.share({ text: txt }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
     window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank', 'noopener');
+  };
+  // 🖼 pictures of what is on screen: one landscape page with the branches side by side, or one picture per branch
+  let CO_NAME = '', CO_LOGO = '';
+  fetch('/api/brand', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : {})).then((b) => { CO_NAME = (b && b.name) || ''; CO_LOGO = (b && b.logo) || ''; }).catch(() => {});
+  const MNE = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const rr = (x, a, b, w, h, r) => { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); };
+  const fitT = (x, s, w) => { s = String(s || ''); if (x.measureText(s).width <= w) return s; while (s.length > 1 && x.measureText(s + '…').width > w) s = s.slice(0, -1); return s + '…'; };
+  const groupsLp = () => { const sh = shown(), G = []; for (const b of J.branches) { const es = sh.filter((e) => e.br === b.id).sort((a, c) => (+a.code || 0) - (+c.code || 0)); if (es.length) G.push({ b, es }); } return G; };
+  const perOf = (e) => per(e).filter((p) => FM < 0 || inMonth(p, FM)), dOf = (p) => (FM < 0 ? nDays(p[0], p[1]) : daysIn(p, FM));
+  const ST = { ok: ['APPROVED', '#16a34a'], wt: ['WAITING', '#d97706'], ns: ['NOT SENT', '#64748b'] };
+  const rowH = (e) => Math.max(1, perOf(e).length) > 1 ? 30 + perOf(e).length * 24 : 54;
+  async function lpPicture(G, wide) {
+    const S = 2, PAD = 40, HEAD = 150, BH = 50, GAP = 20, NC = wide ? Math.max(1, Math.min(3, G.length)) : 1, CW = wide ? 620 : 900, GUT = 26, W = PAD * 2 + NC * CW + (NC - 1) * GUT;
+    const gh = (g) => BH + g.es.reduce((s, e) => s + rowH(e), 0) + GAP, hs = G.map(gh), n = hs.length, pre = [0]; hs.forEach((h, i) => pre.push(pre[i] + h));
+    const best = Array.from({ length: NC + 1 }, () => Array(n + 1).fill(Infinity)), cut = Array.from({ length: NC + 1 }, () => Array(n + 1).fill(0)); best[0][0] = 0;
+    for (let k = 1; k <= NC; k++) for (let i = 1; i <= n; i++) for (let j = k - 1; j < i; j++) { const v = Math.max(best[k - 1][j], pre[i] - pre[j]); if (v < best[k][i]) { best[k][i] = v; cut[k][i] = j; } }
+    const cols = []; for (let k = NC, i = n; k > 0; k--) { const j = cut[k][i]; cols.unshift(G.slice(j, i)); i = j; }
+    const colH = Math.max(0, ...cols.map((c) => c.reduce((s, g) => s + gh(g), 0))), H = HEAD + 26 + colH + 46;
+    const c = document.createElement('canvas'); c.width = W * S; c.height = H * S; const x = c.getContext('2d'); x.scale(S, S);
+    try { await document.fonts.load('800 20px Cairo'); await document.fonts.load('900 20px Cairo'); } catch (e) {}
+    const F = (w, s) => `${w} ${s}px Cairo, Tahoma, sans-serif`;
+    x.fillStyle = '#f3f6fc'; x.fillRect(0, 0, W, H);
+    const g0 = x.createLinearGradient(0, 0, W, 0); g0.addColorStop(0, '#0c1d55'); g0.addColorStop(1, '#1d3a9a'); x.fillStyle = g0; x.fillRect(0, 0, W, HEAD - 6); x.fillStyle = '#f7c21e'; x.fillRect(0, HEAD - 6, W, 6);
+    let lx = PAD;
+    if (CO_LOGO) { try { const im = new Image(); im.src = CO_LOGO; await im.decode(); x.fillStyle = '#fff'; rr(x, PAD, 28, 88, 88, 16); x.fill(); const s = Math.min(74 / im.width, 74 / im.height); x.drawImage(im, PAD + (88 - im.width * s) / 2, 28 + (88 - im.height * s) / 2, im.width * s, im.height * s); lx = PAD + 110; } catch (e) {} }
+    x.fillStyle = '#9fb3e6'; x.font = F(800, 17); x.fillText(((CO_NAME ? CO_NAME + ' · ' : '') + 'Leave plan ' + J.year).toUpperCase(), lx, 56);
+    x.fillStyle = '#fff'; x.font = F(900, 36); x.fillText(fitT(x, G.length === 1 ? G[0].b.name : 'All branches', W - lx - PAD - 330), lx, 98);
+    x.fillStyle = '#ffd84d'; x.font = F(800, 19); x.fillText(FM >= 0 ? `Travelling in ${MNE[FM]} ${J.year}` : `Whole year ${J.year}`, lx, 128);
+    const all = G.flatMap((g) => g.es), days = all.reduce((s, e) => s + perOf(e).reduce((a, p) => a + dOf(p), 0), 0), okN = G.filter((g) => stOf(g.b.id) === 'ok').length;
+    const tiles = [[all.length, FM >= 0 ? 'Travelling' : 'Staff', '#86efac'], [days, FM >= 0 ? 'Days in ' + MNE[FM].slice(0, 3) : 'Leave days', '#7ee0cf']].concat(G.length > 1 ? [[`${okN}/${G.length}`, 'Approved', '#fde68a']] : []);
+    let rx = W - PAD;
+    for (let i = tiles.length - 1; i >= 0; i--) { const [v, l, cl] = tiles[i]; x.font = F(900, 30); const vw = x.measureText(String(v)).width; x.font = F(700, 15); const w = Math.max(vw, x.measureText(l).width) + 34; rx -= w; x.fillStyle = 'rgba(255,255,255,.10)'; rr(x, rx, 34, w, 82, 14); x.fill(); x.fillStyle = cl; x.font = F(900, 30); x.textAlign = 'center'; x.fillText(String(v), rx + w / 2, 72); x.fillStyle = '#c9d6f2'; x.font = F(700, 15); x.fillText(l, rx + w / 2, 100); x.textAlign = 'left'; rx -= 12; }
+    cols.forEach((col, ci) => {
+      const X = PAD + ci * (CW + GUT); let y = HEAD + 26;
+      for (const g of col) {
+        const st = ST[stOf(g.b.id)];
+        x.fillStyle = '#1d3a9a'; rr(x, X, y, CW, BH - 6, 11); x.fill(); x.fillStyle = '#f7c21e'; rr(x, X, y, 7, BH - 6, 3.5); x.fill();
+        x.font = F(900, 12.5); const sw = x.measureText(st[0]).width + 20; x.fillStyle = st[1]; rr(x, X + CW - 14 - sw, y + 11, sw, 22, 11); x.fill(); x.fillStyle = '#fff'; x.textAlign = 'center'; x.fillText(st[0], X + CW - 14 - sw / 2, y + 26.5); x.textAlign = 'right';
+        x.font = F(700, 14); x.fillStyle = '#c9d6f2'; x.fillText(`${g.es.length} staff`, X + CW - 26 - sw, y + 28); const cw2 = x.measureText(`${g.es.length} staff`).width; x.textAlign = 'left';
+        x.fillStyle = '#fff'; x.font = F(900, 19); x.fillText(fitT(x, g.b.name, CW - 70 - sw - cw2), X + 20, y + 29);
+        y += BH;
+        g.es.forEach((e, i) => {
+          const RH = rowH(e), ps = perOf(e), no = !ps.length && noLv(e);
+          x.fillStyle = i % 2 ? '#f7f9fd' : '#fff'; x.fillRect(X, y, CW, RH); x.fillStyle = '#e8edf6'; x.fillRect(X, y + RH - 1, CW, 1);
+          x.fillStyle = ps.length ? '#0f766e' : no ? '#94a3b8' : '#f97316'; x.fillRect(X, y + 6, 4, RH - 12);
+          const right = X + CW - 12; let lw = 0;
+          const labs = ps.length ? ps.map((p) => [`${dmy(p[0])} – ${dmy(p[1])}`, `${dOf(p)}d`]) : [[no ? 'NO LEAVE' : 'NOT PLANNED', '']];
+          x.font = F(900, 14); const pw = Math.max(...labs.map((l) => x.measureText(l[0]).width)) + 24; x.font = F(900, 13); const dw = ps.length ? Math.max(...labs.map((l) => x.measureText(l[1]).width)) + 16 : 0;
+          labs.forEach((l, j) => { const py = y + RH / 2 - (labs.length * 22 + (labs.length - 1) * 2) / 2 + j * 24;
+            if (dw) { x.fillStyle = '#1d3a9a'; rr(x, right - dw, py, dw, 22, 7); x.fill(); x.fillStyle = '#fff'; x.font = F(900, 13); x.textAlign = 'center'; x.fillText(l[1], right - dw / 2, py + 15.5); }
+            const px = right - dw - (dw ? 6 : 0) - pw; x.fillStyle = ps.length ? '#d3f1ea' : no ? '#eef1f6' : '#fff7ed'; rr(x, px, py, pw, 22, 11); x.fill(); x.fillStyle = ps.length ? '#0f766e' : no ? '#64748b' : '#c2410c'; x.font = F(900, 14); x.textAlign = 'center'; x.fillText(l[0], px + pw / 2, py + 16); x.textAlign = 'left'; });
+          lw = pw + dw + 6;
+          const nw = CW - lw - 44;
+          x.fillStyle = '#13234a'; x.font = F(800, 16); x.fillText(fitT(x, title(e.name), nw), X + 14, y + RH / 2 - 2);
+          x.fillStyle = '#6b7a99'; x.font = F(700, 12.5); x.fillText(fitT(x, [e.code ? '#' + e.code : '', e.job || ''].filter(Boolean).join(' · '), nw), X + 14, y + RH / 2 + 16);
+          y += RH;
+        });
+        y += GAP;
+      }
+    });
+    x.fillStyle = '#7a879f'; x.font = F(700, 14); x.textAlign = 'right'; x.fillText(`${CO_NAME || 'MS Rate'} · Leave plan ${J.year}`, W - PAD, H - 18); x.textAlign = 'left';
+    return new Promise((res) => c.toBlob(res, 'image/png'));
+  }
+  async function shareFiles(files) {
+    if (navigator.canShare && navigator.canShare({ files })) { try { await navigator.share({ files }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+    for (const f of files) { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); await new Promise((r) => setTimeout(r, 350)); }
+    toast(files.length > 1 ? `${files.length} ${t('pictures saved — attach them in WhatsApp')}` : t('Picture saved — attach it in WhatsApp'));
+  }
+  const fn = (s) => String(s).replace(/[^\w-]+/g, '-'), tag = () => (FM >= 0 ? MNE[FM].slice(0, 3).toLowerCase() + '-' : '') + J.year;
+  $('bShare').onclick = () => {
+    const G = groupsLp(); if (!G.length) return alert(t('Nothing to share'));
+    const s = document.createElement('div'); s.className = 'shd'; if (AR) s.dir = 'rtl';
+    s.innerHTML = `<div class="shbox"><h3>${esc(t('Share the plan'))} · ${G.length} ${esc(AR ? (G.length > 2 && G.length < 11 ? 'فروع' : 'فرع') : G.length === 1 ? 'branch' : 'branches')}</h3>
+      ${G.length > 1 ? `<button class="shopt" data-o="wide" type="button"><b>🖼 ${esc(t('One page — all branches'))}</b><span>${esc(t('wideNoteLp'))}</span><em>${esc(t('Recommended'))}</em></button>
+      <button class="shopt" data-o="each" type="button"><b>🗂 ${G.length} ${esc(t('pictures — one per branch'))}</b><span>${esc(t('eachNoteLp'))}</span></button>` : `<button class="shopt" data-o="each" type="button"><b>🖼 ${esc(G[0].b.name)}</b><span>${esc(t('eachNoteLp'))}</span><em>${esc(t('Recommended'))}</em></button>`}
+      <button class="shopt" data-o="text" type="button"><b>💬 ${esc(t('Text message'))}</b><span>${esc(t('textNoteLp'))}</span></button>
+      <div class="cl"><button data-x type="button">${esc(t('Close'))}</button></div></div>`;
+    s.addEventListener('click', (ev) => {
+      if (ev.target === s || ev.target.closest('[data-x]')) return s.remove();
+      const o = ev.target.closest('[data-o]'); if (!o) return;
+      if (o.dataset.o === 'text') { s.remove(); return shareText(); }
+      s.querySelectorAll('.shopt').forEach((b) => (b.disabled = true)); o.classList.add('busy');
+      const go = o.dataset.o === 'wide'
+        ? async () => shareFiles([new File([await lpPicture(G, true)], `leave-plan-all-${tag()}.png`, { type: 'image/png' })])
+        : async () => { const fs = []; for (const g of G) fs.push(new File([await lpPicture([g], false)], `leave-plan-${fn(g.b.name)}-${tag()}.png`, { type: 'image/png' })); await shareFiles(fs); };
+      go().catch((e) => toast(e.message)).finally(() => s.remove());
+    });
+    document.body.appendChild(s);
   };
   $('bXls').onclick = () => {
     const bn = Object.fromEntries(J.branches.map((b) => [b.id, b.name])), q = (s) => `"${String(s ?? '').replace(/"/g, '""')}"`;
