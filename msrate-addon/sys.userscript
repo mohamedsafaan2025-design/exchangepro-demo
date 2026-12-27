@@ -151,7 +151,8 @@
   const tick = () => { q = 0; bells(); favs(); };
   const go0 = async () => {
     const css = document.createElement('style');
-    css.textContent = `.kxnet{position:fixed;top:0;left:0;right:0;z-index:99999;background:#dc2626;color:#fff;font:800 14px Cairo,Tahoma,sans-serif;text-align:center;padding:8px 12px}.kxnet[data-ok]{background:#16a34a}.kxnet[data-w]{background:#f59e0b;color:#1a1a1a}
+    css.textContent = `.kxwm{position:fixed;inset:0;pointer-events:none;z-index:9990;background-repeat:repeat;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .kxnet{position:fixed;top:0;left:0;right:0;z-index:99999;background:#dc2626;color:#fff;font:800 14px Cairo,Tahoma,sans-serif;text-align:center;padding:8px 12px}.kxnet[data-ok]{background:#16a34a}.kxnet[data-w]{background:#f59e0b;color:#1a1a1a}
     .kxtop{display:inline-flex;gap:4px;margin-inline-start:auto}.kxtop button{position:relative;width:32px;height:32px;border-radius:9px;border:0;background:rgba(255,255,255,.08);color:inherit;cursor:pointer;font-size:15px;line-height:1}.kxtop button:hover{background:rgba(255,255,255,.16)}
     .kxtop b{position:absolute;top:-4px;inset-inline-end:-4px;background:#dc2626;color:#fff;border-radius:999px;font:900 10px Cairo,Tahoma,sans-serif;padding:0 5px;line-height:16px}
     .sd-i{position:relative}.sd-i .kxst{margin-inline-start:6px;opacity:0;font-size:14px;color:#f7c21e;cursor:pointer;flex:none;padding:0 2px}.sd-i:hover .kxst,.sd-i .kxst[data-on="1"]{opacity:.9}@media (hover:none){.sd-i .kxst{opacity:.55}}
@@ -171,7 +172,15 @@
     .kxnt-c a{display:block;padding:10px 18px;border-bottom:1px solid #f1f4fa;text-decoration:none;color:inherit}.kxnt-c a:hover{background:#f6f8fd}.kxnt-c a.new{background:#fff8e1}.kxnt-c a b{font-size:14px}.kxnt-c a small{float:inline-end;color:#64748b;font-weight:700;font-size:11.5px}.kxnt-c a span{display:block;color:#475569;font-size:12.5px;font-weight:600;margin-top:2px}`;
     document.head.appendChild(css);
     if (!navigator.onLine) netBar();
-    const j = await api('cfg'); if (!j) return; CFG = j; tick();
+    const j = await api('cfg'); if (!j) return; CFG = j;
+    // ⛔ outside the allowed country or hours: say why and sign out
+    if (CFG.out) { const w = document.createElement('div'); w.className = 'kxnt'; w.innerHTML = `<div class="kxnt-c"><div class="kxnt-h">⛔ ${T('Signed out', 'تم تسجيل الخروج')}</div><div class="none">${esc(CFG.outMsg)}</div></div>`; document.body.appendChild(w);
+      of0('/api/logout', { method: 'POST', credentials: 'same-origin' }).catch(() => {}).finally(() => setTimeout(() => location.replace('/'), 5000)); return; }
+    // 🖼 the person's name, faint, across pages with company and staff data
+    if (CFG.wm && /^\/(corp[a-z]*|staffinfo|hr|team|leaveplan|admindesk|staffreport|customers|ccdesk)(\.html)?$/i.test(location.pathname)) {
+      const txt = `${CFG.wm} · ${new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10).split('-').reverse().join('/')}`, sv = `<svg xmlns='http://www.w3.org/2000/svg' width='340' height='200'><text x='20' y='120' transform='rotate(-24 170 100)' font-family='Tahoma,sans-serif' font-size='17' font-weight='700' fill='rgba(100,116,139,0.10)'>${txt.replace(/[<>&'"]/g, '')}</text></svg>`;
+      const wm = document.createElement('div'); wm.className = 'kxwm'; wm.style.backgroundImage = `url("data:image/svg+xml;charset=utf-8,${encodeURIComponent(sv)}")`; document.body.appendChild(wm); }
+    tick();
     new MutationObserver(() => { if (!q) { q = 1; requestAnimationFrame(tick); } }).observe(document.body, { childList: true, subtree: true });
     if (CFG.idle) { ['mousemove', 'keydown', 'touchstart', 'scroll', 'click'].forEach((ev) => addEventListener(ev, touch, { passive: true })); touch(); setInterval(idleCheck, 15e3); }
     setInterval(async () => { const k = await api('cfg'); if (k) { CFG.unread = k.unread; CFG.tasks = k.tasks; bells(); } }, 120e3);

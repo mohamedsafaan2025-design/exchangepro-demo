@@ -49,7 +49,7 @@ import HR_COMPACT_JS from './hr-compact.userscript';
 import WORLD_COMPACT_JS from './world-compact.userscript';
 import SYS_JS from './sys.userscript';
 import SYSLOG_PAGE from './syslog.html';
-import { sysApi, sysLog, sysTick, sysLogin } from './sys.js';
+import { sysApi, sysLog, sysTick, sysLogin, loginGate, loginAfter, noteDownload, noteAdmins } from './sys.js';
 import { wacApi, wacHook, wacTakes, wacSend } from './wac.js';
 import { feedIn, feedSetup, feedStatus, compRates, patchCompetitors, patchPosts, tryRead, feedNeed, feedLog } from './feed.js';
 import { publicApi, adminApi, personalApi, myApi, linkBrand, linkPage, linkLogo, linkCard, runBal, moveInfo, moveDone, empHist, audit, recentMoves } from './sched.js';
@@ -141,7 +141,7 @@ const MKT_TABS = [['world', 'world.html', '🌍', 'World', 'العالم', 'Worl
 const COST_TABS = [['costrate', 'costrate.html', '💰', 'Cost rate', 'سعر التكلفة', 'Cost', 'التكلفة', 'costrate'], ['cost', 'cost.html', '🧮', 'Calculator', 'الحاسبة', 'Calculator', 'الحاسبة', 'cost']];
 const RL_TABS = [['ratelist', 'ratelist.html', '📋', 'Rate list', 'قائمة الأسعار', 'Rate list', 'الأسعار', 'ratelist'], ['smart', 'smart.html', '✨', 'Smart Pricing', 'التسعير الذكي', 'Smart', 'الذكي', 'ratelist']];
 const CORP_TABS = [['corpcost', 'corpcost.html', '💰', 'Cost rate', 'سعر التكلفة', 'Cost', 'التكلفة', 'cost'], ['corplist', 'corplist.html', '📋', 'Internal list', 'القائمة الداخلية', 'List', 'القائمة', 'see'], ['corpposts', 'corpposts.html', '🖼', 'Rate post & quotes', 'المنشور وعروض الأسعار', 'Post', 'المنشور', 'post'], ['corpdesk', 'corpdesk.html', '📊', 'Desk', 'المكتب', 'Desk', 'المكتب', 'see']];
-const OV_TABS = [['dash', 'dash.html', '🏠', 'Dashboard', 'لوحة التحكم', 'Dashboard', 'اللوحة'], ['health', 'health.html', '🩺', 'System health', 'صحة النظام', 'Health', 'الصحة', 'admin'], ['syslog', 'syslog.html', '📝', 'Activity log', 'سجل النشاط', 'Activity', 'النشاط', 'admin']];
+const OV_TABS = [['dash', 'dash.html', '🏠', 'Dashboard', 'لوحة التحكم', 'Dashboard', 'اللوحة'], ['health', 'health.html', '🩺', 'System health', 'صحة النظام', 'Health', 'الصحة', 'admin'], ['syslog', 'syslog.html', '🛡', 'Security & activity', 'الحماية والنشاط', 'Security', 'الحماية', 'admin']];
 const DESK_TAB = ['admindesk', 'admindesk.html', '🛡', 'Admin desk', 'لوحة الأدمن', 'Admin', 'الأدمن'];
 function withTabs(html, on, me, staff) {
   const may = (x) => !x[7] || (me && (me.admin || (me.pages || []).includes(x[7])));
@@ -708,22 +708,38 @@ const MAIN = {
   },
 };
 
-// 📝 every write that went through is noted in the activity log (who, which part, the action and ids — never the values)
+// 🛡 around every request: frame protection on pages, a note when a file is downloaded, sign-in lock-out and rules,
+// and every write that went through is noted in the activity log (who, which part, the action and ids — never the values)
+const guard = (res) => { const ct = res.headers.get('Content-Type') || ''; if (!/text\/html/.test(ct)) return res; const r2 = new Response(res.body, res);
+  r2.headers.set('X-Frame-Options', 'SAMEORIGIN'); r2.headers.append('Content-Security-Policy', "frame-ancestors 'self'"); r2.headers.set('Strict-Transport-Security', 'max-age=15552000'); return r2; };
 export default {
   ...MAIN,
   async fetch(req, env, ctx) {
-    const m = req.method;
-    if (m === 'GET' || m === 'HEAD' || m === 'OPTIONS' || !env.DB || !ctx) return MAIN.fetch(req, env, ctx);
-    const small = /json/.test(req.headers.get('Content-Type') || '') && +(req.headers.get('Content-Length') || 0) < 65536;
+    const m = req.method, lp = new URL(req.url).pathname.toLowerCase();
+    if (m === 'GET' || m === 'HEAD' || m === 'OPTIONS' || !env.DB || !ctx) {
+      const res = guard(await MAIN.fetch(req, env, ctx));
+      if (env.DB && ctx && m === 'GET' && res.status === 200 && /attachment/i.test(res.headers.get('Content-Disposition') || '') && req.headers.get('Cookie'))
+        ctx.waitUntil((async () => { const me = await whoAmI(new Request(req.url, { headers: { Cookie: req.headers.get('Cookie') } })).catch(() => null); await noteDownload(env, me, lp, res); })());
+      return res;
+    }
+    const small = /json/.test(req.headers.get('Content-Type') || '') && +(req.headers.get('Content-Length') || 65536) < 65536;
     const body = small ? await req.clone().text().catch(() => '') : '', cookie = req.headers.get('Cookie') || '';
-    const res = await MAIN.fetch(req, env, ctx), lp = new URL(req.url).pathname.toLowerCase();
+    const isLogin = lp === '/api/login';
+    if (isLogin) { const stop = await loginGate(env, req, body).catch(() => null); if (stop) return stop; }
+    let res = await MAIN.fetch(req, env, ctx);
+    if (isLogin || lp === '/api/pk-login') { const out = await loginAfter(env, req, body, res, (co) => pushAdmins(env, co, 'high')).catch(() => res);
+      if (out && out.resp) { // signed in outside the allowed country / hours: end that session now
+        ctx.waitUntil((async () => { if (out.cookie) await fetch(UP_ORIGIN + '/api/logout', { method: 'POST', headers: { Cookie: out.cookie } }).catch(() => {});
+          await noteAdmins(env, out.me.co, { t: '⛔ Sign-in refused', b: `${out.me.name || out.me.u} · ${out.why.startsWith('geo:') ? 'from ' + out.why.slice(4) : 'outside hours ' + out.why.slice(6)}`, k: 'lock', href: 'syslog.html' }); })());
+        return out.resp; }
+    }
     // 🔐 a sign-in that worked: who is it, and is this device new for them?
     if ((lp === '/api/login' || lp === '/api/pk-login') && res.status < 400) {
       const sc = typeof res.headers.getSetCookie === 'function' ? res.headers.getSetCookie() : [res.headers.get('Set-Cookie') || ''];
       const ck = sc.map((x) => String(x).split(';')[0]).filter((x) => x.includes('=')).join('; ');
       if (ck) ctx.waitUntil((async () => { const me = await whoAmI(new Request(req.url, { headers: { Cookie: ck } })).catch(() => null); await sysLogin(env, me, req, (co) => pushAdmins(env, co, 'high')); })());
     }
-    if (cookie && res.status < 400 && new URL(req.url).pathname.toLowerCase().startsWith('/api/')) ctx.waitUntil((async () => { const me = await whoAmI(new Request(req.url, { headers: { Cookie: cookie } })).catch(() => null); await sysLog(env, me, req, body, res.status); })());
+    if (cookie && res.status < 400 && lp.startsWith('/api/')) ctx.waitUntil((async () => { const me = await whoAmI(new Request(req.url, { headers: { Cookie: cookie } })).catch(() => null); await sysLog(env, me, req, body, res.status); })());
     return res;
   },
 };

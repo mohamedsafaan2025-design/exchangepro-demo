@@ -43,6 +43,8 @@
   @media (max-width:700px){main{padding:18px 12px 100px}h1{font-size:23px}}
   .bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:12px 16px;border-bottom:1px solid #edf1f8}
   .in{width:auto}
+  .sg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:12px 16px}.sb{background:#f6f8fd;border-radius:12px;padding:12px}.sb h3{margin:0 0 8px;font-size:14px;display:flex;align-items:center;gap:8px}.sb label{display:flex;align-items:center;gap:6px;font-weight:700;font-size:13px;margin:4px 0}.ppl{max-height:110px;overflow:auto;border:1px solid #e2e8f0;border-radius:9px;padding:4px 8px;background:#fff}
+  @media (max-width:1000px){.sg{grid-template-columns:1fr}}
   .wg{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;padding:12px 16px}.wt{background:#f6f8fd;border-radius:12px;padding:10px 12px}.wt small{display:block;color:#64748b;font-weight:800;font-size:12px}.wt b{font-size:22px}.wt em{font-style:normal;font-size:12px;font-weight:800;margin-inline-start:6px}
   @media (max-width:900px){.wg{grid-template-columns:repeat(2,minmax(0,1fr))}}
   td small{color:#64748b;font-weight:700}
@@ -53,6 +55,8 @@
   <div class="eyebrow" id="eb">OVERVIEW</div><h1 id="h1">Activity log</h1><p class="sub" id="sub"></p>
   <div id="err"></div>
   <div id="wk"></div>
+  <div id="sec"></div>
+  <div id="dev"></div>
   <div class="card" style="margin-bottom:14px"><div class="ch"><h2 id="secH">🔒 Sign out when the device is left alone</h2><span class="row" style="padding:0"><input class="in" id="idle" inputmode="numeric" style="width:80px"> <span id="minT">minutes (0 = off)</span> <button class="btn g" id="idleS">Save</button></span></div><div class="note" id="secN"></div></div>
   <div class="card"><div class="bar"><input class="in" type="date" id="from"><input class="in" type="date" id="to"><select class="in" id="by"></select><input class="in" id="q" type="search" style="width:180px"><span class="tp x" id="cnt"></span></div><div class="tw"><table><thead><tr><th id="thW">When</th><th id="thB">Who</th><th id="thA">What</th><th id="thD">Details</th></tr></thead><tbody id="tb"></tbody></table></div></div>
 </main>
@@ -63,7 +67,7 @@
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const p2 = (n) => String(n).padStart(2, '0'), kw = (ms) => new Date(ms + 3 * 3600e3), iso = (d) => d.toISOString().slice(0, 10);
   const when = (ms) => { const d = kw(ms); return `${p2(d.getUTCDate())}/${p2(d.getUTCMonth() + 1)}/${String(d.getUTCFullYear()).slice(2)} ${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}`; };
-  $('eb').textContent = t('OVERVIEW', 'نظرة عامة'); $('h1').textContent = t('Activity log', 'سجل النشاط'); $('sub').textContent = t('Who changed what in the system, and when. Only saved changes are kept, never the values typed.', 'مين غيّر وش في السيستم ومتى. ينحفظ التعديل بس، مو القيم اللي انكتبت.');
+  $('eb').textContent = t('OVERVIEW', 'نظرة عامة'); $('h1').textContent = t('Security & activity', 'الحماية والنشاط'); $('sub').textContent = t('Who changed what in the system, and when. Only saved changes are kept, never the values typed.', 'مين غيّر وش في السيستم ومتى. ينحفظ التعديل بس، مو القيم اللي انكتبت.');
   $('secH').textContent = '🔒 ' + t('Sign out when the device is left alone', 'خروج تلقائي إذا الجهاز ما انلمس'); $('minT').textContent = t('minutes (0 = off)', 'دقيقة (0 = مقفول)'); $('idleS').textContent = t('Save', 'احفظ');
   $('secN').textContent = t('For shared branch computers: after this many minutes with no mouse, keys or touch, the user is signed out (a warning shows a minute before). Applies to everyone.', 'لأجهزة الفروع المشتركة: بعد هالدقائق بدون ماوس أو كيبورد أو لمس، يطلع المستخدم من السيستم (يطلع تنبيه قبلها بدقيقة). ينطبق على الكل.');
   $('thW').textContent = t('When', 'الوقت'); $('thB').textContent = t('Who', 'مين'); $('thA').textContent = t('What', 'وش'); $('thD').textContent = t('Details', 'التفاصيل'); $('q').placeholder = t('Filter…', 'فلتر…');
@@ -107,6 +111,26 @@
     let blob = await new Promise((ok) => cv.toBlob(ok, 'image/png')); const K = window.KIECO, name = `weekly-report-${iso(kw(w.start))}.png`;
     try { if (K && K.mark) blob = await K.mark(blob, 'Weekly'); const r = K && K.waImage ? await K.waImage(blob, name) : 'failed'; if (r === 'failed') { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); } } catch (e) { alert(e.message); }
   }
+  // 🛡 security settings
+  let SEC = null, PEO = [];
+  const ppl = (key, sel) => `<div class="ppl">${PEO.filter((x) => !x.admin).map((x) => `<label><input type="checkbox" data-al="${key}" value="${esc(x.u)}" ${sel.includes(x.u) ? 'checked' : ''}> ${esc(x.name)}</label>`).join('') || '—'}</div>`;
+  async function secLoad() { const r = await fetch('/api/x/sys/sec', { credentials: 'same-origin', cache: 'no-store' }); if (!r.ok) return; const j = await r.json(); SEC = j.sec; PEO = j.people;
+    $('sec').innerHTML = `<div class="card" style="margin-bottom:14px"><div class="ch"><h2>🛡 ${t('Protection', 'الحماية')}</h2><button class="btn g" id="secS">${t('Save', 'احفظ')}</button></div><div class="sg">
+      <div class="sb"><h3>🌍 ${t('Sign-in from approved countries only', 'الدخول من الدول المعتمدة بس')}</h3><label><input type="checkbox" id="gOn" ${SEC.geo.on ? 'checked' : ''}> ${t('On', 'شغّال')}</label><label>${t('Countries', 'الدول')} <input class="in" id="gList" value="${esc(SEC.geo.list.join(', '))}" style="width:150px" placeholder="KW, AE"></label><small>${t('Allowed anywhere:', 'مسموح لهم من أي مكان:')}</small>${ppl('g', SEC.geo.allow)}</div>
+      <div class="sb"><h3>🕘 ${t('Staff sign-in hours', 'ساعات دخول الموظفين')}</h3><label><input type="checkbox" id="hOn" ${SEC.hours.on ? 'checked' : ''}> ${t('On', 'شغّال')}</label><label>${t('From', 'من')} <input class="in" type="time" id="hFrom" value="${SEC.hours.from}"> ${t('to', 'لين')} <input class="in" type="time" id="hTo" value="${SEC.hours.to}"></label><small>${t('Allowed any time:', 'مسموح لهم أي وقت:')}</small>${ppl('h', SEC.hours.allow)}</div>
+      <div class="sb"><h3>🖼 ${t('Name watermark', 'علامة مائية بالاسم')}</h3><label><input type="checkbox" id="wOn" ${SEC.wm ? 'checked' : ''}> ${t('On', 'شغّال')}</label><small>${t('The person’s name and the date show faintly on company and staff pages.', 'اسم الموظف والتاريخ يطلعون خفيف على صفحات الشركات والموظفين.')}</small>
+        <h3 style="margin-top:12px">🚫 ${t('Wrong passwords', 'كلمة مرور غلط')}</h3><small>${t('Always on: 5 wrong tries lock that user for 15 minutes; 20 from one address lock that address. You get an alert.', 'شغّال دايماً: 5 محاولات غلط تقفل المستخدم 15 دقيقة، و20 من نفس العنوان تقفل العنوان. يوصلك تنبيه.')}</small></div>
+      </div><div class="note">${t('Admins are never blocked by the country or hours rules. Kuwait time now:', 'الأدمن ما ينقفل عليهم بالدولة أو الساعات. الوقت في الكويت الحين:')} ${j.now}</div></div>`;
+    $('secS').onclick = async () => { const al = (k) => [...document.querySelectorAll(`[data-al="${k}"]:checked`)].map((x) => x.value);
+      const sec = { geo: { on: $('gOn').checked, list: $('gList').value.split(/[\s,]+/).filter(Boolean), allow: al('g') }, hours: { on: $('hOn').checked, from: $('hFrom').value, to: $('hTo').value, allow: al('h') }, wm: $('wOn').checked };
+      const r2 = await fetch('/api/x/sys/sec', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sec }) }); const j2 = await r2.json().catch(() => ({}));
+      $('secS').textContent = r2.ok ? '✓' : '✗'; if (!r2.ok) alert(j2.error || r2.status); setTimeout(() => ($('secS').textContent = t('Save', 'احفظ')), 1500); };
+  }
+  // 💻 devices per person
+  async function devLoad() { const r = await fetch('/api/x/sys/devices', { credentials: 'same-origin', cache: 'no-store' }); if (!r.ok) return; const j = await r.json();
+    $('dev').innerHTML = `<div class="card" style="margin-bottom:14px"><div class="ch"><h2>💻 ${t('Devices per person', 'أجهزة كل موظف')}</h2></div>${j.list.length ? `<div class="tw"><table><tbody>${j.list.map((p) => p.devices.map((d, i) => `<tr>${i ? '<td></td>' : `<td rowspan="1"><b>${esc(p.name)}</b></td>`}<td>${esc(d.d)}</td><td><small>${t('first', 'أول مرة')} ${when(Date.parse(d.first))}</small></td><td><small>${t('last', 'آخر مرة')} ${when(Date.parse(d.last))}${d.cc ? ' · ' + esc(d.cc) : ''}</small></td><td class="n"><button class="btn" data-fu="${esc(p.u)}" data-fd="${esc(d.d)}" title="${t('Forget it: the next sign-in from it alerts again', 'انساه: الدخول الجاي منه يرسل تنبيه')}">✕</button></td></tr>`).join('')).join('')}</tbody></table></div>` : `<div class="none">${t('Devices show here from the next sign-in.', 'الأجهزة تطلع هنا من الدخول الجاي.')}</div>`}</div>`;
+    $('dev').querySelectorAll('[data-fu]').forEach((b) => (b.onclick = async () => { await fetch('/api/x/sys/devices', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ u: b.dataset.fu, d: b.dataset.fd }) }); devLoad(); })); }
+  secLoad(); devLoad();
   load();
 })();
 </script>

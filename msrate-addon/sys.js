@@ -121,15 +121,66 @@ async function weekly(env, co) {
   await noteAdmins(env, co, { t: '📊 Weekly report', b: `Corporate ${f(w.cur.deals)} deals · ${f(w.cur.kwd)} KWD | Messages ${f(w.cur.msgs)} from ${f(w.cur.chats)} customers | Calls ${f(w.cur.calls)} (${f(w.cur.missed)} missed)`, k: 'week', href: 'syslog.html?week=1' });
 }
 
+// ---------- 🛡 protection ----------
+// kv x:sec:<co> = { geo: { on, list: ['KW'], allow: [u] }, hours: { on, from: '07:00', to: '23:00', allow: [u] }, wm: true }
+// kv x:lk:<user>  = { n, first, until }   wrong passwords;  kv x:lki:<ip> = { n, first, until }  wrong passwords from one address
+const SEC0 = { geo: { on: false, list: ['KW'], allow: [] }, hours: { on: false, from: '07:00', to: '23:00', allow: [] }, wm: true };
+export async function secOf(env, co) { const s = P(await kvGet(env, `x:sec:${co}`), {}); return { geo: { ...SEC0.geo, ...(s.geo || {}) }, hours: { ...SEC0.hours, ...(s.hours || {}) }, wm: s.wm !== false }; }
+const hm = (ms) => { const d = kwNow(ms); return String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0'); };
+// is this person allowed in right now, from where they are? ('' = yes, else the reason)
+export function secBlock(sec, me, req) {
+  if (!me || me.admin) return '';
+  if (sec.geo.on && !sec.geo.allow.includes(me.u)) { const cc = String(req.headers.get('CF-IPCountry') || '').toUpperCase(); if (cc && cc !== 'XX' && cc !== 'T1' && !sec.geo.list.includes(cc)) return `geo:${cc}`; }
+  if (sec.hours.on && !sec.hours.allow.includes(me.u)) { const n = hm(Date.now()), a = sec.hours.from, b = sec.hours.to, inside = a <= b ? n >= a && n < b : n >= a || n < b; if (!inside) return `hours:${a}-${b}`; }
+  return '';
+}
+export const secMsg = (why) => why.startsWith('geo:') ? `Sign-in is allowed from approved countries only (you are in ${why.slice(4)}). · الدخول مسموح من الدول المعتمدة بس.`
+  : `The system is open for staff from ${why.slice(6).replace('-', ' to ')} (Kuwait time). · السيستم مفتوح للموظفين من ${why.slice(6).replace('-', ' لين ')} بتوقيت الكويت.`;
+async function coOfUser(env, u) { const { results } = await env.DB.prepare("SELECT k, v FROM kv WHERE k LIKE 'co:%:users'").all(); for (const r of results || []) if (P(r.v, []).some((x) => x && String(x.u).toLowerCase() === u)) return r.k.split(':')[1]; return null; }
+// before the sign-in goes to the system: refuse while locked
+export async function loginGate(env, req, body) {
+  const now = Date.now(), ip = S(req.headers.get('CF-Connecting-IP'), 45), b = P(body, {}), u = S(b.u, 80).toLowerCase();
+  const L1 = u ? P(await kvGet(env, `x:lk:${u}`), null) : null, L2 = ip ? P(await kvGet(env, `x:lki:${ip}`), null) : null, until = Math.max((L1 && L1.until) || 0, (L2 && L2.until) || 0);
+  if (until > now) return new Response(JSON.stringify({ error: `Too many wrong tries. Try again after ${hm(until)} (Kuwait time). · محاولات غلط كثير، جرّب بعد الساعة ${hm(until)}.` }), { status: 429, headers: { 'Content-Type': 'application/json', 'Retry-After': String(Math.ceil((until - now) / 1000)) } });
+  return null;
+}
+// after it: count wrong passwords; on success clear them and check the country / hours rules
+export async function loginAfter(env, req, body, res, push) {
+  const now = Date.now(), ip = S(req.headers.get('CF-Connecting-IP'), 45), b = P(body, {}), u = S(b.u, 80).toLowerCase();
+  if (u && (res.status === 400 || res.status === 401 || res.status === 403)) {
+    const j = await res.clone().json().catch(() => ({})), txt = JSON.stringify(j).toLowerCase();
+    if (!b.code && /two.?step|2fa|otp|"code"|need.?code|verification/.test(txt)) return res;   // asking for the 6-digit code is not a wrong password
+    const bump = async (k, max, label) => { const x = P(await kvGet(env, k), null); const y = x && now - x.first < 15 * 60e3 && !(x.until && x.until < now) ? x : { n: 0, first: now }; y.n++; let locked = false; if (y.n >= max) { y.until = now + 15 * 60e3; locked = true; } await kvPut(env, k, y); return locked; };
+    const l1 = await bump(`x:lk:${u}`, 5), l2 = ip ? await bump(`x:lki:${ip}`, 20) : false;
+    if (l1 || l2) { const co = await coOfUser(env, u); if (co) { await noteAdmins(env, co, { t: '🚫 Sign-in locked for 15 minutes', b: `${l1 ? 'User ' + u + ': 5 wrong passwords' : '20 wrong passwords from one address'} · ${S(req.headers.get('CF-IPCountry'), 4)} · ${ip}`, k: 'lock', href: 'syslog.html' }); if (push) await push(co).catch(() => {}); } }
+    return res;
+  }
+  if (res.status >= 400) return res;
+  if (u) await env.DB.prepare('DELETE FROM kv WHERE k=?').bind(`x:lk:${u}`).run().catch(() => {});
+  const j = await res.clone().json().catch(() => null); if (!j || !j.me) return res;
+  const co = String(j.co || '1001'), me = { u: j.me.u, admin: j.me.role === 'admin', co, name: j.me.name }, why = secBlock(await secOf(env, co), me, req);
+  if (!why) return res;
+  // not allowed now: end the new session at once and say why
+  const sc = typeof res.headers.getSetCookie === 'function' ? res.headers.getSetCookie() : [res.headers.get('Set-Cookie') || ''];
+  return { why, me, cookie: sc.map((x) => String(x).split(';')[0]).filter((x) => x.includes('=')).join('; '), resp: new Response(JSON.stringify({ error: secMsg(why) }), { status: 403, headers: { 'Content-Type': 'application/json' } }) };
+}
+// 📥 a file downloaded from the system → the admins hear who and what
+export async function noteDownload(env, me, path, res) {
+  try { if (!me) return; const cd = res.headers.get('Content-Disposition') || '', m = /filename\*?=(?:UTF-8'')?"?([^";]+)/i.exec(cd), name = m ? decodeURIComponent(m[1]).slice(0, 80) : path.split('/').pop();
+    const k = `x:dl:${me.co}:${me.u}:${name}`, last = +(await kvGet(env, k)) || 0; if (Date.now() - last < 10 * 60e3) return; await kvPut(env, k, String(Date.now()));
+    await noteAdmins(env, me.co, { t: '📥 File downloaded', b: `${me.name || me.u} · ${name}`, k: 'dl', href: 'syslog.html' }); } catch (e) {}
+}
+
 // ---------- the API ----------
 const may = (me, p) => me.admin || (me.pages || []).includes(p);
 export async function sysApi(req, env, me, url, corpSee) {
   const co = me.co, sub = url.pathname.toLowerCase().replace(/^\/api\/x\/sys\/?/, '');
   const fk = `x:fav:${co}:${me.u}`;
   if (sub === 'cfg' && req.method === 'GET') {
+    const SEC = await secOf(env, co), OUT = secBlock(SEC, me, req);
     const r = (await kvGet(env, `x:ntr:${co}:${me.u}`)) || '', L = [...P(await kvGet(env, `x:ntu:${co}:${me.u}`), []), ...(me.admin ? P(await kvGet(env, `x:nt:${co}`), []) : [])];
     const unread = L.filter((x) => x.at > r).length, tasks = P(await kvGet(env, `x:task:${co}`), []).filter((x) => x.to === me.u && x.st === 'open').length;
-    return J({ idle: +(await kvGet(env, `x:sys:idle:${co}`)) || 0, fav: P(await kvGet(env, fk), []), admin: !!me.admin, unread, tasks });
+    return J({ idle: +(await kvGet(env, `x:sys:idle:${co}`)) || 0, fav: P(await kvGet(env, fk), []), admin: !!me.admin, unread, tasks, out: OUT, outMsg: OUT ? secMsg(OUT) : '', wm: SEC.wm ? S(me.name || me.u, 60) : '' });
   }
   const b = req.method === 'POST' ? await req.json().catch(() => ({})) : {};
   if (sub === 'fav' && req.method === 'POST') { const L = [...new Set((Array.isArray(b.fav) ? b.fav : []).map((x) => S(x, 60)).filter((x) => /^[a-z0-9_-]+\.html$/i.test(x)))].slice(0, 6); await kvPut(env, fk, L); return J({ ok: true, fav: L }); }
@@ -178,6 +229,17 @@ export async function sysApi(req, env, me, url, corpSee) {
     if (b.act === 'on') { x.on = true; delete x.hit; await kvPut(env, k, PA); return J({ ok: true }); }
     return J({ error: 'Unknown action' }, 400);
   }
+  if (sub === 'sec') { if (!me.admin) return J({ error: 'Admins only' }, 403);
+    if (req.method === 'GET') return J({ sec: await secOf(env, co), people: await users(env, co), now: hm(Date.now()) });
+    const s = b.sec || {}, U = new Set((await users(env, co)).map((x) => x.u)), time = (v, d) => (/^([01]\d|2[0-3]):[0-5]\d$/.test(String(v)) ? v : d);
+    const out = { geo: { on: !!(s.geo && s.geo.on), list: [...new Set(((s.geo && s.geo.list) || []).map((x) => String(x || '').trim().toUpperCase()).filter((x) => /^[A-Z]{2}$/.test(x)))].slice(0, 30), allow: ((s.geo && s.geo.allow) || []).filter((x) => U.has(x)) },
+      hours: { on: !!(s.hours && s.hours.on), from: time(s.hours && s.hours.from, '07:00'), to: time(s.hours && s.hours.to, '23:00'), allow: ((s.hours && s.hours.allow) || []).filter((x) => U.has(x)) }, wm: s.wm !== false };
+    if (out.geo.on && !out.geo.list.length) return J({ error: 'Add at least one country code, like KW' }, 400);
+    await kvPut(env, `x:sec:${co}`, out); return J({ ok: true, sec: out }); }
+  if (sub === 'devices') { if (!me.admin) return J({ error: 'Admins only' }, 403);
+    if (req.method === 'POST') { const k = `x:dev:${co}:${S(b.u, 80)}`, L = P(await kvGet(env, k), []); await kvPut(env, k, L.filter((x) => x.d !== S(b.d, 80))); return J({ ok: true }); }
+    const { results } = await env.DB.prepare('SELECT k, v FROM kv WHERE k LIKE ?').bind(`x:dev:${co}:%`).all(), names = Object.fromEntries((await users(env, co)).map((x) => [x.u, x.name]));
+    return J({ list: (results || []).map((r) => { const u = r.k.slice(`x:dev:${co}:`.length); return { u, name: names[u] || u, devices: P(r.v, []).sort((a, b2) => (a.last < b2.last ? 1 : -1)) }; }).filter((x) => x.devices.length).sort((a, b2) => (a.devices[0].last < b2.devices[0].last ? 1 : -1)) }); }
   if (sub === 'week') { if (!me.admin) return J({ error: 'Admins only' }, 403); return J(P(await kvGet(env, `x:wk:${co}`), {})); }
   if (sub === 'search') {
     const q = S(url.searchParams.get('q'), 40).toLowerCase(); if (q.length < 2) return J({ hits: [] });
