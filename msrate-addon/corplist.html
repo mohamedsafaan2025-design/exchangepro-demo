@@ -76,6 +76,7 @@
     .rl td.cu{grid-column:1/3}.rl td.ac{grid-column:3;text-align:end}
     .rl td[data-l]::before{content:attr(data-l);display:block;font-size:10px;font-weight:800;color:#7a879f;letter-spacing:.4px}
     .v{font-size:18px}.k{font-size:16px}}
+  .sug{display:block;margin:4px auto 0;border:1px dashed #f59e0b;background:#fffbeb;color:#92400e;border-radius:8px;font:inherit;font-size:11.5px;font-weight:800;padding:1px 8px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -91,7 +92,7 @@
 (() => {
   const AR = (localStorage.getItem('msr-lang') || '') === 'ar';
   if (AR) document.documentElement.dir = 'rtl';
-  const T = { 'Inter bank': 'إنتر بنك', 'CORPORATE': 'الشركات', 'Corporate Internal List': 'قائمة أسعار الشركات', 'Don\u2019t share. Don\u2019t post as a status': 'لا تشارك. لا تنزلها حالة', CURRENCY: 'العملة', COST: 'التكلفة', PROFIT: 'الربح', 'PROFIT KD': 'الربح د.ك', ACTION: 'إجراء', 'Profit in WhatsApp': 'الربح في الواتس', 'Update all': 'تحديث الكل', Order: 'الترتيب', 'Add Currency': 'إضافة عملة', Add: 'إضافة', Remove: 'شيل', 'per 1M': 'لكل مليون', per: 'لكل', 'Its IBR and margin are set in Corporate Cost Rate': 'سعر IBR والهامش تحددهم من تكلفة أسعار الشركات', 'Rates in KWD for 1 unit': 'الأسعار بالدينار لكل 1 وحدة', 'Our sell price: units for 1 KWD and KWD for 1,000 units': 'سعر البيع: كم وحدة لكل دينار، وكم دينار لكل 1,000 وحدة',
+  const T = { 'Cost moved since this price was saved. Same profit at today\'s cost:': 'التكلفة تحركت من وقت حفظ هالسعر. نفس الربح على تكلفة اليوم:', 'Same profit at today\'s cost. Save it?': 'نفس الربح على تكلفة اليوم. أحفظه؟', 'Inter bank': 'إنتر بنك', 'CORPORATE': 'الشركات', 'Corporate Internal List': 'قائمة أسعار الشركات', 'Don\u2019t share. Don\u2019t post as a status': 'لا تشارك. لا تنزلها حالة', CURRENCY: 'العملة', COST: 'التكلفة', PROFIT: 'الربح', 'PROFIT KD': 'الربح د.ك', ACTION: 'إجراء', 'Profit in WhatsApp': 'الربح في الواتس', 'Update all': 'تحديث الكل', Order: 'الترتيب', 'Add Currency': 'إضافة عملة', Add: 'إضافة', Remove: 'شيل', 'per 1M': 'لكل مليون', per: 'لكل', 'Its IBR and margin are set in Corporate Cost Rate': 'سعر IBR والهامش تحددهم من تكلفة أسعار الشركات', 'Rates in KWD for 1 unit': 'الأسعار بالدينار لكل 1 وحدة', 'Our sell price: units for 1 KWD and KWD for 1,000 units': 'سعر البيع: كم وحدة لكل دينار، وكم دينار لكل 1,000 وحدة',
     Currency: 'العملة', 'WE BUY': 'نشتري', 'WE SELL': 'نبيع', Note: 'ملاحظة', Active: 'نشط', Edit: 'تعديل', Save: 'حفظ', Cancel: 'إلغاء', History: 'السجل', 'Copy text': 'نسخ النص', Copied: 'انتسخ',
     Posts: 'الصور', 'by hand': 'يدوي', 'Updated by': 'آخر تحديث', 'Empty = from cost + margin': 'فاضي = من التكلفة + الهامش', 'Save all': 'حفظ الكل', Close: 'إغلاق', 'No saves yet': 'ما فيه حفظ', cost: 'التكلفة', list: 'القائمة',
     Saved: 'انحفظ', 'Could not load': 'ما قدرنا نحمّل', 'No corporate rates yet. Open Corporate Cost Rate and save the USD rate first.': 'ما فيه أسعار شركات لين الحين. افتح تكلفة أسعار الشركات واحفظ سعر الدولار أول.' };
@@ -131,7 +132,7 @@
       <tbody>${D.rows.map((r) => { const ed = edit === 'all' || edit === r.c, p1 = pf1m(r), pk = pfKd(r); return `<tr class="${r.on ? '' : 'off'}" data-c="${r.c}">
         <td class="cu"><div class="cur">${FLAG[r.c] ? `<img src="https://flagcdn.com/w80/${FLAG[r.c]}.png" alt="">` : ''}<div><b>${esc(r.c)}</b>${D.at ? `<span class="age">🕓 ${ago(D.at)}</span>` : ''}<small>${esc(r.name)}</small></div></div></td>
         <td data-l="1 KWD =">${ed ? `<input data-f="per" inputmode="decimal" value="${r.sellHand ? per(r.sell) : ''}" placeholder="${per(r.sell)}">` : `<span class="v s">${per(r.sell)}</span>${r.sellHand ? `<span class="hand">✋ ${t('by hand')}</span>` : ''}`}</td>
-        <td data-l="1000 = KWD">${ed ? `<input data-f="k1" inputmode="decimal" value="${r.sellHand ? k1(r.sell) : ''}" placeholder="${k1(r.sell)}">` : `<span class="v">${k1(r.sell)}</span>${arrow(r.c, 'sell', r.sell)}`}</td>
+        <td data-l="1000 = KWD">${ed ? `<input data-f="k1" inputmode="decimal" value="${r.sellHand ? k1(r.sell) : ''}" placeholder="${k1(r.sell)}">` : `<span class="v">${k1(r.sell)}</span>${arrow(r.c, 'sell', r.sell)}${C && r.sug && D.canEdit ? `<button type="button" class="sug" data-sug="${r.c}" title="${t('Cost moved since this price was saved. Same profit at today\'s cost:')} ${k1(r.sug)}">💡 ${k1(r.sug)}</button>` : ''}`}</td>
         ${C ? `<td data-l="${t('COST')}"><div class="cs">${fx(r.cost)}<small>1,000 = ${r.cost != null ? gr(r.cost * 1000, 4) : '—'} KWD</small></div></td>
         <td data-l="${t('PROFIT')}"><div class="pf"><b class="${p1 < 0 ? 'neg' : ''}">${sg(p1, p1 != null && Math.abs(p1) < 100 ? 2 : 0)}</b><small>KD · ${t('per 1M')}</small></div></td>
         <td data-l="${t('PROFIT KD')}"><div class="pf"><b class="${pk < 0 ? 'neg' : ''}">${sg(pk, pk != null && Math.abs(pk) < 100 ? 3 : 0)}</b><small>${t('per')} ${gr(PK, 0)} KD</small></div></td>` : ''}
@@ -147,6 +148,8 @@
       if (b.dataset.ed) { edit = b.dataset.ed; draw(); const i = document.querySelector(`tr[data-c="${edit}"] [data-f=per]`); if (i) i.focus(); return; }
       if ('cx' in b.dataset) { edit = null; draw(); return; }
       if (b.dataset.sv) return save(b.dataset.sv);
+      if (b.dataset.sug) { const r = D.rows.find((x) => x.c === b.dataset.sug); if (!r || !confirm(`${r.c}: 1000 = ${k1(r.sell)} → ${k1(r.sug)}\n${t('Same profit at today\'s cost. Save it?')}`)) return; b.disabled = true;
+        try { D = { ...(await api({ body: { act: 'list', cur: [{ c: r.c, sell: +r.sug.toFixed(8), note: r.note || '' }], sure: true } })), prev: D.prev }; draw(); msg(t('Saved') + ' ✓', true); } catch (x) { msg(x.message); b.disabled = false; } return; }
       if (b.dataset.sw) { b.disabled = true; try { D = { ...(await api({ body: { act: 'list', cur: [{ c: b.dataset.sw, on: !b.classList.contains('on') }] } })), prev: D.prev }; draw(); } catch (x) { msg(x.message); b.disabled = false; } return; }
       if (b.dataset.dl) { if (!confirm((AR ? 'شيل ' : 'Remove ') + b.dataset.dl + (AR ? ' من قائمة الشركات؟' : ' from the corporate list?'))) return; try { D = { ...(await api({ body: { act: 'del', c: b.dataset.dl } })), prev: D.prev }; draw(); msg(t('Saved') + ' ✓', true); } catch (x) { msg(x.message); } }
     };

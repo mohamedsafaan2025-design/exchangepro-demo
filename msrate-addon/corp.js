@@ -156,12 +156,19 @@ async function load(env, co) {
   if (c && Array.isArray(c.cur)) return c;
   return { usdIb: null, usdCbk: null, base: 'ib', dec: 6, cur: DEF.map((x) => ({ c: x, ms: 0, mb: 0, on: true })), at: null, by: null };
 }
+// 💡 a hand price kept the profit it had when it was saved: suggest cost now − (cost then − price), only when it moved ≥ 0.0001 KWD per 1000
+function sugOf(rows, cfg, h) {
+  const base = cfg.base === 'cbk' ? 'cbk' : 'ib';
+  return rows.map((r) => { if (!r.sellHand || !(r.cost > 0) || !Array.isArray(h)) return r;
+    let then = null, at = null; for (const s of h) { const x = (s.rows || []).find((y) => y.c === r.c); if (!x || !(x.sell > 0)) continue; if (Math.abs(x.sell - r.sell) > 1e-9) break; if (x[base] > 0) { then = x[base]; at = s.at; } }
+    if (!then) return r; const sug = r6(r.cost - (then - r.sell)); return Math.abs(sug - r.sell) * 1000 >= 0.0001 ? { ...r, sug, sugAt: at, sugThen: r6(then) } : r; });
+}
 function view(cfg, m, me, h) {
   const rows = rowsOf(cfg, m), cost = canCost(me);
   const strip = (r) => ({ c: r.c, name: r.name, sell: r.sell, buy: r.buy, on: r.on, note: r.note, sellHand: r.sellHand, buyHand: r.buyHand });
   return { usdIb: cost ? num(cfg.usdIb) : undefined, usdCbk: cost ? num(cfg.usdCbk) : undefined, cbkUsd: m.F.USD || null, cbkDate: m.cbkDate, liveAt: m.liveAt,
     base: cfg.base === 'cbk' ? 'cbk' : 'ib', dec: [3, 4, 5, 6].includes(+cfg.dec) ? +cfg.dec : 6, at: cfg.at, by: cfg.by,
-    rows: cost ? rows : rows.map(strip), moved: cost && h ? movedOf(cfg, m, h) : undefined, alertPct: +cfg.alertPct > 0 ? +cfg.alertPct : 0.5, alertOff: !!cfg.alertOff, canCost: cost, canEdit: canEdit(me) || cost, canQuote: canQuote(me), all: cost ? Object.keys(m.F).sort().map((k) => [k, m.N[k]]) : undefined };
+    rows: cost ? sugOf(rows, cfg, h) : rows.map(strip), moved: cost && h ? movedOf(cfg, m, h) : undefined, alertPct: +cfg.alertPct > 0 ? +cfg.alertPct : 0.5, alertOff: !!cfg.alertOff, canCost: cost, canEdit: canEdit(me) || cost, canQuote: canQuote(me), all: cost ? Object.keys(m.F).sort().map((k) => [k, m.N[k]]) : undefined };
 }
 // 📜 change log: what changed in the corporate prices (and company settings), who and when — kv x:corp:log:<co>, newest first, 500 kept
 const fv = (v) => (v == null || v === '' ? '—' : String(v));
@@ -304,14 +311,14 @@ export async function corpApi(req, env, me, url, push = async () => {}) {
     if (!cur.length) return J({ error: 'Add at least one currency' }, 400);
     Object.assign(cfg, { usdIb, usdCbk, base, dec: [3, 4, 5, 6].includes(+b.dec) ? +b.dec : 6, cur, at, by: me.name || me.u });
     await env.DB.batch([kvPut(env, `x:corp:${co}`, cfg), await snap(env, co, cfg, m, me, 'cost')]); await logCfg();
-    return J(view(cfg, m, me));
+    return J(view(cfg, m, me, P(await kvGet(env, `x:corp:h:${co}`), [])));
   }
   if (b.act === 'base') {
     // which cost the corporate list uses: inter bank or CBK (profit and the default prices follow it)
     if (!canCost(me)) return J({ error: 'Only who may open Rate Cost calculation can change it' }, 403);
     cfg.base = b.base === 'cbk' ? 'cbk' : 'ib'; cfg.at = at; cfg.by = me.name || me.u;
     await env.DB.batch([kvPut(env, `x:corp:${co}`, cfg), await snap(env, co, cfg, m, me, 'base')]); await logCfg();
-    return J(view(cfg, m, me));
+    return J(view(cfg, m, me, P(await kvGet(env, `x:corp:h:${co}`), [])));
   }
   if (b.act === 'list') {
     if (!canEdit(me) && !canCost(me)) return J({ error: 'No permission to edit the corporate list' }, 403);
@@ -326,7 +333,7 @@ export async function corpApi(req, env, me, url, push = async () => {}) {
     for (const r of rowsOf(cfg, m)) for (const k of ['sell', 'buy']) { const hand = r[k + 'Hand'], c = r[k + 'Cost']; if (hand && c && Math.abs(r[k] / c - 1) > 0.03 && !b.sure) return J({ ask: `${r.c} ${k.toUpperCase()} ${r[k]} is ${((r[k] / c - 1) * 100).toFixed(1)}% from cost + margin (${c}). Save anyway?` }, 409); }
     cfg.at = at; cfg.by = me.name || me.u;
     await env.DB.batch([kvPut(env, `x:corp:${co}`, cfg), await snap(env, co, cfg, m, me, 'list')]); await logCfg();
-    return J(view(cfg, m, me));
+    return J(view(cfg, m, me, P(await kvGet(env, `x:corp:h:${co}`), [])));
   }
   if (b.act === 'order' || b.act === 'add' || b.act === 'del') {
     if (b.act === 'order' ? !canEdit(me) && !canCost(me) : !canCost(me)) return J({ error: 'No permission' }, 403);
@@ -336,7 +343,7 @@ export async function corpApi(req, env, me, url, push = async () => {}) {
     if (b.act === 'del') { if (c === 'USD') return J({ error: 'USD stays in the list' }, 400); cfg.cur = cfg.cur.filter((x) => x.c !== c); }
     cfg.at = at; cfg.by = me.name || me.u;
     await env.DB.batch([kvPut(env, `x:corp:${co}`, cfg), await snap(env, co, cfg, m, me, b.act === 'order' ? 'list' : 'cost')]); await logCfg();
-    return J(view(cfg, m, me));
+    return J(view(cfg, m, me, P(await kvGet(env, `x:corp:h:${co}`), [])));
   }
   if (b.act === 'quote') {
     if (!canQuote(me)) return J({ error: 'No permission to make quotations' }, 403);

@@ -275,7 +275,11 @@ export async function personalApi(env, req, url, tok) {
   const bn = Object.fromEntries(brs.map((x) => [x.id, x.name]));
   sheet.staff.forEach((e) => { if (e.at) e.atName = bn[e.at] || ''; if (e.guest) e.fromName = bn[e.br] || ''; if (e.newFrom) e.newFromName = bn[e.newFrom.br] || ''; delete e.br; });
   const cfg = (await brCfgAll(env, L.co))[b.id] || {};
-  return json({ ...sheet, branch: b.name, brId: b.id, me: who.name, shifts: shiftsOf(cfg), cfg, min: addDays(today, -1), max: addDays(today, 14), status: await dayStatus(env, L.co, b.id, addDays(today, -1), addDays(today, 14)) });
+  // 🪪 documents of this branch's staff that end within 30 days (or ended): shown to the branch manager
+  const docs = []; try { const d30 = addDays(today, 30), { results: PR } = await env.DB.prepare(`SELECT e.name, p.v prof FROM stf_emp e JOIN stf_prof p ON p.co=e.co AND p.e=e.id WHERE e.co=? AND e.act=1 AND e.br=?`).bind(L.co, b.id).all();
+    for (const r of PR || []) { let p = {}; try { p = JSON.parse(r.prof || '{}') || {}; } catch (x) {} for (const [k, l] of DOCS) if (isDay(p[k]) && p[k] <= d30) docs.push({ name: r.name, what: l, d: p[k] }); }
+    docs.sort((a, c) => (a.d < c.d ? -1 : 1)); } catch (e) {}
+  return json({ ...sheet, branch: b.name, brId: b.id, me: who.name, shifts: shiftsOf(cfg), cfg, docs: docs.slice(0, 20), min: addDays(today, -1), max: addDays(today, 14), status: await dayStatus(env, L.co, b.id, addDays(today, -1), addDays(today, 14)) });
 }
 
 // 🧾 previous balance, entered once by the branch manager: extra hours (stf_emp.hrs) and pending off days (stf_emp.wo) —
@@ -1578,5 +1582,12 @@ export async function empHist(env, co, id) {
   const ev = cv.concat(h.map((x) => ({ k: x.k, d: dayOf(x.at), at: x.at, a: x.a || '', b: x.b || '', by: x.by || '', ...(info[x.id] ? { info: info[x.id] } : {}) })))
     .concat(lent.map((l) => ({ k: 'lent', d: l.d0, d1: l.d1, b: l.br, days: l.days, m: l.m })));
   ev.sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : 0));
-  return { id, br: e.br, events: ev };
+  // 📁 the employee file: this month and the last 12 months from the schedule, balance now, documents
+  const sum = (L) => { let w = 0, off = 0, m = 0, ex = 0; for (const r of L) { if (r.off) { off++; continue; } const x = mn(r.s, r.t) + (r.s2 && r.t2 ? mn(r.s2, r.t2) : 0); if (!x) continue; w++; m += x; ex += Math.max(0, x - 480); } return { w, off, m, ex }; };
+  const m0 = today.slice(0, 7);
+  let bal = null, prof = {}; try { const emp = await env.DB.prepare('SELECT id, wo, hrs FROM stf_emp WHERE co=? AND id=?').bind(co, id).first(); bal = (await runBal(env, co, [emp], today))[id] || null; } catch (x) {}
+  try { prof = JSON.parse(((await env.DB.prepare('SELECT v FROM stf_prof WHERE co=? AND e=?').bind(co, id).first()) || {}).v || '{}') || {}; } catch (x) {}
+  const docs = DOCS.filter(([k]) => isDay(prof[k])).map(([k, l]) => ({ what: l, d: prof[k], days: Math.round((Date.parse(prof[k]) - Date.parse(today)) / 864e5) }));
+  const file = { month: sum(rows.filter((r) => r.d.startsWith(m0))), year: sum(rows), bal: bal ? { wo: bal.wo, hrs: bal.hrs } : null, docs, since: (h.find((x) => x.k === 'join') || {}).at || null };
+  return { id, br: e.br, events: ev, file };
 }
