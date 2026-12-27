@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Customer Care desk — MS Rate</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box}
+  .card,.k,.sum,.it,.dlg .box{color:#13234a}
+  body{margin:0;font-family:Cairo,Tahoma,sans-serif;color:#13234a}
+  main{max-width:1440px;margin:0 auto;padding:26px 22px 60px}
+  .top{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+  .eyebrow{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:800;letter-spacing:2px;color:#a9bcdc}
+  .eyebrow::before{content:"";width:22px;height:3px;border-radius:2px;background:#f7c21e}
+  h1{font-size:28px;font-weight:800;margin:6px 0 4px}
+  .sub{font-size:14px;margin:0}
+  .fl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .fl select,.fl input{height:38px;border:1.5px solid #d5ddec;border-radius:10px;font:inherit;font-weight:700;font-size:13px;padding:0 10px;background:#fff;color:#13234a}
+  .card{background:#fff;border-radius:16px;box-shadow:0 10px 30px rgba(5,20,60,.25);overflow:hidden;margin-bottom:14px}
+  .ch{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 18px;border-bottom:1px solid #edf1f8;flex-wrap:wrap}
+  .ch h2{margin:0;font-size:16px;font-weight:800;display:flex;align-items:center;gap:8px}
+  .ch h2 .c{background:#fee2e2;color:#b91c1c;border-radius:999px;font-size:12px;padding:0 9px;line-height:22px}
+  .ch .note{font-size:12.5px;color:#64748b;font-weight:700}
+  .kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:14px}
+  .k{background:#fff;border-radius:14px;padding:12px 14px 10px;position:relative;overflow:hidden;box-shadow:0 10px 30px rgba(5,20,60,.2)}
+  .k::before{content:"";position:absolute;inset-inline-start:0;top:0;bottom:0;width:4px;background:var(--c)}
+  .k small{display:block;font-size:11.5px;font-weight:800;letter-spacing:.4px;color:#5b6b8c;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .k b{font-size:28px;font-weight:900;line-height:1.25;display:block}
+  .k em{font-style:normal;font-size:12px;font-weight:700;color:#7a879f}
+  .grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:14px;align-items:start}
+  .grid .card{margin:0}
+  table{border-collapse:collapse;width:100%;font-size:13px}
+  th{background:#0e3a6e;color:#fff;padding:8px 10px;font-weight:800;text-align:start;white-space:nowrap}
+  td{padding:8px 10px;border-bottom:1px solid #eef2f7;vertical-align:middle}
+  td.n{text-align:center;white-space:nowrap}
+  .tw{overflow-x:auto}
+  .tp{display:inline-block;border-radius:8px;padding:2px 8px;font-size:12px;font-weight:900;white-space:nowrap}
+  .tp.g{background:#dcfce7;color:#166534}.tp.y{background:#fef3c7;color:#92400e}.tp.r{background:#fee2e2;color:#b91c1c}.tp.x{background:#f1f5f9;color:#475569}.tp.b{background:#e0e7ff;color:#1e3a8a}
+  .days{display:grid;gap:4px;align-items:end;height:170px;padding:14px 18px 4px}
+  .days .d{display:flex;flex-direction:column;justify-content:flex-end;height:100%;position:relative;cursor:default}
+  .days .d i{display:block;background:#257de0;border-radius:4px 4px 0 0;min-height:2px}
+  .days .d b{position:absolute;left:0;right:0;text-align:center;font-size:11px;font-weight:800;color:#13234a}
+  .dl{display:grid;gap:4px;padding:0 18px 12px;font-size:10.5px;color:#7a879f;font-weight:700;text-align:center}
+  .heat{display:grid;grid-template-columns:38px repeat(24,minmax(0,1fr));gap:2px;padding:12px 18px 6px;font-size:10px;font-weight:700;color:#7a879f}
+  .heat .c{aspect-ratio:1/1;border-radius:3px;background:#f1f5f9}
+  .heat .l{display:flex;align-items:center}
+  .heat .h{text-align:center}
+  .lgh{display:flex;align-items:center;gap:6px;padding:2px 18px 12px;font-size:11.5px;color:#7a879f;font-weight:700}
+  .lgh i{width:16px;height:10px;border-radius:2px;display:inline-block}
+  .li{display:flex;align-items:center;gap:10px;padding:9px 18px;border-bottom:1px solid #f1f4fa;font-size:13.5px}
+  .li:last-child{border-bottom:0}
+  .li .t{flex:1;min-width:0}.li .t b{display:block;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.li .t span{font-size:12px;color:#7a879f;font-weight:700}
+  .ic{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font-size:15px;background:#eef2fb;flex:none}
+  .none{padding:16px 18px;color:#64748b;font-weight:700;font-size:13.5px}
+  .btn{height:34px;border-radius:9px;border:0;font:inherit;font-weight:800;font-size:13px;padding:0 13px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none;white-space:nowrap;background:#eef2fb;color:#1d3a9a}
+  .err{background:#fee2e2;color:#991b1b;border-radius:12px;padding:10px 14px;font-weight:800;margin-bottom:12px}
+  .sk{height:220px;border-radius:16px;background:linear-gradient(90deg,rgba(255,255,255,.06),rgba(255,255,255,.14),rgba(255,255,255,.06));background-size:200% 100%;animation:sh 1.2s infinite}
+  @keyframes sh{to{background-position:-200% 0}}
+  .who{font-weight:800}
+  .bar{height:8px;background:#eef2f7;border-radius:6px;overflow:hidden;min-width:50px;flex:1}.bar i{display:block;height:100%}
+  .pc{display:flex;align-items:center;gap:8px}.pc b{min-width:38px;text-align:end}
+  @media (max-width:1100px){.grid{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  @media (max-width:700px){main{padding:18px 12px 100px}h1{font-size:23px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.k b{font-size:23px}.heat{grid-template-columns:30px repeat(24,minmax(0,1fr));gap:1px;padding:10px 10px 6px}.heat .h:nth-child(odd){visibility:hidden}.days{padding:12px 10px 4px}.dl{padding:0 10px 10px}td,th{padding:7px 7px}}
+  .btn{height:32px;border:0;border-radius:9px;font:inherit;font-weight:800;font-size:12.5px;padding:0 11px;cursor:pointer;background:#0e3a6e;color:#fff;white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center;gap:4px}.btn.g{background:#eef2ff;color:#0e3a6e;border:1px solid #c7d2fe}.btn.w{background:#16a34a}.btn.x{background:#f1f5f9;color:#475569}
+  .acts{display:flex;gap:5px;flex-wrap:wrap}.wt td{background:#fffbeb}.big{font-size:15px;font-weight:900;direction:ltr;unicode-bidi:embed}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap}.tabs button{height:32px;border:1.5px solid #d5ddec;border-radius:9px;background:#fff;font:inherit;font-weight:800;font-size:12.5px;padding:0 11px;cursor:pointer;color:#13234a}.tabs button.on{background:#0e3a6e;color:#fff;border-color:#0e3a6e}
+  .frm{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:12px 18px}.frm input,.frm select{height:36px;border:1.5px solid #d5ddec;border-radius:9px;font:inherit;font-size:13px;padding:0 9px}
+  .hk{padding:12px 18px;font-size:13px}.hk code{display:block;background:#f4f7fd;border:1px solid #dbe3f1;border-radius:9px;padding:9px 11px;direction:ltr;word-break:break-all;margin:8px 0;font-size:12.5px}
+  .chart{padding:10px 18px 14px}.lgd{display:flex;gap:14px;font-size:12.5px;font-weight:700;color:#475569;margin-bottom:6px}.lgd i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-inline-end:5px;vertical-align:-1px}
+  .src{font-size:11.5px;font-weight:800;border-radius:7px;padding:1px 7px;background:#f1f5f9;color:#475569}.src.wa{background:#dcfce7;color:#166534}.src.phone{background:#e0e7ff;color:#1e3a8a}
+  #tip{position:fixed;pointer-events:none;background:#13234a;color:#fff;font-size:12px;font-weight:700;padding:6px 9px;border-radius:8px;display:none;z-index:99}
+  #toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#13234a;color:#fff;padding:10px 18px;border-radius:12px;font-weight:700;display:none;z-index:99}
+  .kpis{gap:8px;margin-bottom:12px}.k{padding:8px 12px 7px;border-radius:12px}.k small{font-size:10.5px}.k b{font-size:21px;line-height:1.2}.k em{font-size:11px}
+  .tabs.big{margin-bottom:14px}.tabs.big button{height:38px;font-size:13.5px;padding:0 14px}
+  .ok{padding:14px 18px;font-weight:800;color:#166534}.ph{direction:ltr;unicode-bidi:isolate;display:inline-block;color:#64748b}.bad{color:#b91c1c;font-weight:900}.sm{font-size:12.5px;font-weight:800;display:flex;gap:5px;align-items:center}
+  .lg{padding:5px 0;border-bottom:1px dashed #e5eaf2;font-size:12.5px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}details summary{cursor:pointer;font-size:12px;color:#2563eb;font-weight:700;margin-top:4px}
+  td select{height:30px;border:1.5px solid #d5ddec;border-radius:8px;font:inherit;font-size:12px;padding:0 5px;max-width:160px;background:#fff}tr.late td{background:#fef2f2}
+  .qs{padding:10px 18px;border-bottom:1px solid #eef2f7}.qs h3{margin:0 0 8px;font-size:14.5px}.qc{background:#f8fafc;border-radius:10px;padding:8px 10px;margin-bottom:8px;display:flex;flex-direction:column;gap:6px}.qc>div:first-child{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .qa{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.qa label{font-size:12px;font-weight:800;display:flex;gap:4px;align-items:center}.qa select{height:30px;border:1.5px solid #d5ddec;border-radius:8px}.qa input{height:30px;border:1.5px solid #d5ddec;border-radius:8px;padding:0 8px;font:inherit;font-size:12.5px;flex:1;min-width:120px}
+  .pb{background:#f1f5f9;border-radius:6px;height:8px;overflow:hidden;min-width:70px;margin-top:3px}.pb i{display:block;height:100%;background:#16a34a}th.cg{text-align:center;background:#123f78}.hit{cursor:pointer}.hit:hover{background:#f4f7fd}
+  @media(max-width:760px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<main>
+  <div class="top"><div><div class="eyebrow" id="eb">CUSTOMERS</div><h1 id="h1">Customer Care desk</h1><p class="sub" id="sub"></p></div><div class="fl"><button class="btn g" id="rf" type="button">↻</button></div></div>
+  <div class="tabs big" id="tabs"></div>
+  <div id="err"></div>
+  <div id="app"><div class="sk"></div></div>
+</main>
+<div id="toast"></div>
+<script>
+(() => {
+  const AR = (localStorage.getItem('msr-lang') || '') === 'ar';
+  if (AR) document.documentElement.dir = 'rtl';
+  const T = { CUSTOMERS: 'العملاء', 'Customer Care desk': 'مكتب خدمة العملاء', subTxt: 'الشكاوى، جودة الخدمة، نتائج المحادثات، تنبيه السعر، تسليم الشفت، الأهداف، وملف أي عميل', Complaints: 'الشكاوى', Quality: 'الجودة', Results: 'نتائج المحادثات', 'Rate alerts': 'تنبيه السعر', Handover: 'تسليم الشفت', Targets: 'الأهداف', 'Customer file': 'ملف العميل',
+    Open: 'مفتوحة', 'In progress': 'قيد المتابعة', Solved: 'انحلّت', 'Past due': 'متأخرة', 'Solved this month': 'انحلّت هالشهر', 'Typical time to solve': 'وقت الحل المعتاد', 'New complaint': 'شكوى جديدة', 'Phone number': 'رقم التلفون', 'Customer name': 'اسم العميل', Reason: 'السبب', 'What is it about?': 'وش الشكوى؟', Owner: 'المسؤول', 'Due in (hours)': 'الموعد بعد (ساعات)', Add: 'أضف', Customer: 'العميل', Status: 'الحالة', Due: 'الموعد', When: 'متى', Note: 'ملاحظة', 'Add a note': 'أضف ملاحظة', 'Open chat': 'افتح المحادثة', 'No complaints 👍': 'ما فيه شكاوى 👍', 'Show solved': 'اعرض المحلولة', history: 'السجل',
+    delay: 'تأخير الحوالة', wrong: 'خطأ في البيانات', rate: 'السعر', service: 'أسلوب الخدمة', refund: 'استرجاع', other: 'غيره', opened: 'انفتحت', work: 'قيد المتابعة', done: 'انحلّت', owner: 'المسؤول', due: 'الموعد', note: 'ملاحظة', open: 'مفتوحة',
+    'This week to review': 'للتقييم هالأسبوع', qaNote: 'كل أسبوع يطلع 3 محادثات عشوائية لكل موظف. افتح المحادثة واقرأها، وبعدين أعط الدرجات.', Greeting: 'الترحيب', Speed: 'السرعة', 'Right information': 'صحة المعلومة', Manner: 'الأسلوب', Save: 'احفظ', 'Quality by staff': 'الجودة لكل موظف', Reviews: 'تقييمات', Overall: 'المجموع', 'Nothing left to review this week 👍': 'ما باقي محادثات للتقييم هالأسبوع 👍', 'Last reviews': 'آخر التقييمات', messages: 'رسالة', 'Only managers': 'بس للمدراء',
+    transfer: 'سوّى حوالة', noreply: 'ما رد', complaint: 'شكوى', 'rate ': 'سأل عن سعر بس', 'Chats with a result': 'محادثات لها نتيجة', 'Became a transfer': 'صارت حوالة', 'By staff': 'حسب الموظف', 'By currency': 'حسب العملة', Staff: 'الموظف', Total: 'المجموع', Conversion: 'نسبة التحويل', 'No results yet. Staff pick a result in the customer card when they close a chat.': 'ما فيه نتائج للحين. الموظف يختار النتيجة من كرت العميل لما يقفل المحادثة.', Currency: 'العملة',
+    'New rate alert': 'تنبيه سعر جديد', 'Tell me when': 'نبّهني لما يوصل', 'per 1 KD': 'لكل 1 د.ك', 'Today': 'اليوم', Reached: 'وصل', Waiting: 'ينتظر', Sent: 'انرسل', 'Tell the customer': 'بلّغ العميل', rateMsg: 'أخبار حلوة! سعر {cur} اليوم {rate} لكل 1 د.ك — وصل للسعر اللي طلبته. تحب نحوّل لك؟', Delete: 'احذف', 'No rate alerts.': 'ما فيه تنبيهات سعر.', Target: 'المطلوب', Now: 'الحين',
+    'Shift handovers': 'تسليم الشفت', hoNote: 'لما يخلص شفت موظف تطلع هنا محادثاته المفتوحة، عشان ينقلها للي بعده.', 'ended at': 'خلص الساعة', 'waiting for an answer': 'تنتظر رد', 'Give to the people on shift': 'وزّعها على اللي على الدوام', 'No handovers yet today.': 'ما فيه تسليم شفت اليوم للحين.', 'no open chats': 'ما عنده محادثات مفتوحة', hoNeed: 'يحتاج ربط الموظفين بالجدول في صفحة «فريق خدمة العملاء».',
+    'Daily targets': 'الأهداف اليومية', 'Answer time (typical) at most': 'وقت الرد المعتاد بالكثير', 'Late answers at most': 'ردود متأخرة بالكثير', 'Answers at least': 'ردود على الأقل', 'Late means over': 'المتأخر يعني أكثر من', min: 'د', 'Answers': 'ردود', 'Typical answer': 'الرد المعتاد', 'Late': 'متأخرة', 'Waiting now': 'تنتظر الحين', 'Met': 'حقق', 'This month': 'هالشهر', 'Days': 'أيام', 'Days met': 'أيام حقق فيها', 'No answers this month yet.': 'ما فيه ردود هالشهر للحين.', 'only the admin': 'بس الأدمن يغيّر الأهداف.',
+    'Search a number or a name': 'ابحث برقم أو اسم', Chats: 'المحادثات', Calls: 'المكالمات', 'Customer since': 'عميل من', 'Last served by': 'آخر من خدمه', 'Talked on': 'تكلّم معنا', days: 'يوم', 'Rate alerts ': 'تنبيهات السعر', 'No match.': 'ما فيه نتيجة.', Corporate: 'شركات', Saved: 'انحفظ', Moved: 'انتقلت', 'Moved:': 'انتقلت:' };
+  const EN = { subTxt: 'Complaints, service quality, chat results, rate alerts, shift handover, targets, and any customer\'s file', qaNote: 'Each week 3 random chats per person come up. Open the chat, read it, then give the marks.', rateMsg: 'Good news! The {cur} rate today is {rate} for 1 KD — the rate you asked for. Shall we send your transfer?', hoNote: 'When a person\'s shift ends, their open chats show here so they can be handed to the next shift.', hoNeed: 'Needs users linked to the schedule in «Customer care team».', 'rate ': 'Rate only' };
+  const t = (s) => (AR ? T[s] : EN[s]) || s, $ = (id) => document.getElementById(id), esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const toast = (m) => { const x = $('toast'); x.textContent = m; x.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => (x.style.display = 'none'), 2800); };
+  ['eb', 'h1'].forEach((i) => ($(i).textContent = t($(i).textContent))); $('sub').textContent = t('subTxt');
+  const KW = 3 * 3600e3, p2 = (n) => String(n).padStart(2, '0'), dt = (ms) => { if (!ms) return '—'; const d = new Date(ms + KW); return `${p2(d.getUTCDate())}/${p2(d.getUTCMonth() + 1)}/${String(d.getUTCFullYear()).slice(2)} ${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}`; };
+  const dd = (ms) => (ms ? dt(ms).split(' ')[0] : '—'), hrs = (ms) => { const m = Math.round(Math.abs(ms) / 60e3); return m < 60 ? `${m} ${t('min')}` : m < 2880 ? `${Math.floor(m / 60)}h${p2(m % 60)}` : `${Math.floor(m / 1440)}d`; };
+  const get = async (q) => { const r = await fetch('/api/x/cc2?' + q, { credentials: 'same-origin', cache: 'no-store' }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || r.status); return j; };
+  const post = async (b, path = '/api/x/cc2') => { const r = await fetch(path, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || r.status); return j; };
+  const openA = (cid) => (cid ? `<a class="btn g" href="/customers.html#${encodeURIComponent(cid)}" target="_blank" rel="noopener">${t('Open chat')}</a>` : '');
+  const TABS = [['cases', '📝 ' + t('Complaints')], ['qa', '✅ ' + t('Quality')], ['out', '🎯 ' + t('Results')], ['ral', '🔔 ' + t('Rate alerts')], ['ho', '🔄 ' + t('Handover')], ['goals', '🏁 ' + t('Targets')], ['cust', '🔎 ' + t('Customer file')]];
+  let TAB = (location.hash.slice(1) || 'cases'), SOLVED = false, USERS = [];
+  const un = (u) => (USERS.find((x) => x.u === u) || {}).name || u || '—';
+  const drawTabs = () => { $('tabs').innerHTML = TABS.map(([k, v]) => `<button type="button" data-tab="${k}" class="${TAB === k ? 'on' : ''}">${v}</button>`).join(''); document.querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => { TAB = b.dataset.tab; history.replaceState(null, '', '#' + TAB); drawTabs(); load(); })); };
+  const kp = (k, v, c, e = '') => `<div class="k" style="--c:${c}"><small>${k}</small><b>${v}</b><em>${e}</em></div>`;
+  const V = {
+    async cases() { const j = await get('v=cases'); USERS = j.users; const now = Date.now(), L = j.cases.filter((c) => SOLVED || c.st !== 'done'), open = j.cases.filter((c) => c.st !== 'done'), m0 = new Date(new Date(now + KW).toISOString().slice(0, 8) + '01T00:00:00+03:00').getTime(), solved = j.cases.filter((c) => c.st === 'done' && c.done_at >= m0);
+      const ttl = solved.map((c) => c.done_at - c.at).sort((a, b) => a - b), uo = (sel) => `<option value="">—</option>${USERS.map((u) => `<option value="${esc(u.u)}"${sel === u.u ? ' selected' : ''}>${esc(u.name)}</option>`).join('')}`;
+      return `<div class="kpis">${kp(t('Open'), open.filter((c) => c.st === 'open').length, '#dc2626')}${kp(t('In progress'), open.filter((c) => c.st === 'work').length, '#f59e0b')}${kp(t('Past due'), open.filter((c) => c.due < now).length, '#b91c1c')}${kp(t('Solved this month'), solved.length, '#16a34a')}${kp(t('Typical time to solve'), ttl.length ? hrs(ttl[ttl.length >> 1]) : '—', '#7c3aed')}</div>
+      <div class="card"><div class="ch"><h2>➕ ${t('New complaint')}</h2></div><div class="frm"><input id="cN" placeholder="${t('Phone number')}" style="width:140px;direction:ltr"><input id="cM" placeholder="${t('Customer name')}" style="width:160px"><select id="cR">${j.rsn.map((r) => `<option value="${r}">${t(r)}</option>`).join('')}</select><input id="cT" placeholder="${t('What is it about?')}" style="flex:1;min-width:200px"><select id="cO">${uo(j.me)}</select><label class="sm">${t('Due in (hours)')} <input id="cD" type="number" value="24" min="1" style="width:70px"></label><button class="btn" id="cGo" type="button">${t('Add')}</button></div></div>
+      <div class="card"><div class="ch"><h2>📝 ${t('Complaints')}</h2><label class="sm"><input type="checkbox" id="sol" ${SOLVED ? 'checked' : ''}> ${t('Show solved')}</label></div>${L.length ? `<div class="tw"><table><thead><tr><th>${t('When')}</th><th>${t('Customer')}</th><th>${t('Reason')}</th><th>${t('What is it about?')}</th><th>${t('Owner')}</th><th>${t('Status')}</th><th>${t('Due')}</th><th></th></tr></thead><tbody>${L.map((c) => `<tr class="${c.st !== 'done' && c.due < now ? 'late' : ''}"><td style="white-space:nowrap">${dt(c.at)}<br><small>${esc(c.by || '')}</small></td><td><b>${esc(c.name || '')}</b><br><small class="ph">${esc(c.num || '')}</small></td><td><span class="tp x">${t(c.rsn)}</span></td><td style="min-width:200px">${esc(c.txt)}${c.log.filter((l) => l.t === 'note').slice(-2).map((l) => `<div class="lg">💬 ${esc(l.v)} <small>— ${esc(l.by)}</small></div>`).join('')}<details><summary>${t('history')}</summary>${c.log.map((l) => `<div class="lg">${dt(l.at)} · ${esc(l.by)} · ${t(l.t)}${l.v && l.t !== 'note' ? ' · ' + esc(l.t === 'due' ? dt(l.v) : un(l.v)) : ''}</div>`).join('')}</details></td><td><select data-own="${c.id}">${uo(c.own)}</select></td><td><select data-st="${c.id}">${[['open', t('Open')], ['work', t('In progress')], ['done', t('Solved')]].map(([k, v]) => `<option value="${k}"${c.st === k ? ' selected' : ''}>${v}</option>`).join('')}</select></td><td style="white-space:nowrap">${c.st === 'done' ? `<span class="tp g">✓ ${dd(c.done_at)}</span>` : `<span class="tp ${c.due < now ? 'r' : c.due - now < 4 * 3600e3 ? 'y' : 'g'}">${c.due < now ? '−' : ''}${hrs(c.due - now)}</span>`}</td><td><div class="acts"><button class="btn g" type="button" data-nt="${c.id}">💬 ${t('Add a note')}</button>${openA(c.cid)}</div></td></tr>`).join('')}</tbody></table></div>` : `<div class="ok">${t('No complaints 👍')}</div>`}</div>`;
+    },
+    async qa() { const j = await get('v=qa'), C = [t('Greeting'), t('Speed'), t('Right information'), t('Manner')], R = {}; for (const r of j.reviews) { const o = (R[r.staff] = R[r.staff] || { n: 0, s: [0, 0, 0, 0] }); o.n++; [r.s1, r.s2, r.s3, r.s4].forEach((x, i) => (o.s[i] += x)); }
+      const sc = (cid, staff) => `<div class="qa" data-qa="${esc(cid)}" data-staff="${esc(staff)}">${C.map((c, i) => `<label>${c}<select data-s="${i}"><option value="">—</option>${[5, 4, 3, 2, 1].map((n) => `<option>${n}</option>`).join('')}</select></label>`).join('')}<input placeholder="${t('Note')}" data-n><button class="btn" type="button" data-qsave>${t('Save')}</button></div>`;
+      const todo = j.sample.filter((s) => s.chats.length);
+      return `<div class="card"><div class="ch"><h2>✅ ${t('This week to review')}</h2><span class="note">${t('qaNote')}</span></div>${todo.length ? todo.map((s) => `<div class="qs"><h3>👤 ${esc(s.staff)}</h3>${s.chats.map((c) => `<div class="qc"><div><b>${esc(c.name || c.cid)}</b> <small>· ${c.n} ${t('messages')} · ${dt(c.at)}</small> ${openA(c.cid)}</div>${sc(c.cid, s.staff)}</div>`).join('')}</div>`).join('') : `<div class="ok">${t('Nothing left to review this week 👍')}</div>`}</div>
+      <div class="card"><div class="ch"><h2>📊 ${t('Quality by staff')}</h2></div>${Object.keys(R).length ? `<div class="tw"><table><thead><tr><th>${t('Staff')}</th><th>${t('Reviews')}</th>${C.map((c) => `<th>${c}</th>`).join('')}<th>${t('Overall')}</th></tr></thead><tbody>${Object.entries(R).sort((a, b) => b[1].s.reduce((x, y) => x + y) / b[1].n - a[1].s.reduce((x, y) => x + y) / a[1].n).map(([s, o]) => { const av = o.s.map((x) => x / o.n), all = av.reduce((a, b) => a + b) / 4; return `<tr><td><b>${esc(s)}</b></td><td class="n">${o.n}</td>${av.map((x) => `<td class="n">${x.toFixed(1)}</td>`).join('')}<td class="n"><span class="tp ${all >= 4.5 ? 'g' : all >= 3.5 ? 'y' : 'r'}">${all.toFixed(1)} / 5</span></td></tr>`; }).join('')}</tbody></table></div><div class="hk"><b>${t('Last reviews')}</b>${j.reviews.slice(0, 10).map((r) => `<div class="lg">${dt(r.at)} · <b>${esc(r.staff)}</b> · ${[r.s1, r.s2, r.s3, r.s4].join('/')} · ${esc(r.rev)}${r.note ? ' · ' + esc(r.note) : ''}</div>`).join('')}</div>` : `<div class="hk">—</div>`}</div>`;
+    },
+    async out() { const days = $('oD') ? $('oD').value : '30', j = await get('v=out&days=' + days), L = j.outs, tr = L.filter((o) => o.res === 'transfer').length;
+      const grp = (key) => { const G = {}; for (const o of L) { const k = o[key] || '—', g = (G[k] = G[k] || { n: 0 }); g.n++; g[o.res] = (g[o.res] || 0) + 1; } return Object.entries(G).sort((a, b) => b[1].n - a[1].n); };
+      const tbl = (rows, head) => `<div class="tw"><table><thead><tr><th>${head}</th><th>${t('Total')}</th>${j.list.map((r) => `<th>${t(r === 'rate' ? 'rate ' : r)}</th>`).join('')}<th>${t('Conversion')}</th></tr></thead><tbody>${rows.map(([k, g]) => `<tr><td><b>${esc(k)}</b></td><td class="n">${g.n}</td>${j.list.map((r) => `<td class="n">${g[r] || 0}</td>`).join('')}<td class="n"><span class="tp ${(g.transfer || 0) / g.n >= 0.5 ? 'g' : (g.transfer || 0) / g.n >= 0.25 ? 'y' : 'r'}">${Math.round(((g.transfer || 0) / g.n) * 100)}%</span></td></tr>`).join('')}</tbody></table></div>`;
+      return `<div class="fl" style="margin-bottom:10px"><select id="oD">${[7, 30, 90].map((d) => `<option value="${d}"${+days === d ? ' selected' : ''}>${d} ${t('days')}</option>`).join('')}</select></div><div class="kpis">${kp(t('Chats with a result'), L.length, '#2563eb')}${kp(t('Became a transfer'), tr, '#16a34a', L.length ? Math.round((tr / L.length) * 100) + '%' : '')}${j.list.filter((r) => r !== 'transfer' && r !== 'other').map((r, i) => kp(t(r === 'rate' ? 'rate ' : r), L.filter((o) => o.res === r).length, ['#f59e0b', '#dc2626', '#64748b', '#7c3aed'][i])).join('')}</div>
+        ${L.length ? `<div class="grid"><div class="card"><div class="ch"><h2>👤 ${t('By staff')}</h2></div>${tbl(grp('by'), t('Staff'))}</div><div class="card"><div class="ch"><h2>💱 ${t('By currency')}</h2></div>${tbl(grp('cur'), t('Currency'))}</div></div>` : `<div class="card"><div class="hk">${t('No results yet. Staff pick a result in the customer card when they close a chat.')}</div></div>`}`;
+    },
+    async ral() { const j = await get('v=ral'), cur = Object.keys(j.rates).sort();
+      const row = (a) => `<tr><td><b>${esc(a.name || '')}</b><br><small class="ph">${esc(a.num || '')}</small></td><td><b>${a.cur}</b></td><td class="n">${a.target}</td><td class="n">${a.st === 'wait' ? (a.now || '—') : a.hit_rate}</td><td>${a.st === 'hit' ? `<span class="tp g">🎯 ${t('Reached')} ${dd(a.hit_at)}</span>` : a.st === 'sent' ? `<span class="tp b">✓ ${t('Sent')} ${dd(a.sent_at)}</span>` : `<div class="pb"><i style="width:${a.now ? Math.min(100, (a.now / a.target) * 100) : 0}%"></i></div><small>${a.now ? Math.round((a.now / a.target) * 100) : 0}%</small>`}</td><td><div class="acts">${a.st === 'hit' ? `<button class="btn w" type="button" data-rs="${a.id}">💬 ${t('Tell the customer')}</button>` : ''}${openA(a.cid)}<button class="btn x" type="button" data-rd="${a.id}">🗑</button></div></td></tr>`;
+      return `<div class="card"><div class="ch"><h2>🔔 ${t('New rate alert')}</h2></div><div class="frm"><input id="rN" placeholder="${t('Phone number')}" style="width:140px;direction:ltr"><input id="rM" placeholder="${t('Customer name')}" style="width:160px"><select id="rC">${cur.map((c) => `<option value="${c}">${c} · ${t('Today')} ${j.rates[c]}</option>`).join('')}</select><label class="sm">${t('Tell me when')} <input id="rT" type="number" step="any" style="width:110px"> ${t('per 1 KD')}</label><button class="btn" id="rGo" type="button">${t('Add')}</button></div></div>
+        <div class="card"><div class="ch"><h2>🔔 ${t('Rate alerts')}</h2></div>${j.alerts.length ? `<div class="tw"><table><thead><tr><th>${t('Customer')}</th><th>${t('Currency')}</th><th>${t('Target')}</th><th>${t('Now')}</th><th>${t('Status')}</th><th></th></tr></thead><tbody>${j.alerts.map(row).join('')}</tbody></table></div>` : `<div class="hk">${t('No rate alerts.')}</div>`}</div>`;
+    },
+    async ho() { const j = await get('v=ho');
+      return `<div class="card"><div class="ch"><h2>🔄 ${t('Shift handovers')}</h2><span class="note">${t('hoNote')}</span></div>${j.handovers.length ? j.handovers.map((h) => `<div class="qs"><h3>👤 ${esc(h.name)} · ${t('ended at')} ${p2(Math.floor(h.end / 60))}:${p2(h.end % 60)} <small>${h.d.slice(8, 10)}/${h.d.slice(5, 7)}/${h.d.slice(2, 4)}</small></h3>${h.chats.length ? `<div class="acts" style="margin-bottom:8px"><button class="btn" type="button" data-hm="${esc(h.u)}">👥 ${t('Give to the people on shift')}</button></div>${h.chats.map((c) => `<div class="lg">${c.wait ? `<span class="tp r">${t('waiting for an answer')}</span> ` : ''}<b>${esc(c.name)}</b> · ${dt(c.at)}${c.note ? ' · 📝 ' + esc(c.note) : ''} ${openA(c.cid)}</div>`).join('')}` : `<div class="lg">✓ ${t('no open chats')}</div>`}</div>`).join('') : `<div class="hk">${t('No handovers yet today.')}<br><small>${t('hoNeed')}</small></div>`}</div>`;
+    },
+    async goals() { const j = await get('v=goals'), G = j.goals, A = j.admin ? '' : 'disabled';
+      return `<div class="card"><div class="ch"><h2>🏁 ${t('Daily targets')}</h2>${j.admin ? '' : `<span class="note">${t('only the admin')}</span>`}</div><div class="frm"><label class="sm">${t('Answer time (typical) at most')} <input id="gM" type="number" value="${G.med}" style="width:70px" ${A}> ${t('min')}</label><label class="sm">${t('Late answers at most')} <input id="gL" type="number" value="${G.late}" style="width:60px" ${A}></label><label class="sm">${t('Late means over')} <input id="gS" type="number" value="${G.sla}" style="width:60px" ${A}> ${t('min')}</label><label class="sm">${t('Answers at least')} <input id="gR" type="number" value="${G.replies}" style="width:70px" ${A}></label>${j.admin ? `<button class="btn" id="gGo" type="button">${t('Save')}</button>` : ''}</div>
+        ${j.rows.length ? `<div class="tw"><table><thead><tr><th rowspan="2">${t('Staff')}</th><th colspan="5" class="cg">${t('Today')}</th><th colspan="4" class="cg">${t('This month')} ${j.month.slice(5, 7)}/${j.month.slice(2, 4)}</th></tr><tr><th>${t('Answers')}</th><th>${t('Typical answer')}</th><th>${t('Late')}</th><th>${t('Waiting now')}</th><th>${t('Met')}</th><th>${t('Days')}</th><th>${t('Days met')}</th><th>${t('Answers')}</th><th>${t('Typical answer')}</th></tr></thead><tbody>${j.rows.map((r, i) => `<tr><td>${i < 3 && r.month.met ? ['🥇', '🥈', '🥉'][i] + ' ' : ''}<b>${esc(r.by)}</b></td><td class="n">${r.today.r}</td><td class="n">${r.today.med == null ? '—' : r.today.med.toFixed(1) + ' ' + t('min')}</td><td class="n ${r.today.late > G.late ? 'bad' : ''}">${r.today.late}</td><td class="n ${r.today.waiting ? 'bad' : ''}">${r.today.waiting}</td><td class="n">${r.today.met ? '<span class="tp g">✓</span>' : r.today.r ? '<span class="tp y">…</span>' : '—'}</td><td class="n">${r.month.days}</td><td class="n"><b>${r.month.met}</b> <small>(${r.month.days ? Math.round((r.month.met / r.month.days) * 100) : 0}%)</small><div class="pb"><i style="width:${r.month.days ? (r.month.met / r.month.days) * 100 : 0}%"></i></div></td><td class="n">${r.month.r}</td><td class="n">${r.month.med == null ? '—' : r.month.med.toFixed(1) + ' ' + t('min')}</td></tr>`).join('')}</tbody></table></div>` : `<div class="hk">${t('No answers this month yet.')}</div>`}</div>`;
+    },
+    async cust() { return `<div class="card"><div class="ch"><h2>🔎 ${t('Customer file')}</h2></div><div class="frm"><input id="q" placeholder="${t('Search a number or a name')}" style="flex:1;min-width:240px" autocomplete="off"></div><div id="hits" class="hk"></div></div><div id="file"></div>`; },
+  };
+  async function file(h) {
+    $('file').innerHTML = '<div class="sk"></div>'; const p = (h.phone || '').replace(/\D/g, '').slice(-8);
+    const j = (u) => fetch(u, { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    const [c, k, d, corp] = await Promise.all([j(`/api/x/ccx?v=cust&cid=${encodeURIComponent(h.cid)}&p=${p}`), p.length === 8 ? j('/api/x/calls?num=' + p) : null, j(`/api/x/cc2?v=cust&cid=${encodeURIComponent(h.cid)}&p=${p}`), p.length === 8 ? j('/api/x/corp?v=bycontact&p=' + p) : null]);
+    const box = (title, body) => `<div class="card"><div class="ch"><h2>${title}</h2></div><div class="hk">${body}</div></div>`;
+    $('file').innerHTML = `<div class="card"><div class="ch"><h2>${c && c.vip ? '⭐ ' : c && c.warn ? '⚠ ' : '👤 '}${esc(h.name || h.phone)} <small class="ph">${esc(h.phone || '')}</small></h2><div class="acts">${openA(h.cid)}${h.phone ? `<a class="btn" href="tel:+${h.phone.replace(/\D/g, '')}">📞</a><a class="btn w" href="https://wa.me/${h.phone.replace(/\D/g, '')}" target="_blank" rel="noopener">💬</a>` : ''}</div></div>
+      ${c ? `<div class="kpis" style="padding:12px 18px;margin:0">${kp(t('Customer since'), dd(c.first), '#2563eb')}${kp(t('Talked on'), c.days + ' ' + t('days'), '#16a34a')}${kp(t('Last served by'), esc(c.lastBy || '—'), '#7c3aed', c.lastByAt ? dd(c.lastByAt) : '')}${kp(t('Calls'), c.calls ? c.calls.n : 0, '#0891b2')}${kp(t('Complaints'), d ? d.cases.length : 0, '#dc2626')}</div>${c.warn ? `<div class="hk" style="color:#9a3412;font-weight:800">⚠ ${esc(c.warn.note || '')}</div>` : ''}${c.notes.map((n) => `<div class="hk">📝 ${esc(n)}</div>`).join('')}` : ''}</div>
+      ${corp && corp.hit ? box('🏢 ' + t('Corporate'), `<b>${esc(corp.hit.name)}</b> · ${esc(corp.hit.who || '')} <a class="btn g" href="/corpreg.html?id=${encodeURIComponent(corp.hit.id)}" target="_blank">↗</a>`) : ''}
+      <div class="grid">${box('📝 ' + t('Complaints'), d && d.cases.length ? d.cases.map((x) => `<div class="lg">${dt(x.at)} · <span class="tp x">${t(x.rsn)}</span> ${esc(x.txt)} · <b>${t(x.st)}</b></div>`).join('') : '—')}${box('🎯 ' + t('Results'), d && d.outs.length ? d.outs.map((x) => `<div class="lg">${dt(x.at)} · <b>${t(x.res === 'rate' ? 'rate ' : x.res)}</b>${x.cur ? ' · ' + x.cur : ''} · ${esc(x.by || '')}</div>`).join('') : '—')}</div>
+      <div class="grid">${box('📞 ' + t('Calls'), k && k.calls.length ? k.calls.slice(0, 15).map((x) => `<div class="lg">${dt(x.at)} · ${x.dir === 'out' ? '↗' : '↙'} ${esc(x.st)}${x.dur ? ' · ' + Math.round(x.dur / 60) + ' ' + t('min') : ''}${x.agent ? ' · ' + esc(x.agent) : ''}</div>`).join('') : '—')}${box('🔔 ' + t('Rate alerts '), d && d.ral.length ? d.ral.map((x) => `<div class="lg">${x.cur} ${x.target} · ${t(x.st === 'hit' ? 'Reached' : x.st === 'sent' ? 'Sent' : 'Waiting')}</div>`).join('') : '—')}</div>`;
+  }
+  function wire() {
+    const Q = (s) => document.querySelectorAll(s), act = (b, path) => post(b, path).then(() => { toast(t('Saved')); load(); }, (e) => toast(e.message));
+    if ($('cGo')) $('cGo').onclick = () => act({ act: 'case_new', num: $('cN').value, name: $('cM').value, rsn: $('cR').value, txt: $('cT').value, own: $('cO').value, due: $('cD').value, src: 'manual' });
+    if ($('sol')) $('sol').onchange = () => { SOLVED = $('sol').checked; load(); };
+    Q('[data-st]').forEach((s) => (s.onchange = () => act({ act: 'case_upd', id: s.dataset.st, st: s.value })));
+    Q('[data-own]').forEach((s) => (s.onchange = () => act({ act: 'case_upd', id: s.dataset.own, own: s.value })));
+    Q('[data-nt]').forEach((b) => (b.onclick = () => { const n = prompt(t('Add a note')); if (n) act({ act: 'case_upd', id: b.dataset.nt, note: n }); }));
+    Q('[data-qsave]').forEach((b) => (b.onclick = () => { const q = b.closest('.qa'); act({ act: 'qa_save', cid: q.dataset.qa, staff: q.dataset.staff, s: [...q.querySelectorAll('[data-s]')].map((x) => x.value), note: q.querySelector('[data-n]').value }); }));
+    if ($('oD')) $('oD').onchange = load;
+    if ($('rGo')) $('rGo').onclick = () => act({ act: 'ral_new', num: $('rN').value, name: $('rM').value, cur: $('rC').value, target: $('rT').value });
+    Q('[data-rd]').forEach((b) => (b.onclick = () => { if (confirm(t('Delete') + '?')) act({ act: 'ral_del', id: b.dataset.rd }); }));
+    Q('[data-rs]').forEach((b) => (b.onclick = async () => { const tr = b.closest('tr'), a = { id: b.dataset.rs, cur: tr.children[1].textContent.trim(), rate: tr.children[3].textContent.trim() }, cid = (tr.querySelector('a[href*="customers.html#"]') || {}).href, num = tr.querySelector('.ph').textContent.replace(/\D/g, ''), msg = t('rateMsg').replace('{cur}', a.cur).replace('{rate}', a.rate);
+      if (cid) { if (!confirm(msg)) return; const r = await fetch('/api/inbox/send', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cid: decodeURIComponent(cid.split('#')[1]), txt: msg }) }); if (!r.ok) return toast('✕'); } else window.open(`https://wa.me/${num.length === 8 ? '965' + num : num}?text=${encodeURIComponent(msg)}`, '_blank');
+      act({ act: 'ral_sent', ids: [a.id] }); }));
+    Q('[data-hm]').forEach((b) => (b.onclick = () => post({ act: 'move', from: b.dataset.hm, to: '*' }, '/api/x/ccteam').then((j) => { toast(`${t('Moved:')} ${j.moved}`); load(); }, (e) => toast(e.message))));
+    if ($('gGo')) $('gGo').onclick = () => act({ act: 'goal_cfg', med: $('gM').value, late: $('gL').value, sla: $('gS').value, replies: $('gR').value });
+    if ($('q')) { let tm; $('q').oninput = () => { clearTimeout(tm); tm = setTimeout(async () => { const q = $('q').value.trim(); if (q.length < 3) return ($('hits').innerHTML = ''); const j = await get('v=find&q=' + encodeURIComponent(q)).catch(() => ({ hits: [] }));
+        $('hits').innerHTML = j.hits.length ? j.hits.map((h, i) => `<div class="lg hit" data-h="${i}"><b>${esc(h.name || '—')}</b> <span class="ph">${esc(h.phone)}</span> · ${dt(h.last_at)}${h.who ? ' · ' + esc(h.who) : ''}</div>`).join('') : t('No match.');
+        document.querySelectorAll('[data-h]').forEach((d) => (d.onclick = () => file(j.hits[+d.dataset.h]))); }, 300); }; $('q').focus(); }
+  }
+  async function load() { try { if (!USERS.length) { const u = await get('v=cases').catch(() => null); if (u) USERS = u.users; } $('app').innerHTML = await V[TAB](); $('err').textContent = ''; wire(); } catch (e) { $('app').innerHTML = ''; $('err').innerHTML = `<div class="card" style="padding:14px 18px;color:#b91c1c;font-weight:800">${esc(t(e.message))}</div>`; } }
+  drawTabs(); $('rf').onclick = load; load();
+})();
+</script>
+<script src="/ms.js"></script>
+</body>
+</html>

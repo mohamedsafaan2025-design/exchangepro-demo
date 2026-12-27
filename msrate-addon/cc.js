@@ -127,3 +127,5 @@ export async function onShiftUsers(env, co) {
   const pool = (C.pool.length ? C.pool : U.map((u) => u.u)).filter((u) => U.some((x) => x.u === u));
   return { on: pool.filter((u) => (SH[u] || {}).st === 'on'), users: U.map((u) => ({ u: u.u, name: u.name || u.u })) };
 }
+// 🔄 for the shift handover: today's shift of each user linked to the schedule
+export async function shiftsToday(env, co) { return { sh: await shifts(env, co, await mapOf(env, co)), users: (await usersOf(env, co)).map((u) => ({ u: u.u, name: u.name || u.u })) }; }
