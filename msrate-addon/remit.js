@@ -96,11 +96,11 @@ export async function remitApi(req, env, me, url) {
     try {
       if (b.act === 'ai-read') {
         const img = String(b.img || ''); if (!/^data:image\/(png|jpe?g|webp);base64,/.test(img) || img.length > 4.5e6) return J({ error: 'Send a PNG or JPG picture (under 3 MB)' }, 400);
-        const prompt = 'This is a picture of a "Remittance Summary" report. Read the table exactly. Return ONLY JSON, no other text: {"date":"YYYY-MM-DD from the line For the period from","rows":[{"n":"branch name as written","tr":0,"fx":0,"lcy":0,"bank":0,"comm":0,"exv":0,"vat":0,"inc":0,"tot":0}],"grand":{"tr":0,"fx":0,"lcy":0,"bank":0,"comm":0,"exv":0,"vat":0,"inc":0,"tot":0}}. Columns in order: No Of Trans=tr, Fx Amount=fx, Lcy Amount=lcy, Bank Charges=bank, Comm. Amount=comm, Ex.Var=exv, VAT=vat, Total Income=inc, Total Amount=tot. Numbers without thousands commas, keep all decimals. One row per branch; a name on two lines is one name. Put the Grand Total line in "grand", not in rows.';
+        const prompt = 'This is a picture of a "Remittance Summary" report. Read the table exactly. Return ONLY JSON, no other text: {"date":"YYYY-MM-DD, the FROM date of the line For the period from","to":"YYYY-MM-DD, the TO date of that line","rows":[{"n":"branch name as written","tr":0,"fx":0,"lcy":0,"bank":0,"comm":0,"exv":0,"vat":0,"inc":0,"tot":0}],"grand":{"tr":0,"fx":0,"lcy":0,"bank":0,"comm":0,"exv":0,"vat":0,"inc":0,"tot":0}}. Columns in order: No Of Trans=tr, Fx Amount=fx, Lcy Amount=lcy, Bank Charges=bank, Comm. Amount=comm, Ex.Var=exv, VAT=vat, Total Income=inc, Total Amount=tot. Numbers without thousands commas, keep all decimals. One row per branch; a name on two lines is one name. Put the Grand Total line in "grand", not in rows.';
         const r = await aiRun(env, VISION, { messages: [{ role: 'user', content: [{ type: 'text', text: prompt }, { type: 'image_url', image_url: { url: img } }] }], max_tokens: 4000, temperature: 0 });
         const j = jsonIn(r.text); if (!j || !Array.isArray(j.rows) || !j.rows.length) return J({ error: 'The AI could not read a table from this picture. Try a clearer, straight picture.', raw: r.text.slice(0, 300) }, 422);
         const g = j.grand && typeof j.grand === 'object' ? clean([{ n: 'g', ...j.grand }])[0] : null;
-        return J({ rows: clean(j.rows), grand: g, d: DAY.test(j.date || '') ? j.date : '', model: r.model });
+        return J({ rows: clean(j.rows), grand: g, d: DAY.test(j.date || '') ? j.date : '', to: DAY.test(j.to || '') ? j.to : '', model: r.model });
       }
       if (b.act === 'ai-note') {
         const d = String(b.d || ''), ar = b.lang !== 'en'; const cur = await dayOf(env, co, d); if (!cur) return J({ error: 'No report for this day' }, 404);

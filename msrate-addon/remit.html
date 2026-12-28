@@ -221,14 +221,25 @@
 
   // ---------- reading the report ----------
   const MON = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
-  function dateIn(txt) { let m = /from\s+(\d{1,2})[\/\-\s]([A-Za-z]{3})[\/\-\s](\d{4})/i.exec(txt); if (m && MON[m[2].toLowerCase()]) return `${m[3]}-${p2(MON[m[2].toLowerCase()])}-${p2(m[1])}`;
-    m = /from\s+(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})/i.exec(txt); return m ? `${m[3]}-${p2(m[2])}-${p2(m[1])}` : ''; }
+  // "For the period from 28/Dec/2026 to 28/Dec/2026" → { from, to }
+  function dateIn(txt) { const one = (s) => { let m = /^(\d{1,2})[\/\-\s]([A-Za-z]{3})[A-Za-z]*[\/\-\s](\d{4})$/.exec(s); if (m && MON[m[2].toLowerCase()]) return `${m[3]}-${p2(MON[m[2].toLowerCase()])}-${p2(m[1])}`; m = /^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/.exec(s); return m ? `${m[3]}-${p2(m[2])}-${p2(m[1])}` : ''; };
+    const m = /from\s+([\w\/\-.]+(?:\s[A-Za-z]{3,9}\s\d{4})?)\s+to\s+([\w\/\-.]+)/i.exec(txt); if (m) return { from: one(m[1]), to: one(m[2]) };
+    const f = /from\s+([\w\/\-.]+)/i.exec(txt); return { from: f ? one(f[1]) : '', to: '' }; }
   const isNum = (s) => /^-?\(?[\d,]*\.?\d+\)?$/.test(s) && /\d/.test(s);
   const num = (s) => { const neg = /^\(.*\)$/.test(s) || s.startsWith('-'); const v = parseFloat(s.replace(/[(),\-]/g, '')); return neg ? -v : v; };
   // the report has 9 numbers per row: trans, FX, KWD, bank charges, commission, ex. var, VAT, total income, total amount.
   // Words before them are the branch name (a name split over two lines is joined); runs of other numbers (page numbers…) are dropped.
   const HDR = new Set('remittance summary for the period from to parameter: transaction type: active transactions description no of trans fx amount lcy bank charges comm. ex.var ex. var vat total income'.split(' '));
   function parse(txt) {
+    // 1) row by row: a line that ends in 9 numbers is one row (the words before them are the name)
+    { const rows = []; let grand = null;
+      for (const line of String(txt).replace(/\u00a0/g, ' ').split(/\r?\n/)) { const tk = line.trim().split(/[\s\t]+/).filter(Boolean); let k = tk.length; while (k > 0 && isNum(tk[k - 1])) k--;
+        const nums = tk.slice(k); if (nums.length < 9) { const s = line.trim(); if (/^\([^)]*\)$/.test(s) && rows.length) rows[rows.length - 1].n += ' ' + s; continue; }
+        const extra = nums.slice(0, nums.length - 9), vals = nums.slice(-9).map(num); let n = tk.slice(0, k).concat(extra).join(' ').replace(/[:]+$/, '').trim();
+        { const w = n.split(' '); while (w.length && HDR.has(w[0].toLowerCase())) w.shift(); n = w.join(' ').replace(/[:\s]+$/, ''); }
+        const o = { n }; F.forEach((f, i) => (o[f] = vals[i])); if (/grand\s*total/i.test(n)) grand = o; else if (n && !/^(page|printed|run date)/i.test(n)) rows.push(o); }
+      if (rows.length >= 2) { const dt = dateIn(txt); return { rows, grand, d: dt.from, to: dt.to }; } }
+    // 2) otherwise (one cell per line…): walk the words and numbers
     const toks = String(txt).replace(/\u00a0/g, ' ').split(/[\s\t]+/).filter(Boolean), rows = []; let name = [], run = [], grand = null;
     const flush = () => {
       if (run.length >= 9) { const vals = run.slice(-9).map(num), extra = run.slice(0, run.length - 9); let n = name.concat(extra).join(' ').replace(/\s+/g, ' ').trim();
@@ -241,7 +252,7 @@
     for (const tk of toks) { if (isNum(tk)) run.push(tk); else { if (run.length) flush(); if (/^\d{1,2}\/[A-Za-z]{3}\/\d{4}$|^\d{1,2}[\/.]\d{1,2}[\/.]\d{2,4}$|^\d{1,2}:\d{2}/.test(tk)) { name = []; continue; } name.push(tk); } }
     if (run.length) flush();
     // a row whose name is only "(FAHAHEEL)" etc. continues the previous one
-    return { rows, grand, d: dateIn(txt) };
+    const dt = dateIn(txt); return { rows, grand, d: dt.from, to: dt.to };
   }
   // .xlsx without a library: unzip with the browser, read shared strings + the first sheet
   async function readXlsx(file) {
@@ -251,7 +262,7 @@
     const get = async (nm) => { const f = files[nm]; if (!f) return ''; const l = f.lo, s = l + 30 + dv.getUint16(l + 26, true) + dv.getUint16(l + 28, true), raw = buf.subarray(s, s + f.csz); if (f.meth === 0) return new TextDecoder().decode(raw);
       const ds = new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw')); return await new Response(ds).text(); };
     const X = (s) => new DOMParser().parseFromString(s, 'application/xml'), ss = [...X(await get('xl/sharedStrings.xml') || '<a/>').getElementsByTagName('si')].map((si) => [...si.getElementsByTagName('t')].map((x) => x.textContent).join(''));
-    const sheet = Object.keys(files).filter((k) => /^xl\/worksheets\/sheet\d+\.xml$/.test(k)).sort()[0]; if (!sheet) throw new Error('No sheet found');
+    const sheet = Object.keys(files).filter((k) => /^xl\/worksheets\/sheet\d+\.xml$/i.test(k)).sort()[0]; if (!sheet) throw new Error('No sheet found');
     const doc = X(await get(sheet)); return [...doc.getElementsByTagName('row')].map((r) => [...r.getElementsByTagName('c')].map((c) => { const v = c.getElementsByTagName('v')[0], is = c.getElementsByTagName('is')[0]; const tp = c.getAttribute('t'); return tp === 's' ? ss[+v.textContent] || '' : tp === 'inlineStr' ? (is ? is.textContent : '') : v ? v.textContent : ''; }).filter((x) => x !== '').join(' ')).join('\n');
   }
 
@@ -261,9 +272,10 @@
   // ---------- the entry window ----------
   function entry(d0, rows0) {
     const md = document.createElement('div'); md.className = 'md'; document.body.appendChild(md);
-    let rows = rows0 ? rows0.map((r) => ({ ...r })) : [], grand = null, mode = rows0 ? 'type' : 'paste', d = d0 || today();
+    let rows = rows0 ? rows0.map((r) => ({ ...r })) : [], grand = null, mode = rows0 ? 'type' : 'paste', d = d0 || today(), to = '';
     const close = () => md.remove();
     const draw = () => {
+      const per = to && d && to !== d, ndays = per ? Math.round((Date.parse(to) - Date.parse(d)) / 864e5) + 1 : 1;
       const S = sumOf(rows), chk = grand ? F.filter((k) => k !== 'vat' && Math.abs(S[k] - grand[k]) > (k === 'tr' ? 0 : 0.011)) : null;
       md.innerHTML = `<div class="mc"><div class="mh"><h3>📥 ${t('Enter a day', 'إدخال يوم')}</h3><button class="btn" id="x">✕</button></div><div class="mb">
         <label style="font-weight:800;font-size:13px">${t('Report date', 'تاريخ التقرير')} <input type="date" class="in" id="dt" value="${d}"></label>
@@ -272,16 +284,17 @@
           : mode === 'img' ? `<div class="note" style="padding:0 0 6px">${t('A clear, straight picture or screenshot of the report. The AI reads it; check the numbers against the Grand Total before saving.', 'صورة واضحة ومستقيمة أو لقطة شاشة للتقرير. الذكاء الاصطناعي يقرأها، وراجع الأرقام مع الـ Grand Total قبل الحفظ.')}</div><input type="file" id="im" accept="image/*"> <span id="imSt"></span>`
           : mode === 'file' ? `<div class="note" style="padding:0 0 6px">${t('The report saved as Excel (.xlsx) or CSV. (Old .xls: open it in Excel and save as .xlsx.)', 'التقرير محفوظ Excel (.xlsx) أو CSV. (ملف .xls القديم: افتحه في Excel واحفظه .xlsx.)')}</div><input type="file" id="fl" accept=".xlsx,.csv,.txt">`
           : `<div class="note" style="padding:0 0 6px">${t('Type or fix the numbers below.', 'اكتب أو صحّح الأرقام تحت.')} <button class="btn" id="addr" style="height:26px">＋ ${t('Branch', 'فرع')}</button> ${!rows.length && D && D.idx && D.idx.length ? `<button class="btn" id="last" style="height:26px">↺ ${t('Branches of the last report', 'فروع آخر تقرير')}</button>` : ''}</div>`}
+        ${per ? `<div class="chk bad">⛔ ${t(`This report covers a period: ${dd(d)} to ${dd(to)} (${ndays} days), not one day. Use the daily report (the same date in “from” and “to”), one for each day.`, `هالتقرير لفترة: من ${dd(d)} إلى ${dd(to)} (${ndays} يوم)، مو ليوم واحد. استخدم التقرير اليومي (نفس التاريخ في «من» و«إلى»)، تقرير لكل يوم.`)}</div>` : ''}
         ${rows.length ? `<div class="chk ${chk == null ? 'x' : chk.length ? 'bad' : 'ok'}">${chk == null ? `${rows.length} ${t('branches read', 'فرع انقرأ')} · ${t('no Grand Total to check against', 'ما فيه Grand Total نطابق عليه')}` : chk.length ? `⚠ ${t('Does not match the Grand Total in: ', 'ما يطابق الـ Grand Total في: ')}${chk.map((k) => COLS.find((c) => c[0] === k)[AR ? 2 : 1] + ` (${n3(S[k])} ≠ ${n3(grand[k])})`).join(', ')}` : `✓ ${rows.length} ${t('branches — matches the Grand Total', 'فرع — يطابق الـ Grand Total')} (${S.tr} · ${n3(S.inc)})`}</div>
           <div class="tw rv"><table><thead><tr><th>${t('Branch', 'الفرع')}</th>${COLS.map((c) => `<th class="n">${AR ? c[2] : c[1]}</th>`).join('')}<th></th></tr></thead><tbody>${rows.map((r, i) => `<tr><td><input class="nm" data-i="${i}" data-k="n" value="${esc(r.n)}"></td>${F.map((k) => `<td><input data-i="${i}" data-k="${k}" value="${r[k]}" inputmode="decimal"></td>`).join('')}<td><button class="btn r" data-rm="${i}" style="height:26px;padding:0 8px">✕</button></td></tr>`).join('')}</tbody>
           <tfoot><tr><td>${t('Total', 'المجموع')}</td>${F.map((k) => `<td class="n">${k === 'tr' ? S[k] : n3(S[k])}</td>`).join('')}<td></td></tr></tfoot></table></div>` : ''}
-        <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn" id="cn">${t('Cancel', 'إلغاء')}</button><button class="btn g" id="sv" ${rows.length ? '' : 'disabled'}>💾 ${t('Save', 'احفظ')}</button></div></div></div>`;
-      $('x').onclick = close; $('cn').onclick = close; $('dt').onchange = (e) => (d = e.target.value);
+        <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn" id="cn">${t('Cancel', 'إلغاء')}</button><button class="btn g" id="sv" ${rows.length && !per ? '' : 'disabled'}>💾 ${t('Save', 'احفظ')}</button></div></div></div>`;
+      $('x').onclick = close; $('cn').onclick = close; $('dt').onchange = (e) => { d = e.target.value; if (to) { to = ''; draw(); } };
       md.querySelectorAll('[data-m]').forEach((b) => (b.onclick = () => { mode = b.dataset.m; draw(); }));
-      const got = (txt) => { const p = parse(txt); if (!p.rows.length) return alert(t('No branch rows found. Check that you copied the whole table.', 'ما لقيت صفوف فروع. تأكد إنك نسخت الجدول كامل.')); rows = p.rows; grand = p.grand; if (p.d) d = p.d; mode = 'type'; draw(); };
+      const got = (txt) => { const p = parse(txt); if (!p.rows.length) return alert(t('No branch rows found. Check that you copied the whole table.', 'ما لقيت صفوف فروع. تأكد إنك نسخت الجدول كامل.')); rows = p.rows; grand = p.grand; if (p.d) d = p.d; to = p.to || ''; mode = 'type'; draw(); };
       if ($('rd')) $('rd').onclick = () => got($('tx').value);
       if ($('im')) $('im').onchange = async (e) => { const f = e.target.files[0]; if (!f) return; const st = $('imSt'); st.innerHTML = `<span class="spin"></span> ${t('Reading the picture… (up to a minute)', 'جاري قراءة الصورة… (لين دقيقة)')}`;
-        try { const img = await shrink(f), j = await api('', { act: 'ai-read', img }); rows = j.rows; grand = j.grand; if (j.d) d = j.d; mode = 'type'; draw(); } catch (x) { st.innerHTML = `<span style="color:#b91c1c">${esc(x.message)}</span>`; } };
+        try { const img = await shrink(f), j = await api('', { act: 'ai-read', img }); rows = j.rows; grand = j.grand; if (j.d) d = j.d; to = j.to || ''; mode = 'type'; draw(); } catch (x) { st.innerHTML = `<span style="color:#b91c1c">${esc(x.message)}</span>`; } };
       if ($('fl')) $('fl').onchange = async (e) => { const f = e.target.files[0]; if (!f) return; try { got(/\.xlsx$/i.test(f.name) ? await readXlsx(f) : (await f.text()).replace(/[",;]/g, (c) => (c === '"' ? '' : ' '))); } catch (x) { alert(x.message); } };
       if ($('addr')) $('addr').onclick = () => { rows.push({ n: '', ...Object.fromEntries(F.map((k) => [k, 0])) }); draw(); };
       if ($('last')) $('last').onclick = async () => { try { const j = await api('?d=' + D.idx[0]); rows = j.day.rows.map((r) => ({ n: r.n, ...Object.fromEntries(F.map((k) => [k, 0])) })); draw(); } catch (e) { alert(e.message); } };
