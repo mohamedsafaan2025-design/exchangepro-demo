@@ -49,7 +49,7 @@ import HR_COMPACT_JS from './hr-compact.userscript';
 import WORLD_COMPACT_JS from './world-compact.userscript';
 import SYS_JS from './sys.userscript';
 import SYSLOG_PAGE from './syslog.html';
-import { sysApi, sysLog, sysTick, sysLogin, loginGate, loginAfter, noteDownload, noteAdmins } from './sys.js';
+import { sysApi, sysLog, sysTick, sysLogin, loginGate, loginAfter, noteDownload, noteAdmins, setPush, PUBLIC, pubGate, pubMiss } from './sys.js';
 import { wacApi, wacHook, wacTakes, wacSend } from './wac.js';
 import { feedIn, feedSetup, feedStatus, compRates, patchCompetitors, patchPosts, tryRead, feedNeed, feedLog } from './feed.js';
 import { publicApi, adminApi, personalApi, myApi, linkBrand, linkPage, linkLogo, linkCard, runBal, moveInfo, moveDone, empHist, audit, recentMoves } from './sched.js';
@@ -716,6 +716,10 @@ export default {
   ...MAIN,
   async fetch(req, env, ctx) {
     const m = req.method, lp = new URL(req.url).pathname.toLowerCase();
+    if (env.DB) setPush((co) => pushAdmins(env, co, 'high'));
+    // 🔗 public company / schedule links: an address that guessed too many wrong ones waits an hour
+    if (env.DB && ctx && PUBLIC.test(lp)) { const stop = await pubGate(env, req).catch(() => null); if (stop) return stop;
+      const res = guard(await MAIN.fetch(req, env, ctx)); if (res.status === 404 || res.status === 401 || res.status === 403) ctx.waitUntil(pubMiss(env, req, lp).catch(() => {})); return res; }
     if (m === 'GET' || m === 'HEAD' || m === 'OPTIONS' || !env.DB || !ctx) {
       const res = guard(await MAIN.fetch(req, env, ctx));
       if (env.DB && ctx && m === 'GET' && res.status === 200 && /attachment/i.test(res.headers.get('Content-Disposition') || '') && req.headers.get('Cookie'))
