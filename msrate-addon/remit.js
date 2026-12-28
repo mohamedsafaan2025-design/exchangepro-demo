@@ -82,6 +82,9 @@ function cmpId(id, ids) { const [f, to] = id.split('_'), m1 = `${shiftMon(f, -1)
   if (ids.includes(m1)) return { id: m1, why: 'month' }; if (ids.includes(y1)) return { id: y1, why: 'year' };
   const before = ids.filter((x) => x.split('_')[1] < f).sort((a, b) => (a.split('_')[1] < b.split('_')[1] ? 1 : -1)); return before[0] ? { id: before[0], why: 'before' } : null; }
 
+// the period chosen in the compare window wins; otherwise the automatic choice
+const cmpFor = (cur, id, ids) => (cur && cur.cmp && cur.cmp !== id && ids.includes(cur.cmp) ? { id: cur.cmp, why: 'chosen' } : cmpId(id, ids));
+
 export async function remitApi(req, env, me, url, hooks = {}) {
   if (!me.admin) return J({ error: 'Admins only' }, 403);
   const co = me.co, idx = await idxOf(env, co);
@@ -102,7 +105,7 @@ export async function remitApi(req, env, me, url, hooks = {}) {
       const ids = P(await kvGet(env, `x:rem:pidx:${co}`), []); let id = url.searchParams.get('p'); if (!PID.test(id || '') || !ids.includes(id)) id = ids[0] || null;
       const list = []; for (const x of ids.slice(0, 200)) { const v = await perOf(env, co, x); if (v) list.push({ id: x, from: v.from, to: v.to, days: spanOf(v.from, v.to), inc: sum(v.rows).inc }); }
       if (!id) return J({ id: null, list });
-      const cur = await perOf(env, co, id), c = cmpId(id, ids), cv = c ? await perOf(env, co, c.id) : null, days = spanOf(cur.from, cur.to);
+      const cur = await perOf(env, co, id), c = cmpFor(cur, id, ids), cv = c ? await perOf(env, co, c.id) : null, days = spanOf(cur.from, cur.to);
       return J({ id, list, from: cur.from, to: cur.to, days, rows: cur.rows, at: cur.at, by: cur.by, sum: sum(cur.rows),
         cmp: cv ? { id: c.id, why: c.why, from: cv.from, to: cv.to, days: spanOf(cv.from, cv.to), rows: cv.rows, sum: sum(cv.rows) } : null,
         notes: notesOf(cur.rows, cv, []), tg: (await tgOf(env, co, cur.from.slice(0, 7))).t, ai: { ar: P(await kvGet(env, `x:rem:ai:${co}:p:${id}:ar`), null), en: P(await kvGet(env, `x:rem:ai:${co}:p:${id}:en`), null) } });
@@ -110,7 +113,7 @@ export async function remitApi(req, env, me, url, hooks = {}) {
     const xp = url.searchParams.get('xp');
     if (xp && PID.test(xp)) {   // 📥 a period as an Excel file (with the compared period)
       const ids = P(await kvGet(env, `x:rem:pidx:${co}`), []), cur = await perOf(env, co, xp); if (!cur) return J({ error: 'No such period' }, 404);
-      const c = cmpId(xp, ids), cv = c ? await perOf(env, co, c.id) : null, days = spanOf(cur.from, cur.to), k = cv ? days / spanOf(cv.from, cv.to) : 1, dmy = (d) => `${d.slice(8)}/${d.slice(5, 7)}/${d.slice(2, 4)}`, S = sum(cur.rows);
+      const c = cmpFor(cur, xp, ids), cv = c ? await perOf(env, co, c.id) : null, days = spanOf(cur.from, cur.to), k = cv ? days / spanOf(cv.from, cv.to) : 1, dmy = (d) => `${d.slice(8)}/${d.slice(5, 7)}/${d.slice(2, 4)}`, S = sum(cur.rows);
       const rows = [...cur.rows].sort((a, b) => b.inc - a.inc).map((r) => { const o = cv && cv.rows.find((x) => x.n === r.n); return [r.n, r.tr, r3(r.lcy), r3(r.comm), r3(r.exv), r3(r.bank), r3(r.inc), S.inc ? Math.round(r.inc / S.inc * 1000) / 10 : 0, r3(r.inc / days), r.tr ? r3(r.inc / r.tr) : 0, r.lcy ? Math.round(r.inc / r.lcy * 10000) / 100 : 0, ...(cv ? [o ? r3(o.inc) : '', o && o.inc ? Math.round((r.inc / (o.inc * k) - 1) * 1000) / 10 : ''] : [])]; });
       const head = ['Branch', 'Transactions', 'KWD amount', 'Commission', 'Ex. var', 'Bank charges', 'Total income', 'Share %', 'Income per day', 'Income per trans', 'Margin %', ...(cv ? [`Income ${dmy(cv.from)}-${dmy(cv.to)}`, 'Change %' + (k !== 1 ? ' (per day)' : '')] : [])];
       const xml = `<?xml version="1.0" encoding="UTF-8"?><?mso-application progid="Excel.Sheet"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"><Styles><Style ss:ID="h"><Font ss:Bold="1"/><Interior ss:Color="#DCE6F8" ss:Pattern="Solid"/></Style></Styles>`
@@ -177,7 +180,7 @@ export async function remitApi(req, env, me, url, hooks = {}) {
         const ar = b.lang !== 'en';
         if (b.p) {   // a period
           const id = String(b.p), ids = P(await kvGet(env, `x:rem:pidx:${co}`), []); const cur = PID.test(id) ? await perOf(env, co, id) : null; if (!cur) return J({ error: 'No such period' }, 404);
-          const c = cmpId(id, ids), cv = c ? await perOf(env, co, c.id) : null, S = sum(cur.rows), days = spanOf(cur.from, cur.to);
+          const c = cmpFor(cur, id, ids), cv = c ? await perOf(env, co, c.id) : null, S = sum(cur.rows), days = spanOf(cur.from, cur.to);
           const sys = ar ? 'أنت محلل مالي في شركة صرافة وحوالات في الكويت. تكتب للمدير العام تحليل قصير لفترة بالعربي الفصيح البسيط. استخدم الأرقام الموجودة فقط ولا تخترع أرقام أو أسباب أكيدة؛ إذا ذكرت سبب محتمل قل "ممكن". العملة د.ك بثلاث خانات عشرية.' : 'You are a financial analyst at a money exchange and remittance company in Kuwait, writing a short brief on a period for the general manager. Use only the numbers given; do not invent numbers or certain causes; say "possibly" for a likely reason. Currency KWD with 3 decimals.';
           const ask = (ar ? 'اكتب 6 إلى 8 نقاط قصيرة (كل نقطة سطر يبدأ بـ •): الصورة العامة للفترة ومتوسط اليوم، المقارنة مع الفترة الثانية إن وجدت (على متوسط اليوم إذا عدد الأيام مختلف)، ترتيب الفروع وأبرز صعود ونزول، الهامش ومصدر الدخل (فرق العملة والعمولة)، الفروع اللي دخلها للحوالة ضعيف، وتوصيتين عمليتين. بدون مقدمة وبدون عنوان.' : 'Write 6 to 8 short bullet points (each a line starting with •): the overall picture and the average per day, the comparison with the other period if given (per day if the day counts differ), branch ranking and the biggest rises and falls, margin and income source (exchange difference vs commission), branches with weak income per transaction, and two practical recommendations. No intro, no title.')
             + `\n\nPeriod ${cur.from} to ${cur.to} (${days} days): transactions ${S.tr}, amount ${Math.round(S.lcy)} KWD, income ${r3(S.inc)} (exchange diff ${r3(S.exv)}, commission ${r3(S.comm)}), bank charges ${r3(S.bank)}.\n\nperiod,branch,transactions,kwd_amount,commission,exchange_diff,income\n${csvOf(cur.from + '..' + cur.to, cur.rows)}`
@@ -208,7 +211,8 @@ export async function remitApi(req, env, me, url, hooks = {}) {
     const rows = clean(b.rows); if (!rows.length) return J({ error: 'No branch rows' }, 400);
     const names = new Set(); for (const r of rows) { if (names.has(r.n)) return J({ error: `"${r.n}" is listed twice` }, 400); names.add(r.n); }
     const id = `${from}_${to}`, ids = P(await kvGet(env, `x:rem:pidx:${co}`), []);
-    await kvPut(env, `x:rem:per:${co}:${id}`, { from, to, rows, at: new Date().toISOString(), by: String(me.name || me.u).slice(0, 60) });
+    const cmp = PID.test(String(b.cmp || '')) && b.cmp !== id && ids.includes(b.cmp) ? b.cmp : undefined;
+    await kvPut(env, `x:rem:per:${co}:${id}`, { from, to, rows, at: new Date().toISOString(), by: String(me.name || me.u).slice(0, 60), ...(cmp ? { cmp } : {}) });
     if (!ids.includes(id)) { ids.push(id); ids.sort().reverse(); await kvPut(env, `x:rem:pidx:${co}`, ids.slice(0, 500)); }
     await kvDel(env, `x:rem:ai:${co}:p:${id}:ar`); await kvDel(env, `x:rem:ai:${co}:p:${id}:en`); return J({ ok: true, id });
   }
