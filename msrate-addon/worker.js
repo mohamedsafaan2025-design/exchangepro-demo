@@ -49,7 +49,7 @@ import HR_COMPACT_JS from './hr-compact.userscript';
 import WORLD_COMPACT_JS from './world-compact.userscript';
 import SYS_JS from './sys.userscript';
 import SYSLOG_PAGE from './syslog.html';
-import { sysApi, sysLog, sysTick, sysLogin, loginGate, loginAfter, noteDownload, noteAdmins, setPush, PUBLIC, pubGate, pubMiss } from './sys.js';
+import { sysApi, sysLog, sysTick, sysLogin, loginGate, loginAfter, noteDownload, noteAdmins, dayCount as secDayCount, setPush, PUBLIC, pubGate, pubMiss } from './sys.js';
 import { wacApi, wacHook, wacTakes, wacSend } from './wac.js';
 import { feedIn, feedSetup, feedStatus, compRates, patchCompetitors, patchPosts, tryRead, feedNeed, feedLog } from './feed.js';
 import { publicApi, adminApi, personalApi, myApi, linkBrand, linkPage, linkLogo, linkCard, runBal, moveInfo, moveDone, empHist, audit, recentMoves } from './sched.js';
@@ -734,7 +734,8 @@ export default {
     if (isLogin || lp === '/api/pk-login') { const out = await loginAfter(env, req, body, res, (co) => pushAdmins(env, co, 'high')).catch(() => res);
       if (out && out.resp) { // signed in outside the allowed country / hours: end that session now
         ctx.waitUntil((async () => { if (out.cookie) await fetch(UP_ORIGIN + '/api/logout', { method: 'POST', headers: { Cookie: out.cookie } }).catch(() => {});
-          await noteAdmins(env, out.me.co, { t: '⛔ Sign-in refused', b: `${out.me.name || out.me.u} · ${out.why.startsWith('geo:') ? 'from ' + out.why.slice(4) : 'outside hours ' + out.why.slice(6)}`, k: 'lock', href: 'syslog.html' }); })());
+          await secDayCount(env, out.me.co, 'refused');
+          await noteAdmins(env, out.me.co, { t: '⛔ Sign-in refused', b: `${out.me.name || out.me.u} · ${out.why.startsWith('geo:') ? 'from ' + out.why.slice(4) : out.why.startsWith('hours:') ? 'outside hours ' + out.why.slice(6) : { panic: 'emergency lock is on', frozen: 'account frozen', ip: 'not from an approved network' }[out.why] || out.why}`, k: 'lock', href: 'syslog.html' }); })());
         return out.resp; }
     }
     // 🔐 a sign-in that worked: who is it, and is this device new for them?

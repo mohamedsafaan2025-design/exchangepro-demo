@@ -37,6 +37,10 @@ export async function sysLog(env, me, req, body, status) {
     const isDel = req.method === 'DELETE' || /del|remove|trash/i.test(act);
     if (!isDel && last && now - last.at < 20e3) return;
     await env.DB.prepare('INSERT INTO sys_act (co, at, "by", path, act, info) VALUES (?, ?, ?, ?, ?, ?)').bind(me.co, now, by, path, act, Object.keys(info).length ? JSON.stringify(info) : null).run();
+    if (isDel) await dayCount(env, me.co, 'del');
+    // 🔐 users, roles or permissions changed → the admins hear it (once per 10 minutes per person)
+    if (!path.startsWith('/api/x/') && /user|role|perm/.test(path)) { await dayCount(env, me.co, 'perm'); const pk = `x:permal:${me.co}:${me.u}`, lp = +(await kvGet(env, pk)) || 0;
+      if (now - lp > 10 * 60e3) { await kvPut(env, pk, String(now)); await noteAdmins(env, me.co, { t: '🔐 Users or permissions changed', b: `by ${by} · ${path.replace(/^\/api\//, '')} · ${act}`, k: 'perm', href: 'syslog.html' }); if (PUSH) await PUSH(me.co).catch(() => {}); } }
     if (isDel) { const c = await env.DB.prepare("SELECT COUNT(*) n FROM sys_act WHERE co=? AND \"by\"=? AND at>=? AND (act='DELETE' OR act LIKE '%del%' OR act LIKE '%remove%' OR act LIKE '%trash%')").bind(me.co, by, now - 10 * 60e3).first(); if (c && c.n >= 15) await unusual(env, me.co, by, 'del', c.n); }
     if (Math.random() < 0.01) await env.DB.prepare('DELETE FROM sys_act WHERE at < ?').bind(now - 400 * 864e5).run();
   } catch (e) {}
@@ -79,6 +83,7 @@ async function sysTick2(env, push) {
       if (c2) await kvPut(env, pk, PA); }
     await weekly(env, co).catch(() => {});
     await monthlyReview(env, co).catch(() => {});
+    await nightly(env, co).catch(() => {});
   }
 }
 
@@ -96,10 +101,14 @@ const devOf = (ua) => { ua = String(ua || ''); const os = /iPhone|iPad/.test(ua)
   const br = /Edg\//.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /SamsungBrowser/.test(ua) ? 'Samsung' : /Chrome\//.test(ua) ? 'Chrome' : /Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : 'Browser'; return `${br} · ${os}`; };
 export async function sysLogin(env, me, req, push) {
   try { if (!me || !me.u) return; const dev = devOf(req.headers.get('User-Agent')), ip = S(req.headers.get('CF-Connecting-IP'), 45), cc = S(req.headers.get('CF-IPCountry'), 4);
+    // ✈ two countries within 6 hours
+    if (cc && cc !== 'XX' && cc !== 'T1') { const lk = `x:lc:${me.co}:${me.u}`, lc = P(await kvGet(env, lk), null); await kvPut(env, lk, { cc, at: Date.now() });
+      if (lc && lc.cc !== cc && Date.now() - lc.at < 6 * 3600e3) { await dayCount(env, me.co, 'travel'); await noteAdmins(env, me.co, { t: '✈ Sign-in from two countries', b: `${me.name || me.u}: ${lc.cc} then ${cc} within ${Math.max(1, Math.round((Date.now() - lc.at) / 60e3))} minutes`, k: 'lock', href: 'syslog.html#review' }); if (push) await push(me.co).catch(() => {}); } }
     const k = `x:dev:${me.co}:${me.u}`, L = P(await kvGet(env, k), []), now = new Date().toISOString(), old = L.find((x) => x.d === dev);
     if (old) { old.last = now; old.ip = ip; await kvPut(env, k, L); return; }
     L.push({ d: dev, first: now, last: now, ip, cc }); await kvPut(env, k, L.slice(-20));
     if (L.length === 1) return;
+    await dayCount(env, me.co, 'newdev');
     await noteAdmins(env, me.co, { t: '🔐 Sign-in from a new device', b: `${me.name || me.u} · ${dev}${cc ? ' · ' + cc : ''}${ip ? ' · ' + ip : ''}`, k: 'login', href: 'syslog.html' });
     if (push) await push(me.co).catch(() => {});
   } catch (e) {}
@@ -129,17 +138,23 @@ async function weekly(env, co) {
 // kv x:sec:<co> = { geo: { on, list: ['KW'], allow: [u] }, hours: { on, from: '07:00', to: '23:00', allow: [u] }, wm: true }
 // kv x:lk:<user>  = { n, first, until }   wrong passwords;  kv x:lki:<ip> = { n, first, until }  wrong passwords from one address
 const SEC0 = { geo: { on: false, list: ['KW'], allow: [] }, hours: { on: false, from: '07:00', to: '23:00', allow: [] }, wm: true, maxh: 0, panic: null };
-export async function secOf(env, co) { const s = P(await kvGet(env, `x:sec:${co}`), {}); return { geo: { ...SEC0.geo, ...(s.geo || {}) }, hours: { ...SEC0.hours, ...(s.hours || {}) }, wm: s.wm !== false, maxh: +s.maxh || 0, panic: s.panic && s.panic.on ? s.panic : null }; }
+export async function secOf(env, co) { const s = P(await kvGet(env, `x:sec:${co}`), {}); return { geo: { ...SEC0.geo, ...(s.geo || {}) }, hours: { ...SEC0.hours, ...(s.hours || {}) }, wm: s.wm !== false, maxh: +s.maxh || 0, panic: s.panic && s.panic.on ? s.panic : null, frozen: s.frozen || {}, ip: { on: false, list: [], who: 'admins', allow: [], ...(s.ip || {}) } }; }
 const hm = (ms) => { const d = kwNow(ms); return String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0'); };
 // is this person allowed in right now, from where they are? ('' = yes, else the reason)
+// 📍 an address matches "1.2.3.4", a start like "10.0.0." or a range like "1.2.3.0/24"
+const ip4 = (s) => { const m = /^(\d+)\.(\d+)\.(\d+)\.(\d+)$/.exec(s); return m ? ((+m[1] << 24) >>> 0) + (+m[2] << 16) + (+m[3] << 8) + +m[4] : null; };
+export function ipIn(ip, list) { ip = String(ip || ''); return list.some((r) => { r = String(r).trim(); if (!r) return false; if (r.includes('/')) { const [b, n] = r.split('/'), a = ip4(ip), c = ip4(b), bits = +n; if (a == null || c == null || !(bits >= 0 && bits <= 32)) return false; const mask = bits ? (~0 << (32 - bits)) >>> 0 : 0; return ((a & mask) >>> 0) === ((c & mask) >>> 0); } return /[.:]$/.test(r) ? ip.startsWith(r) : ip === r; }); }
 export function secBlock(sec, me, req) {
-  if (!me || me.admin) return '';
+  if (!me) return '';
+  if (sec.frozen && sec.frozen[me.u]) return 'frozen';
+  if (sec.ip && sec.ip.on && sec.ip.list.length && (sec.ip.who === 'all' || me.admin) && !(sec.ip.allow || []).includes(me.u) && !ipIn(req.headers.get('CF-Connecting-IP'), sec.ip.list)) return 'ip';
+  if (me.admin) return '';
   if (sec.panic) return 'panic';
   if (sec.geo.on && !sec.geo.allow.includes(me.u)) { const cc = String(req.headers.get('CF-IPCountry') || '').toUpperCase(); if (cc && cc !== 'XX' && cc !== 'T1' && !sec.geo.list.includes(cc)) return `geo:${cc}`; }
   if (sec.hours.on && !sec.hours.allow.includes(me.u)) { const n = hm(Date.now()), a = sec.hours.from, b = sec.hours.to, inside = a <= b ? n >= a && n < b : n >= a || n < b; if (!inside) return `hours:${a}-${b}`; }
   return '';
 }
-export const secMsg = (why) => why === 'panic' ? 'The system is closed for staff right now by the admin. · السيستم مقفول على الموظفين الحين من الأدمن.' : why === 'maxh' ? 'Your session ended — please sign in again. · انتهت مدة الدخول، ادخل من جديد.' : why.startsWith('geo:') ? `Sign-in is allowed from approved countries only (you are in ${why.slice(4)}). · الدخول مسموح من الدول المعتمدة بس.`
+export const secMsg = (why) => why === 'frozen' ? 'Your account is frozen by the admin. · حسابك مجمّد من الأدمن.' : why === 'ip' ? 'Sign-in is allowed from the approved networks only. · الدخول مسموح من الشبكات المعتمدة بس.' : why === 'panic' ? 'The system is closed for staff right now by the admin. · السيستم مقفول على الموظفين الحين من الأدمن.' : why === 'maxh' ? 'Your session ended — please sign in again. · انتهت مدة الدخول، ادخل من جديد.' : why.startsWith('geo:') ? `Sign-in is allowed from approved countries only (you are in ${why.slice(4)}). · الدخول مسموح من الدول المعتمدة بس.`
   : `The system is open for staff from ${why.slice(6).replace('-', ' to ')} (Kuwait time). · السيستم مفتوح للموظفين من ${why.slice(6).replace('-', ' لين ')} بتوقيت الكويت.`;
 async function coOfUser(env, u) { const { results } = await env.DB.prepare("SELECT k, v FROM kv WHERE k LIKE 'co:%:users'").all(); for (const r of results || []) if (P(r.v, []).some((x) => x && String(x.u).toLowerCase() === u)) return r.k.split(':')[1]; return null; }
 // before the sign-in goes to the system: refuse while locked
@@ -157,6 +172,7 @@ export async function loginAfter(env, req, body, res, push) {
     if (!b.code && /two.?step|2fa|otp|"code"|need.?code|verification/.test(txt)) return res;   // asking for the 6-digit code is not a wrong password
     const bump = async (k, max, label) => { const x = P(await kvGet(env, k), null); const y = x && now - x.first < 15 * 60e3 && !(x.until && x.until < now) ? x : { n: 0, first: now }; y.n++; let locked = false; if (y.n >= max) { y.until = now + 15 * 60e3; locked = true; } await kvPut(env, k, y); return locked; };
     const l1 = await bump(`x:lk:${u}`, 5), l2 = ip ? await bump(`x:lki:${ip}`, 20) : false;
+    { const co0 = await coOfUser(env, u); if (co0) { await dayCount(env, co0, 'fail'); if (l1 || l2) await dayCount(env, co0, 'lock'); } }
     if (l1 || l2) { const co = await coOfUser(env, u); if (co) { await noteAdmins(env, co, { t: '🚫 Sign-in locked for 15 minutes', b: `${l1 ? 'User ' + u + ': 5 wrong passwords' : '20 wrong passwords from one address'} · ${S(req.headers.get('CF-IPCountry'), 4)} · ${ip}`, k: 'lock', href: 'syslog.html' }); if (push) await push(co).catch(() => {}); } }
     return res;
   }
@@ -200,25 +216,53 @@ export async function pubGate(env, req) { const ip = S(req.headers.get('CF-Conne
   return x && x.until > Date.now() ? new Response(JSON.stringify({ error: 'Too many wrong links. Try again later. · روابط غلط كثير، جرّب بعدين.' }), { status: 429, headers: { 'Content-Type': 'application/json', 'Retry-After': '3600' } }) : null; }
 export async function pubMiss(env, req, path) {
   const ip = S(req.headers.get('CF-Connecting-IP'), 45); if (!ip) return; const k = `x:pbl:${ip}`, now = Date.now(), x0 = P(await kvGet(env, k), null), x = x0 && now - x0.first < 10 * 60e3 ? x0 : { n: 0, first: now }; x.n++;
+  if (x.n === 30) { const { results: R0 } = await env.DB.prepare("SELECT k FROM kv WHERE k LIKE 'co:%:users'").all(); for (const r of R0 || []) await dayCount(env, r.k.split(':')[1], 'links', 30); }
   if (x.n >= 30 && !x.until) { x.until = now + 3600e3; const { results } = await env.DB.prepare("SELECT k FROM kv WHERE k LIKE 'co:%:users'").all();
     for (const r of results || []) { const co = r.k.split(':')[1]; await noteAdmins(env, co, { t: '🔗 Someone is guessing company links', b: `${x.n} wrong links in 10 minutes · ${S(req.headers.get('CF-IPCountry'), 4)} · ${ip} — blocked for an hour`, k: 'lock', href: 'syslog.html' }); if (PUSH) await PUSH(co).catch(() => {}); } }
   await kvPut(env, k, x);
 }
 // 📋 every account: role, pages, last seen, devices, weak password
 async function reviewOf(env, co) {
-  const U = P(await kvGet(env, `co:${co}:users`), []), W = P(await kvGet(env, `x:weak:${co}`), {}), ON = P(await kvGet(env, `x:on:${co}`), {}), now = Date.now();
+  const FR = (await secOf(env, co)).frozen, U = P(await kvGet(env, `co:${co}:users`), []), W = P(await kvGet(env, `x:weak:${co}`), {}), ON = P(await kvGet(env, `x:on:${co}`), {}), now = Date.now();
   const rows = []; for (const u of U) { if (!u || !u.u) continue; const D = P(await kvGet(env, `x:dev:${co}:${u.u}`), []), seen = [(u.last && Date.parse(u.last)) || 0, (ON[u.u] && ON[u.u].at) || 0, ...D.map((d) => Date.parse(d.last) || 0)].reduce((a, b) => Math.max(a, b), 0);
-    rows.push({ u: u.u, name: u.name || u.u, role: u.role || '', active: u.active !== false, pages: Array.isArray(u.pages) ? u.pages.length : null, seen: seen || null, idle: seen ? Math.floor((now - seen) / 864e5) : null, devices: D.length, weak: !!W[u.u] }); }
+    rows.push({ u: u.u, name: u.name || u.u, role: u.role || '', active: u.active !== false, pages: Array.isArray(u.pages) ? u.pages.length : null, seen: seen || null, idle: seen ? Math.floor((now - seen) / 864e5) : null, devices: D.length, weak: !!W[u.u], frozen: FR[u.u] || null }); }
   return { rows: rows.sort((a, b) => (b.idle ?? 9999) - (a.idle ?? 9999)) };
 }
 async function monthlyReview(env, co) { const k = kwNow(); if (k.getUTCDate() !== 1 || k.getUTCHours() < 9) return; const mk = `x:rev:${co}`, m = k.toISOString().slice(0, 7); if ((await kvGet(env, mk)) === m) return; await kvPut(env, mk, m);
   const R2 = (await reviewOf(env, co)).rows.filter((x) => x.active), old = R2.filter((x) => x.idle == null || x.idle >= 30), weak = R2.filter((x) => x.weak);
   await noteAdmins(env, co, { t: '📋 Monthly account review', b: `${R2.length} active accounts · ${old.length} not seen for 30+ days${old.length ? ': ' + old.slice(0, 8).map((x) => x.name).join(', ') : ''} · ${weak.length} weak passwords${weak.length ? ': ' + weak.slice(0, 8).map((x) => x.name).join(', ') : ''}`, k: 'review', href: 'syslog.html#review' }); }
+// 🌙 today's security counts, for the summary at 10 PM
+export async function dayCount(env, co, key, n = 1) { if (!co) return; const k = `x:sday:${co}:${kwDay()}`, x = P(await kvGet(env, k), {}); x[key] = (x[key] || 0) + n; await kvPut(env, k, x); }
+async function nightly(env, co) {
+  const k = kwNow(); if (k.getUTCHours() < 22) return; const d = kwDay(), mk = `x:snt:${co}`; if ((await kvGet(env, mk)) === d) return; await kvPut(env, mk, d);
+  const x = P(await kvGet(env, `x:sday:${co}:${d}`), {}), L = [['fail', 'wrong passwords'], ['lock', 'sign-in locks'], ['refused', 'sign-ins refused'], ['newdev', 'new devices'], ['travel', 'two-country sign-ins'], ['perm', 'permission changes'], ['dl', 'downloads'], ['del', 'deletes'], ['links', 'wrong company links']];
+  const parts = L.filter(([kk]) => x[kk]).map(([kk, l]) => `${x[kk]} ${l}`), loud = (x.lock || 0) + (x.refused || 0) + (x.travel || 0) > 0 || (x.fail || 0) >= 10;
+  await noteAdmins(env, co, { t: loud ? '🌙 Security today — needs a look' : '🌙 Security today', b: parts.length ? parts.join(' · ') : 'All quiet: nothing unusual today.', k: 'night', href: 'syslog.html' });
+  if (loud && PUSH) await PUSH(co).catch(() => {});
+  if (Math.random() < 0.2) await env.DB.prepare("DELETE FROM kv WHERE k LIKE ? AND k < ?").bind(`x:sday:${co}:%`, `x:sday:${co}:${kwDay(Date.now() - 40 * 864e5)}`).run().catch(() => {});
+}
+// 🧪 a score out of 100, with what to do for each missing point
+async function scoreOf(env, co) {
+  const sec = await secOf(env, co), rv = (await reviewOf(env, co)).rows.filter((x) => x.active), idle = +(await kvGet(env, `x:sys:idle:${co}`)) || 0;
+  const weak = rv.filter((x) => x.weak).length, old = rv.filter((x) => x.idle == null || x.idle >= 30).length, admins = rv.filter((x) => x.role === 'admin').length;
+  const items = [
+    [sec.geo.on, 10, 'Approved countries are on', 'Turn on sign-in from approved countries (🌍)', 'الدول المعتمدة شغّالة', 'شغّل الدخول من الدول المعتمدة (🌍)'],
+    [sec.ip.on, 10, 'Approved networks are on', 'Limit admin sign-in to the office networks (📍)', 'الشبكات المعتمدة شغّالة', 'خلّ دخول الأدمن من شبكات المكتب بس (📍)'],
+    [sec.maxh > 0, 10, `Sign in again every ${sec.maxh} h`, 'Ask for a new sign-in every 12 hours (⏳)', `إعادة الدخول كل ${sec.maxh} ساعة`, 'خلّ إعادة الدخول كل 12 ساعة (⏳)'],
+    [idle > 0, 10, `Sign-out after ${idle} idle minutes`, 'Sign out devices left alone, e.g. 30 minutes (🔒)', `خروج بعد ${idle} دقيقة بدون حركة`, 'شغّل الخروج التلقائي، مثلاً 30 دقيقة (🔒)'],
+    [sec.hours.on, 5, 'Staff hours are on', 'Set the staff sign-in hours (🕘)', 'ساعات الموظفين شغّالة', 'حدد ساعات دخول الموظفين (🕘)'],
+    [sec.wm, 5, 'Name watermark is on', 'Turn on the name watermark (🖼)', 'العلامة المائية شغّالة', 'شغّل العلامة المائية (🖼)'],
+    [weak === 0, 20, 'No weak passwords', `${weak} weak password${weak === 1 ? '' : 's'} — ask them to change`, 'ما فيه كلمات مرور ضعيفة', `${weak} كلمة مرور ضعيفة — اطلب منهم يغيّرونها`],
+    [old === 0, 15, 'Every account is in use', `${old} account${old === 1 ? '' : 's'} not used for 30+ days — stop them`, 'كل الحسابات مستخدمة', `${old} حساب ما انستخدم من 30 يوم أو أكثر — وقّفه`],
+    [admins <= 2, 15, `${admins} admin account${admins === 1 ? '' : 's'}`, `${admins} admin accounts — keep 2 or fewer`, `${admins} حساب أدمن`, `${admins} حسابات أدمن — خلّها 2 أو أقل`]];
+  return { score: items.reduce((s, x) => s + (x[0] ? x[1] : 0), 0), items: items.map(([ok, pts, en, fixEn, ar, fixAr]) => ({ ok: !!ok, pts, en: ok ? en : fixEn, ar: ok ? ar : fixAr })) };
+}
 // 📥 a file downloaded from the system → the admins hear who and what
 export async function noteDownload(env, me, path, res) {
   try { if (!me) return; const cd = res.headers.get('Content-Disposition') || '', m = /filename\*?=(?:UTF-8'')?"?([^";]+)/i.exec(cd), name = m ? decodeURIComponent(m[1]).slice(0, 80) : path.split('/').pop();
     { const ck = `x:dlc:${me.co}:${me.u}`, L = P(await kvGet(env, ck), []).filter((x) => Date.now() - x < 10 * 60e3); L.push(Date.now()); await kvPut(env, ck, L); if (L.length >= 5) await unusual(env, me.co, me.name || me.u, 'dl', L.length); }
     const k = `x:dl:${me.co}:${me.u}:${name}`, last = +(await kvGet(env, k)) || 0; if (Date.now() - last < 10 * 60e3) return; await kvPut(env, k, String(Date.now()));
+    await dayCount(env, me.co, 'dl');
     await noteAdmins(env, me.co, { t: '📥 File downloaded', b: `${me.name || me.u} · ${name}`, k: 'dl', href: 'syslog.html' }); } catch (e) {}
 }
 
@@ -282,16 +326,25 @@ export async function sysApi(req, env, me, url, corpSee) {
     return J({ error: 'Unknown action' }, 400);
   }
   if (sub === 'sec') { if (!me.admin) return J({ error: 'Admins only' }, 403);
-    if (req.method === 'GET') return J({ sec: await secOf(env, co), people: await users(env, co), now: hm(Date.now()) });
+    if (req.method === 'GET') return J({ sec: await secOf(env, co), people: await users(env, co), now: hm(Date.now()), ip: S(req.headers.get('CF-Connecting-IP'), 45) });
     const s = b.sec || {}, U = new Set((await users(env, co)).map((x) => x.u)), time = (v, d) => (/^([01]\d|2[0-3]):[0-5]\d$/.test(String(v)) ? v : d);
     const out = { geo: { on: !!(s.geo && s.geo.on), list: [...new Set(((s.geo && s.geo.list) || []).map((x) => String(x || '').trim().toUpperCase()).filter((x) => /^[A-Z]{2}$/.test(x)))].slice(0, 30), allow: ((s.geo && s.geo.allow) || []).filter((x) => U.has(x)) },
       hours: { on: !!(s.hours && s.hours.on), from: time(s.hours && s.hours.from, '07:00'), to: time(s.hours && s.hours.to, '23:00'), allow: ((s.hours && s.hours.allow) || []).filter((x) => U.has(x)) }, wm: s.wm !== false,
-      maxh: Math.max(0, Math.min(72, Math.round(+s.maxh || 0))), panic: (await secOf(env, co)).panic };
+      maxh: Math.max(0, Math.min(72, Math.round(+s.maxh || 0))), panic: (await secOf(env, co)).panic, frozen: (await secOf(env, co)).frozen,
+      ip: { on: !!(s.ip && s.ip.on), who: s.ip && s.ip.who === 'all' ? 'all' : 'admins', list: [...new Set(((s.ip && s.ip.list) || []).map((x) => String(x || '').trim()).filter((x) => /^[0-9a-fA-F.:/]{3,45}$/.test(x)))].slice(0, 40), allow: ((s.ip && s.ip.allow) || []).filter((x) => U.has(x)) } };
+    const myIp = S(req.headers.get('CF-Connecting-IP'), 45);
+    if (out.ip.on && !out.ip.list.length) return J({ error: 'Add at least one network address' }, 400);
+    if (out.ip.on && !out.ip.allow.includes(me.u) && !ipIn(myIp, out.ip.list)) return J({ error: `Your own address (${myIp}) is not in the list — you would lock yourself out. Add it first.` }, 400);
     if (out.geo.on && !out.geo.list.length) return J({ error: 'Add at least one country code, like KW' }, 400);
     await kvPut(env, `x:sec:${co}`, out); return J({ ok: true, sec: out }); }
   if (sub === 'panic' && req.method === 'POST') { if (!me.admin) return J({ error: 'Admins only' }, 403); const s = P(await kvGet(env, `x:sec:${co}`), {});
     s.panic = b.on ? { on: true, by: S(me.name || me.u, 60), at: new Date().toISOString() } : null; await kvPut(env, `x:sec:${co}`, s);
     await noteAdmins(env, co, { t: b.on ? '🧯 Emergency lock ON — staff signed out' : '🧯 Emergency lock OFF', b: `by ${me.name || me.u}`, k: 'lock', href: 'syslog.html' }); return J({ ok: true, panic: s.panic }); }
+  if (sub === 'freeze' && req.method === 'POST') { if (!me.admin) return J({ error: 'Admins only' }, 403); const u = S(b.u, 80); if (!u || u === me.u) return J({ error: 'You cannot freeze yourself' }, 400);
+    const s = P(await kvGet(env, `x:sec:${co}`), {}); s.frozen = s.frozen || {}; const who = (await users(env, co)).find((x) => x.u === u); if (!who) return J({ error: 'Not found' }, 404);
+    if (b.on) s.frozen[u] = { by: S(me.name || me.u, 60), at: new Date().toISOString() }; else delete s.frozen[u]; await kvPut(env, `x:sec:${co}`, s);
+    await noteAdmins(env, co, { t: b.on ? '🧊 Account frozen' : '🧊 Account unfrozen', b: `${who.name} — by ${me.name || me.u}`, k: 'lock', href: 'syslog.html#review' }); return J({ ok: true }); }
+  if (sub === 'score') { if (!me.admin) return J({ error: 'Admins only' }, 403); return J(await scoreOf(env, co)); }
   if (sub === 'review') { if (!me.admin) return J({ error: 'Admins only' }, 403); return J(await reviewOf(env, co)); }
   if (sub === 'devices') { if (!me.admin) return J({ error: 'Admins only' }, 403);
     if (req.method === 'POST') { const k = `x:dev:${co}:${S(b.u, 80)}`, L = P(await kvGet(env, k), []); await kvPut(env, k, L.filter((x) => x.d !== S(b.d, 80))); return J({ ok: true }); }
