@@ -135,8 +135,7 @@
   const tick = () => { q = 0; bells(); };
   const go0 = async () => {
     const css = document.createElement('style');
-    css.textContent = `.kxwm{position:fixed;inset:0;pointer-events:none;z-index:9990;background-repeat:repeat;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-    .kxnet{position:fixed;top:0;left:0;right:0;z-index:99999;background:#dc2626;color:#fff;font:800 14px Cairo,Tahoma,sans-serif;text-align:center;padding:8px 12px}.kxnet[data-ok]{background:#16a34a}.kxnet[data-w]{background:#f59e0b;color:#1a1a1a}
+    css.textContent = `.kxnet{position:fixed;top:0;left:0;right:0;z-index:99999;background:#dc2626;color:#fff;font:800 14px Cairo,Tahoma,sans-serif;text-align:center;padding:8px 12px}.kxnet[data-ok]{background:#16a34a}.kxnet[data-w]{background:#f59e0b;color:#1a1a1a}
     .kxtop{position:fixed;top:14px;right:18px;z-index:9995;display:inline-flex;gap:8px;direction:ltr}@media (max-width:800px){.kxtop{top:10px;right:10px}}.kxtop button{position:relative;width:40px;height:40px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(11,31,92,.85);color:#fff;cursor:pointer;font-size:17px;line-height:1;box-shadow:0 6px 18px rgba(0,0,0,.25);backdrop-filter:blur(6px)}.kxtop button:hover{background:rgba(29,58,154,.95)}
     .kxtop b{position:absolute;top:-4px;inset-inline-end:-4px;background:#dc2626;color:#fff;border-radius:999px;font:900 10px Cairo,Tahoma,sans-serif;padding:0 5px;line-height:16px}
     .kxsr,.kxnt{position:fixed;inset:0;z-index:99998;background:rgba(5,12,40,.55);display:flex;justify-content:center;align-items:flex-start;padding-top:10vh;font-family:Cairo,Tahoma,sans-serif}.kxsr[hidden],.kxnt[hidden]{display:none}
@@ -160,10 +159,6 @@
     // 🔑 weak password: a bar until it is changed (checked again at the next sign-in)
     if (CFG.weak && !sessionStorage.getItem('kx-weak')) { const w = document.createElement('div'); w.className = 'kxnet'; w.dataset.w = '1'; w.style.cursor = 'pointer';
       w.textContent = '🔑 ' + T('Your password is weak. Please change it from your profile (🔒 Change password). Tap to hide.', 'كلمة مرورك ضعيفة. غيّرها من ملفك الشخصي (🔒 تغيير كلمة المرور). اضغط عشان تخفيه.'); w.onclick = () => { sessionStorage.setItem('kx-weak', '1'); w.remove(); }; document.body.appendChild(w); }
-    // 🖼 the person's name, faint, across pages with company and staff data
-    if (CFG.wm && /^\/(corp[a-z]*|staffinfo|hr|team|leaveplan|admindesk|staffreport|customers|ccdesk)(\.html)?$/i.test(location.pathname)) {
-      const txt = `${CFG.wm} · ${new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10).split('-').reverse().join('/')}`, sv = `<svg xmlns='http://www.w3.org/2000/svg' width='340' height='200'><text x='20' y='120' transform='rotate(-24 170 100)' font-family='Tahoma,sans-serif' font-size='17' font-weight='700' fill='rgba(100,116,139,0.10)'>${txt.replace(/[<>&'"]/g, '')}</text></svg>`;
-      const wm = document.createElement('div'); wm.className = 'kxwm'; wm.style.backgroundImage = `url("data:image/svg+xml;charset=utf-8,${encodeURIComponent(sv)}")`; document.body.appendChild(wm); }
     tick();
     new MutationObserver(() => { if (!q) { q = 1; requestAnimationFrame(tick); } }).observe(document.body, { childList: true, subtree: true });
     if (CFG.idle) { ['mousemove', 'keydown', 'touchstart', 'scroll', 'click'].forEach((ev) => addEventListener(ev, touch, { passive: true })); touch(); setInterval(idleCheck, 15e3); }

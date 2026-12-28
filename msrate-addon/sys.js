@@ -250,8 +250,7 @@ async function scoreOf(env, co) {
     [sec.ip.on, 10, 'Approved networks are on', 'Limit admin sign-in to the office networks (📍)', 'الشبكات المعتمدة شغّالة', 'خلّ دخول الأدمن من شبكات المكتب بس (📍)'],
     [sec.maxh > 0, 10, `Sign in again every ${sec.maxh} h`, 'Ask for a new sign-in every 12 hours (⏳)', `إعادة الدخول كل ${sec.maxh} ساعة`, 'خلّ إعادة الدخول كل 12 ساعة (⏳)'],
     [idle > 0, 10, `Sign-out after ${idle} idle minutes`, 'Sign out devices left alone, e.g. 30 minutes (🔒)', `خروج بعد ${idle} دقيقة بدون حركة`, 'شغّل الخروج التلقائي، مثلاً 30 دقيقة (🔒)'],
-    [sec.hours.on, 5, 'Staff hours are on', 'Set the staff sign-in hours (🕘)', 'ساعات الموظفين شغّالة', 'حدد ساعات دخول الموظفين (🕘)'],
-    [sec.wm, 5, 'Name watermark is on', 'Turn on the name watermark (🖼)', 'العلامة المائية شغّالة', 'شغّل العلامة المائية (🖼)'],
+    [sec.hours.on, 10, 'Staff hours are on', 'Set the staff sign-in hours (🕘)', 'ساعات الموظفين شغّالة', 'حدد ساعات دخول الموظفين (🕘)'],
     [weak === 0, 20, 'No weak passwords', `${weak} weak password${weak === 1 ? '' : 's'} — ask them to change`, 'ما فيه كلمات مرور ضعيفة', `${weak} كلمة مرور ضعيفة — اطلب منهم يغيّرونها`],
     [old === 0, 15, 'Every account is in use', `${old} account${old === 1 ? '' : 's'} not used for 30+ days — stop them`, 'كل الحسابات مستخدمة', `${old} حساب ما انستخدم من 30 يوم أو أكثر — وقّفه`],
     [admins <= 2, 15, `${admins} admin account${admins === 1 ? '' : 's'}`, `${admins} admin accounts — keep 2 or fewer`, `${admins} حساب أدمن`, `${admins} حسابات أدمن — خلّها 2 أو أقل`]];
@@ -276,7 +275,7 @@ export async function sysApi(req, env, me, url, corpSee) {
     const WEAK = P(await kvGet(env, `x:weak:${co}`), {});
     const r = (await kvGet(env, `x:ntr:${co}:${me.u}`)) || '', L = [...P(await kvGet(env, `x:ntu:${co}:${me.u}`), []), ...(me.admin ? P(await kvGet(env, `x:nt:${co}`), []) : [])];
     const unread = L.filter((x) => x.at > r).length, tasks = P(await kvGet(env, `x:task:${co}`), []).filter((x) => x.to === me.u && x.st === 'open').length;
-    return J({ idle: +(await kvGet(env, `x:sys:idle:${co}`)) || 0, fav: P(await kvGet(env, fk), []), admin: !!me.admin, unread, tasks, out: OUT, outMsg: OUT ? secMsg(OUT) : '', wm: SEC.wm ? S(me.name || me.u, 60) : '', weak: !!WEAK[me.u] });
+    return J({ idle: +(await kvGet(env, `x:sys:idle:${co}`)) || 0, fav: P(await kvGet(env, fk), []), admin: !!me.admin, unread, tasks, out: OUT, outMsg: OUT ? secMsg(OUT) : '', wm: '', weak: !!WEAK[me.u] });
   }
   const b = req.method === 'POST' ? await req.json().catch(() => ({})) : {};
   if (sub === 'fav' && req.method === 'POST') { const L = [...new Set((Array.isArray(b.fav) ? b.fav : []).map((x) => S(x, 60)).filter((x) => /^[a-z0-9_-]+\.html$/i.test(x)))].slice(0, 6); await kvPut(env, fk, L); return J({ ok: true, fav: L }); }
