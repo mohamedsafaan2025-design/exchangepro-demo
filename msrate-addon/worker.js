@@ -37,6 +37,8 @@ import CORP_POSTS from './corpposts.html';
 import CORP_REG from './corpreg.html';
 import CORP_RATE from './corprate.html';
 import CORP_DESK from './corpdesk.html';
+import REMIT_PAGE from './remit.html';
+import { remitApi, remitTick } from './remit.js';
 import { corpDeskApi, corpDeskTick, corpRatePage, corpRateApi } from './corpdesk.js';
 import LIB_PDF from './vendor/pdf-lib.min.userscript';
 import LIB_H2C from './vendor/html2canvas.min.userscript';
@@ -85,7 +87,7 @@ const PATCHES = [
   ["['Overview', ['dash', 'rcalc']]", "['Overview', ['dash', 'rcalc', 'reports']]"],
   [", ['Reports', ['reports']]];", "];"],
   ["{ id: 'dash', href: 'dash.html', en: 'Dashboard', short: 'Dashboard'", "{ id: 'dash', href: 'dash.html', also: ['health.html', 'syslog.html'], en: 'Dashboard', short: 'Dashboard'"],
-  ["['Market', ['competitors', 'cbk', 'world', 'egypt', 'posts']]", "['Market', ['competitors', 'world', 'posts']], ['Corporate', ['corplist', 'corpreg']]"],
+  ["['Market', ['competitors', 'cbk', 'world', 'egypt', 'posts']]", "['Market', ['competitors', 'world', 'posts']], ['Corporate', ['corplist', 'corpreg']], ['Finance', ['remit']]"],
   // 🏢 23 Dec: Corporate — rate cost and rate list (Pricing), posts (Market)
   ["{ id: 'smart', href: 'smart.html'", "{ id: 'corpreg', href: 'corpreg.html', en: 'Companies', short: 'Companies', ic: '<path d=\"M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z\"/><path d=\"M14 3v6h6M8 13h8M8 17h5\"/>' },\n    { id: 'corpcost', href: 'corpcost.html', en: 'Corporate Cost Rate', short: 'Corp. cost', ic: '<rect x=\"4\" y=\"3\" width=\"16\" height=\"18\" rx=\"2\"/><path d=\"M9 7h2M13 7h2M9 11h2M13 11h2M9 15h2M13 15h2\"/>' },\n    { id: 'corplist', href: 'corplist.html', also: ['corpcost.html', 'corpposts.html', 'corpdesk.html'], en: 'Prices', short: 'Prices', ic: '<path d=\"M3 21h18M5 21V7l7-4 7 4v14\"/><path d=\"M9 21v-6h6v6\"/>' },\n    { id: 'corpposts', href: 'corpposts.html', en: 'Corporate Rate Post', short: 'Corp. posts', ic: '<rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"3\"/><path d=\"M7 9h10M7 13h6\"/>' },\n    { id: 'smart', href: 'smart.html'"],
   ["    Reports: '<path d=\"M4 20V10M10 20V4M16 20v-7M21 20H3\"/>',", "    Corporate: '<rect x=\"4\" y=\"3\" width=\"16\" height=\"18\" rx=\"2\"/><path d=\"M9 7h2M13 7h2M9 11h2M13 11h2M10 21v-4h4v4\"/>',\n    Reports: '<path d=\"M4 20V10M10 20V4M16 20v-7M21 20H3\"/>',"],
@@ -98,6 +100,10 @@ const PATCHES = [
   ["['Customers', ['customers', 'ccdash', 'ccsetup']]", "['Customers', ['customers', 'ccdesk', 'ccperf']]"],
   ["'Competitors rate': 'أسعار المنافسين',", "'Competitors rate': 'أسعار المنافسين', 'Customer Care desk': 'مكتب خدمة العملاء', 'Desk': 'المكتب', 'Corporate': 'الشركات', 'Corporate Cost Rate': 'تكلفة أسعار الشركات', 'Corp. cost': 'تكلفة الشركات', 'Corporate Internal List': 'قائمة أسعار الشركات', 'Corp. list': 'قائمة الشركات', 'Corporate Rate Post': 'صور أسعار الشركات', 'Corp. posts': 'صور الشركات', 'Corporate Registration': 'تسجيل الشركات', 'Corp. register': 'تسجيل الشركات', 'Rate history': 'سجل الأسعار', 'Customer care performance': 'أداء خدمة العملاء', 'Customer care team': 'فريق خدمة العملاء', 'Calls': 'المكالمات', 'Customer follow-up': 'متابعة العملاء', 'Follow-up': 'المتابعة', 'CC team': 'فريق العملاء', 'CC performance': 'أداء خدمة العملاء', 'System health': 'صحة السيستم', 'Health': 'صحة السيستم',"],
   ["'Staff incentive': 'حوافز الموظفين',", "'Staff incentive': 'حوافز الموظفين', 'Staff list': 'قائمة الموظفين', 'Staff': 'الموظفين', 'Chats': 'المحادثات', 'Markets': 'الأسواق', 'Cost': 'التكلفة', 'Prices': 'الأسعار', 'Companies': 'الشركات', 'Rate list': 'قائمة الأسعار', 'Desk': 'المكتب', 'Performance': 'الأداء', 'Team today': 'الفريق اليوم', 'Daily schedule': 'جدول الدوام', 'View schedule': 'عرض الجدول', 'Staff report': 'تقرير الموظفين', 'Leave plan 2027': 'خطة الإجازات 2027',"],
+  // 💹 Finance › Remittance results (admins only: nobody has the page 'remit' in their list)
+  ["{ id: 'corpreg', href: 'corpreg.html'", "{ id: 'remit', href: 'remit.html', en: 'Remittance results', short: 'Remittance', ic: '<path d=\"M3 3v18h18\"/><path d=\"M7 15l4-4 3 3 5-6\"/>' },\n    { id: 'corpreg', href: 'corpreg.html'"],
+  ["    Corporate: '<rect", "    Finance: '<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .9-3 2s1.3 1.7 3 2 3 .9 3 2-1.3 2-3 2c-1.4 0-2.5-.5-3-1.5M12 6v12\"/>',\n    Corporate: '<rect"],
+  ["'Corporate': 'الشركات',", "'Corporate': 'الشركات', 'Finance': 'التحليل المالي', 'Remittance results': 'نتائج الحوالات', 'Remittance': 'الحوالات',"],
 ];
 // 🔢 small numbers next to Team today (approvals), Staff (documents ending) and HR (requests) in the menu — admins only
 const MENU_BADGE_JS = `
@@ -440,6 +446,9 @@ const MAIN = {
       }
       if (path.startsWith('/api/x/sys/')) { const me = await whoAmI(req); if (!me) return json({ error: 'Sign in again' }, 401); if (!env.DB) return json({ error: 'No database' }, 500);
         me.kxc = await corpRights(env, me).catch(() => ({})); return await sysApi(req, env, me, url, me.admin || !!(me.kxc && me.kxc.see)); }
+      // 💹 Finance › Remittance results (admins only)
+      if (path === '/remit' || path === '/remit.html') { const me = await whoAmI(req); if (!me) return Response.redirect(url.origin + '/?next=remit.html', 302); if (!me.admin) return Response.redirect(url.origin + '/', 302); return await htmlPage(req, REMIT_PAGE); }
+      if (path === '/api/x/remit') { const me = await whoAmI(req); if (!me) return json({ error: 'Sign in again' }, 401); if (!env.DB) return json({ error: 'No database' }, 500); return await remitApi(req, env, me, url); }
       if (path === '/api/x/corpdesk') { const me = await whoAmI(req); if (!me) return json({ error: 'Sign in again' }, 401); if (!env.DB) return json({ error: 'No database' }, 500);
         me.kxc = await corpRights(env, me); return await corpDeskApi(req, env, me, url, (co) => pushAdmins(env, co)); }
       if (path === '/api/x/corp') {
@@ -650,7 +659,7 @@ const MAIN = {
       }
     }
     // 🏢 Al Muzaini: read it from here on the minute timer and whenever the rates are opened (at most once a minute)
-    if (ctx && path === '/api/tick' && req.method === 'POST') { ctx.waitUntil(deskMorning(env).catch(() => {})); ctx.waitUntil(ccTick(env).catch(() => {})); ctx.waitUntil(callsTick(env, (co) => pushAdmins(env, co, 'high')).catch(() => {})); ctx.waitUntil(cc2Tick(env, (co) => pushAdmins(env, co, 'high')).catch(() => {})); ctx.waitUntil(ccxTick(env, (co) => pushAdmins(env, co, 'high')).catch(() => {})); ctx.waitUntil(healthTick(env, (co) => pushAdmins(env, co, 'high')).catch(() => {})); ctx.waitUntil(corpTick(env, (co) => pushAdmins(env, co, 'high')).catch(() => {})); ctx.waitUntil(sysTick(env, (co) => pushAdmins(env, co, 'high')).catch(() => {})); ctx.waitUntil(corpDeskTick(env, (co) => pushAdmins(env, co, 'high')).catch(() => {})); ctx.waitUntil(backupTick(env, '1001', (co) => pushAdmins(env, co, 'high')).catch(() => {})); }
+    if (ctx && path === '/api/tick' && req.method === 'POST') { ctx.waitUntil(deskMorning(env).catch(() => {})); ctx.waitUntil(ccTick(env).catch(() => {})); ctx.waitUntil(callsTick(env, (co) => pushAdmins(env, co, 'high')).catch(() => {})); ctx.waitUntil(cc2Tick(env, (co) => pushAdmins(env, co, 'high')).catch(() => {})); ctx.waitUntil(ccxTick(env, (co) => pushAdmins(env, co, 'high')).catch(() => {})); ctx.waitUntil(healthTick(env, (co) => pushAdmins(env, co, 'high')).catch(() => {})); ctx.waitUntil(corpTick(env, (co) => pushAdmins(env, co, 'high')).catch(() => {})); ctx.waitUntil(sysTick(env, (co) => pushAdmins(env, co, 'high')).catch(() => {})); ctx.waitUntil(corpDeskTick(env, (co) => pushAdmins(env, co, 'high')).catch(() => {})); ctx.waitUntil(remitTick(env, noteAdmins).catch(() => {})); ctx.waitUntil(backupTick(env, '1001', (co) => pushAdmins(env, co, 'high')).catch(() => {})); }
     if (ctx && ((path === '/api/tick' && req.method === 'POST') || (path === '/api/comp-rates' && req.method === 'GET'))) ctx.waitUntil(tryRead(env, req.cf && req.cf.colo, path === '/api/tick' ? 'timer' : 'page').catch(() => {}));
     // 🔎 until 24 Dec: keep a copy of the Competitor Rates page code and of the answers it reads (rates only, no sign-in data),
     //    to see where each company's rates come from (Al Muzaini fails since its servers stopped answering from abroad)

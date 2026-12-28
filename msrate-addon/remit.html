@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Remittance results — MS Rate</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Cairo,Tahoma,sans-serif;color:#13234a}
+  main{max-width:1440px;margin:0 auto;padding:26px 22px 60px}
+  .eyebrow{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:800;letter-spacing:2px;color:#a9bcdc}
+  .eyebrow::before{content:"";width:22px;height:3px;border-radius:2px;background:#f7c21e}
+  h1{font-size:28px;font-weight:800;margin:6px 0 4px;color:#fff}
+  .sub{font-size:14px;margin:0 0 14px;color:#c9d6f3;font-weight:700}
+  .bar0{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+  .seg{display:inline-flex;background:rgba(255,255,255,.1);border-radius:11px;padding:3px}
+  .seg button{border:0;background:none;color:#c9d6f3;font:inherit;font-weight:800;font-size:13px;padding:5px 14px;border-radius:9px;cursor:pointer}
+  .seg button.on{background:#fff;color:#0c1d55}
+  .card{background:#fff;border-radius:16px;box-shadow:0 10px 30px rgba(5,20,60,.25);overflow:hidden;color:#13234a;margin-bottom:14px}
+  .ch{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;border-bottom:1px solid #edf1f8;flex-wrap:wrap}
+  .ch h2{margin:0;font-size:15.5px;font-weight:800}
+  .note{font-size:12px;color:#64748b;font-weight:700;padding:10px 16px}
+  table{border-collapse:collapse;width:100%;font-size:13px}
+  th{background:#f4f7fc;color:#475569;padding:7px 10px;font-weight:800;text-align:start;white-space:nowrap;font-size:12px}
+  td{padding:6px 10px;border-bottom:1px solid #eef2f7;vertical-align:middle}
+  td.n,th.n{text-align:end;white-space:nowrap;font-variant-numeric:tabular-nums}
+  tfoot td{font-weight:900;background:#f8fafd}
+  .tw{overflow-x:auto}
+  .btn{height:34px;border-radius:10px;border:0;font:inherit;font-weight:800;font-size:13px;padding:0 13px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;background:#eef2fb;color:#1d3a9a}
+  .btn.w{background:#f7c21e;color:#0c1d55}.btn.g{background:#16a34a;color:#fff}.btn.wa{background:#25d366;color:#fff}.btn.r{background:#fee2e2;color:#b91c1c}.btn:disabled{opacity:.5;cursor:default}
+  .in{height:34px;border:1.5px solid #d5ddec;border-radius:10px;font:inherit;font-weight:700;font-size:13px;padding:0 8px;color:#13234a;background:#fff}
+  .k{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:14px}
+  .t{background:#fff;border-radius:14px;padding:11px 14px;box-shadow:0 10px 30px rgba(5,20,60,.25)}
+  .t small{display:block;color:#64748b;font-weight:800;font-size:11.5px}.t b{display:block;font-size:21px;font-weight:900;color:#0f1b3d;font-variant-numeric:tabular-nums}
+  .t em{display:block;font-style:normal;font-size:11.5px;font-weight:800;color:#94a3b8;line-height:1.5}
+  .up{color:#15803d}.dn{color:#b91c1c}
+  .split{display:flex;height:24px;border-radius:7px;overflow:hidden;gap:2px;margin:12px 16px}
+  .split div{color:#fff;font:800 11.5px/24px Cairo,sans-serif;padding:0 8px;white-space:nowrap;overflow:hidden}
+  .bw{height:11px;background:#f1f4f9;border-radius:4px;min-width:80px}.bw i{display:block;height:100%;background:#2a5bd7;border-radius:0 4px 4px 0}
+  [dir=rtl] .bw i{border-radius:4px 0 0 4px;margin-inline-start:0}
+  .nt{margin:0;padding:10px 16px 14px;list-style:none}.nt li{font-size:13.5px;font-weight:700;padding:5px 0;border-bottom:1px dashed #eef2f7}.nt li.w{color:#b45309}
+  .none{padding:30px 16px;text-align:center;color:#64748b;font-weight:800}
+  .g2{display:grid;grid-template-columns:2fr 1fr;gap:14px;align-items:start}
+  .md{position:fixed;inset:0;background:rgba(5,15,45,.6);z-index:9990;display:grid;place-items:center;padding:16px}
+  .mc{background:#fff;border-radius:18px;width:min(1100px,100%);max-height:92vh;overflow:auto;color:#13234a}
+  .mh{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid #edf1f8;position:sticky;top:0;background:#fff;z-index:2}
+  .mh h3{margin:0;font-size:17px}
+  .mb{padding:14px 18px}
+  .tabs{display:flex;gap:6px;margin:8px 0 10px;flex-wrap:wrap}.tabs button{border:1.5px solid #d5ddec;background:#fff;border-radius:10px;padding:6px 12px;font:inherit;font-weight:800;font-size:13px;cursor:pointer;color:#475569}.tabs button.on{border-color:#1d3a9a;background:#eef2fb;color:#1d3a9a}
+  textarea.in{width:100%;height:150px;padding:8px;font-size:12px;font-family:ui-monospace,Consolas,monospace}
+  .rv input{width:100%;min-width:60px;height:28px;border:1px solid #dfe5f0;border-radius:6px;font:inherit;font-size:12.5px;font-weight:700;padding:0 5px;text-align:end;font-variant-numeric:tabular-nums}
+  .rv input.nm{text-align:start;min-width:140px}
+  .chk{border-radius:10px;padding:8px 12px;font-weight:800;font-size:13px;margin:10px 0}.chk.ok{background:#dcfce7;color:#166534}.chk.bad{background:#fee2e2;color:#991b1b}.chk.x{background:#f1f5f9;color:#475569}
+  .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#0c1d55;color:#fff;padding:10px 18px;border-radius:12px;font-weight:800;z-index:9999}
+  svg.ch2{display:block;width:100%;height:auto}
+  @media (max-width:1100px){.k{grid-template-columns:repeat(2,minmax(0,1fr))}.g2{grid-template-columns:1fr}}
+  @media (max-width:700px){main{padding:18px 12px 100px}h1{font-size:23px}}
+</style>
+</head>
+<body>
+<main>
+  <div class="eyebrow" id="eb">FINANCE</div><h1 id="h1">Remittance results</h1><p class="sub" id="sub"></p>
+  <div class="bar0" id="bar"></div>
+  <div id="app"></div>
+</main>
+<script>
+(() => {
+  const AR = (localStorage.getItem('msr-lang') || '') === 'ar';
+  if (AR) document.documentElement.dir = 'rtl';
+  const t = (en, ar) => (AR ? ar : en), $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const n3 = (x) => (+x || 0).toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 }), n0 = (x) => Math.round(+x || 0).toLocaleString('en-US'), n2 = (x) => (+x || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const p2 = (x) => String(x).padStart(2, '0'), dd = (d) => d ? `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(2, 4)}` : '—', mm = (m) => `${m.slice(5, 7)}/${m.slice(2, 4)}`;
+  const DAYS = [['Sunday', 'الأحد'], ['Monday', 'الإثنين'], ['Tuesday', 'الثلاثاء'], ['Wednesday', 'الأربعاء'], ['Thursday', 'الخميس'], ['Friday', 'الجمعة'], ['Saturday', 'السبت']];
+  const wd = (d) => DAYS[new Date(d + 'T00:00:00Z').getUTCDay()][AR ? 1 : 0];
+  const today = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10);
+  const nice = (s) => String(s).split(' ').map((w) => (/\d/.test(w) && w.length <= 4 ? w.toUpperCase() : w.toLowerCase().replace(/(^|[(\-])([a-z])/g, (a, b, c) => b + c.toUpperCase()))).join(' ');
+  const toast = (m) => { const x = document.createElement('div'); x.className = 'toast'; x.textContent = m; document.body.appendChild(x); setTimeout(() => x.remove(), 2600); };
+  const api = async (q, body) => { const r = await fetch('/api/x/remit' + (q || ''), body ? { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : { credentials: 'same-origin', cache: 'no-store' }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || r.status); return j; };
+  $('eb').textContent = t('FINANCE', 'التحليل المالي'); $('h1').textContent = t('Remittance results', 'نتائج الحوالات'); document.title = t('Remittance results', 'نتائج الحوالات') + ' — MS Rate';
+  $('sub').textContent = t('Enter the daily Remittance Summary; the results, notes and the picture for the general manager are made from it.', 'دخّل تقرير الحوالات اليومي، والنتائج والملاحظات وصورة المدير العام تطلع منه.');
+  const F = ['tr', 'fx', 'lcy', 'bank', 'comm', 'exv', 'vat', 'inc', 'tot'];
+  const COLS = [['tr', 'Trans', 'العدد'], ['fx', 'FX amount', 'المبلغ بالعملة'], ['lcy', 'KWD amount', 'المبلغ د.ك'], ['bank', 'Bank charges', 'رسوم البنك'], ['comm', 'Commission', 'العمولة'], ['exv', 'Ex. var', 'فرق العملة'], ['vat', 'VAT', 'الضريبة'], ['inc', 'Total income', 'إجمالي الدخل'], ['tot', 'Total amount', 'المبلغ الكلي']];
+  const sumOf = (rows) => { const o = Object.fromEntries(F.map((k) => [k, 0])); rows.forEach((r) => F.forEach((k) => (o[k] += +r[k] || 0))); return o; };
+  const qs = new URLSearchParams(location.search);
+  let VIEW = qs.get('m') ? 'month' : 'day', D = null, M = null, CUR_D = qs.get('d') || '', CUR_M = qs.get('m') || today().slice(0, 7);
+
+  // ---------- change arrows ----------
+  const ch = (a, b, lbl) => { if (b == null || !isFinite(b) || !b) return `<em>${lbl} —</em>`; const p = ((a - b) / Math.abs(b)) * 100, up = p >= 0; return `<em>${lbl} <span class="${up ? 'up' : 'dn'}">${up ? '▲' : '▼'} ${Math.abs(p).toFixed(1)}%</span></em>`; };
+
+  // ---------- day view ----------
+  async function loadDay() {
+    D = await api('?d=' + encodeURIComponent(CUR_D || '')); CUR_D = D.d; drawBar(); const app = $('app');
+    if (!D.day) { app.innerHTML = `<div class="card"><div class="none">${D.idx.length ? t('Nothing saved for ', 'ما فيه تقرير محفوظ ليوم ') + dd(D.d) : t('No reports yet. Press “Enter a day” and paste the Remittance Summary.', 'ما فيه تقارير بعد. اضغط «إدخال يوم» والصق تقرير الحوالات.')}<br><br><button class="btn w" id="e0">📥 ${t('Enter a day', 'إدخال يوم')}</button></div></div>`; $('e0').onclick = () => entry(); return; }
+    const S = D.day.sum, PS = D.prev && D.prev.sum, WS = D.week && D.week.sum, rows = [...D.day.rows].sort((a, b) => b.inc - a.inc), mx = Math.max(...rows.map((r) => r.inc), 1);
+    const pv = (n) => D.prev ? (D.prev.rows.find((x) => x.n === n) || null) : null;
+    const tile = (lbl, v, a, pk, fmt) => `<div class="t"><small>${lbl}</small><b>${fmt(v)}</b>${ch(a, PS && PS[pk] != null ? (pk === 'per' ? (PS.tr ? PS.inc / PS.tr : 0) : PS[pk]) : null, t('vs ', 'مقابل ') + (D.prev ? dd(D.prev.d) : t('previous', 'السابق')))}${ch(a, WS ? (pk === 'per' ? (WS.tr ? WS.inc / WS.tr : 0) : WS[pk]) : null, t('vs last ', 'مقابل ') + wd(D.d))}</div>`;
+    const per = S.tr ? S.inc / S.tr : 0;
+    app.innerHTML = `<div class="k">${tile(t('Transactions', 'عدد الحوالات'), S.tr, S.tr, 'tr', n0)}${tile(t('Amount (KWD)', 'المبلغ (د.ك)'), S.lcy, S.lcy, 'lcy', n0)}${tile(t('Total income (KWD)', 'إجمالي الدخل (د.ك)'), S.inc, S.inc, 'inc', n3)}${tile(t('Income per transaction', 'الدخل للحوالة'), per, per, 'per', n3)}
+      <div class="t"><small>${t('Month to date', 'الشهر لين اليوم')} · ${D.mtd.days} ${t('days', 'يوم')}</small><b>${n3(D.mtd.inc)}</b><em>${n0(D.mtd.tr)} ${t('transactions', 'حوالة')} · ${n0(D.mtd.lcy)} ${t('KWD', 'د.ك')}</em><em>${t('margin', 'الهامش')} ${D.mtd.lcy ? (D.mtd.inc / D.mtd.lcy * 100).toFixed(2) : '0.00'}%</em></div></div>
+      <div class="g2"><div>
+      <div class="card"><div class="ch"><h2>📊 ${t('Income by branch', 'الدخل حسب الفرع')} · ${wd(D.d)} ${dd(D.d)}</h2><span class="note" style="padding:0">${t('margin', 'الهامش')} ${S.lcy ? (S.inc / S.lcy * 100).toFixed(2) : 0}%</span></div>
+        <div class="split"><div style="width:${S.inc ? (S.exv / S.inc * 100) : 50}%;background:#1d3a9a">${t('Exchange difference', 'فرق العملة')} ${n3(S.exv)} · ${S.inc ? Math.round(S.exv / S.inc * 100) : 0}%</div><div style="flex:1;background:#f59e0b">${t('Commission', 'العمولة')} ${n3(S.comm)} · ${S.inc ? Math.round(S.comm / S.inc * 100) : 0}%</div></div>
+        <div class="tw"><table><thead><tr><th>${t('Branch', 'الفرع')}</th><th></th><th class="n">${t('Income', 'الدخل')}</th><th class="n">${t('Share', 'النسبة')}</th><th class="n">${t('Trans', 'العدد')}</th><th class="n">${t('Per trans', 'للحوالة')}</th><th class="n">${t('Avg KWD', 'متوسط د.ك')}</th><th class="n">${t('Margin', 'الهامش')}</th><th class="n">${t('vs previous', 'مقابل السابق')}</th></tr></thead>
+        <tbody>${rows.map((r) => { const p = pv(r.n), c = p && p.inc ? ((r.inc - p.inc) / p.inc) * 100 : null; return `<tr><td><b>${esc(nice(r.n))}</b></td><td style="width:28%"><div class="bw"><i style="width:${(r.inc / mx * 100).toFixed(1)}%"></i></div></td><td class="n"><b>${n3(r.inc)}</b></td><td class="n">${S.inc ? (r.inc / S.inc * 100).toFixed(1) : 0}%</td><td class="n">${r.tr}</td><td class="n">${r.tr ? n3(r.inc / r.tr) : '—'}</td><td class="n">${r.tr ? n0(r.lcy / r.tr) : '—'}</td><td class="n">${r.lcy ? (r.inc / r.lcy * 100).toFixed(2) + '%' : '—'}</td><td class="n">${c == null ? '—' : `<span class="${c >= 0 ? 'up' : 'dn'}">${c >= 0 ? '▲' : '▼'} ${Math.abs(c).toFixed(0)}%</span>`}</td></tr>`; }).join('')}</tbody>
+        <tfoot><tr><td>${t('Total', 'المجموع')} · ${rows.length} ${t('branches', 'فرع')}</td><td></td><td class="n">${n3(S.inc)}</td><td class="n">100%</td><td class="n">${S.tr}</td><td class="n">${n3(per)}</td><td class="n">${S.tr ? n0(S.lcy / S.tr) : '—'}</td><td class="n">${S.lcy ? (S.inc / S.lcy * 100).toFixed(2) + '%' : ''}</td><td class="n">${PS && PS.inc ? `<span class="${S.inc >= PS.inc ? 'up' : 'dn'}">${S.inc >= PS.inc ? '▲' : '▼'} ${Math.abs((S.inc - PS.inc) / PS.inc * 100).toFixed(0)}%</span>` : '—'}</td></tr></tfoot></table></div>
+        <div class="note">${t('Saved by', 'حفظه')} ${esc(D.day.by)} · ${t('Bank charges', 'رسوم البنك')} ${n3(S.bank)} · ${t('VAT', 'الضريبة')} ${n3(S.vat)} · ${t('Total amount', 'المبلغ الكلي')} ${n3(S.tot)}</div></div>
+      </div><div>
+      <div class="card"><div class="ch"><h2>📌 ${t('Notes', 'الملاحظات')}</h2></div><ul class="nt">${D.notes.map((x) => `<li class="${x.warn ? 'w' : ''}">${esc(AR ? x.ar : x.en)}</li>`).join('') || `<li>${t('—', '—')}</li>`}</ul>
+        ${D.idx.filter((x) => x < D.d).length < 3 ? `<div class="note">${t('Comparing each branch with its own average starts after 3 saved days.', 'مقارنة كل فرع بمتوسطه تبدأ بعد 3 أيام محفوظة.')}</div>` : ''}</div>
+      <div class="card"><div class="ch"><h2>📲 ${t('Send to the general manager', 'إرسال للمدير العام')}</h2></div><div style="padding:12px 16px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn w" id="pic">🖼 ${t('Picture', 'الصورة')}</button><button class="btn wa" id="wa">🟢 ${t('WhatsApp text', 'نص واتساب')}</button><button class="btn" id="cp">📋 ${t('Copy text', 'انسخ النص')}</button></div>
+        <div class="note">${t('The picture opens the share window (choose WhatsApp and the manager). Nothing is sent by itself.', 'الصورة تفتح نافذة المشاركة (تختار واتساب والمدير). ما ينرسل شي لحاله.')}</div></div>
+      </div></div>`;
+    $('pic').onclick = () => dayPic(); $('wa').onclick = () => window.open('https://wa.me/?text=' + encodeURIComponent(dayText()), '_blank'); $('cp').onclick = async () => { try { await navigator.clipboard.writeText(dayText()); toast(t('Copied', 'انتسخ')); } catch (e) { prompt('', dayText()); } };
+  }
+  function dayText() {
+    const S = D.day.sum, PS = D.prev && D.prev.sum, rows = [...D.day.rows].sort((a, b) => b.inc - a.inc), pc = (a, b) => (b ? ` (${a >= b ? '▲' : '▼'}${Math.abs((a - b) / b * 100).toFixed(1)}%)` : '');
+    const L = AR ? [`📊 *نتائج الحوالات — ${wd(D.d)} ${dd(D.d)}*`, '', `عدد الحوالات: *${n0(S.tr)}*${pc(S.tr, PS && PS.tr)}`, `المبلغ: *${n0(S.lcy)} د.ك*${pc(S.lcy, PS && PS.lcy)}`, `إجمالي الدخل: *${n3(S.inc)} د.ك*${pc(S.inc, PS && PS.inc)}`, `فرق العملة ${n3(S.exv)} · العمولة ${n3(S.comm)}`, `الدخل للحوالة ${n3(S.tr ? S.inc / S.tr : 0)} · الهامش ${S.lcy ? (S.inc / S.lcy * 100).toFixed(2) : 0}%`, '', `*أعلى الفروع:*`, ...rows.slice(0, 5).map((r, i) => `${i + 1}. ${nice(r.n)}: ${n3(r.inc)} (${r.tr})`), '', `الشهر لين اليوم (${D.mtd.days} يوم): ${n3(D.mtd.inc)} د.ك`, '', `*ملاحظات:*`, ...D.notes.slice(0, 6).map((x) => '• ' + x.ar)]
+      : [`📊 *Remittance results — ${wd(D.d)} ${dd(D.d)}*`, '', `Transactions: *${n0(S.tr)}*${pc(S.tr, PS && PS.tr)}`, `Amount: *${n0(S.lcy)} KWD*${pc(S.lcy, PS && PS.lcy)}`, `Total income: *${n3(S.inc)} KWD*${pc(S.inc, PS && PS.inc)}`, `Exchange difference ${n3(S.exv)} · Commission ${n3(S.comm)}`, `Income per transaction ${n3(S.tr ? S.inc / S.tr : 0)} · margin ${S.lcy ? (S.inc / S.lcy * 100).toFixed(2) : 0}%`, '', `*Top branches:*`, ...rows.slice(0, 5).map((r, i) => `${i + 1}. ${nice(r.n)}: ${n3(r.inc)} (${r.tr})`), '', `Month to date (${D.mtd.days} days): ${n3(D.mtd.inc)} KWD`, '', `*Notes:*`, ...D.notes.slice(0, 6).map((x) => '• ' + x.en)];
+    return L.join('\n');
+  }
+
+  // ---------- pictures (canvas) ----------
+  async function share(cv, name) {
+    let blob = await new Promise((ok) => cv.toBlob(ok, 'image/png')); const K = window.KIECO;
+    try { if (K && K.mark) blob = await K.mark(blob, 'Finance'); } catch (e) {}
+    const r = K && K.waImage ? await K.waImage(blob, name).catch(() => 'failed') : 'failed';
+    if (r === 'failed') { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); }
+  }
+  function picBase(H, title, sub) {
+    const W = 1080, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
+    g.fillStyle = '#ffffff'; g.fillRect(0, 0, W, H); const gr = g.createLinearGradient(0, 0, W, 0); gr.addColorStop(0, '#0b1f5c'); gr.addColorStop(1, '#1d3a9a'); g.fillStyle = gr; g.fillRect(0, 0, W, 170);
+    g.fillStyle = '#f7c21e'; g.fillRect(0, 170, W, 6); g.direction = AR ? 'rtl' : 'ltr';
+    const X = (x) => (AR ? W - x : x), S0 = AR ? 'right' : 'left', E0 = AR ? 'left' : 'right', FN = (w, s) => `${w} ${s}px Cairo, Tahoma, sans-serif`;
+    g.textAlign = S0; g.fillStyle = '#fff'; g.font = FN(900, 46); g.fillText(title, X(56), 82); g.fillStyle = '#c9d6f3'; g.font = FN(700, 26); g.fillText(sub, X(56), 130);
+    return { cv, g, W, X, S0, E0, FN };
+  }
+  function tiles(P, y, L) { const { g, X, S0, FN } = P, w = 230, gap = 16; L.forEach(([lbl, val, sub, col], i) => { const x0 = 56 + i * (w + gap), x = AR ? 1080 - x0 - w : x0; g.fillStyle = '#f4f7fc'; g.beginPath(); g.roundRect(x, y, w, 128, 18); g.fill();
+    g.textAlign = S0; const tx = AR ? x + w - 18 : x + 18; g.fillStyle = '#64748b'; g.font = FN(800, 20); g.fillText(lbl, tx, y + 34); g.fillStyle = '#0f1b3d'; g.font = FN(900, 34); g.fillText(val, tx, y + 78); g.fillStyle = col || '#94a3b8'; g.font = FN(800, 19); g.fillText(sub || '', tx, y + 110); }); }
+  function bars(P, y, rows, tot, lbl) {
+    const { g, X, S0, E0, FN } = P, mx = Math.max(...rows.map((r) => r.inc), 1);
+    g.textAlign = S0; g.fillStyle = '#0f1b3d'; g.font = FN(900, 28); g.fillText(lbl, X(56), y); y += 22;
+    rows.forEach((r, i) => { const yy = y + i * 46; g.textAlign = S0; g.fillStyle = '#334155'; let fs = 21; const nm = nice(r.n); g.font = FN(800, fs); while (fs > 14 && g.measureText(nm).width > 262) { fs--; g.font = FN(800, fs); } g.fillText(nm, X(56), yy + 28);
+      const bx = 330, bw = 430, w = Math.max(4, (r.inc / mx) * bw); g.fillStyle = '#eef2f8'; g.beginPath(); g.roundRect(AR ? 1080 - bx - bw : bx, yy + 12, bw, 22, 6); g.fill(); g.fillStyle = i < 3 ? '#1d3a9a' : '#5b84e6'; g.beginPath(); g.roundRect(AR ? 1080 - bx - w : bx, yy + 12, w, 22, 6); g.fill();
+      g.textAlign = E0; g.fillStyle = '#0f1b3d'; g.font = FN(900, 21); g.fillText(n3(r.inc), X(930), yy + 30); g.fillStyle = '#64748b'; g.font = FN(800, 18); g.fillText(`${tot ? (r.inc / tot * 100).toFixed(1) : 0}% · ${r.tr}`, X(1026), yy + 30); });
+    return y + rows.length * 46;
+  }
+  function wrapText(g, s, x, y, maxW, lh) { const words = s.split(' '); let line = ''; for (const w of words) { const tt = line ? line + ' ' + w : w; if (g.measureText(tt).width > maxW && line) { g.fillText(line, x, y); y += lh; line = w; } else line = tt; } if (line) g.fillText(line, x, y); return y + lh; }
+  async function dayPic() {
+    const S = D.day.sum, PS = D.prev && D.prev.sum, rows = [...D.day.rows].sort((a, b) => b.inc - a.inc), notes = D.notes.slice(0, 6);
+    const H = 176 + 40 + 128 + 40 + 60 + 40 + rows.length * 46 + 70 + notes.length * 60 + 90;
+    const P = picBase(H, t('Daily remittance results', 'نتائج الحوالات اليومية'), `${wd(D.d)} ${dd(D.d)} · ${rows.length} ${t('branches', 'فرع')}`), { g, X, S0, FN } = P;
+    const cg = (a, b) => (b ? `${a >= b ? '▲' : '▼'} ${Math.abs((a - b) / b * 100).toFixed(1)}% ${t('vs prev.', 'عن السابق')}` : ''), cc = (a, b) => (b ? (a >= b ? '#15803d' : '#b91c1c') : '#94a3b8');
+    tiles(P, 216, [[t('Transactions', 'عدد الحوالات'), n0(S.tr), cg(S.tr, PS && PS.tr), cc(S.tr, PS && PS.tr)], [t('Amount (KWD)', 'المبلغ (د.ك)'), n0(S.lcy), cg(S.lcy, PS && PS.lcy), cc(S.lcy, PS && PS.lcy)], [t('Income (KWD)', 'الدخل (د.ك)'), n3(S.inc), cg(S.inc, PS && PS.inc), cc(S.inc, PS && PS.inc)], [t('Per transaction', 'للحوالة'), n3(S.tr ? S.inc / S.tr : 0), `${t('margin', 'الهامش')} ${S.lcy ? (S.inc / S.lcy * 100).toFixed(2) : 0}%`]]);
+    let y = 216 + 128 + 50; const ex = S.inc ? S.exv / S.inc : 0.5, bw = 968, w1 = Math.round(bw * ex);
+    g.fillStyle = '#1d3a9a'; g.beginPath(); g.roundRect(AR ? 1080 - 56 - w1 : 56, y, w1 - 2, 44, 10); g.fill(); g.fillStyle = '#f59e0b'; g.beginPath(); g.roundRect(AR ? 56 : 56 + w1 + 2, y, bw - w1 - 2, 44, 10); g.fill();
+    g.fillStyle = '#fff'; g.font = FN(800, 20); g.textAlign = S0; g.fillText(`${t('Exchange difference', 'فرق العملة')} ${n3(S.exv)} · ${Math.round(ex * 100)}%`, X(74), y + 29); g.fillText(`${t('Commission', 'العمولة')} ${Math.round((1 - ex) * 100)}%`, X(56 + w1 + 18), y + 29);
+    y += 44 + 70; y = bars(P, y, rows, S.inc, t('Income by branch', 'الدخل حسب الفرع'));
+    y += 50; g.textAlign = S0; g.fillStyle = '#0f1b3d'; g.font = FN(900, 28); g.fillText('📌 ' + t('Notes', 'الملاحظات'), X(56), y); y += 44; g.font = FN(700, 21);
+    notes.forEach((x) => { g.fillStyle = x.warn ? '#b45309' : '#1e293b'; y = wrapText(g, '• ' + (AR ? x.ar : x.en), X(64), y, 950, 30) + 4; });
+    g.fillStyle = '#94a3b8'; g.font = FN(700, 18); g.fillText(`${t('Month to date', 'الشهر لين اليوم')}: ${n3(D.mtd.inc)} ${t('KWD', 'د.ك')} · ${D.mtd.days} ${t('days', 'يوم')}`, X(56), H - 30);
+    await share(P.cv, `remittance-${D.d}.png`);
+  }
+
+  // ---------- month view ----------
+  async function loadMonth() {
+    M = await api('?m=' + CUR_M); drawBar(); const app = $('app');
+    if (!M.days.length) { app.innerHTML = `<div class="card"><div class="none">${t('No days saved in ', 'ما فيه أيام محفوظة في ')}${mm(CUR_M)}</div></div>`; return; }
+    const S = M.total, PV = M.prev, avg = (o) => (o && o.days ? o.inc / o.days : null), mx = Math.max(...M.days.map((x) => x.inc), 1), BR = M.branches, bmx = Math.max(...BR.map((b) => b.inc), 1);
+    const W = 900, H = 240, bw = Math.max(6, Math.min(40, (W - 40) / M.days.length - 6));
+    const svg = `<svg class="ch2" viewBox="0 0 ${W} ${H + 40}">${[0.25, 0.5, 0.75, 1].map((f) => `<line x1="30" x2="${W}" y1="${H - f * (H - 20)}" y2="${H - f * (H - 20)}" stroke="#eef2f7"/><text x="26" y="${H - f * (H - 20) + 4}" font-size="11" fill="#94a3b8" text-anchor="end">${Math.round(mx * f)}</text>`).join('')}
+      ${M.days.map((x, i) => { const h = (x.inc / mx) * (H - 20), cx = 40 + i * ((W - 40) / M.days.length); return `<g><title>${dd(x.d)} · ${n3(x.inc)} · ${x.tr}</title><rect x="${cx}" y="${H - h}" width="${bw}" height="${h}" rx="4" fill="#2a5bd7"/><text x="${cx + bw / 2}" y="${H + 16}" font-size="11" fill="#64748b" text-anchor="middle">${x.d.slice(8)}</text></g>`; }).join('')}<line x1="30" x2="${W}" y1="${H}" y2="${H}" stroke="#cbd5e1"/></svg>`;
+    app.innerHTML = `<div class="k"><div class="t"><small>${t('Days saved', 'أيام محفوظة')}</small><b>${S.days}</b><em>${mm(CUR_M)}</em></div><div class="t"><small>${t('Transactions', 'الحوالات')}</small><b>${n0(S.tr)}</b><em>${n0(S.tr / S.days)} ${t('a day', 'باليوم')}</em></div><div class="t"><small>${t('Amount (KWD)', 'المبلغ (د.ك)')}</small><b>${n0(S.lcy)}</b><em>${t('margin', 'الهامش')} ${S.lcy ? (S.inc / S.lcy * 100).toFixed(2) : 0}%</em></div>
+      <div class="t"><small>${t('Total income (KWD)', 'إجمالي الدخل (د.ك)')}</small><b>${n3(S.inc)}</b>${ch(avg(S), avg(PV), t('per day vs last month', 'باليوم مقابل الشهر اللي فات'))}</div><div class="t"><small>${t('Income per day', 'الدخل باليوم')}</small><b>${n3(avg(S))}</b><em>${t('exchange diff.', 'فرق العملة')} ${S.inc ? Math.round(S.exv / S.inc * 100) : 0}% · ${t('commission', 'العمولة')} ${S.inc ? Math.round(S.comm / S.inc * 100) : 0}%</em></div></div>
+      <div class="card"><div class="ch"><h2>📈 ${t('Income per day', 'الدخل لكل يوم')} · ${mm(CUR_M)}</h2><button class="btn w" id="mpic">🖼 ${t('Month picture', 'صورة الشهر')}</button></div><div style="padding:10px 16px">${svg}</div></div>
+      <div class="card"><div class="ch"><h2>🏆 ${t('Branches this month', 'الفروع هالشهر')}</h2></div><div class="tw"><table><thead><tr><th>#</th><th>${t('Branch', 'الفرع')}</th><th></th><th class="n">${t('Income', 'الدخل')}</th><th class="n">${t('Share', 'النسبة')}</th><th class="n">${t('Trans', 'العدد')}</th><th class="n">${t('Per day', 'باليوم')}</th><th class="n">${t('Per trans', 'للحوالة')}</th><th class="n">${t('Margin', 'الهامش')}</th><th class="n">${t('Days', 'الأيام')}</th></tr></thead>
+      <tbody>${BR.map((b, i) => `<tr><td>${i + 1}</td><td><b>${esc(nice(b.n))}</b></td><td style="width:24%"><div class="bw"><i style="width:${(b.inc / bmx * 100).toFixed(1)}%"></i></div></td><td class="n"><b>${n3(b.inc)}</b></td><td class="n">${S.inc ? (b.inc / S.inc * 100).toFixed(1) : 0}%</td><td class="n">${n0(b.tr)}</td><td class="n">${n3(b.inc / b.days)}</td><td class="n">${b.tr ? n3(b.inc / b.tr) : '—'}</td><td class="n">${b.lcy ? (b.inc / b.lcy * 100).toFixed(2) + '%' : '—'}</td><td class="n">${b.days}</td></tr>`).join('')}</tbody></table></div></div>`;
+    $('mpic').onclick = () => monthPic();
+  }
+  async function monthPic() {
+    const S = M.total, BR = M.branches, H = 176 + 40 + 128 + 60 + 300 + 80 + BR.length * 46 + 80;
+    const P = picBase(H, t('Monthly remittance results', 'نتائج الحوالات الشهرية'), `${mm(CUR_M)} · ${S.days} ${t('days', 'يوم')} · ${BR.length} ${t('branches', 'فرع')}`), { g, X, S0, FN } = P;
+    const pa = M.prev && M.prev.days ? M.prev.inc / M.prev.days : 0, ca = S.inc / S.days;
+    tiles(P, 216, [[t('Transactions', 'الحوالات'), n0(S.tr), `${n0(S.tr / S.days)} ${t('a day', 'باليوم')}`], [t('Amount (KWD)', 'المبلغ (د.ك)'), n0(S.lcy), `${t('margin', 'الهامش')} ${S.lcy ? (S.inc / S.lcy * 100).toFixed(2) : 0}%`], [t('Income (KWD)', 'الدخل (د.ك)'), n3(S.inc), pa ? `${ca >= pa ? '▲' : '▼'} ${Math.abs((ca - pa) / pa * 100).toFixed(1)}% ${t('per day', 'باليوم')}` : '', pa ? (ca >= pa ? '#15803d' : '#b91c1c') : null], [t('Income per day', 'الدخل باليوم'), n3(ca), '']]);
+    let y = 216 + 128 + 60; g.textAlign = S0; g.fillStyle = '#0f1b3d'; g.font = FN(900, 28); g.fillText(t('Income per day', 'الدخل لكل يوم'), X(56), y); y += 20;
+    const mx = Math.max(...M.days.map((x) => x.inc), 1), n = M.days.length, step = 968 / n, bw = Math.max(6, Math.min(44, step - 8));
+    M.days.forEach((x, i) => { const h = (x.inc / mx) * 220, cx0 = 56 + i * step, cx = AR ? 1080 - cx0 - bw : cx0; g.fillStyle = '#2a5bd7'; g.beginPath(); g.roundRect(cx, y + 230 - h, bw, h, 5); g.fill(); g.fillStyle = '#64748b'; g.font = FN(700, 15); g.textAlign = 'center'; g.fillText(x.d.slice(8), cx + bw / 2, y + 256); });
+    y += 300; bars(P, y, BR, S.inc, t('Branches this month', 'الفروع هالشهر'));
+    await share(P.cv, `remittance-${CUR_M}.png`);
+  }
+
+  // ---------- top bar ----------
+  function drawBar() {
+    const b = $('bar'), idx = (D && D.idx) || [];
+    b.innerHTML = `<div class="seg"><button data-v="day" class="${VIEW === 'day' ? 'on' : ''}">${t('Day', 'اليوم')}</button><button data-v="month" class="${VIEW === 'month' ? 'on' : ''}">${t('Month', 'الشهر')}</button></div>
+      ${VIEW === 'day' ? `<select class="in" id="dSel">${(idx.includes(CUR_D) || !CUR_D ? idx : [CUR_D, ...idx]).map((d) => `<option value="${d}" ${d === CUR_D ? 'selected' : ''}>${wd(d)} ${dd(d)}</option>`).join('') || `<option>—</option>`}</select>`
+        : `<select class="in" id="mSel">${[...new Set([CUR_M, ...((M && M.months) || [])])].sort().reverse().map((m) => `<option value="${m}" ${m === CUR_M ? 'selected' : ''}>${mm(m)}</option>`).join('')}</select>`}
+      <button class="btn w" id="ent">📥 ${t('Enter a day', 'إدخال يوم')}</button>${VIEW === 'day' && D && D.day ? `<button class="btn" id="edt">✏ ${t('Edit', 'تعديل')}</button><button class="btn r" id="del">🗑</button>` : ''}`;
+    b.querySelectorAll('[data-v]').forEach((x) => (x.onclick = () => { VIEW = x.dataset.v; go(); }));
+    if ($('dSel')) $('dSel').onchange = (e) => { CUR_D = e.target.value; go(); }; if ($('mSel')) $('mSel').onchange = (e) => { CUR_M = e.target.value; go(); };
+    $('ent').onclick = () => entry(); if ($('edt')) $('edt').onclick = () => entry(D.d, D.day.rows);
+    if ($('del')) $('del').onclick = async () => { if (!confirm(t('Delete the report of ', 'تحذف تقرير يوم ') + dd(D.d) + '?')) return; try { await api('', { act: 'del', d: D.d }); CUR_D = ''; toast(t('Deleted', 'انحذف')); go(); } catch (e) { alert(e.message); } };
+  }
+  async function go() { try { history.replaceState(null, '', VIEW === 'month' ? '?m=' + CUR_M : CUR_D ? '?d=' + CUR_D : location.pathname); if (VIEW === 'month') { if (!D) D = await api(''); await loadMonth(); } else await loadDay(); } catch (e) { $('app').innerHTML = `<div class="card"><div class="none">${esc(e.message)}</div></div>`; } }
+
+  // ---------- reading the report ----------
+  const MON = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+  function dateIn(txt) { let m = /from\s+(\d{1,2})[\/\-\s]([A-Za-z]{3})[\/\-\s](\d{4})/i.exec(txt); if (m && MON[m[2].toLowerCase()]) return `${m[3]}-${p2(MON[m[2].toLowerCase()])}-${p2(m[1])}`;
+    m = /from\s+(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})/i.exec(txt); return m ? `${m[3]}-${p2(m[2])}-${p2(m[1])}` : ''; }
+  const isNum = (s) => /^-?\(?[\d,]*\.?\d+\)?$/.test(s) && /\d/.test(s);
+  const num = (s) => { const neg = /^\(.*\)$/.test(s) || s.startsWith('-'); const v = parseFloat(s.replace(/[(),\-]/g, '')); return neg ? -v : v; };
+  // the report has 9 numbers per row: trans, FX, KWD, bank charges, commission, ex. var, VAT, total income, total amount.
+  // Words before them are the branch name (a name split over two lines is joined); runs of other numbers (page numbers…) are dropped.
+  const HDR = new Set('remittance summary for the period from to parameter: transaction type: active transactions description no of trans fx amount lcy bank charges comm. ex.var ex. var vat total income'.split(' '));
+  function parse(txt) {
+    const toks = String(txt).replace(/\u00a0/g, ' ').split(/[\s\t]+/).filter(Boolean), rows = []; let name = [], run = [], grand = null;
+    const flush = () => {
+      if (run.length >= 9) { const vals = run.slice(-9).map(num), extra = run.slice(0, run.length - 9); let n = name.concat(extra).join(' ').replace(/\s+/g, ' ').trim();
+        { const w = n.split(' '); while (w.length && HDR.has(w[0].toLowerCase())) w.shift(); n = w.join(' '); }
+        n = n.replace(/[:]+$/, '').trim();
+        const cont = /^(\([^)]*\))\s*(.*)$/.exec(n); if (cont && rows.length) { rows[rows.length - 1].n += ' ' + cont[1]; n = cont[2].trim(); }   // "(FAHAHEEL)" belongs to the row above
+        const o = { n }; F.forEach((k, i) => (o[k] = vals[i]));
+        if (/grand\s*total/i.test(n)) grand = o; else if (n && !/^(page|printed|run date)/i.test(n)) rows.push(o); name = []; }
+      else if (run.length) name = []; run = []; };
+    for (const tk of toks) { if (isNum(tk)) run.push(tk); else { if (run.length) flush(); if (/^\d{1,2}\/[A-Za-z]{3}\/\d{4}$|^\d{1,2}[\/.]\d{1,2}[\/.]\d{2,4}$|^\d{1,2}:\d{2}/.test(tk)) { name = []; continue; } name.push(tk); } }
+    if (run.length) flush();
+    // a row whose name is only "(FAHAHEEL)" etc. continues the previous one
+    return { rows, grand, d: dateIn(txt) };
+  }
+  // .xlsx without a library: unzip with the browser, read shared strings + the first sheet
+  async function readXlsx(file) {
+    const buf = new Uint8Array(await file.arrayBuffer()), dv = new DataView(buf.buffer); let e = buf.length - 22; while (e > 0 && dv.getUint32(e, true) !== 0x06054b50) e--; if (e <= 0) throw new Error('Not an Excel (.xlsx) file');
+    const cnt = dv.getUint16(e + 10, true); let p = dv.getUint32(e + 16, true); const files = {};
+    for (let i = 0; i < cnt; i++) { const meth = dv.getUint16(p + 10, true), csz = dv.getUint32(p + 20, true), nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), lo = dv.getUint32(p + 42, true); const nm = new TextDecoder().decode(buf.subarray(p + 46, p + 46 + nl)); files[nm] = { meth, csz, lo }; p += 46 + nl + xl + cl; }
+    const get = async (nm) => { const f = files[nm]; if (!f) return ''; const l = f.lo, s = l + 30 + dv.getUint16(l + 26, true) + dv.getUint16(l + 28, true), raw = buf.subarray(s, s + f.csz); if (f.meth === 0) return new TextDecoder().decode(raw);
+      const ds = new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw')); return await new Response(ds).text(); };
+    const X = (s) => new DOMParser().parseFromString(s, 'application/xml'), ss = [...X(await get('xl/sharedStrings.xml') || '<a/>').getElementsByTagName('si')].map((si) => [...si.getElementsByTagName('t')].map((x) => x.textContent).join(''));
+    const sheet = Object.keys(files).filter((k) => /^xl\/worksheets\/sheet\d+\.xml$/.test(k)).sort()[0]; if (!sheet) throw new Error('No sheet found');
+    const doc = X(await get(sheet)); return [...doc.getElementsByTagName('row')].map((r) => [...r.getElementsByTagName('c')].map((c) => { const v = c.getElementsByTagName('v')[0], is = c.getElementsByTagName('is')[0]; const tp = c.getAttribute('t'); return tp === 's' ? ss[+v.textContent] || '' : tp === 'inlineStr' ? (is ? is.textContent : '') : v ? v.textContent : ''; }).filter((x) => x !== '').join(' ')).join('\n');
+  }
+
+  // ---------- the entry window ----------
+  function entry(d0, rows0) {
+    const md = document.createElement('div'); md.className = 'md'; document.body.appendChild(md);
+    let rows = rows0 ? rows0.map((r) => ({ ...r })) : [], grand = null, mode = rows0 ? 'type' : 'paste', d = d0 || today();
+    const close = () => md.remove();
+    const draw = () => {
+      const S = sumOf(rows), chk = grand ? F.filter((k) => k !== 'vat' && Math.abs(S[k] - grand[k]) > (k === 'tr' ? 0 : 0.011)) : null;
+      md.innerHTML = `<div class="mc"><div class="mh"><h3>📥 ${t('Enter a day', 'إدخال يوم')}</h3><button class="btn" id="x">✕</button></div><div class="mb">
+        <label style="font-weight:800;font-size:13px">${t('Report date', 'تاريخ التقرير')} <input type="date" class="in" id="dt" value="${d}"></label>
+        <div class="tabs"><button data-m="paste" class="${mode === 'paste' ? 'on' : ''}">📋 ${t('Paste from PDF', 'لصق من الـ PDF')}</button><button data-m="file" class="${mode === 'file' ? 'on' : ''}">📄 ${t('Excel / CSV file', 'ملف Excel / CSV')}</button><button data-m="type" class="${mode === 'type' ? 'on' : ''}">⌨ ${t('Type', 'كتابة')}</button></div>
+        ${mode === 'paste' ? `<div class="note" style="padding:0 0 6px">${t('Open the PDF, select all (Ctrl+A), copy (Ctrl+C) and paste here (Ctrl+V).', 'افتح الـ PDF، حدد الكل (Ctrl+A)، انسخ (Ctrl+C)، والصق هنا (Ctrl+V).')}</div><textarea class="in" id="tx" placeholder="Remittance Summary…"></textarea><div style="margin-top:6px"><button class="btn g" id="rd">🔎 ${t('Read', 'اقرأ')}</button></div>`
+          : mode === 'file' ? `<div class="note" style="padding:0 0 6px">${t('The report saved as Excel (.xlsx) or CSV. (Old .xls: open it in Excel and save as .xlsx.)', 'التقرير محفوظ Excel (.xlsx) أو CSV. (ملف .xls القديم: افتحه في Excel واحفظه .xlsx.)')}</div><input type="file" id="fl" accept=".xlsx,.csv,.txt">`
+          : `<div class="note" style="padding:0 0 6px">${t('Type or fix the numbers below.', 'اكتب أو صحّح الأرقام تحت.')} <button class="btn" id="addr" style="height:26px">＋ ${t('Branch', 'فرع')}</button> ${!rows.length && D && D.idx && D.idx.length ? `<button class="btn" id="last" style="height:26px">↺ ${t('Branches of the last report', 'فروع آخر تقرير')}</button>` : ''}</div>`}
+        ${rows.length ? `<div class="chk ${chk == null ? 'x' : chk.length ? 'bad' : 'ok'}">${chk == null ? `${rows.length} ${t('branches read', 'فرع انقرأ')} · ${t('no Grand Total to check against', 'ما فيه Grand Total نطابق عليه')}` : chk.length ? `⚠ ${t('Does not match the Grand Total in: ', 'ما يطابق الـ Grand Total في: ')}${chk.map((k) => COLS.find((c) => c[0] === k)[AR ? 2 : 1] + ` (${n3(S[k])} ≠ ${n3(grand[k])})`).join(', ')}` : `✓ ${rows.length} ${t('branches — matches the Grand Total', 'فرع — يطابق الـ Grand Total')} (${S.tr} · ${n3(S.inc)})`}</div>
+          <div class="tw rv"><table><thead><tr><th>${t('Branch', 'الفرع')}</th>${COLS.map((c) => `<th class="n">${AR ? c[2] : c[1]}</th>`).join('')}<th></th></tr></thead><tbody>${rows.map((r, i) => `<tr><td><input class="nm" data-i="${i}" data-k="n" value="${esc(r.n)}"></td>${F.map((k) => `<td><input data-i="${i}" data-k="${k}" value="${r[k]}" inputmode="decimal"></td>`).join('')}<td><button class="btn r" data-rm="${i}" style="height:26px;padding:0 8px">✕</button></td></tr>`).join('')}</tbody>
+          <tfoot><tr><td>${t('Total', 'المجموع')}</td>${F.map((k) => `<td class="n">${k === 'tr' ? S[k] : n3(S[k])}</td>`).join('')}<td></td></tr></tfoot></table></div>` : ''}
+        <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn" id="cn">${t('Cancel', 'إلغاء')}</button><button class="btn g" id="sv" ${rows.length ? '' : 'disabled'}>💾 ${t('Save', 'احفظ')}</button></div></div></div>`;
+      $('x').onclick = close; $('cn').onclick = close; $('dt').onchange = (e) => (d = e.target.value);
+      md.querySelectorAll('[data-m]').forEach((b) => (b.onclick = () => { mode = b.dataset.m; draw(); }));
+      const got = (txt) => { const p = parse(txt); if (!p.rows.length) return alert(t('No branch rows found. Check that you copied the whole table.', 'ما لقيت صفوف فروع. تأكد إنك نسخت الجدول كامل.')); rows = p.rows; grand = p.grand; if (p.d) d = p.d; mode = 'type'; draw(); };
+      if ($('rd')) $('rd').onclick = () => got($('tx').value);
+      if ($('fl')) $('fl').onchange = async (e) => { const f = e.target.files[0]; if (!f) return; try { got(/\.xlsx$/i.test(f.name) ? await readXlsx(f) : (await f.text()).replace(/[",;]/g, (c) => (c === '"' ? '' : ' '))); } catch (x) { alert(x.message); } };
+      if ($('addr')) $('addr').onclick = () => { rows.push({ n: '', ...Object.fromEntries(F.map((k) => [k, 0])) }); draw(); };
+      if ($('last')) $('last').onclick = async () => { try { const j = await api('?d=' + D.idx[0]); rows = j.day.rows.map((r) => ({ n: r.n, ...Object.fromEntries(F.map((k) => [k, 0])) })); draw(); } catch (e) { alert(e.message); } };
+      md.querySelectorAll('[data-i]').forEach((inp) => (inp.onchange = () => { const r = rows[+inp.dataset.i], k = inp.dataset.k; r[k] = k === 'n' ? inp.value.trim() : +String(inp.value).replace(/,/g, '') || 0; draw(); }));
+      md.querySelectorAll('[data-rm]').forEach((b) => (b.onclick = () => { rows.splice(+b.dataset.rm, 1); draw(); }));
+      $('sv').onclick = async () => { if (chk && chk.length && !confirm(t('The numbers do not match the Grand Total. Save anyway?', 'الأرقام ما تطابق الـ Grand Total. تحفظ على كل حال؟'))) return;
+        if (D && D.idx && D.idx.includes(d) && !rows0 && !confirm(t('A report for this day is already saved. Replace it?', 'فيه تقرير محفوظ لهاليوم. تبدله؟'))) return;
+        try { $('sv').disabled = true; await api('', { act: 'save', d, rows: rows.filter((r) => r.n) }); close(); toast(t('Saved', 'انحفظ')); CUR_D = d; VIEW = 'day'; go(); } catch (e) { $('sv').disabled = false; alert(e.message); } };
+      const tx = $('tx'); if (tx) tx.focus();
+    };
+    draw();
+  }
+  go();
+})();
+</script>
+<script src="/ms.js"></script>
+</body>
+</html>
