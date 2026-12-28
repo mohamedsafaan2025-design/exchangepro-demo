@@ -55,6 +55,8 @@
   .chk{border-radius:10px;padding:8px 12px;font-weight:800;font-size:13px;margin:10px 0}.chk.ok{background:#dcfce7;color:#166534}.chk.bad{background:#fee2e2;color:#991b1b}.chk.x{background:#f1f5f9;color:#475569}
   .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#0c1d55;color:#fff;padding:10px 18px;border-radius:12px;font-weight:800;z-index:9999}
   svg.ch2{display:block;width:100%;height:auto}
+  .ai{white-space:pre-wrap;font-size:13.5px;font-weight:700;line-height:1.75;padding:10px 16px 14px;color:#1e293b}.ai small{display:block;color:#94a3b8;font-size:11px;margin-top:6px}
+  .spin{display:inline-block;width:14px;height:14px;border:2px solid #c7d2fe;border-top-color:#1d3a9a;border-radius:50%;animation:sp 0.8s linear infinite;vertical-align:middle}@keyframes sp{to{transform:rotate(360deg)}}
   @media (max-width:1100px){.k{grid-template-columns:repeat(2,minmax(0,1fr))}.g2{grid-template-columns:1fr}}
   @media (max-width:700px){main{padding:18px 12px 100px}h1{font-size:23px}}
 </style>
@@ -110,15 +112,24 @@
       </div><div>
       <div class="card"><div class="ch"><h2>📌 ${t('Notes', 'الملاحظات')}</h2></div><ul class="nt">${D.notes.map((x) => `<li class="${x.warn ? 'w' : ''}">${esc(AR ? x.ar : x.en)}</li>`).join('') || `<li>${t('—', '—')}</li>`}</ul>
         ${D.idx.filter((x) => x < D.d).length < 3 ? `<div class="note">${t('Comparing each branch with its own average starts after 3 saved days.', 'مقارنة كل فرع بمتوسطه تبدأ بعد 3 أيام محفوظة.')}</div>` : ''}</div>
+      <div class="card"><div class="ch"><h2>🤖 ${t('AI analysis', 'تحليل الذكاء الاصطناعي')}</h2><button class="btn w" id="aiGo">${aiTxt() ? '↻ ' + t('Again', 'من جديد') : '✨ ' + t('Analyse', 'حلّل')}</button></div><div class="ai" id="aiOut">${aiTxt() ? esc(aiTxt()) + `<small>${t('Check the figures before sending. ', 'راجع الأرقام قبل الإرسال. ')}${esc((D.ai[AR ? 'ar' : 'en'] || {}).model || '').split('/').pop()}</small>` : `<span style="color:#64748b">${t('Writes a short brief for the manager from today and the 7 days before. It is added to the picture and the WhatsApp text.', 'يكتب ملخص قصير للمدير من اليوم والـ 7 أيام اللي قبله، وينضاف للصورة ونص الواتساب.')}</span>`}</div></div>
+      <div class="card"><div class="ch"><h2>💬 ${t('Ask about the numbers', 'اسأل عن الأرقام')}</h2></div><div style="padding:12px 16px;display:flex;gap:8px"><input class="in" id="askQ" style="flex:1" placeholder="${t('e.g. Which branch grew most this month?', 'مثلاً: أي فرع تحسّن أكثر هالشهر؟')}"><button class="btn g" id="askGo">${t('Ask', 'اسأل')}</button></div><div class="ai" id="askOut" style="padding-top:0"></div></div>
       <div class="card"><div class="ch"><h2>📲 ${t('Send to the general manager', 'إرسال للمدير العام')}</h2></div><div style="padding:12px 16px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn w" id="pic">🖼 ${t('Picture', 'الصورة')}</button><button class="btn wa" id="wa">🟢 ${t('WhatsApp text', 'نص واتساب')}</button><button class="btn" id="cp">📋 ${t('Copy text', 'انسخ النص')}</button></div>
         <div class="note">${t('The picture opens the share window (choose WhatsApp and the manager). Nothing is sent by itself.', 'الصورة تفتح نافذة المشاركة (تختار واتساب والمدير). ما ينرسل شي لحاله.')}</div></div>
       </div></div>`;
+    $('aiGo').onclick = async () => { const b = $('aiGo'), o = $('aiOut'); b.disabled = true; o.innerHTML = `<span class="spin"></span> ${t('Analysing…', 'جاري التحليل…')}`;
+      try { const j = await api('', { act: 'ai-note', d: D.d, lang: AR ? 'ar' : 'en' }); D.ai[AR ? 'ar' : 'en'] = { text: j.text, model: j.model }; loadDay(); } catch (e) { o.innerHTML = `<span style="color:#b91c1c">${esc(e.message)}</span>`; b.disabled = false; } };
+    const ask = async () => { const q = $('askQ').value.trim(), o = $('askOut'); if (!q) return; $('askGo').disabled = true; o.innerHTML = `<span class="spin"></span> ${t('Thinking…', 'جاري البحث…')}`;
+      try { const j = await api('', { act: 'ai-ask', q }); o.innerHTML = esc(j.text) + `<small>${t('From', 'من')} ${j.days} ${t('saved days. Check the figures.', 'يوم محفوظ. راجع الأرقام.')}</small>`; } catch (e) { o.innerHTML = `<span style="color:#b91c1c">${esc(e.message)}</span>`; } $('askGo').disabled = false; };
+    $('askGo').onclick = ask; $('askQ').onkeydown = (e) => { if (e.key === 'Enter') ask(); };
     $('pic').onclick = () => dayPic(); $('wa').onclick = () => window.open('https://wa.me/?text=' + encodeURIComponent(dayText()), '_blank'); $('cp').onclick = async () => { try { await navigator.clipboard.writeText(dayText()); toast(t('Copied', 'انتسخ')); } catch (e) { prompt('', dayText()); } };
   }
+  const aiTxt = () => (D && D.ai && D.ai[AR ? 'ar' : 'en'] && D.ai[AR ? 'ar' : 'en'].text) || '';
   function dayText() {
     const S = D.day.sum, PS = D.prev && D.prev.sum, rows = [...D.day.rows].sort((a, b) => b.inc - a.inc), pc = (a, b) => (b ? ` (${a >= b ? '▲' : '▼'}${Math.abs((a - b) / b * 100).toFixed(1)}%)` : '');
     const L = AR ? [`📊 *نتائج الحوالات — ${wd(D.d)} ${dd(D.d)}*`, '', `عدد الحوالات: *${n0(S.tr)}*${pc(S.tr, PS && PS.tr)}`, `المبلغ: *${n0(S.lcy)} د.ك*${pc(S.lcy, PS && PS.lcy)}`, `إجمالي الدخل: *${n3(S.inc)} د.ك*${pc(S.inc, PS && PS.inc)}`, `فرق العملة ${n3(S.exv)} · العمولة ${n3(S.comm)}`, `الدخل للحوالة ${n3(S.tr ? S.inc / S.tr : 0)} · الهامش ${S.lcy ? (S.inc / S.lcy * 100).toFixed(2) : 0}%`, '', `*أعلى الفروع:*`, ...rows.slice(0, 5).map((r, i) => `${i + 1}. ${nice(r.n)}: ${n3(r.inc)} (${r.tr})`), '', `الشهر لين اليوم (${D.mtd.days} يوم): ${n3(D.mtd.inc)} د.ك`, '', `*ملاحظات:*`, ...D.notes.slice(0, 6).map((x) => '• ' + x.ar)]
       : [`📊 *Remittance results — ${wd(D.d)} ${dd(D.d)}*`, '', `Transactions: *${n0(S.tr)}*${pc(S.tr, PS && PS.tr)}`, `Amount: *${n0(S.lcy)} KWD*${pc(S.lcy, PS && PS.lcy)}`, `Total income: *${n3(S.inc)} KWD*${pc(S.inc, PS && PS.inc)}`, `Exchange difference ${n3(S.exv)} · Commission ${n3(S.comm)}`, `Income per transaction ${n3(S.tr ? S.inc / S.tr : 0)} · margin ${S.lcy ? (S.inc / S.lcy * 100).toFixed(2) : 0}%`, '', `*Top branches:*`, ...rows.slice(0, 5).map((r, i) => `${i + 1}. ${nice(r.n)}: ${n3(r.inc)} (${r.tr})`), '', `Month to date (${D.mtd.days} days): ${n3(D.mtd.inc)} KWD`, '', `*Notes:*`, ...D.notes.slice(0, 6).map((x) => '• ' + x.en)];
+    if (aiTxt()) L.push('', AR ? '*🤖 التحليل:*' : '*🤖 Analysis:*', aiTxt());
     return L.join('\n');
   }
 
@@ -150,8 +161,9 @@
   function wrapText(g, s, x, y, maxW, lh) { const words = s.split(' '); let line = ''; for (const w of words) { const tt = line ? line + ' ' + w : w; if (g.measureText(tt).width > maxW && line) { g.fillText(line, x, y); y += lh; line = w; } else line = tt; } if (line) g.fillText(line, x, y); return y + lh; }
   async function dayPic() {
     const S = D.day.sum, PS = D.prev && D.prev.sum, rows = [...D.day.rows].sort((a, b) => b.inc - a.inc), notes = D.notes.slice(0, 6);
-    const H = 176 + 40 + 128 + 40 + 60 + 40 + rows.length * 46 + 70 + notes.length * 60 + 90;
-    const P = picBase(H, t('Daily remittance results', 'نتائج الحوالات اليومية'), `${wd(D.d)} ${dd(D.d)} · ${rows.length} ${t('branches', 'فرع')}`), { g, X, S0, FN } = P;
+    const AIL = aiTxt() ? aiTxt().split('\n').map((s) => s.trim()).filter(Boolean).slice(0, 9) : [];
+    const H = 176 + 40 + 128 + 40 + 60 + 40 + rows.length * 46 + 70 + notes.length * 60 + (AIL.length ? 90 + AIL.length * 64 : 0) + 90;
+    const P = picBase(H + 900, t('Daily remittance results', 'نتائج الحوالات اليومية'), `${wd(D.d)} ${dd(D.d)} · ${rows.length} ${t('branches', 'فرع')}`), { g, X, S0, FN } = P;
     const cg = (a, b) => (b ? `${a >= b ? '▲' : '▼'} ${Math.abs((a - b) / b * 100).toFixed(1)}% ${t('vs prev.', 'عن السابق')}` : ''), cc = (a, b) => (b ? (a >= b ? '#15803d' : '#b91c1c') : '#94a3b8');
     tiles(P, 216, [[t('Transactions', 'عدد الحوالات'), n0(S.tr), cg(S.tr, PS && PS.tr), cc(S.tr, PS && PS.tr)], [t('Amount (KWD)', 'المبلغ (د.ك)'), n0(S.lcy), cg(S.lcy, PS && PS.lcy), cc(S.lcy, PS && PS.lcy)], [t('Income (KWD)', 'الدخل (د.ك)'), n3(S.inc), cg(S.inc, PS && PS.inc), cc(S.inc, PS && PS.inc)], [t('Per transaction', 'للحوالة'), n3(S.tr ? S.inc / S.tr : 0), `${t('margin', 'الهامش')} ${S.lcy ? (S.inc / S.lcy * 100).toFixed(2) : 0}%`]]);
     let y = 216 + 128 + 50; const ex = S.inc ? S.exv / S.inc : 0.5, bw = 968, w1 = Math.round(bw * ex);
@@ -160,8 +172,10 @@
     y += 44 + 70; y = bars(P, y, rows, S.inc, t('Income by branch', 'الدخل حسب الفرع'));
     y += 50; g.textAlign = S0; g.fillStyle = '#0f1b3d'; g.font = FN(900, 28); g.fillText('📌 ' + t('Notes', 'الملاحظات'), X(56), y); y += 44; g.font = FN(700, 21);
     notes.forEach((x) => { g.fillStyle = x.warn ? '#b45309' : '#1e293b'; y = wrapText(g, '• ' + (AR ? x.ar : x.en), X(64), y, 950, 30) + 4; });
-    g.fillStyle = '#94a3b8'; g.font = FN(700, 18); g.fillText(`${t('Month to date', 'الشهر لين اليوم')}: ${n3(D.mtd.inc)} ${t('KWD', 'د.ك')} · ${D.mtd.days} ${t('days', 'يوم')}`, X(56), H - 30);
-    await share(P.cv, `remittance-${D.d}.png`);
+    if (AIL.length) { y += 36; g.fillStyle = '#0f1b3d'; g.font = FN(900, 28); g.fillText('🤖 ' + t('Analysis', 'التحليل'), X(56), y); y += 44; g.font = FN(700, 21); g.fillStyle = '#1e293b'; AIL.forEach((s) => { y = wrapText(g, /^[•\-*]/.test(s) ? '• ' + s.replace(/^[•\-*]\s*/, '') : s, X(64), y, 950, 30) + 4; }); }
+    y += 30; g.fillStyle = '#94a3b8'; g.font = FN(700, 18); g.fillText(`${t('Month to date', 'الشهر لين اليوم')}: ${n3(D.mtd.inc)} ${t('KWD', 'د.ك')} · ${D.mtd.days} ${t('days', 'يوم')}`, X(56), y);
+    const out = document.createElement('canvas'); out.width = 1080; out.height = Math.ceil(y + 40); out.getContext('2d').drawImage(P.cv, 0, 0);   // cut to what was drawn
+    await share(out, `remittance-${D.d}.png`);
   }
 
   // ---------- month view ----------
@@ -241,6 +255,9 @@
     const doc = X(await get(sheet)); return [...doc.getElementsByTagName('row')].map((r) => [...r.getElementsByTagName('c')].map((c) => { const v = c.getElementsByTagName('v')[0], is = c.getElementsByTagName('is')[0]; const tp = c.getAttribute('t'); return tp === 's' ? ss[+v.textContent] || '' : tp === 'inlineStr' ? (is ? is.textContent : '') : v ? v.textContent : ''; }).filter((x) => x !== '').join(' ')).join('\n');
   }
 
+  // a picture → JPEG, at most 2000 px wide, for the AI
+  async function shrink(f) { const bmp = await createImageBitmap(f), k = Math.min(1, 2000 / Math.max(bmp.width, bmp.height)), cv = document.createElement('canvas'); cv.width = Math.round(bmp.width * k); cv.height = Math.round(bmp.height * k);
+    const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(bmp, 0, 0, cv.width, cv.height); return cv.toDataURL('image/jpeg', 0.88); }
   // ---------- the entry window ----------
   function entry(d0, rows0) {
     const md = document.createElement('div'); md.className = 'md'; document.body.appendChild(md);
@@ -250,8 +267,9 @@
       const S = sumOf(rows), chk = grand ? F.filter((k) => k !== 'vat' && Math.abs(S[k] - grand[k]) > (k === 'tr' ? 0 : 0.011)) : null;
       md.innerHTML = `<div class="mc"><div class="mh"><h3>📥 ${t('Enter a day', 'إدخال يوم')}</h3><button class="btn" id="x">✕</button></div><div class="mb">
         <label style="font-weight:800;font-size:13px">${t('Report date', 'تاريخ التقرير')} <input type="date" class="in" id="dt" value="${d}"></label>
-        <div class="tabs"><button data-m="paste" class="${mode === 'paste' ? 'on' : ''}">📋 ${t('Paste from PDF', 'لصق من الـ PDF')}</button><button data-m="file" class="${mode === 'file' ? 'on' : ''}">📄 ${t('Excel / CSV file', 'ملف Excel / CSV')}</button><button data-m="type" class="${mode === 'type' ? 'on' : ''}">⌨ ${t('Type', 'كتابة')}</button></div>
+        <div class="tabs"><button data-m="paste" class="${mode === 'paste' ? 'on' : ''}">📋 ${t('Paste from PDF', 'لصق من الـ PDF')}</button><button data-m="file" class="${mode === 'file' ? 'on' : ''}">📄 ${t('Excel / CSV file', 'ملف Excel / CSV')}</button><button data-m="img" class="${mode === 'img' ? 'on' : ''}">📷 ${t('Picture (AI)', 'صورة (ذكاء اصطناعي)')}</button><button data-m="type" class="${mode === 'type' ? 'on' : ''}">⌨ ${t('Type', 'كتابة')}</button></div>
         ${mode === 'paste' ? `<div class="note" style="padding:0 0 6px">${t('Open the PDF, select all (Ctrl+A), copy (Ctrl+C) and paste here (Ctrl+V).', 'افتح الـ PDF، حدد الكل (Ctrl+A)، انسخ (Ctrl+C)، والصق هنا (Ctrl+V).')}</div><textarea class="in" id="tx" placeholder="Remittance Summary…"></textarea><div style="margin-top:6px"><button class="btn g" id="rd">🔎 ${t('Read', 'اقرأ')}</button></div>`
+          : mode === 'img' ? `<div class="note" style="padding:0 0 6px">${t('A clear, straight picture or screenshot of the report. The AI reads it; check the numbers against the Grand Total before saving.', 'صورة واضحة ومستقيمة أو لقطة شاشة للتقرير. الذكاء الاصطناعي يقرأها، وراجع الأرقام مع الـ Grand Total قبل الحفظ.')}</div><input type="file" id="im" accept="image/*"> <span id="imSt"></span>`
           : mode === 'file' ? `<div class="note" style="padding:0 0 6px">${t('The report saved as Excel (.xlsx) or CSV. (Old .xls: open it in Excel and save as .xlsx.)', 'التقرير محفوظ Excel (.xlsx) أو CSV. (ملف .xls القديم: افتحه في Excel واحفظه .xlsx.)')}</div><input type="file" id="fl" accept=".xlsx,.csv,.txt">`
           : `<div class="note" style="padding:0 0 6px">${t('Type or fix the numbers below.', 'اكتب أو صحّح الأرقام تحت.')} <button class="btn" id="addr" style="height:26px">＋ ${t('Branch', 'فرع')}</button> ${!rows.length && D && D.idx && D.idx.length ? `<button class="btn" id="last" style="height:26px">↺ ${t('Branches of the last report', 'فروع آخر تقرير')}</button>` : ''}</div>`}
         ${rows.length ? `<div class="chk ${chk == null ? 'x' : chk.length ? 'bad' : 'ok'}">${chk == null ? `${rows.length} ${t('branches read', 'فرع انقرأ')} · ${t('no Grand Total to check against', 'ما فيه Grand Total نطابق عليه')}` : chk.length ? `⚠ ${t('Does not match the Grand Total in: ', 'ما يطابق الـ Grand Total في: ')}${chk.map((k) => COLS.find((c) => c[0] === k)[AR ? 2 : 1] + ` (${n3(S[k])} ≠ ${n3(grand[k])})`).join(', ')}` : `✓ ${rows.length} ${t('branches — matches the Grand Total', 'فرع — يطابق الـ Grand Total')} (${S.tr} · ${n3(S.inc)})`}</div>
@@ -262,6 +280,8 @@
       md.querySelectorAll('[data-m]').forEach((b) => (b.onclick = () => { mode = b.dataset.m; draw(); }));
       const got = (txt) => { const p = parse(txt); if (!p.rows.length) return alert(t('No branch rows found. Check that you copied the whole table.', 'ما لقيت صفوف فروع. تأكد إنك نسخت الجدول كامل.')); rows = p.rows; grand = p.grand; if (p.d) d = p.d; mode = 'type'; draw(); };
       if ($('rd')) $('rd').onclick = () => got($('tx').value);
+      if ($('im')) $('im').onchange = async (e) => { const f = e.target.files[0]; if (!f) return; const st = $('imSt'); st.innerHTML = `<span class="spin"></span> ${t('Reading the picture… (up to a minute)', 'جاري قراءة الصورة… (لين دقيقة)')}`;
+        try { const img = await shrink(f), j = await api('', { act: 'ai-read', img }); rows = j.rows; grand = j.grand; if (j.d) d = j.d; mode = 'type'; draw(); } catch (x) { st.innerHTML = `<span style="color:#b91c1c">${esc(x.message)}</span>`; } };
       if ($('fl')) $('fl').onchange = async (e) => { const f = e.target.files[0]; if (!f) return; try { got(/\.xlsx$/i.test(f.name) ? await readXlsx(f) : (await f.text()).replace(/[",;]/g, (c) => (c === '"' ? '' : ' '))); } catch (x) { alert(x.message); } };
       if ($('addr')) $('addr').onclick = () => { rows.push({ n: '', ...Object.fromEntries(F.map((k) => [k, 0])) }); draw(); };
       if ($('last')) $('last').onclick = async () => { try { const j = await api('?d=' + D.idx[0]); rows = j.day.rows.map((r) => ({ n: r.n, ...Object.fromEntries(F.map((k) => [k, 0])) })); draw(); } catch (e) { alert(e.message); } };

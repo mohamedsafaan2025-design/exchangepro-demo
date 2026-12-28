@@ -46,6 +46,20 @@ function notesOf(rows0, prev0, hist0) {
   return N;
 }
 
+// 🤖 Cloudflare Workers AI (the site's free AI binding): try each model in turn
+const VISION = ['@cf/meta/llama-4-scout-17b-16e-instruct', '@cf/mistralai/mistral-small-3.1-24b-instruct', '@cf/google/gemma-3-12b-it'];
+const TEXT = ['@cf/meta/llama-4-scout-17b-16e-instruct', '@cf/meta/llama-3.3-70b-instruct-fp8-fast', '@cf/mistralai/mistral-small-3.1-24b-instruct'];
+const outText = (r) => { const x = r && (r.response ?? r.result?.response ?? r.choices?.[0]?.message?.content); return typeof x === 'string' ? x : x ? JSON.stringify(x) : ''; };
+async function aiRun(env, models, input) {
+  if (!env.AI || !env.AI.run) throw new Error('AI is not available on this site (no Workers AI binding)');
+  const errs = []; for (const m of models) { try { const r = await env.AI.run(m, input); const s = outText(r).trim(); if (s) return { text: s, model: m }; errs.push(m.split('/').pop() + ': empty'); } catch (e) { errs.push(m.split('/').pop() + ': ' + String(e && e.message || e).slice(0, 120)); } }
+  throw new Error('AI failed — ' + errs.join(' · '));
+}
+const jsonIn = (s) => { const a = s.indexOf('{'), b = s.lastIndexOf('}'); if (a < 0 || b < a) return null; try { return JSON.parse(s.slice(a, b + 1)); } catch (e) { return null; } };
+// a daily cap, so the free AI allowance is not used up by mistake
+async function aiQuota(env, co) { const k = `x:rem:aiq:${co}:${kwDay()}`, n = +(await kvGet(env, k)) || 0; if (n >= 80) return false; await kvPut(env, k, String(n + 1)); return true; }
+const csvOf = (d, rows) => rows.map((r) => [d, r.n, r.tr, Math.round(r.lcy), r3(r.comm), r3(r.exv), r3(r.inc)].join(',')).join('\n');
+
 export async function remitApi(req, env, me, url) {
   if (!me.admin) return J({ error: 'Admins only' }, 403);
   const co = me.co, idx = await idxOf(env, co);
@@ -66,7 +80,7 @@ export async function remitApi(req, env, me, url) {
     const mDays = idx.filter((x) => x.startsWith(d.slice(0, 7)) && x <= d), MR = []; for (const x of mDays) { const v = x === d ? cur : await dayOf(env, co, x); if (v) MR.push(...v.rows); }
     return J({ d, idx: idx.slice(0, 120), day: cur ? { rows: cur.rows, at: cur.at, by: cur.by, sum: sum(cur.rows) } : null,
       prev: prev ? { d: prevD, sum: sum(prev.rows), rows: prev.rows } : null, week: week ? { d: wk, sum: sum(week.rows) } : null,
-      mtd: { ...sum(MR), days: mDays.length }, notes: cur ? notesOf(cur.rows, prev, hist) : [] });
+      mtd: { ...sum(MR), days: mDays.length }, notes: cur ? notesOf(cur.rows, prev, hist) : [], ai: { ar: P(await kvGet(env, `x:rem:ai:${co}:${d}:ar`), null), en: P(await kvGet(env, `x:rem:ai:${co}:${d}:en`), null) } });
   }
   const b = await req.json().catch(() => ({}));
   if (b.act === 'save') {
@@ -77,9 +91,39 @@ export async function remitApi(req, env, me, url) {
     if (!idx.includes(d)) { idx.push(d); idx.sort().reverse(); await kvPut(env, `x:rem:idx:${co}`, idx.slice(0, 1200)); }
     return J({ ok: true, d });
   }
+  if (b.act === 'ai-read' || b.act === 'ai-note' || b.act === 'ai-ask') {
+    if (!(await aiQuota(env, co))) return J({ error: 'The AI limit for today is reached (80). Try tomorrow.' }, 429);
+    try {
+      if (b.act === 'ai-read') {
+        const img = String(b.img || ''); if (!/^data:image\/(png|jpe?g|webp);base64,/.test(img) || img.length > 4.5e6) return J({ error: 'Send a PNG or JPG picture (under 3 MB)' }, 400);
+        const prompt = 'This is a picture of a "Remittance Summary" report. Read the table exactly. Return ONLY JSON, no other text: {"date":"YYYY-MM-DD from the line For the period from","rows":[{"n":"branch name as written","tr":0,"fx":0,"lcy":0,"bank":0,"comm":0,"exv":0,"vat":0,"inc":0,"tot":0}],"grand":{"tr":0,"fx":0,"lcy":0,"bank":0,"comm":0,"exv":0,"vat":0,"inc":0,"tot":0}}. Columns in order: No Of Trans=tr, Fx Amount=fx, Lcy Amount=lcy, Bank Charges=bank, Comm. Amount=comm, Ex.Var=exv, VAT=vat, Total Income=inc, Total Amount=tot. Numbers without thousands commas, keep all decimals. One row per branch; a name on two lines is one name. Put the Grand Total line in "grand", not in rows.';
+        const r = await aiRun(env, VISION, { messages: [{ role: 'user', content: [{ type: 'text', text: prompt }, { type: 'image_url', image_url: { url: img } }] }], max_tokens: 4000, temperature: 0 });
+        const j = jsonIn(r.text); if (!j || !Array.isArray(j.rows) || !j.rows.length) return J({ error: 'The AI could not read a table from this picture. Try a clearer, straight picture.', raw: r.text.slice(0, 300) }, 422);
+        const g = j.grand && typeof j.grand === 'object' ? clean([{ n: 'g', ...j.grand }])[0] : null;
+        return J({ rows: clean(j.rows), grand: g, d: DAY.test(j.date || '') ? j.date : '', model: r.model });
+      }
+      if (b.act === 'ai-note') {
+        const d = String(b.d || ''), ar = b.lang !== 'en'; const cur = await dayOf(env, co, d); if (!cur) return J({ error: 'No report for this day' }, 404);
+        const older = idx.filter((x) => x < d).sort().reverse().slice(0, 7), H = []; for (const x of older) { const v = await dayOf(env, co, x); if (v) H.push(csvOf(x, v.rows)); }
+        const S = sum(cur.rows), sys = ar ? 'أنت محلل مالي في شركة صرافة وحوالات في الكويت. تكتب للمدير العام ملخص يومي قصير بالعربي الفصيح البسيط. استخدم الأرقام الموجودة فقط ولا تخترع أرقام أو أسباب أكيدة؛ إذا ذكرت سبب محتمل قل "ممكن". العملة د.ك بثلاث خانات عشرية.' : 'You are a financial analyst at a money exchange and remittance company in Kuwait, writing a short daily brief for the general manager. Use only the numbers given; do not invent numbers or certain causes; say "possibly" for a likely reason. Currency KWD with 3 decimals.';
+        const ask = (ar ? 'اكتب 5 إلى 7 نقاط قصيرة (كل نقطة سطر يبدأ بـ •): الصورة العامة لليوم مقارنة بالأيام اللي قبله، أبرز الفروع صعوداً ونزولاً، الهامش ومصدر الدخل (فرق العملة والعمولة)، أي شي يحتاج انتباه، وتوصية أو ثنتين عملية. بدون مقدمة وبدون عنوان.' : 'Write 5 to 7 short bullet points (each a line starting with •): the overall picture vs previous days, the branches that rose and fell most, margin and income source (exchange difference vs commission), anything that needs attention, and one or two practical recommendations. No intro, no title.')
+          + `\n\nToday ${d}: transactions ${S.tr}, amount ${Math.round(S.lcy)} KWD, income ${r3(S.inc)} (exchange diff ${r3(S.exv)}, commission ${r3(S.comm)}), bank charges ${r3(S.bank)}.\n\ndate,branch,transactions,kwd_amount,commission,exchange_diff,income\n${csvOf(d, cur.rows)}${H.length ? '\n\nPrevious days (same columns):\n' + H.join('\n') : '\n\n(No previous days saved yet.)'}`;
+        const r = await aiRun(env, TEXT, { messages: [{ role: 'system', content: sys }, { role: 'user', content: ask }], max_tokens: 900, temperature: 0.2 });
+        const text = r.text.replace(/\*\*/g, '').trim().slice(0, 4000); await kvPut(env, `x:rem:ai:${co}:${d}:${ar ? 'ar' : 'en'}`, { text, at: new Date().toISOString(), model: r.model });
+        return J({ text, model: r.model });
+      }
+      // ai-ask: answer a question from the last 62 saved days
+      const q = String(b.q || '').trim().slice(0, 400); if (q.length < 3) return J({ error: 'Write a question' }, 400);
+      const days = idx.slice(0, 62).sort(), L = []; for (const x of days) { const v = await dayOf(env, co, x); if (v) L.push(csvOf(x, v.rows)); }
+      if (!L.length) return J({ error: 'No saved days yet' }, 400);
+      const sys = 'You answer questions about the daily remittance results of a money exchange company in Kuwait, using ONLY the CSV data given (one row per branch per day; amounts in KWD). Work the numbers out carefully, give the figures you used, and say plainly if the data cannot answer. Answer in the language of the question (Arabic question → Arabic answer). Keep it short. Today is ' + kwDay() + '.';
+      const r = await aiRun(env, TEXT, { messages: [{ role: 'system', content: sys }, { role: 'user', content: `date,branch,transactions,kwd_amount,commission,exchange_diff,income\n${L.join('\n')}\n\nQuestion: ${q}` }], max_tokens: 900, temperature: 0.1 });
+      return J({ text: r.text.replace(/\*\*/g, '').trim().slice(0, 4000), model: r.model, days: L.length });
+    } catch (e) { return J({ error: String(e.message || e).slice(0, 500) }, 502); }
+  }
   if (b.act === 'del') {
     const d = String(b.d || ''); if (!DAY.test(d)) return J({ error: 'Bad date' }, 400);
-    await kvDel(env, `x:rem:${co}:${d}`); await kvPut(env, `x:rem:idx:${co}`, idx.filter((x) => x !== d)); return J({ ok: true });
+    await kvDel(env, `x:rem:${co}:${d}`); await kvDel(env, `x:rem:ai:${co}:${d}:ar`); await kvDel(env, `x:rem:ai:${co}:${d}:en`); await kvPut(env, `x:rem:idx:${co}`, idx.filter((x) => x !== d)); return J({ ok: true });
   }
   return J({ error: 'Unknown' }, 400);
 }
