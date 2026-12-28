@@ -48,9 +48,6 @@ import CORP_ROLES_JS from './corp-roles.userscript';
 import CORP_PIC_JS from './corp-pic.userscript';
 import CC_CORP_JS from './cc-corp.userscript';
 import HR_COMPACT_JS from './hr-compact.userscript';
-import REPORTS_RS_JS0 from './reports-rs.userscript';
-// the Remittance Summary reader comes from the Daily results page, so both read files the same way
-const REPORTS_RS_JS = (() => { const a = REMIT_PAGE.indexOf('  const MON = {'), b = REMIT_PAGE.indexOf('  // a picture → JPEG'); return a > 0 && b > a ? REPORTS_RS_JS0.replace('/*PARSER*/', () => REMIT_PAGE.slice(a, b)) : ''; })();
 import WORLD_COMPACT_JS from './world-compact.userscript';
 import SYS_JS from './sys.userscript';
 import SYSLOG_PAGE from './syslog.html';
@@ -451,6 +448,7 @@ const MAIN = {
         me.kxc = await corpRights(env, me).catch(() => ({})); return await sysApi(req, env, me, url, me.admin || !!(me.kxc && me.kxc.see)); }
       // 💹 Finance › Remittance results (admins only)
       if (path === '/remit' || path === '/remit.html') { const me = await whoAmI(req); if (!me) return Response.redirect(url.origin + '/?next=remit.html', 302); if (!me.admin) return Response.redirect(url.origin + '/', 302); return await htmlPage(req, REMIT_PAGE); }
+      if ((path === '/reports' || path === '/reports.html') && req.method === 'GET') { const me = await whoAmI(req).catch(() => null); if (me && me.admin) return await htmlPage(req, REMIT_PAGE); }   // 📄 Monthly report = the Remittance Summary by period (others keep the system page)
       if (path === '/api/x/remit') { const me = await whoAmI(req); if (!me) return json({ error: 'Sign in again' }, 401); if (!env.DB) return json({ error: 'No database' }, 500); return await remitApi(req, env, me, url, { note: noteAdmins, push: (co) => pushAdmins(env, co, 'high') }); }
       if (path === '/api/x/corpdesk') { const me = await whoAmI(req); if (!me) return json({ error: 'Sign in again' }, 401); if (!env.DB) return json({ error: 'No database' }, 500);
         me.kxc = await corpRights(env, me); return await corpDeskApi(req, env, me, url, (co) => pushAdmins(env, co)); }
@@ -623,12 +621,6 @@ const MAIN = {
       let out2 = m ? out.replace('<script>(()=>{if((localStorage', `<script nonce="${m[1]}">(()=>{if((localStorage`) : out;
       if (id === 'world') { const tag = `<script${m ? ` nonce="${m[1]}"` : ''}>${WORLD_COMPACT_JS.replace(/<\/script/gi, '<\\/script')}</script>`; out2 = atEnd(out2, tag); }
       return new Response(out2, { status: 200, headers: rh });
-    }
-    // 📄 Monthly report (system page): admins also get the Remittance Summary reader on top
-    if (/^\/reports(\.html)?$/.test(path) && REPORTS_RS_JS && req.method === 'GET' && r.status === 200 && /text\/html/.test(r.headers.get('Content-Type') || '')) {
-      const me = await whoAmI(req).catch(() => null);
-      if (me && me.admin) { let html = await r.text(); const m = /\snonce="([^"]+)"/.exec(html); html = atEnd(html, `<script${m ? ` nonce="${m[1]}"` : ''}>${REPORTS_RS_JS.replace(/<\/script/gi, '<\\/script')}</script>`);
-        rh.delete('Content-Length'); rh.delete('ETag'); rh.delete('Content-Encoding'); rh.set('Cache-Control', 'no-store'); return new Response(html, { status: 200, headers: rh }); }
     }
     // 🧩 HR (system page): a tidier, smaller home
     if (/^\/hr(\.html)?$/.test(path) && req.method === 'GET' && r.status === 200 && /text\/html/.test(r.headers.get('Content-Type') || '')) {

@@ -75,6 +75,7 @@
 <script>
 (() => {
   const AR = (localStorage.getItem('msr-lang') || '') === 'ar';
+  const RMODE = /\/reports(\.html)?$/.test(location.pathname);   // opened as Monthly report → periods only
   if (AR) document.documentElement.dir = 'rtl';
   const t = (en, ar) => (AR ? ar : en), $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -86,14 +87,14 @@
   const nice = (s) => String(s).split(' ').map((w) => (/\d/.test(w) && w.length <= 4 ? w.toUpperCase() : w.toLowerCase().replace(/(^|[(\-])([a-z])/g, (a, b, c) => b + c.toUpperCase()))).join(' ');
   const toast = (m) => { const x = document.createElement('div'); x.className = 'toast'; x.textContent = m; document.body.appendChild(x); setTimeout(() => x.remove(), 2600); };
   const api = async (q, body) => { const r = await fetch('/api/x/remit' + (q || ''), body ? { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : { credentials: 'same-origin', cache: 'no-store' }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || r.status); return j; };
-  $('eb').textContent = t('FINANCE', 'التحليل المالي'); $('h1').textContent = t('Daily remittance results', 'النتائج اليومية للحوالات'); document.title = t('Daily results', 'النتائج اليومية') + ' — MS Rate';
-  $('sub').textContent = t('Enter the daily Remittance Summary; the results, notes and the picture for the general manager are made from it.', 'دخّل تقرير الحوالات اليومي، والنتائج والملاحظات وصورة المدير العام تطلع منه.');
+  $('eb').textContent = t('FINANCE', 'التحليل المالي'); $('h1').textContent = RMODE ? t('Monthly report', 'التقرير الشهري') : t('Daily remittance results', 'النتائج اليومية للحوالات'); document.title = (RMODE ? t('Monthly report', 'التقرير الشهري') : t('Daily results', 'النتائج اليومية')) + ' — MS Rate';
+  $('sub').textContent = RMODE ? t('Upload the Remittance Summary for a period (From – To); it is checked against the Grand Total, compared with the period before and analysed.', 'ارفع تقرير الـ Remittance Summary لفترة (من – إلى)، ينطابق مع الـ Grand Total، وينقارن مع الفترة اللي قبله، وينحلّل.') : t('Enter the daily Remittance Summary; the results, notes and the picture for the general manager are made from it.', 'دخّل تقرير الحوالات اليومي، والنتائج والملاحظات وصورة المدير العام تطلع منه.');
   const F = ['tr', 'fx', 'lcy', 'bank', 'comm', 'exv', 'vat', 'inc', 'tot'];
   const COLS = [['tr', 'Trans', 'العدد'], ['fx', 'FX amount', 'المبلغ بالعملة'], ['lcy', 'KWD amount', 'المبلغ د.ك'], ['bank', 'Bank charges', 'رسوم البنك'], ['comm', 'Commission', 'العمولة'], ['exv', 'Ex. var', 'فرق العملة'], ['vat', 'VAT', 'الضريبة'], ['inc', 'Total income', 'إجمالي الدخل'], ['tot', 'Total amount', 'المبلغ الكلي']];
   const sumOf = (rows) => { const o = Object.fromEntries(F.map((k) => [k, 0])); rows.forEach((r) => F.forEach((k) => (o[k] += +r[k] || 0))); return o; };
   const qs = new URLSearchParams(location.search);
   const addD = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10), wkStart = (d) => addD(d, -new Date(d + 'T00:00:00Z').getUTCDay());
-  let VIEW = qs.get('m') ? 'month' : qs.get('w') ? 'week' : qs.has('p') ? 'period' : 'day', D = null, M = null, W = null, P = null, CUR_P = qs.get('p') || '', CUR_W = qs.get('w') ? wkStart(qs.get('w')) : '', CUR_D = qs.get('d') || '', CUR_M = qs.get('m') || today().slice(0, 7);
+  let VIEW = RMODE || qs.has('p') ? 'period' : qs.get('m') ? 'month' : qs.get('w') ? 'week' : 'day', D = null, M = null, W = null, P = null, CUR_P = qs.get('p') || '', CUR_W = qs.get('w') ? wkStart(qs.get('w')) : '', CUR_D = qs.get('d') || '', CUR_M = qs.get('m') || today().slice(0, 7);
 
   // ---------- change arrows ----------
   const ch = (a, b, lbl) => { if (b == null || !isFinite(b) || !b) return `<em>${lbl} —</em>`; const p = ((a - b) / Math.abs(b)) * 100, up = p >= 0; return `<em>${lbl} <span class="${up ? 'up' : 'dn'}">${up ? '▲' : '▼'} ${Math.abs(p).toFixed(1)}%</span></em>`; };
@@ -363,7 +364,7 @@
   // ---------- top bar ----------
   function drawBar() {
     const b = $('bar'), idx = (D && D.idx) || [];
-    b.innerHTML = `<div class="seg"><button data-v="day" class="${VIEW === 'day' ? 'on' : ''}">${t('Day', 'اليوم')}</button><button data-v="week" class="${VIEW === 'week' ? 'on' : ''}">${t('Week', 'الأسبوع')}</button><button data-v="month" class="${VIEW === 'month' ? 'on' : ''}">${t('Month', 'الشهر')}</button><button data-v="period" class="${VIEW === 'period' ? 'on' : ''}">📆 ${t('Period', 'الفترة')}</button></div>
+    b.innerHTML = `<div class="seg" ${RMODE ? 'hidden' : ''}><button data-v="day" class="${VIEW === 'day' ? 'on' : ''}">${t('Day', 'اليوم')}</button><button data-v="week" class="${VIEW === 'week' ? 'on' : ''}">${t('Week', 'الأسبوع')}</button><button data-v="month" class="${VIEW === 'month' ? 'on' : ''}">${t('Month', 'الشهر')}</button><button data-v="period" class="${VIEW === 'period' ? 'on' : ''}">📆 ${t('Period', 'الفترة')}</button></div>
       ${VIEW === 'day' ? `<select class="in" id="dSel">${(idx.includes(CUR_D) || !CUR_D ? idx : [CUR_D, ...idx]).map((d) => `<option value="${d}" ${d === CUR_D ? 'selected' : ''}>${wd(d)} ${dd(d)}</option>`).join('') || `<option>—</option>`}</select>`
         : VIEW === 'period' ? `<select class="in" id="pSel">${((P && P.list) || []).map((x) => `<option value="${x.id}" ${x.id === CUR_P ? 'selected' : ''}>${dd(x.from)} – ${dd(x.to)} · ${x.days} ${t('days', 'يوم')}</option>`).join('') || `<option>—</option>`}</select>`
         : VIEW === 'week' ? `<select class="in" id="wSel">${[...new Set([CUR_W, ...((W && W.weeks) || [])])].filter(Boolean).sort().reverse().map((w) => `<option value="${w}" ${w === CUR_W ? 'selected' : ''}>${dd(w)} – ${dd(addD(w, 6))}</option>`).join('')}</select>`
@@ -376,7 +377,7 @@
     if ($('pdel')) $('pdel').onclick = async () => { if (!confirm(t('Delete the period ', 'تحذف الفترة ') + dd(P.from) + ' – ' + dd(P.to) + '?')) return; try { await api('', { act: 'delp', id: P.id }); CUR_P = ''; toast(t('Deleted', 'انحذف')); go(); } catch (e) { alert(e.message); } }; if ($('edt')) $('edt').onclick = () => entry(D.d, D.day.rows);
     if ($('del')) $('del').onclick = async () => { if (!confirm(t('Delete the report of ', 'تحذف تقرير يوم ') + dd(D.d) + '?')) return; try { await api('', { act: 'del', d: D.d }); CUR_D = ''; toast(t('Deleted', 'انحذف')); go(); } catch (e) { alert(e.message); } };
   }
-  async function go() { try { history.replaceState(null, '', VIEW === 'period' ? '?p=' + CUR_P : VIEW === 'month' ? '?m=' + CUR_M : VIEW === 'week' ? (CUR_W ? '?w=' + CUR_W : location.pathname) : CUR_D ? '?d=' + CUR_D : location.pathname); if (VIEW === 'month') { if (!D) D = await api(''); await loadMonth(); } else if (VIEW === 'week') { if (!D) D = await api(''); await loadWeek(); } else if (VIEW === 'period') { if (!D) D = await api(''); await loadPeriod(); } else await loadDay(); } catch (e) { $('app').innerHTML = `<div class="card"><div class="none">${esc(e.message)}</div></div>`; } }
+  async function go() { try { history.replaceState(null, '', VIEW === 'period' ? (RMODE ? (CUR_P ? '?p=' + CUR_P : location.pathname) : '?p=' + CUR_P) : VIEW === 'month' ? '?m=' + CUR_M : VIEW === 'week' ? (CUR_W ? '?w=' + CUR_W : location.pathname) : CUR_D ? '?d=' + CUR_D : location.pathname); if (VIEW === 'month') { if (!D) D = await api(''); await loadMonth(); } else if (VIEW === 'week') { if (!D) D = await api(''); await loadWeek(); } else if (VIEW === 'period') { if (!D) D = await api(''); await loadPeriod(); } else await loadDay(); } catch (e) { $('app').innerHTML = `<div class="card"><div class="none">${esc(e.message)}</div></div>`; } }
 
   // ---------- reading the report ----------
   const MON = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
