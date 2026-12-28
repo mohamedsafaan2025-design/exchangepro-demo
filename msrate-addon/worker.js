@@ -85,6 +85,7 @@ const PATCHES = [
   ["competitors: 'comps', cbk: 'cbk',", "competitors: 'comps', ratehist: 'comps', ccperf: 'inbox', ccteam: 'inbox', calls: 'inbox', ccfollow: 'inbox', ccdesk: 'inbox', cbk: 'cbk',"],
   ["p.id === 'ccdash' ? (m.perms || []).includes('customers.dash')", "(p.id === 'ccdash' || p.id === 'ccperf' || p.id === 'ccteam') ? (m.perms || []).includes('customers.dash') : p.id === 'health' ? false"],
   [", ['Reports', ['reports']]];", "];"],
+  ["{ id: 'reports', href: 'reports.html', en: 'Reports', short: 'Reports'", "{ id: 'reports', href: 'reports.html', en: 'Monthly report', short: 'Monthly'"],
   ["{ id: 'dash', href: 'dash.html', en: 'Dashboard', short: 'Dashboard'", "{ id: 'dash', href: 'dash.html', also: ['health.html', 'syslog.html'], en: 'Dashboard', short: 'Dashboard'"],
   ["['Market', ['competitors', 'cbk', 'world', 'egypt', 'posts']]", "['Market', ['competitors', 'world', 'posts']], ['Corporate', ['corplist', 'corpreg']], ['Finance', ['remit', 'reports']]"],
   // 🏢 23 Dec: Corporate — rate cost and rate list (Pricing), posts (Market)
@@ -100,9 +101,9 @@ const PATCHES = [
   ["'Competitors rate': 'أسعار المنافسين',", "'Competitors rate': 'أسعار المنافسين', 'Customer Care desk': 'مكتب خدمة العملاء', 'Desk': 'المكتب', 'Corporate': 'الشركات', 'Corporate Cost Rate': 'تكلفة أسعار الشركات', 'Corp. cost': 'تكلفة الشركات', 'Corporate Internal List': 'قائمة أسعار الشركات', 'Corp. list': 'قائمة الشركات', 'Corporate Rate Post': 'صور أسعار الشركات', 'Corp. posts': 'صور الشركات', 'Corporate Registration': 'تسجيل الشركات', 'Corp. register': 'تسجيل الشركات', 'Rate history': 'سجل الأسعار', 'Customer care performance': 'أداء خدمة العملاء', 'Customer care team': 'فريق خدمة العملاء', 'Calls': 'المكالمات', 'Customer follow-up': 'متابعة العملاء', 'Follow-up': 'المتابعة', 'CC team': 'فريق العملاء', 'CC performance': 'أداء خدمة العملاء', 'System health': 'صحة السيستم', 'Health': 'صحة السيستم',"],
   ["'Staff incentive': 'حوافز الموظفين',", "'Staff incentive': 'حوافز الموظفين', 'Staff list': 'قائمة الموظفين', 'Staff': 'الموظفين', 'Chats': 'المحادثات', 'Markets': 'الأسواق', 'Cost': 'التكلفة', 'Prices': 'الأسعار', 'Companies': 'الشركات', 'Rate list': 'قائمة الأسعار', 'Desk': 'المكتب', 'Performance': 'الأداء', 'Team today': 'الفريق اليوم', 'Daily schedule': 'جدول الدوام', 'View schedule': 'عرض الجدول', 'Staff report': 'تقرير الموظفين', 'Leave plan 2027': 'خطة الإجازات 2027',"],
   // 💹 Finance › Remittance results (admins only: nobody has the page 'remit' in their list)
-  ["{ id: 'corpreg', href: 'corpreg.html'", "{ id: 'remit', href: 'remit.html', en: 'Remittance results', short: 'Remittance', ic: '<path d=\"M3 3v18h18\"/><path d=\"M7 15l4-4 3 3 5-6\"/>' },\n    { id: 'corpreg', href: 'corpreg.html'"],
+  ["{ id: 'corpreg', href: 'corpreg.html'", "{ id: 'remit', href: 'remit.html', en: 'Daily results', short: 'Daily', ic: '<path d=\"M3 3v18h18\"/><path d=\"M7 15l4-4 3 3 5-6\"/>' },\n    { id: 'corpreg', href: 'corpreg.html'"],
   ["    Corporate: '<rect", "    Finance: '<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .9-3 2s1.3 1.7 3 2 3 .9 3 2-1.3 2-3 2c-1.4 0-2.5-.5-3-1.5M12 6v12\"/>',\n    Corporate: '<rect"],
-  ["'Corporate': 'الشركات',", "'Corporate': 'الشركات', 'Finance': 'التحليل المالي', 'Remittance results': 'نتائج الحوالات', 'Remittance': 'الحوالات',"],
+  ["'Corporate': 'الشركات',", "'Corporate': 'الشركات', 'Finance': 'التحليل المالي', 'Daily results': 'النتائج اليومية', 'Daily': 'اليومي', 'Monthly report': 'التقرير الشهري', 'Monthly': 'الشهري',"],
 ];
 // 🔢 small numbers next to Team today (approvals), Staff (documents ending) and HR (requests) in the menu — admins only
 const MENU_BADGE_JS = `
