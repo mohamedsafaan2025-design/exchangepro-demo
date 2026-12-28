@@ -48,6 +48,9 @@ import CORP_ROLES_JS from './corp-roles.userscript';
 import CORP_PIC_JS from './corp-pic.userscript';
 import CC_CORP_JS from './cc-corp.userscript';
 import HR_COMPACT_JS from './hr-compact.userscript';
+import REPORTS_RS_JS0 from './reports-rs.userscript';
+// the Remittance Summary reader comes from the Daily results page, so both read files the same way
+const REPORTS_RS_JS = (() => { const a = REMIT_PAGE.indexOf('  const MON = {'), b = REMIT_PAGE.indexOf('  // a picture → JPEG'); return a > 0 && b > a ? REPORTS_RS_JS0.replace('/*PARSER*/', () => REMIT_PAGE.slice(a, b)) : ''; })();
 import WORLD_COMPACT_JS from './world-compact.userscript';
 import SYS_JS from './sys.userscript';
 import SYSLOG_PAGE from './syslog.html';
@@ -620,6 +623,12 @@ const MAIN = {
       let out2 = m ? out.replace('<script>(()=>{if((localStorage', `<script nonce="${m[1]}">(()=>{if((localStorage`) : out;
       if (id === 'world') { const tag = `<script${m ? ` nonce="${m[1]}"` : ''}>${WORLD_COMPACT_JS.replace(/<\/script/gi, '<\\/script')}</script>`; out2 = atEnd(out2, tag); }
       return new Response(out2, { status: 200, headers: rh });
+    }
+    // 📄 Monthly report (system page): admins also get the Remittance Summary reader on top
+    if (/^\/reports(\.html)?$/.test(path) && REPORTS_RS_JS && req.method === 'GET' && r.status === 200 && /text\/html/.test(r.headers.get('Content-Type') || '')) {
+      const me = await whoAmI(req).catch(() => null);
+      if (me && me.admin) { let html = await r.text(); const m = /\snonce="([^"]+)"/.exec(html); html = atEnd(html, `<script${m ? ` nonce="${m[1]}"` : ''}>${REPORTS_RS_JS.replace(/<\/script/gi, '<\\/script')}</script>`);
+        rh.delete('Content-Length'); rh.delete('ETag'); rh.delete('Content-Encoding'); rh.set('Cache-Control', 'no-store'); return new Response(html, { status: 200, headers: rh }); }
     }
     // 🧩 HR (system page): a tidier, smaller home
     if (/^\/hr(\.html)?$/.test(path) && req.method === 'GET' && r.status === 200 && /text\/html/.test(r.headers.get('Content-Type') || '')) {

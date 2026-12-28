@@ -107,6 +107,17 @@ export async function remitApi(req, env, me, url, hooks = {}) {
         cmp: cv ? { id: c.id, why: c.why, from: cv.from, to: cv.to, days: spanOf(cv.from, cv.to), rows: cv.rows, sum: sum(cv.rows) } : null,
         notes: notesOf(cur.rows, cv, []), tg: (await tgOf(env, co, cur.from.slice(0, 7))).t, ai: { ar: P(await kvGet(env, `x:rem:ai:${co}:p:${id}:ar`), null), en: P(await kvGet(env, `x:rem:ai:${co}:p:${id}:en`), null) } });
     }
+    const xp = url.searchParams.get('xp');
+    if (xp && PID.test(xp)) {   // 📥 a period as an Excel file (with the compared period)
+      const ids = P(await kvGet(env, `x:rem:pidx:${co}`), []), cur = await perOf(env, co, xp); if (!cur) return J({ error: 'No such period' }, 404);
+      const c = cmpId(xp, ids), cv = c ? await perOf(env, co, c.id) : null, days = spanOf(cur.from, cur.to), k = cv ? days / spanOf(cv.from, cv.to) : 1, dmy = (d) => `${d.slice(8)}/${d.slice(5, 7)}/${d.slice(2, 4)}`, S = sum(cur.rows);
+      const rows = [...cur.rows].sort((a, b) => b.inc - a.inc).map((r) => { const o = cv && cv.rows.find((x) => x.n === r.n); return [r.n, r.tr, r3(r.lcy), r3(r.comm), r3(r.exv), r3(r.bank), r3(r.inc), S.inc ? Math.round(r.inc / S.inc * 1000) / 10 : 0, r3(r.inc / days), r.tr ? r3(r.inc / r.tr) : 0, r.lcy ? Math.round(r.inc / r.lcy * 10000) / 100 : 0, ...(cv ? [o ? r3(o.inc) : '', o && o.inc ? Math.round((r.inc / (o.inc * k) - 1) * 1000) / 10 : ''] : [])]; });
+      const head = ['Branch', 'Transactions', 'KWD amount', 'Commission', 'Ex. var', 'Bank charges', 'Total income', 'Share %', 'Income per day', 'Income per trans', 'Margin %', ...(cv ? [`Income ${dmy(cv.from)}-${dmy(cv.to)}`, 'Change %' + (k !== 1 ? ' (per day)' : '')] : [])];
+      const xml = `<?xml version="1.0" encoding="UTF-8"?><?mso-application progid="Excel.Sheet"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"><Styles><Style ss:ID="h"><Font ss:Bold="1"/><Interior ss:Color="#DCE6F8" ss:Pattern="Solid"/></Style></Styles>`
+        + xsheet(`${dmy(cur.from)} to ${dmy(cur.to)}`.replace(/\//g, '.'), head, [...rows, ['Total', S.tr, r3(S.lcy), r3(S.comm), r3(S.exv), r3(S.bank), r3(S.inc), 100, r3(S.inc / days), S.tr ? r3(S.inc / S.tr) : 0, S.lcy ? Math.round(S.inc / S.lcy * 10000) / 100 : 0, ...(cv ? [r3(sum(cv.rows).inc), Math.round((S.inc / (sum(cv.rows).inc * k) - 1) * 1000) / 10] : [])]])
+        + xsheet('All columns', ['Branch', 'Trans', 'FX amount', 'KWD amount', 'Bank charges', 'Commission', 'Ex. var', 'VAT', 'Total income', 'Total amount'], cur.rows.map((r) => [r.n, ...F.map((f) => r[f])])) + '</Workbook>';
+      return new Response(xml, { headers: { 'Content-Type': 'application/vnd.ms-excel; charset=utf-8', 'Content-Disposition': `attachment; filename="remittance-${xp}.xls"`, 'Cache-Control': 'no-store' } });
+    }
     const xm = url.searchParams.get('x');
     if (xm && MON.test(xm)) {   // 📥 the month as an Excel file
       const L = await daysIn(env, co, idx, xm + '-01', xm + '-31'), BR = brSum(L), tg = (await tgOf(env, co, xm)).t, names = BR.map((b) => b.n), dmy = (d) => `${d.slice(8)}/${d.slice(5, 7)}/${d.slice(2, 4)}`;
