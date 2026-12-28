@@ -60,7 +60,18 @@ const jsonIn = (s) => { const a = s.indexOf('{'), b = s.lastIndexOf('}'); if (a 
 async function aiQuota(env, co) { const k = `x:rem:aiq:${co}:${kwDay()}`, n = +(await kvGet(env, k)) || 0; if (n >= 80) return false; await kvPut(env, k, String(n + 1)); return true; }
 const csvOf = (d, rows) => rows.map((r) => [d, r.n, r.tr, Math.round(r.lcy), r3(r.comm), r3(r.exv), r3(r.inc)].join(',')).join('\n');
 
-export async function remitApi(req, env, me, url) {
+// 🎯 targets per month (income per branch); a month with none uses the latest earlier month's
+const mDays = (m) => new Date(Date.UTC(+m.slice(0, 4), +m.slice(5, 7), 0)).getUTCDate();
+const prevMon = (m) => new Date(Date.UTC(+m.slice(0, 4), +m.slice(5, 7) - 2, 1)).toISOString().slice(0, 7);
+async function tgOf(env, co, m) { let x = m; for (let i = 0; i < 13; i++) { const v = P(await kvGet(env, `x:rem:tg:${co}:${x}`), null); if (v && Object.keys(v).length) return { t: v, from: x }; x = prevMon(x); } return { t: {}, from: null }; }
+const cfgOf = async (env, co) => ({ rem: true, hour: 11, alert: true, week: true, ...P(await kvGet(env, `x:rem:cfg:${co}`), {}) });
+const weekStart = (d) => addDays(d, -new Date(d + 'T00:00:00Z').getUTCDay());   // weeks run Sunday → Saturday
+const xe = (s) => String(s ?? '').replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' })[c]);
+const xsheet = (name, head, rows) => `<Worksheet ss:Name="${xe(name).slice(0, 31)}"><Table><Row>${head.map((h) => `<Cell ss:StyleID="h"><Data ss:Type="String">${xe(h)}</Data></Cell>`).join('')}</Row>${rows.map((r) => `<Row>${r.map((v) => (typeof v === 'number' && isFinite(v) ? `<Cell><Data ss:Type="Number">${v}</Data></Cell>` : `<Cell><Data ss:Type="String">${xe(v)}</Data></Cell>`)).join('')}</Row>`).join('')}</Table></Worksheet>`;
+async function daysIn(env, co, idx, from, to) { const L = []; for (const d of idx.filter((x) => x >= from && x <= to).sort()) { const v = await dayOf(env, co, d); if (v) L.push({ d, rows: v.rows }); } return L; }
+const brSum = (L) => { const br = {}; L.forEach((x) => x.rows.forEach((r) => { const b = (br[r.n] = br[r.n] || { n: r.n, days: 0, ...Object.fromEntries(F.map((k) => [k, 0])) }); b.days++; F.forEach((k) => (b[k] += r[k])); })); return Object.values(br).map((b) => ({ ...b, ...Object.fromEntries(F.map((k) => [k, k === 'tr' ? b[k] : r3(b[k])])) })).sort((a, b) => b.inc - a.inc); };
+
+export async function remitApi(req, env, me, url, hooks = {}) {
   if (!me.admin) return J({ error: 'Admins only' }, 403);
   const co = me.co, idx = await idxOf(env, co);
   if (req.method === 'GET') {
@@ -71,16 +82,38 @@ export async function remitApi(req, env, me, url) {
       const br = {}; L.forEach((x) => x.rows.forEach((r) => { const b = (br[r.n] = br[r.n] || { n: r.n, days: 0, ...Object.fromEntries(F.map((k) => [k, 0])) }); b.days++; F.forEach((k) => (b[k] += r[k])); }));
       const pm = new Date(Date.parse(m + '-01T00:00:00Z') - 864e5).toISOString().slice(0, 7), pdays = idx.filter((d) => d.startsWith(pm)); let prevSum = null;
       if (pdays.length) { const PL = []; for (const d of pdays) { const x = await dayOf(env, co, d); if (x) PL.push(...x.rows); } prevSum = { ...sum(PL), days: pdays.length }; }
-      return J({ m, days: L.map((x) => ({ d: x.d, ...sum(x.rows) })), total: { ...sum(L.flatMap((x) => x.rows)), days: L.length }, branches: Object.values(br).map((b) => ({ ...b, ...Object.fromEntries(F.map((k) => [k, k === 'tr' ? b[k] : r3(b[k])])) })).sort((a, b) => b.inc - a.inc), prev: prevSum, months: [...new Set(idx.map((d) => d.slice(0, 7)))].sort().reverse() });
+      const grid = {}; L.forEach((x) => x.rows.forEach((r) => ((grid[r.n] = grid[r.n] || {})[x.d.slice(8)] = r3(r.inc))));
+      const tg = await tgOf(env, co, m), md = mDays(m), isCur = m === kwDay().slice(0, 7), tot0 = sum(L.flatMap((x) => x.rows));
+      const proj = L.length ? (isCur ? r3((tot0.inc / L.length) * md) : tot0.inc) : 0;
+      return J({ grid, tg: tg.t, tgFrom: tg.from, mdays: md, isCur, proj, cfg: await cfgOf(env, co), days: L.map((x) => ({ d: x.d, ...sum(x.rows) })), total: { ...sum(L.flatMap((x) => x.rows)), days: L.length }, branches: Object.values(br).map((b) => ({ ...b, ...Object.fromEntries(F.map((k) => [k, k === 'tr' ? b[k] : r3(b[k])])) })).sort((a, b) => b.inc - a.inc), prev: prevSum, months: [...new Set(idx.map((d) => d.slice(0, 7)))].sort().reverse() });
+    }
+    const xm = url.searchParams.get('x');
+    if (xm && MON.test(xm)) {   // 📥 the month as an Excel file
+      const L = await daysIn(env, co, idx, xm + '-01', xm + '-31'), BR = brSum(L), tg = (await tgOf(env, co, xm)).t, names = BR.map((b) => b.n), dmy = (d) => `${d.slice(8)}/${d.slice(5, 7)}/${d.slice(2, 4)}`;
+      const xml = `<?xml version="1.0" encoding="UTF-8"?><?mso-application progid="Excel.Sheet"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"><Styles><Style ss:ID="h"><Font ss:Bold="1"/><Interior ss:Color="#DCE6F8" ss:Pattern="Solid"/></Style></Styles>`
+        + xsheet('Branch totals', ['Branch', 'Days', 'Transactions', 'KWD amount', 'Commission', 'Ex. var', 'Bank charges', 'Total income', 'Margin %', 'Target', 'Of target %'], BR.map((b) => [b.n, b.days, b.tr, r3(b.lcy), r3(b.comm), r3(b.exv), r3(b.bank), r3(b.inc), b.lcy ? Math.round(b.inc / b.lcy * 10000) / 100 : 0, +tg[b.n] || '', tg[b.n] ? Math.round(b.inc / tg[b.n] * 1000) / 10 : '']))
+        + xsheet('Income by day', ['Date', ...names, 'Total'], L.map((x) => { const S = sum(x.rows); return [dmy(x.d), ...names.map((n) => r3((x.rows.find((r) => r.n === n) || {}).inc || 0)), r3(S.inc)]; }))
+        + xsheet('Transactions by day', ['Date', ...names, 'Total'], L.map((x) => [dmy(x.d), ...names.map((n) => (x.rows.find((r) => r.n === n) || {}).tr || 0), sum(x.rows).tr]))
+        + xsheet('All rows', ['Date', 'Branch', 'Trans', 'FX amount', 'KWD amount', 'Bank charges', 'Commission', 'Ex. var', 'VAT', 'Total income', 'Total amount'], L.flatMap((x) => x.rows.map((r) => [dmy(x.d), r.n, ...F.map((k) => r[k])])))
+        + '</Workbook>';
+      return new Response(xml, { headers: { 'Content-Type': 'application/vnd.ms-excel; charset=utf-8', 'Content-Disposition': `attachment; filename="remittance-${xm}.xls"`, 'Cache-Control': 'no-store' } });
+    }
+    const wq = url.searchParams.get('w');
+    if (wq && DAY.test(wq)) {   // 🗓 a week (Sunday → Saturday) vs the week before
+      const from = weekStart(wq), to = addDays(from, 6), pf = addDays(from, -7), L = await daysIn(env, co, idx, from, to), PL = await daysIn(env, co, idx, pf, addDays(from, -1));
+      const BR = brSum(L), PB = brSum(PL), weeks = [...new Set(idx.map(weekStart))].sort().reverse().slice(0, 60);
+      return J({ from, to, weeks, days: L.map((x) => ({ d: x.d, ...sum(x.rows) })), sum: { ...sum(L.flatMap((x) => x.rows)), days: L.length }, prev: PL.length ? { ...sum(PL.flatMap((x) => x.rows)), days: PL.length } : null,
+        branches: BR.map((b) => { const p = PB.find((x) => x.n === b.n); return { ...b, pinc: p ? p.inc : null, ptr: p ? p.tr : null, pdays: p ? p.days : 0 }; }), gone: PB.filter((p) => !BR.find((b) => b.n === p.n)).map((p) => p.n) });
     }
     let d = url.searchParams.get('d'); if (!d || !DAY.test(d)) d = idx[0] || kwDay();
     const cur = await dayOf(env, co, d), older = idx.filter((x) => x < d).sort().reverse(), prevD = older[0] || null, prev = prevD ? await dayOf(env, co, prevD) : null;
     const wk = addDays(d, -7), week = idx.includes(wk) ? await dayOf(env, co, wk) : null;
     const hist = []; for (const x of older.slice(0, 7)) { const v = await dayOf(env, co, x); if (v) hist.push(v); }
-    const mDays = idx.filter((x) => x.startsWith(d.slice(0, 7)) && x <= d), MR = []; for (const x of mDays) { const v = x === d ? cur : await dayOf(env, co, x); if (v) MR.push(...v.rows); }
+    const mDaysL = idx.filter((x) => x.startsWith(d.slice(0, 7)) && x <= d), MR = []; for (const x of mDaysL) { const v = x === d ? cur : await dayOf(env, co, x); if (v) MR.push(...v.rows); }
+    const tg = await tgOf(env, co, d.slice(0, 7)), tgSum = Object.values(tg.t).reduce((a, b) => a + (+b || 0), 0);
     return J({ d, idx: idx.slice(0, 120), day: cur ? { rows: cur.rows, at: cur.at, by: cur.by, sum: sum(cur.rows) } : null,
       prev: prev ? { d: prevD, sum: sum(prev.rows), rows: prev.rows } : null, week: week ? { d: wk, sum: sum(week.rows) } : null,
-      mtd: { ...sum(MR), days: mDays.length }, notes: cur ? notesOf(cur.rows, prev, hist) : [], ai: { ar: P(await kvGet(env, `x:rem:ai:${co}:${d}:ar`), null), en: P(await kvGet(env, `x:rem:ai:${co}:${d}:en`), null) } });
+      mtd: { ...sum(MR), days: mDaysL.length, mdays: mDays(d.slice(0, 7)), tg: r3(tgSum) }, notes: cur ? notesOf(cur.rows, prev, hist) : [], ai: { ar: P(await kvGet(env, `x:rem:ai:${co}:${d}:ar`), null), en: P(await kvGet(env, `x:rem:ai:${co}:${d}:en`), null) } });
   }
   const b = await req.json().catch(() => ({}));
   if (b.act === 'save') {
@@ -89,7 +122,14 @@ export async function remitApi(req, env, me, url) {
     const names = new Set(); for (const r of rows) { if (names.has(r.n)) return J({ error: `"${r.n}" is listed twice` }, 400); names.add(r.n); }
     await kvPut(env, `x:rem:${co}:${d}`, { rows, at: new Date().toISOString(), by: String(me.name || me.u).slice(0, 60) });
     if (!idx.includes(d)) { idx.push(d); idx.sort().reverse(); await kvPut(env, `x:rem:idx:${co}`, idx.slice(0, 1200)); }
-    return J({ ok: true, d });
+    // 🔔 a branch far under its own average → one alert per day (only for recent days, not when filling in old ones)
+    let alerted = 0;
+    try { const cfg = await cfgOf(env, co), ak = `x:rem:al:${co}:${d}`;
+      if (cfg.alert && hooks.note && d >= addDays(kwDay(), -2) && !(await kvGet(env, ak))) {
+        const hist = []; for (const x of idx.filter((x) => x < d).slice(0, 7)) { const v = await dayOf(env, co, x); if (v) hist.push(v); }
+        const low = []; if (hist.length >= 3) rows.forEach((r) => { const L = hist.map((h) => (h.rows.find((x) => x.n === r.n) || {}).inc).filter((v) => v > 0); if (L.length < 3) return; const avg = L.reduce((a, b) => a + b, 0) / L.length; if (avg >= 20 && r.inc < avg * 0.7) low.push(`${nice(r.n)} −${Math.round((1 - r.inc / avg) * 100)}%`); });
+        if (low.length) { await kvPut(env, ak, '1'); alerted = low.length; await hooks.note(env, co, { t: `⚠ Remittance: ${low.length} branch${low.length > 1 ? 'es' : ''} under average`, b: `${d.slice(8)}/${d.slice(5, 7)}: ${low.slice(0, 6).join(' · ')}`, k: 'remit', href: `remit.html?d=${d}` }); if (hooks.push) await hooks.push(co); } } } catch (e) {}
+    return J({ ok: true, d, alerted });
   }
   if (b.act === 'ai-read' || b.act === 'ai-note' || b.act === 'ai-ask') {
     if (!(await aiQuota(env, co))) return J({ error: 'The AI limit for today is reached (80). Try tomorrow.' }, 429);
@@ -121,6 +161,15 @@ export async function remitApi(req, env, me, url) {
       return J({ text: r.text.replace(/\*\*/g, '').trim().slice(0, 4000), model: r.model, days: L.length });
     } catch (e) { return J({ error: String(e.message || e).slice(0, 500) }, 502); }
   }
+  if (b.act === 'targets') {
+    const m = String(b.m || ''); if (!MON.test(m)) return J({ error: 'Bad month' }, 400);
+    const o = {}; Object.entries(b.t && typeof b.t === 'object' ? b.t : {}).slice(0, 80).forEach(([n, v]) => { const x = +v; n = String(n).replace(/\s+/g, ' ').trim().slice(0, 60); if (n && Number.isFinite(x) && x > 0) o[n] = r3(x); });
+    await kvPut(env, `x:rem:tg:${co}:${m}`, o); return J({ ok: true, n: Object.keys(o).length });
+  }
+  if (b.act === 'cfg') {
+    const c = { rem: !!b.rem, alert: !!b.alert, week: !!b.week, hour: Math.min(20, Math.max(8, Math.round(+b.hour || 11))) };
+    await kvPut(env, `x:rem:cfg:${co}`, c); return J({ ok: true, cfg: c });
+  }
   if (b.act === 'del') {
     const d = String(b.d || ''); if (!DAY.test(d)) return J({ error: 'Bad date' }, 400);
     await kvDel(env, `x:rem:${co}:${d}`); await kvDel(env, `x:rem:ai:${co}:${d}:ar`); await kvDel(env, `x:rem:ai:${co}:${d}:en`); await kvPut(env, `x:rem:idx:${co}`, idx.filter((x) => x !== d)); return J({ ok: true });
@@ -128,9 +177,18 @@ export async function remitApi(req, env, me, url) {
   return J({ error: 'Unknown' }, 400);
 }
 
-// 📅 on the 1st (after 9 AM Kuwait), tell the admins last month's report is ready
-export async function remitTick(env, note) {
-  const k = new Date(Date.now() + 3 * 3600e3); if (k.getUTCDate() !== 1 || k.getUTCHours() < 9) return;
+// ⏰ yesterday's report not entered by the set hour → remind the admins (once a day);
+// 🗓 Sunday after 9 AM → last week's report is ready; 📅 on the 1st → last month's
+export async function remitTick(env, note, push) {
+  const k = new Date(Date.now() + 3 * 3600e3), today = kwDay(), yest = addDays(today, -1);
+  const { results: R0 } = await env.DB.prepare("SELECT k, v FROM kv WHERE k LIKE 'x:rem:idx:%'").all();
+  for (const r of R0 || []) { const co = r.k.slice(10), idx = P(r.v, []); if (!idx.length) continue; const cfg = await cfgOf(env, co);
+    if (cfg.rem && k.getUTCHours() >= cfg.hour && k.getUTCHours() < 23 && !idx.includes(yest) && (await kvGet(env, `x:rem:rm:${co}`)) !== today) {
+      await kvPut(env, `x:rem:rm:${co}`, today); await note(env, co, { t: '⏰ Remittance report not entered', b: `${yest.slice(8)}/${yest.slice(5, 7)} (yesterday) is still missing.`, k: 'remit', href: 'remit.html' }); if (push) await push(co); }
+    const lw = addDays(weekStart(today), -7);
+    if (cfg.week && k.getUTCDay() === 0 && k.getUTCHours() >= 9 && (await kvGet(env, `x:rem:wk:${co}`)) !== lw) { await kvPut(env, `x:rem:wk:${co}`, lw);
+      const L = await daysIn(env, co, idx, lw, addDays(lw, 6)); if (L.length) { const S = sum(L.flatMap((x) => x.rows)); await note(env, co, { t: '🗓 Remittance weekly report ready', b: `${lw.slice(8)}/${lw.slice(5, 7)} – ${addDays(lw, 6).slice(8)}/${addDays(lw, 6).slice(5, 7)}: ${L.length} days · income ${r3(S.inc).toFixed(3)} KWD`, k: 'remit', href: `remit.html?w=${lw}` }); } } }
+  if (k.getUTCDate() !== 1 || k.getUTCHours() < 9) return;
   const pm = new Date(Date.parse(kwDay().slice(0, 8) + '01T00:00:00Z') - 864e5).toISOString().slice(0, 7);
   const { results } = await env.DB.prepare("SELECT k FROM kv WHERE k LIKE 'x:rem:idx:%'").all();
   for (const r of results || []) { const co = r.k.slice(10), mk = `x:rem:mn:${co}`; if ((await kvGet(env, mk)) === pm) continue; await kvPut(env, mk, pm);

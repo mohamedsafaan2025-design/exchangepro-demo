@@ -28,7 +28,7 @@
   td.n,th.n{text-align:end;white-space:nowrap;font-variant-numeric:tabular-nums}
   tfoot td{font-weight:900;background:#f8fafd}
   .tw{overflow-x:auto}
-  .btn{height:34px;border-radius:10px;border:0;font:inherit;font-weight:800;font-size:13px;padding:0 13px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;background:#eef2fb;color:#1d3a9a}
+  .btn{text-decoration:none;height:34px;border-radius:10px;border:0;font:inherit;font-weight:800;font-size:13px;padding:0 13px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;background:#eef2fb;color:#1d3a9a}
   .btn.w{background:#f7c21e;color:#0c1d55}.btn.g{background:#16a34a;color:#fff}.btn.wa{background:#25d366;color:#fff}.btn.r{background:#fee2e2;color:#b91c1c}.btn:disabled{opacity:.5;cursor:default}
   .in{height:34px;border:1.5px solid #d5ddec;border-radius:10px;font:inherit;font-weight:700;font-size:13px;padding:0 8px;color:#13234a;background:#fff}
   .k{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:14px}
@@ -57,6 +57,11 @@
   svg.ch2{display:block;width:100%;height:auto}
   .ai{white-space:pre-wrap;font-size:13.5px;font-weight:700;line-height:1.75;padding:10px 16px 14px;color:#1e293b}.ai small{display:block;color:#94a3b8;font-size:11px;margin-top:6px}
   .spin{display:inline-block;width:14px;height:14px;border:2px solid #c7d2fe;border-top-color:#1d3a9a;border-radius:50%;animation:sp 0.8s linear infinite;vertical-align:middle}@keyframes sp{to{transform:rotate(360deg)}}
+.hm{border-collapse:separate;border-spacing:2px;font-size:11px}.hm th{background:none;padding:2px 3px;font-size:10.5px;text-align:center}.hm th.bn{text-align:start;min-width:130px}.hm td{padding:0;border:0;width:26px;height:22px;border-radius:4px;text-align:center;font-size:9.5px;font-weight:800;cursor:default}
+  .hm td.bn{width:auto;text-align:start;font-size:12px;font-weight:800;padding-inline-end:8px;white-space:nowrap}.hm td.e{background:#f4f6fa}
+  .pg{height:9px;background:#eef2f8;border-radius:5px;overflow:hidden;min-width:90px;position:relative}.pg i{display:block;height:100%;border-radius:5px}.pg b{position:absolute;top:-3px;bottom:-3px;width:2px;background:#0f1b3d}
+  .tg input{width:120px;height:30px;border:1px solid #dfe5f0;border-radius:7px;font:inherit;font-weight:700;padding:0 6px;text-align:end}
+  .sw{display:flex;align-items:center;gap:10px;padding:8px 0;font-weight:800;font-size:13.5px}.sw input{width:18px;height:18px}
   @media (max-width:1100px){.k{grid-template-columns:repeat(2,minmax(0,1fr))}.g2{grid-template-columns:1fr}}
   @media (max-width:700px){main{padding:18px 12px 100px}h1{font-size:23px}}
 </style>
@@ -87,7 +92,8 @@
   const COLS = [['tr', 'Trans', 'العدد'], ['fx', 'FX amount', 'المبلغ بالعملة'], ['lcy', 'KWD amount', 'المبلغ د.ك'], ['bank', 'Bank charges', 'رسوم البنك'], ['comm', 'Commission', 'العمولة'], ['exv', 'Ex. var', 'فرق العملة'], ['vat', 'VAT', 'الضريبة'], ['inc', 'Total income', 'إجمالي الدخل'], ['tot', 'Total amount', 'المبلغ الكلي']];
   const sumOf = (rows) => { const o = Object.fromEntries(F.map((k) => [k, 0])); rows.forEach((r) => F.forEach((k) => (o[k] += +r[k] || 0))); return o; };
   const qs = new URLSearchParams(location.search);
-  let VIEW = qs.get('m') ? 'month' : 'day', D = null, M = null, CUR_D = qs.get('d') || '', CUR_M = qs.get('m') || today().slice(0, 7);
+  const addD = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10), wkStart = (d) => addD(d, -new Date(d + 'T00:00:00Z').getUTCDay());
+  let VIEW = qs.get('m') ? 'month' : qs.get('w') ? 'week' : 'day', D = null, M = null, W = null, CUR_W = qs.get('w') ? wkStart(qs.get('w')) : '', CUR_D = qs.get('d') || '', CUR_M = qs.get('m') || today().slice(0, 7);
 
   // ---------- change arrows ----------
   const ch = (a, b, lbl) => { if (b == null || !isFinite(b) || !b) return `<em>${lbl} —</em>`; const p = ((a - b) / Math.abs(b)) * 100, up = p >= 0; return `<em>${lbl} <span class="${up ? 'up' : 'dn'}">${up ? '▲' : '▼'} ${Math.abs(p).toFixed(1)}%</span></em>`; };
@@ -101,7 +107,7 @@
     const tile = (lbl, v, a, pk, fmt) => `<div class="t"><small>${lbl}</small><b>${fmt(v)}</b>${ch(a, PS && PS[pk] != null ? (pk === 'per' ? (PS.tr ? PS.inc / PS.tr : 0) : PS[pk]) : null, t('vs ', 'مقابل ') + (D.prev ? dd(D.prev.d) : t('previous', 'السابق')))}${ch(a, WS ? (pk === 'per' ? (WS.tr ? WS.inc / WS.tr : 0) : WS[pk]) : null, t('vs last ', 'مقابل ') + wd(D.d))}</div>`;
     const per = S.tr ? S.inc / S.tr : 0;
     app.innerHTML = `<div class="k">${tile(t('Transactions', 'عدد الحوالات'), S.tr, S.tr, 'tr', n0)}${tile(t('Amount (KWD)', 'المبلغ (د.ك)'), S.lcy, S.lcy, 'lcy', n0)}${tile(t('Total income (KWD)', 'إجمالي الدخل (د.ك)'), S.inc, S.inc, 'inc', n3)}${tile(t('Income per transaction', 'الدخل للحوالة'), per, per, 'per', n3)}
-      <div class="t"><small>${t('Month to date', 'الشهر لين اليوم')} · ${D.mtd.days} ${t('days', 'يوم')}</small><b>${n3(D.mtd.inc)}</b><em>${n0(D.mtd.tr)} ${t('transactions', 'حوالة')} · ${n0(D.mtd.lcy)} ${t('KWD', 'د.ك')}</em><em>${t('margin', 'الهامش')} ${D.mtd.lcy ? (D.mtd.inc / D.mtd.lcy * 100).toFixed(2) : '0.00'}%</em></div></div>
+      <div class="t"><small>${t('Month to date', 'الشهر لين اليوم')} · ${D.mtd.days} ${t('days', 'يوم')}</small><b>${n3(D.mtd.inc)}</b>${D.mtd.tg ? `<em>🎯 <span class="${D.mtd.inc / D.mtd.tg >= D.mtd.days / D.mtd.mdays ? 'up' : 'dn'}">${(D.mtd.inc / D.mtd.tg * 100).toFixed(0)}%</span> ${t('of target', 'من الهدف')} · ${t('projected', 'المتوقع')} ${D.mtd.days ? (D.mtd.inc / D.mtd.days * D.mtd.mdays / D.mtd.tg * 100).toFixed(0) : 0}%</em>` : ''}<em>${n0(D.mtd.tr)} ${t('transactions', 'حوالة')} · ${n0(D.mtd.lcy)} ${t('KWD', 'د.ك')}</em><em>${t('margin', 'الهامش')} ${D.mtd.lcy ? (D.mtd.inc / D.mtd.lcy * 100).toFixed(2) : '0.00'}%</em></div></div>
       <div class="g2"><div>
       <div class="card"><div class="ch"><h2>📊 ${t('Income by branch', 'الدخل حسب الفرع')} · ${wd(D.d)} ${dd(D.d)}</h2><span class="note" style="padding:0">${t('margin', 'الهامش')} ${S.lcy ? (S.inc / S.lcy * 100).toFixed(2) : 0}%</span></div>
         <div class="split"><div style="width:${S.inc ? (S.exv / S.inc * 100) : 50}%;background:#1d3a9a">${t('Exchange difference', 'فرق العملة')} ${n3(S.exv)} · ${S.inc ? Math.round(S.exv / S.inc * 100) : 0}%</div><div style="flex:1;background:#f59e0b">${t('Commission', 'العمولة')} ${n3(S.comm)} · ${S.inc ? Math.round(S.comm / S.inc * 100) : 0}%</div></div>
@@ -155,7 +161,7 @@
     g.textAlign = S0; g.fillStyle = '#0f1b3d'; g.font = FN(900, 28); g.fillText(lbl, X(56), y); y += 22;
     rows.forEach((r, i) => { const yy = y + i * 46; g.textAlign = S0; g.fillStyle = '#334155'; let fs = 21; const nm = nice(r.n); g.font = FN(800, fs); while (fs > 14 && g.measureText(nm).width > 262) { fs--; g.font = FN(800, fs); } g.fillText(nm, X(56), yy + 28);
       const bx = 330, bw = 430, w = Math.max(4, (r.inc / mx) * bw); g.fillStyle = '#eef2f8'; g.beginPath(); g.roundRect(AR ? 1080 - bx - bw : bx, yy + 12, bw, 22, 6); g.fill(); g.fillStyle = i < 3 ? '#1d3a9a' : '#5b84e6'; g.beginPath(); g.roundRect(AR ? 1080 - bx - w : bx, yy + 12, w, 22, 6); g.fill();
-      g.textAlign = E0; g.fillStyle = '#0f1b3d'; g.font = FN(900, 21); g.fillText(n3(r.inc), X(930), yy + 30); g.fillStyle = '#64748b'; g.font = FN(800, 18); g.fillText(`${tot ? (r.inc / tot * 100).toFixed(1) : 0}% · ${r.tr}`, X(1026), yy + 30); });
+      g.textAlign = E0; g.fillStyle = '#0f1b3d'; g.font = FN(900, 21); g.fillText(n3(r.inc), X(892), yy + 30); g.fillStyle = '#64748b'; g.font = FN(800, 18); g.fillText(`${tot ? (r.inc / tot * 100).toFixed(1) : 0}% · ${r.tr}`, X(1026), yy + 30); });
     return y + rows.length * 46;
   }
   function wrapText(g, s, x, y, maxW, lh) { const words = s.split(' '); let line = ''; for (const w of words) { const tt = line ? line + ' ' + w : w; if (g.measureText(tt).width > maxW && line) { g.fillText(line, x, y); y += lh; line = w; } else line = tt; } if (line) g.fillText(line, x, y); return y + lh; }
@@ -184,14 +190,112 @@
     if (!M.days.length) { app.innerHTML = `<div class="card"><div class="none">${t('No days saved in ', 'ما فيه أيام محفوظة في ')}${mm(CUR_M)}</div></div>`; return; }
     const S = M.total, PV = M.prev, avg = (o) => (o && o.days ? o.inc / o.days : null), mx = Math.max(...M.days.map((x) => x.inc), 1), BR = M.branches, bmx = Math.max(...BR.map((b) => b.inc), 1);
     const W = 900, H = 240, bw = Math.max(6, Math.min(40, (W - 40) / M.days.length - 6));
-    const svg = `<svg class="ch2" viewBox="0 0 ${W} ${H + 40}">${[0.25, 0.5, 0.75, 1].map((f) => `<line x1="30" x2="${W}" y1="${H - f * (H - 20)}" y2="${H - f * (H - 20)}" stroke="#eef2f7"/><text x="26" y="${H - f * (H - 20) + 4}" font-size="11" fill="#94a3b8" text-anchor="end">${Math.round(mx * f)}</text>`).join('')}
+    const svg = `<svg class="ch2" viewBox="0 0 ${W} ${H + 40}">${[0.25, 0.5, 0.75, 1].map((f) => `<line x1="30" x2="${W}" y1="${H - f * (H - 20)}" y2="${H - f * (H - 20)}" stroke="#eef2f7"/><text x="26" y="${H - f * (H - 20) + 4}" font-size="11" fill="#94a3b8" text-anchor="end">${mx * f >= 1000 ? (Math.round(mx * f / 100) / 10) + 'k' : Math.round(mx * f)}</text>`).join('')}
       ${M.days.map((x, i) => { const h = (x.inc / mx) * (H - 20), cx = 40 + i * ((W - 40) / M.days.length); return `<g><title>${dd(x.d)} · ${n3(x.inc)} · ${x.tr}</title><rect x="${cx}" y="${H - h}" width="${bw}" height="${h}" rx="4" fill="#2a5bd7"/><text x="${cx + bw / 2}" y="${H + 16}" font-size="11" fill="#64748b" text-anchor="middle">${x.d.slice(8)}</text></g>`; }).join('')}<line x1="30" x2="${W}" y1="${H}" y2="${H}" stroke="#cbd5e1"/></svg>`;
     app.innerHTML = `<div class="k"><div class="t"><small>${t('Days saved', 'أيام محفوظة')}</small><b>${S.days}</b><em>${mm(CUR_M)}</em></div><div class="t"><small>${t('Transactions', 'الحوالات')}</small><b>${n0(S.tr)}</b><em>${n0(S.tr / S.days)} ${t('a day', 'باليوم')}</em></div><div class="t"><small>${t('Amount (KWD)', 'المبلغ (د.ك)')}</small><b>${n0(S.lcy)}</b><em>${t('margin', 'الهامش')} ${S.lcy ? (S.inc / S.lcy * 100).toFixed(2) : 0}%</em></div>
       <div class="t"><small>${t('Total income (KWD)', 'إجمالي الدخل (د.ك)')}</small><b>${n3(S.inc)}</b>${ch(avg(S), avg(PV), t('per day vs last month', 'باليوم مقابل الشهر اللي فات'))}</div><div class="t"><small>${t('Income per day', 'الدخل باليوم')}</small><b>${n3(avg(S))}</b><em>${t('exchange diff.', 'فرق العملة')} ${S.inc ? Math.round(S.exv / S.inc * 100) : 0}% · ${t('commission', 'العمولة')} ${S.inc ? Math.round(S.comm / S.inc * 100) : 0}%</em></div></div>
-      <div class="card"><div class="ch"><h2>📈 ${t('Income per day', 'الدخل لكل يوم')} · ${mm(CUR_M)}</h2><button class="btn w" id="mpic">🖼 ${t('Month picture', 'صورة الشهر')}</button></div><div style="padding:10px 16px">${svg}</div></div>
+      <div class="card"><div class="ch"><h2>📈 ${t('Income per day', 'الدخل لكل يوم')} · ${mm(CUR_M)}</h2><span style="display:flex;gap:8px"><a class="btn" href="/api/x/remit?x=${CUR_M}">📥 Excel</a><button class="btn w" id="mpic">🖼 ${t('Month picture', 'صورة الشهر')}</button></span></div><div style="padding:10px 16px">${svg}</div></div>
       <div class="card"><div class="ch"><h2>🏆 ${t('Branches this month', 'الفروع هالشهر')}</h2></div><div class="tw"><table><thead><tr><th>#</th><th>${t('Branch', 'الفرع')}</th><th></th><th class="n">${t('Income', 'الدخل')}</th><th class="n">${t('Share', 'النسبة')}</th><th class="n">${t('Trans', 'العدد')}</th><th class="n">${t('Per day', 'باليوم')}</th><th class="n">${t('Per trans', 'للحوالة')}</th><th class="n">${t('Margin', 'الهامش')}</th><th class="n">${t('Days', 'الأيام')}</th></tr></thead>
       <tbody>${BR.map((b, i) => `<tr><td>${i + 1}</td><td><b>${esc(nice(b.n))}</b></td><td style="width:24%"><div class="bw"><i style="width:${(b.inc / bmx * 100).toFixed(1)}%"></i></div></td><td class="n"><b>${n3(b.inc)}</b></td><td class="n">${S.inc ? (b.inc / S.inc * 100).toFixed(1) : 0}%</td><td class="n">${n0(b.tr)}</td><td class="n">${n3(b.inc / b.days)}</td><td class="n">${b.tr ? n3(b.inc / b.tr) : '—'}</td><td class="n">${b.lcy ? (b.inc / b.lcy * 100).toFixed(2) + '%' : '—'}</td><td class="n">${b.days}</td></tr>`).join('')}</tbody></table></div></div>`;
-    $('mpic').onclick = () => monthPic();
+    app.insertAdjacentHTML('beforeend', targetsCard() + mapCard());
+    $('mpic').onclick = () => monthPic(); $('tgSet').onclick = () => tgEdit();
+  }
+  // 🎯 targets and where the month is heading
+  function targetsCard() {
+    const S = M.total, BR = M.branches, TG = M.tg || {}, has = Object.keys(TG).length, md = M.mdays, sd = S.days, pace = M.isCur ? sd / md : 1, tgT = Object.values(TG).reduce((a, b) => a + (+b || 0), 0);
+    const pj = (inc, days) => (M.isCur && days ? (inc / sd) * md : inc), col = (r) => (r >= 1 ? '#16a34a' : r >= 0.9 ? '#d97706' : '#dc2626');
+    const row = (n, inc, tg, days) => { const pr = pj(inc, days), r = tg ? pr / tg : null; return `<tr><td><b>${esc(nice(n))}</b></td><td class="n">${tg ? n3(tg) : '—'}</td><td class="n"><b>${n3(inc)}</b></td><td class="n">${tg ? (inc / tg * 100).toFixed(0) + '%' : '—'}</td><td style="width:22%">${tg ? `<div class="pg"><i style="width:${Math.min(100, inc / tg * 100).toFixed(1)}%;background:${col(r)}"></i>${M.isCur ? `<b style="inset-inline-start:${(pace * 100).toFixed(1)}%"></b>` : ''}</div>` : ''}</td><td class="n">${n3(pr)}</td><td class="n" style="color:${r == null ? '#94a3b8' : col(r)};font-weight:900">${r == null ? '—' : (r * 100).toFixed(0) + '%'}</td></tr>`; };
+    return `<div class="card"><div class="ch"><h2>🎯 ${t('Targets and month projection', 'الأهداف وتوقع الشهر')}</h2><span style="display:flex;gap:8px;align-items:center">${M.tgFrom && M.tgFrom !== CUR_M ? `<span class="note" style="padding:0">${t('Targets of ', 'أهداف ')}${mm(M.tgFrom)}</span>` : ''}<button class="btn w" id="tgSet">✏ ${t('Set targets', 'حدّد الأهداف')}</button></span></div>
+      ${has ? `<div class="tw"><table><thead><tr><th>${t('Branch', 'الفرع')}</th><th class="n">${t('Target', 'الهدف')}</th><th class="n">${t('So far', 'لين الحين')}</th><th class="n">%</th><th></th><th class="n">${M.isCur ? t('Projected', 'المتوقع') : t('Final', 'النهائي')}</th><th class="n">${t('vs target', 'من الهدف')}</th></tr></thead>
+        <tbody>${BR.map((b) => row(b.n, b.inc, +TG[b.n] || 0, b.days)).join('')}${Object.keys(TG).filter((n) => !BR.find((b) => b.n === n)).map((n) => row(n, 0, +TG[n], 0)).join('')}</tbody>
+        <tfoot>${row(t('Total', 'المجموع'), S.inc, tgT, sd)}</tfoot></table></div>
+        <div class="note">${M.isCur ? t(`Projected = the average of the ${sd} saved days × ${md} days. The black line is where you should be today (${(pace * 100).toFixed(0)}% of the month).`, `المتوقع = متوسط الـ ${sd} أيام المحفوظة × ${md} يوم. الخط الأسود وين المفروض تكون اليوم (${(pace * 100).toFixed(0)}% من الشهر).`) : t('Past month: the final figures.', 'شهر فات: الأرقام النهائية.')}</div>`
+      : `<div class="none">${t('No targets yet. Set a monthly income target for each branch; next months keep them until you change them.', 'ما فيه أهداف بعد. حدّد هدف دخل شهري لكل فرع، والشهور الجاية تاخذها لين تغيّرها.')}<div style="margin-top:6px;font-size:13px">${M.isCur ? t('Projected month income: ', 'دخل الشهر المتوقع: ') + n3(M.proj) + ' ' + t('KWD', 'د.ك') : ''}</div></div>`}</div>`;
+  }
+  function tgEdit() {
+    const TG = { ...(M.tg || {}) }, names = [...new Set([...M.branches.map((b) => b.n), ...Object.keys(TG)])], md = document.createElement('div'); md.className = 'md';
+    md.innerHTML = `<div class="mc" style="width:min(640px,100%)"><div class="mh"><h3>🎯 ${t('Targets for ', 'أهداف ')}${mm(CUR_M)}</h3><button class="btn" id="tx">✕</button></div><div class="mb">
+      <div class="note" style="padding:0 0 8px">${t('Monthly total income (KWD) per branch. Empty = no target. “Fill from” uses last month’s income + the % you choose.', 'إجمالي الدخل الشهري (د.ك) لكل فرع. فاضي = بدون هدف. «تعبئة» تاخذ دخل الشهر اللي فات + النسبة اللي تختارها.')}</div>
+      <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap"><button class="btn" id="tfill">↺ ${t('Fill from last month', 'تعبئة من الشهر اللي فات')}</button> + <input class="in" id="tpc" type="number" value="5" style="width:70px"> %</div>
+      <table class="tg"><tbody>${names.map((n, i) => `<tr><td><b>${esc(nice(n))}</b></td><td class="n"><input data-i="${i}" type="number" step="0.001" min="0" value="${TG[n] || ''}"></td></tr>`).join('')}</tbody></table>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" id="tcn">${t('Cancel', 'إلغاء')}</button><button class="btn g" id="tsv">✓ ${t('Save', 'حفظ')}</button></div></div></div>`;
+    document.body.appendChild(md); const close = () => md.remove(); $('tx').onclick = close; $('tcn').onclick = close;
+    $('tfill').onclick = async () => { try { const pm = addD(CUR_M + '-01', -1).slice(0, 7), P0 = await api('?m=' + pm), k = 1 + (+$('tpc').value || 0) / 100; if (!P0.branches.length) return alert(t('Last month has no saved days.', 'الشهر اللي فات ما فيه أيام محفوظة.'));
+      md.querySelectorAll('input[data-i]').forEach((x) => { const b = P0.branches.find((y) => y.n === names[+x.dataset.i]); if (b) x.value = Math.round((b.inc / b.days) * mdays(CUR_M) * k); }); } catch (e) { alert(e.message); } };
+    $('tsv').onclick = async () => { const o = {}; md.querySelectorAll('input[data-i]').forEach((x) => { if (+x.value > 0) o[names[+x.dataset.i]] = +x.value; }); try { await api('', { act: 'targets', m: CUR_M, t: o }); close(); toast(t('Saved', 'انحفظ')); go(); } catch (e) { alert(e.message); } };
+  }
+  const mdays = (m) => new Date(Date.UTC(+m.slice(0, 4), +m.slice(5, 7), 0)).getUTCDate();
+  // 🗺 branches × days, each branch coloured against its own best day
+  function mapCard() {
+    const G = M.grid || {}, BR = M.branches.map((b) => b.n), md = M.mdays, D2 = Array.from({ length: md }, (_, i) => p2(i + 1)), RAMP = ['#e8eefc', '#c3d3f6', '#94b0ee', '#5f86e0', '#2f5bc8', '#1a3a8f'];
+    const cell = (n, d) => { const v = G[n] && G[n][d]; if (v == null) return `<td class="e"></td>`; const L = Object.values(G[n]), mx = Math.max(...L), mn = Math.min(...L), r = mx > mn ? (v - mn) / (mx - mn) : 1, k = Math.min(5, Math.floor(r * 5.999)); return `<td style="background:${RAMP[k]};color:${k >= 3 ? '#fff' : '#1e3a8a'}" title="${esc(nice(n))} · ${d}/${CUR_M.slice(5, 7)} · ${n3(v)}">${v >= 1000 ? Math.round(v / 100) / 10 + 'k' : Math.round(v)}</td>`; };
+    return `<div class="card"><div class="ch"><h2>🗺 ${t('Month map: income per branch per day', 'خريطة الشهر: دخل كل فرع بكل يوم')}</h2><span class="note" style="padding:0;display:flex;align-items:center;gap:4px">${t('weak', 'ضعيف')} ${RAMP.map((c) => `<i style="display:inline-block;width:14px;height:10px;border-radius:3px;background:${c}"></i>`).join('')} ${t('strong', 'قوي')}</span></div>
+      <div class="tw" style="padding:8px 12px 12px"><table class="hm"><thead><tr><th class="bn"></th>${D2.map((d) => `<th>${+d}</th>`).join('')}</tr></thead><tbody>${BR.map((n) => `<tr><td class="bn">${esc(nice(n))}</td>${D2.map((d) => cell(n, d)).join('')}</tr>`).join('')}</tbody></table></div>
+      <div class="note">${t('Each row is coloured against that branch’s own weakest and strongest day this month. Grey = no report that day.', 'كل سطر ملوّن حسب أضعف وأقوى يوم لنفس الفرع هالشهر. الرمادي = ما فيه تقرير ذاك اليوم.')}</div></div>`;
+  }
+
+  // ---------- week view ----------
+  async function loadWeek() {
+    if (!CUR_W) { const ix = (D && D.idx) || [], cnt = {}; ix.forEach((d) => (cnt[wkStart(d)] = (cnt[wkStart(d)] || 0) + 1)); const ws = Object.keys(cnt).sort().reverse(); CUR_W = ws.find((w) => cnt[w] >= 4) || ws[0] || wkStart(today()); }
+    W = await api('?w=' + CUR_W); CUR_W = W.from; drawBar(); const app = $('app');
+    if (!W.days.length) { app.innerHTML = `<div class="card"><div class="none">${t('No days saved in this week.', 'ما فيه أيام محفوظة في هالأسبوع.')}</div></div>`; return; }
+    const S = W.sum, PV = W.prev, BR = W.branches, mx = Math.max(...BR.map((b) => b.inc), 1), pd = (o) => (o && o.days ? o.inc / o.days : null), k = fairK();
+    const cg = (a, b0) => { const b = b0 == null ? b0 : b0 * k; return (b == null || !b ? '<span style="color:#94a3b8">—</span>' : `<span class="${a >= b ? 'up' : 'dn'}">${a >= b ? '▲' : '▼'} ${Math.abs((a - b) / b * 100).toFixed(1)}%</span>`); };
+    app.innerHTML = `<div class="k"><div class="t"><small>${t('Days saved', 'أيام محفوظة')}</small><b>${S.days} / 7</b><em>${dd(W.from)} – ${dd(W.to)}</em></div>
+      <div class="t"><small>${t('Transactions', 'الحوالات')}</small><b>${n0(S.tr)}</b><em>${t('vs last week', 'مقابل الأسبوع اللي فات')} ${cg(S.tr, PV && PV.tr)}</em></div>
+      <div class="t"><small>${t('Amount (KWD)', 'المبلغ (د.ك)')}</small><b>${n0(S.lcy)}</b><em>${t('vs last week', 'مقابل الأسبوع اللي فات')} ${cg(S.lcy, PV && PV.lcy)}</em></div>
+      <div class="t"><small>${t('Total income (KWD)', 'إجمالي الدخل (د.ك)')}</small><b>${n3(S.inc)}</b><em>${t('vs last week', 'مقابل الأسبوع اللي فات')} ${cg(S.inc, PV && PV.inc)}</em></div>
+      <div class="t"><small>${t('Income per day', 'الدخل باليوم')}</small><b>${n3(pd(S))}</b><em>${t('vs last week', 'مقابل الأسبوع اللي فات')} ${cg(pd(S), pd(PV) == null ? null : pd(PV) / k)}</em>${PV && PV.days !== S.days ? `<em>${t('days', 'أيام')}: ${S.days} ${t('vs', 'مقابل')} ${PV.days}</em>` : ''}</div></div>
+      <div class="g2"><div><div class="card"><div class="ch"><h2>🗓 ${t('Branches this week', 'الفروع هالأسبوع')} · ${dd(W.from)} – ${dd(W.to)}</h2></div><div class="tw"><table><thead><tr><th>${t('Branch', 'الفرع')}</th><th></th><th class="n">${t('This week', 'هالأسبوع')}</th><th class="n">${t('Last week', 'الأسبوع اللي فات')}</th><th class="n">${t('Change', 'التغيّر')}</th><th class="n">${t('Trans', 'العدد')}</th><th class="n">${t('Per day', 'باليوم')}</th></tr></thead>
+        <tbody>${BR.map((b) => `<tr><td><b>${esc(nice(b.n))}</b></td><td style="width:24%"><div class="bw"><i style="width:${(b.inc / mx * 100).toFixed(1)}%"></i></div></td><td class="n"><b>${n3(b.inc)}</b></td><td class="n">${b.pinc == null ? '—' : n3(b.pinc)}</td><td class="n">${cg(b.inc / b.days * S.days, b.pinc == null ? null : b.pinc / (b.pdays || 1) * S.days / k)}</td><td class="n">${n0(b.tr)}</td><td class="n">${n3(b.inc / b.days)}</td></tr>`).join('')}</tbody>
+        <tfoot><tr><td>${t('Total', 'المجموع')}</td><td></td><td class="n">${n3(S.inc)}</td><td class="n">${PV ? n3(PV.inc) : '—'}</td><td class="n">${cg(S.inc, PV && PV.inc)}</td><td class="n">${n0(S.tr)}</td><td class="n">${n3(pd(S))}</td></tr></tfoot></table></div>
+        ${PV && PV.days !== S.days ? `<div class="note">⚠ ${t(`This week has ${S.days} saved days and last week ${PV.days}; so the changes compare the average per day.`, `هالأسبوع فيه ${S.days} أيام محفوظة والأسبوع اللي فات ${PV.days}، فالتغيّر محسوب على متوسط اليوم.`)}</div>` : ''}</div></div>
+      <div><div class="card"><div class="ch"><h2>📌 ${t('Highlights', 'أبرز النقاط')}</h2></div><ul class="nt">${weekNotes().map((x) => `<li class="${x.w ? 'w' : ''}">${esc(x.s)}</li>`).join('')}</ul></div>
+        <div class="card"><div class="ch"><h2>📲 ${t('Send to the general manager', 'إرسال للمدير العام')}</h2></div><div style="padding:12px 16px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn w" id="wpic">🖼 ${t('Picture', 'الصورة')}</button><button class="btn wa" id="wwa">🟢 ${t('WhatsApp text', 'نص واتساب')}</button></div></div></div></div>`;
+    $('wpic').onclick = () => weekPic(); $('wwa').onclick = () => window.open('https://wa.me/?text=' + encodeURIComponent(weekText()), '_blank');
+  }
+  // the week before, scaled to the same number of days (1 = same days)
+  const fairK = () => (W.prev && W.prev.days && W.prev.days !== W.sum.days ? W.sum.days / W.prev.days : 1);
+  function weekNotes() {
+    const S = W.sum, PV = W.prev, N = [], BR = W.branches.filter((b) => b.pinc), per = (b) => b.inc / b.days, pper = (b) => b.pinc / (b.pdays || 1);
+    const top = W.branches[0]; if (top) N.push({ s: t(`${nice(top.n)} led the week: ${n3(top.inc)} KWD (${(top.inc / S.inc * 100).toFixed(1)}%).`, `${nice(top.n)} الأول هالأسبوع: ${n3(top.inc)} د.ك (${(top.inc / S.inc * 100).toFixed(1)}%).`) });
+    if (BR.length) { const s = [...BR].sort((a, b) => (per(b) / pper(b)) - (per(a) / pper(a))), up = s[0], dn = s[s.length - 1];
+      if (per(up) > pper(up)) N.push({ s: t(`▲ Best rise: ${nice(up.n)} +${((per(up) / pper(up) - 1) * 100).toFixed(0)}% per day.`, `▲ أكبر صعود: ${nice(up.n)} +${((per(up) / pper(up) - 1) * 100).toFixed(0)}% باليوم.`) });
+      if (per(dn) < pper(dn)) N.push({ w: per(dn) < pper(dn) * 0.85, s: t(`▼ Biggest fall: ${nice(dn.n)} −${((1 - per(dn) / pper(dn)) * 100).toFixed(0)}% per day.`, `▼ أكبر نزول: ${nice(dn.n)} −${((1 - per(dn) / pper(dn)) * 100).toFixed(0)}% باليوم.`) }); }
+    if (PV) { const m1 = S.lcy ? S.inc / S.lcy : 0, m0 = PV.lcy ? PV.inc / PV.lcy : 0; N.push({ s: t(`Margin ${(m1 * 100).toFixed(2)}% (last week ${(m0 * 100).toFixed(2)}%).`, `الهامش ${(m1 * 100).toFixed(2)}% (الأسبوع اللي فات ${(m0 * 100).toFixed(2)}%).`) }); }
+    const best = [...W.days].sort((a, b) => b.inc - a.inc)[0]; if (best && W.days.length > 1) N.push({ s: t(`Best day: ${wd(best.d)} ${dd(best.d)}, ${n3(best.inc)} KWD.`, `أفضل يوم: ${wd(best.d)} ${dd(best.d)}، ${n3(best.inc)} د.ك.`) });
+    (W.gone || []).forEach((n) => N.push({ w: 1, s: t(`⚠ ${nice(n)} had results last week but none this week.`, `⚠ ${nice(n)} كان له نتائج الأسبوع اللي فات وهالأسبوع لا.`) }));
+    if (S.days < 7) N.push({ w: 1, s: t(`Only ${S.days} of 7 days are saved.`, `بس ${S.days} من 7 أيام محفوظة.`) });
+    return N;
+  }
+  function weekText() {
+    const S = W.sum, PV = W.prev, k = fairK(), pc = (a, b0) => { const b = b0 ? b0 * k : 0; return b ? ` (${a >= b ? '▲' : '▼'}${Math.abs((a - b) / b * 100).toFixed(1)}%)` : ''; };
+    return [AR ? `🗓 *نتائج الحوالات الأسبوعية*` : `🗓 *Weekly remittance results*`, `${dd(W.from)} – ${dd(W.to)} · ${S.days} ${t('days', 'يوم')}`, '',
+      `${t('Transactions', 'عدد الحوالات')}: *${n0(S.tr)}*${pc(S.tr, PV && PV.tr)}`, `${t('Amount', 'المبلغ')}: *${n0(S.lcy)} ${t('KWD', 'د.ك')}*${pc(S.lcy, PV && PV.lcy)}`, `${t('Total income', 'إجمالي الدخل')}: *${n3(S.inc)} ${t('KWD', 'د.ك')}*${pc(S.inc, PV && PV.inc)}`, '',
+      AR ? '*الفروع:*' : '*Branches:*', ...W.branches.map((b, i) => `${i + 1}. ${nice(b.n)}: ${n3(b.inc)}${pc(b.inc / b.days * S.days, b.pinc == null ? 0 : b.pinc / (b.pdays || 1) * S.days / k)}`), ...(k !== 1 ? ['', t(`(Changes are per day: ${S.days} days vs ${PV.days} last week.)`, `(التغيّر محسوب باليوم: ${S.days} أيام مقابل ${PV.days} الأسبوع اللي فات.)`)] : []), '', ...weekNotes().map((x) => '• ' + x.s)].join('\n');
+  }
+  async function weekPic() {
+    const S = W.sum, PV = W.prev, BR = W.branches, notes = weekNotes();
+    const P = picBase(2600, t('Weekly remittance results', 'نتائج الحوالات الأسبوعية'), `${dd(W.from)} – ${dd(W.to)} · ${S.days} ${t('days', 'يوم')} · ${BR.length} ${t('branches', 'فرع')}`), { g, X, S0, FN } = P;
+    const k = fairK(), cg = (a, b0) => { const b = b0 ? b0 * k : 0; return b ? `${a >= b ? '▲' : '▼'} ${Math.abs((a - b) / b * 100).toFixed(1)}% ${t('vs last wk', 'عن اللي فات')}` : ''; }, cc = (a, b0) => { const b = b0 ? b0 * k : 0; return b ? (a >= b ? '#15803d' : '#b91c1c') : '#94a3b8'; }, pd = (o) => (o && o.days ? o.inc / o.days : 0);
+    tiles(P, 216, [[t('Transactions', 'عدد الحوالات'), n0(S.tr), cg(S.tr, PV && PV.tr), cc(S.tr, PV && PV.tr)], [t('Amount (KWD)', 'المبلغ (د.ك)'), n0(S.lcy), cg(S.lcy, PV && PV.lcy), cc(S.lcy, PV && PV.lcy)], [t('Income (KWD)', 'الدخل (د.ك)'), n3(S.inc), cg(S.inc, PV && PV.inc), cc(S.inc, PV && PV.inc)], [t('Per day', 'باليوم'), n3(pd(S)), cg(pd(S), pd(PV) / k), cc(pd(S), pd(PV) / k)]]);
+    let y = 216 + 128 + 70; y = bars(P, y, BR, S.inc, t('Branches this week', 'الفروع هالأسبوع'));
+    y += 50; g.textAlign = S0; g.fillStyle = '#0f1b3d'; g.font = FN(900, 28); g.fillText('📌 ' + t('Highlights', 'أبرز النقاط'), X(56), y); y += 44; g.font = FN(700, 21);
+    notes.forEach((x) => { g.fillStyle = x.w ? '#b45309' : '#1e293b'; y = wrapText(g, '• ' + x.s, X(64), y, 950, 30) + 4; });
+    const out = document.createElement('canvas'); out.width = 1080; out.height = Math.ceil(y + 30); out.getContext('2d').drawImage(P.cv, 0, 0); await share(out, `remittance-week-${W.from}.png`);
+  }
+
+  // 🔔 reminders and alerts
+  async function bell() {
+    const c = (M && M.cfg) || (await api('?m=' + CUR_M)).cfg || {}, md = document.createElement('div'); md.className = 'md';
+    md.innerHTML = `<div class="mc" style="width:min(520px,100%)"><div class="mh"><h3>🔔 ${t('Reminders and alerts', 'التذكير والتنبيهات')}</h3><button class="btn" id="bx">✕</button></div><div class="mb">
+      <label class="sw"><input type="checkbox" id="cRem" ${c.rem ? 'checked' : ''}> ⏰ ${t('Remind me if yesterday’s report is not entered by', 'ذكّرني إذا تقرير أمس ما انْدخل لين الساعة')} <select class="in" id="cHr">${[8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20].map((h) => `<option value="${h}" ${h === c.hour ? 'selected' : ''}>${h}:00</option>`).join('')}</select></label>
+      <label class="sw"><input type="checkbox" id="cAl" ${c.alert ? 'checked' : ''}> ⚠ ${t('Alert me when a branch is 30% under its own average (after 3 saved days)', 'نبّهني لو فرع نزل 30% عن متوسطه (بعد 3 أيام محفوظة)')}</label>
+      <label class="sw"><input type="checkbox" id="cWk" ${c.week ? 'checked' : ''}> 🗓 ${t('Tell me every Sunday that last week’s report is ready', 'بلّغني كل أحد إن تقرير الأسبوع اللي فات جاهز')}</label>
+      <div class="note" style="padding:6px 0 0">${t('They come to the 🔔 notifications of the admins, and to the phone if notifications are on there.', 'توصل لتنبيهات 🔔 الأدمن، وللتلفون لو التنبيهات مفعّلة فيه.')}</div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn g" id="bsv">✓ ${t('Save', 'حفظ')}</button></div></div></div>`;
+    document.body.appendChild(md); $('bx').onclick = () => md.remove();
+    $('bsv').onclick = async () => { try { const j = await api('', { act: 'cfg', rem: $('cRem').checked, alert: $('cAl').checked, week: $('cWk').checked, hour: +$('cHr').value }); if (M) M.cfg = j.cfg; md.remove(); toast(t('Saved', 'انحفظ')); } catch (e) { alert(e.message); } };
   }
   async function monthPic() {
     const S = M.total, BR = M.branches, H = 176 + 40 + 128 + 60 + 300 + 80 + BR.length * 46 + 80;
@@ -208,16 +312,17 @@
   // ---------- top bar ----------
   function drawBar() {
     const b = $('bar'), idx = (D && D.idx) || [];
-    b.innerHTML = `<div class="seg"><button data-v="day" class="${VIEW === 'day' ? 'on' : ''}">${t('Day', 'اليوم')}</button><button data-v="month" class="${VIEW === 'month' ? 'on' : ''}">${t('Month', 'الشهر')}</button></div>
+    b.innerHTML = `<div class="seg"><button data-v="day" class="${VIEW === 'day' ? 'on' : ''}">${t('Day', 'اليوم')}</button><button data-v="week" class="${VIEW === 'week' ? 'on' : ''}">${t('Week', 'الأسبوع')}</button><button data-v="month" class="${VIEW === 'month' ? 'on' : ''}">${t('Month', 'الشهر')}</button></div>
       ${VIEW === 'day' ? `<select class="in" id="dSel">${(idx.includes(CUR_D) || !CUR_D ? idx : [CUR_D, ...idx]).map((d) => `<option value="${d}" ${d === CUR_D ? 'selected' : ''}>${wd(d)} ${dd(d)}</option>`).join('') || `<option>—</option>`}</select>`
+        : VIEW === 'week' ? `<select class="in" id="wSel">${[...new Set([CUR_W, ...((W && W.weeks) || [])])].filter(Boolean).sort().reverse().map((w) => `<option value="${w}" ${w === CUR_W ? 'selected' : ''}>${dd(w)} – ${dd(addD(w, 6))}</option>`).join('')}</select>`
         : `<select class="in" id="mSel">${[...new Set([CUR_M, ...((M && M.months) || [])])].sort().reverse().map((m) => `<option value="${m}" ${m === CUR_M ? 'selected' : ''}>${mm(m)}</option>`).join('')}</select>`}
-      <button class="btn w" id="ent">📥 ${t('Enter a day', 'إدخال يوم')}</button>${VIEW === 'day' && D && D.day ? `<button class="btn" id="edt">✏ ${t('Edit', 'تعديل')}</button><button class="btn r" id="del">🗑</button>` : ''}`;
+      <button class="btn w" id="ent">📥 ${t('Enter a day', 'إدخال يوم')}</button><button class="btn" id="bell" title="${t('Reminders and alerts', 'التذكير والتنبيهات')}">🔔</button>${VIEW === 'day' && D && D.day ? `<button class="btn" id="edt">✏ ${t('Edit', 'تعديل')}</button><button class="btn r" id="del">🗑</button>` : ''}`;
     b.querySelectorAll('[data-v]').forEach((x) => (x.onclick = () => { VIEW = x.dataset.v; go(); }));
-    if ($('dSel')) $('dSel').onchange = (e) => { CUR_D = e.target.value; go(); }; if ($('mSel')) $('mSel').onchange = (e) => { CUR_M = e.target.value; go(); };
+    if ($('dSel')) $('dSel').onchange = (e) => { CUR_D = e.target.value; go(); }; if ($('mSel')) $('mSel').onchange = (e) => { CUR_M = e.target.value; go(); }; if ($('wSel')) $('wSel').onchange = (e) => { CUR_W = e.target.value; go(); }; $('bell').onclick = () => bell();
     $('ent').onclick = () => entry(); if ($('edt')) $('edt').onclick = () => entry(D.d, D.day.rows);
     if ($('del')) $('del').onclick = async () => { if (!confirm(t('Delete the report of ', 'تحذف تقرير يوم ') + dd(D.d) + '?')) return; try { await api('', { act: 'del', d: D.d }); CUR_D = ''; toast(t('Deleted', 'انحذف')); go(); } catch (e) { alert(e.message); } };
   }
-  async function go() { try { history.replaceState(null, '', VIEW === 'month' ? '?m=' + CUR_M : CUR_D ? '?d=' + CUR_D : location.pathname); if (VIEW === 'month') { if (!D) D = await api(''); await loadMonth(); } else await loadDay(); } catch (e) { $('app').innerHTML = `<div class="card"><div class="none">${esc(e.message)}</div></div>`; } }
+  async function go() { try { history.replaceState(null, '', VIEW === 'month' ? '?m=' + CUR_M : VIEW === 'week' ? (CUR_W ? '?w=' + CUR_W : location.pathname) : CUR_D ? '?d=' + CUR_D : location.pathname); if (VIEW === 'month') { if (!D) D = await api(''); await loadMonth(); } else if (VIEW === 'week') { if (!D) D = await api(''); await loadWeek(); } else await loadDay(); } catch (e) { $('app').innerHTML = `<div class="card"><div class="none">${esc(e.message)}</div></div>`; } }
 
   // ---------- reading the report ----------
   const MON = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
