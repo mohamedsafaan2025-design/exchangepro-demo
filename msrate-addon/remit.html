@@ -129,7 +129,14 @@
     const ask = async () => { const q = $('askQ').value.trim(), o = $('askOut'); if (!q) return; $('askGo').disabled = true; o.innerHTML = `<span class="spin"></span> ${t('Thinking…', 'جاري البحث…')}`;
       try { const j = await api('', { act: 'ai-ask', q }); o.innerHTML = esc(j.text) + `<small>${t('From', 'من')} ${j.days} ${t('saved days. Check the figures.', 'يوم محفوظ. راجع الأرقام.')}</small>`; } catch (e) { o.innerHTML = `<span style="color:#b91c1c">${esc(e.message)}</span>`; } $('askGo').disabled = false; };
     $('askGo').onclick = ask; $('askQ').onkeydown = (e) => { if (e.key === 'Enter') ask(); };
-    $('pic').onclick = () => dayPic(); $('wa').onclick = () => window.open('https://wa.me/?text=' + encodeURIComponent(dayText()), '_blank'); $('cp').onclick = async () => { try { await navigator.clipboard.writeText(dayText()); toast(t('Copied', 'انتسخ')); } catch (e) { prompt('', dayText()); } };
+    $('pic').onclick = () => dayPic(); $('wa').onclick = () => waWithAi(aiTxt, async () => { const j = await api('', { act: 'ai-note', d: D.d, lang: AR ? 'ar' : 'en' }); D.ai[AR ? 'ar' : 'en'] = { text: j.text, model: j.model }; const o = $('aiOut'); if (o) o.textContent = j.text; }, dayText, $('wa')); $('cp').onclick = async () => { try { await navigator.clipboard.writeText(dayText()); toast(t('Copied', 'انتسخ')); } catch (e) { prompt('', dayText()); } };
+  }
+  // 🟢 WhatsApp: if there is no AI analysis yet, write it first, then open WhatsApp with it
+  async function waWithAi(has, make, text, btn) {
+    if (has()) return window.open('https://wa.me/?text=' + encodeURIComponent(text()), '_blank');
+    const w = window.open('', '_blank'), old = btn.innerHTML; btn.disabled = true; btn.innerHTML = `<span class="spin"></span> ${t('Writing the analysis…', 'جاري كتابة التحليل…')}`;
+    try { await make(); } catch (e) { toast(t('The analysis failed; sending without it.', 'التحليل ما اشتغل، بيرسل بدونه.')); }
+    btn.disabled = false; btn.innerHTML = old; const u = 'https://wa.me/?text=' + encodeURIComponent(text()); if (w) w.location.href = u; else window.open(u, '_blank');
   }
   const aiTxt = () => (D && D.ai && D.ai[AR ? 'ar' : 'en'] && D.ai[AR ? 'ar' : 'en'].text) || '';
   function dayText() {
@@ -311,7 +318,7 @@
       </div></div>`;
     $('paiGo').onclick = async () => { const b = $('paiGo'), o = $('paiOut'); b.disabled = true; o.innerHTML = `<span class="spin"></span> ${t('Analysing…', 'جاري التحليل…')}`;
       try { const j = await api('', { act: 'ai-note', p: P.id, lang: AR ? 'ar' : 'en' }); P.ai[AR ? 'ar' : 'en'] = { text: j.text }; loadPeriod(); } catch (e) { o.innerHTML = `<span style="color:#b91c1c">${esc(e.message)}</span>`; b.disabled = false; } };
-    $('pwa').onclick = () => window.open('https://wa.me/?text=' + encodeURIComponent(perText()), '_blank'); $('pcp').onclick = async () => { try { await navigator.clipboard.writeText(perText()); toast(t('Copied', 'انتسخ')); } catch (e) { prompt('', perText()); } };
+    $('pwa').onclick = () => waWithAi(pAi, async () => { const j = await api('', { act: 'ai-note', p: P.id, lang: AR ? 'ar' : 'en' }); P.ai[AR ? 'ar' : 'en'] = { text: j.text }; const o = $('paiOut'); if (o) o.textContent = j.text; }, perText, $('pwa')); $('pcp').onclick = async () => { try { await navigator.clipboard.writeText(perText()); toast(t('Copied', 'انتسخ')); } catch (e) { prompt('', perText()); } };
     $('ppic').onclick = () => perPic();
   }
   const pAi = () => (P && P.ai && P.ai[AR ? 'ar' : 'en'] && P.ai[AR ? 'ar' : 'en'].text) || '';
@@ -321,6 +328,7 @@
       `${t('Transactions', 'عدد الحوالات')}: *${n0(S.tr)}*${pc(S.tr, C && C.sum.tr)}`, `${t('Amount', 'المبلغ')}: *${n0(S.lcy)} ${t('KWD', 'د.ك')}*${pc(S.lcy, C && C.sum.lcy)}`, `${t('Total income', 'إجمالي الدخل')}: *${n3(S.inc)} ${t('KWD', 'د.ك')}*${pc(S.inc, C && C.sum.inc)}`,
       `${t('Income per day', 'الدخل باليوم')}: ${n3(S.inc / P.days)} · ${t('margin', 'الهامش')} ${S.lcy ? (S.inc / S.lcy * 100).toFixed(2) : 0}%`, '', AR ? '*الفروع:*' : '*Branches:*', ...rows.map((r, i) => `${i + 1}. ${nice(r.n)}: ${n3(r.inc)}`)];
     if (C) L.push('', t(`(Compared with ${dd(C.from)} – ${dd(C.to)}${k !== 1 ? ', per day' : ''}.)`, `(مقارنة مع ${dd(C.from)} – ${dd(C.to)}${k !== 1 ? '، على متوسط اليوم' : ''}.)`));
+    if (P.notes.length) L.push('', AR ? '*📌 الملاحظات:*' : '*📌 Notes:*', ...P.notes.map((x) => '• ' + (AR ? x.ar : x.en).replace(/last report/g, 'the compared period').replace(/التقرير اللي قبله/g, 'فترة المقارنة')));
     if (pAi()) L.push('', AR ? '*🤖 التحليل:*' : '*🤖 Analysis:*', pAi());
     return L.join('\n');
   }
