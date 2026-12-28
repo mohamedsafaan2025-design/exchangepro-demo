@@ -1,5 +1,5 @@
 ;(() => {
-  // 🧭 on every system page (added to ms.js): search everything (Ctrl+K), 🔔 alerts, ⭐ favourite pages, sign-out when left alone, no-internet guard
+  // 🧭 on every system page (added to ms.js): search everything (Ctrl+K), 🔔 alerts, sign-out when left alone, no-internet guard
   if (window.__kxsys) return; window.__kxsys = 1;
   const AR = () => (localStorage.getItem('msr-lang') || '') === 'ar';
   const T = (en, ar) => (AR() ? ar : en);
@@ -57,16 +57,15 @@
     const on = l.querySelector('.on'); if (on) on.scrollIntoView({ block: 'nearest' });
   }
   const go = (i) => { const h = HITS[i]; if (h) location.href = h.href; };
-  // ⌨ Alt+1…6 open the favourite pages, "?" shows the list
+  // ⌨ "?" shows the shortcuts
   addEventListener('keydown', (e) => {
     const typing = /^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || '') || (e.target && e.target.isContentEditable);
-    if (e.altKey && !e.ctrlKey && /^Digit[1-6]$/.test(e.code) && CFG && CFG.fav[+e.code.slice(5) - 1]) { e.preventDefault(); location.href = CFG.fav[+e.code.slice(5) - 1]; return; }
     if (e.key === '?' && !typing && !e.ctrlKey && !e.altKey) { e.preventDefault(); keysHelp(); }
   });
   function keysHelp() {
-    const names = CFG ? CFG.fav.map((h, i) => { const a = document.querySelector(`a.sd-i[href="${CSS.escape(h)}"]`); return `<div class="kxrow"><div><b><kbd>Alt</kbd>+<kbd>${i + 1}</kbd></b></div><div>${esc(a ? (a.getAttribute('title') || a.textContent).trim() : h)}</div></div>`; }).join('') : '';
+    const names = '';
     const w = document.createElement('div'); w.className = 'kxnt'; w.dir = AR() ? 'rtl' : 'ltr';
-    w.innerHTML = `<div class="kxnt-c"><div class="kxnt-h">⌨ ${T('Shortcuts', 'الاختصارات')}</div><div class="kxrow"><div><b><kbd>Ctrl</kbd>+<kbd>K</kbd></b></div><div>🔍 ${T('Search everything', 'ابحث في كل السيستم')}</div></div><div class="kxrow"><div><b><kbd>?</kbd></b></div><div>${T('This list', 'هالقائمة')}</div></div>${names || `<div class="none">${T('Star pages in the menu (⭐) to open them with Alt+1…6', 'حط نجمة ⭐ على صفحات في القائمة عشان تفتحها بـ Alt+1…6')}</div>`}</div>`;
+    w.innerHTML = `<div class="kxnt-c"><div class="kxnt-h">⌨ ${T('Shortcuts', 'الاختصارات')}</div><div class="kxrow"><div><b><kbd>Ctrl</kbd>+<kbd>K</kbd></b></div><div>🔍 ${T('Search everything', 'ابحث في كل السيستم')}</div></div><div class="kxrow"><div><b><kbd>?</kbd></b></div><div>${T('This list', 'هالقائمة')}</div></div>${names}</div>`;
     w.addEventListener('click', (e) => { if (e.target === w) w.remove(); }); addEventListener('keydown', function k2(e) { if (e.key === 'Escape') { w.remove(); removeEventListener('keydown', k2); } }); document.body.appendChild(w);
   }
   addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K')) { e.preventDefault(); if (box && !box.hidden) closeSearch(); else openSearch(); } });
@@ -113,23 +112,6 @@
       box2(j.list.length ? j.list.map((x) => `<div class="kxrow"><div><b>${x.live ? '🟢' : '⚪'} ${esc(x.n)}</b><span>${x.mob ? '📱' : '💻'} ${esc(x.page || '')} · ${x.live ? T('in for ', 'داخل من ') + ago(x.since) : T('last seen ', 'آخر ظهور ') + ago(x.at)}</span></div></div>`).join('') : `<div class="none">${T('Nobody in the last 30 minutes', 'ما فيه أحد آخر 30 دقيقة')}</div>`); }
   }
 
-  // ---------- ⭐ favourites ----------
-  const favSave = () => api('fav', { fav: CFG.fav });
-  function favs() {
-    const nav = document.querySelector('.sd-n'); if (!nav) return;
-    nav.querySelectorAll('a.sd-i[href]').forEach((a) => {
-      if (a.closest('.kxfav')) return; const h = a.getAttribute('href'); let st = a.querySelector('.kxst');
-      if (!st) { st = document.createElement('span'); st.className = 'kxst'; st.setAttribute('role', 'button');
-        st.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); const i = CFG.fav.indexOf(h); if (i >= 0) CFG.fav.splice(i, 1); else { if (CFG.fav.length >= 6) { alert(T('Up to 6 favourite pages', 'لين 6 صفحات مفضلة')); return; } CFG.fav.push(h); } favSave(); favs(); }); a.appendChild(st); }
-      const on = CFG.fav.includes(h), ch = on ? '★' : '☆'; if (st.textContent !== ch) st.textContent = ch; st.dataset.on = on ? '1' : ''; st.title = on ? T('Remove from favourites', 'شيل من المفضلة') : T('Add to favourites', 'ضيف للمفضلة');
-    });
-    let g = nav.querySelector('.kxfav'); const L = CFG.fav.map((h) => nav.querySelector(`.sd-g a.sd-i[href="${CSS.escape(h)}"]`)).filter(Boolean);
-    if (!L.length) { if (g) g.remove(); return; }
-    if (!g) { g = document.createElement('div'); g.className = 'kxfav'; nav.prepend(g); }
-    const key = L.map((a) => a.getAttribute('href')).join('|') + (AR() ? 'a' : 'e'); if (g.dataset.k === key) return; g.dataset.k = key;
-    g.innerHTML = `<div class="kxfav-h">⭐ ${T('Favourites', 'المفضلة')}</div>`; L.forEach((a) => { const c = a.cloneNode(true); c.querySelectorAll('.kxst,.kxmb').forEach((x) => x.remove()); g.appendChild(c); });
-  }
-
   // ---------- buttons in the menu top ----------
   function bells() {
     const top = document.querySelector('.sd-top'); if (!top) return;
@@ -150,15 +132,13 @@
   }
 
   let q = 0;
-  const tick = () => { q = 0; bells(); favs(); };
+  const tick = () => { q = 0; bells(); };
   const go0 = async () => {
     const css = document.createElement('style');
     css.textContent = `.kxwm{position:fixed;inset:0;pointer-events:none;z-index:9990;background-repeat:repeat;-webkit-print-color-adjust:exact;print-color-adjust:exact}
     .kxnet{position:fixed;top:0;left:0;right:0;z-index:99999;background:#dc2626;color:#fff;font:800 14px Cairo,Tahoma,sans-serif;text-align:center;padding:8px 12px}.kxnet[data-ok]{background:#16a34a}.kxnet[data-w]{background:#f59e0b;color:#1a1a1a}
     .kxtop{position:fixed;top:14px;right:18px;z-index:9995;display:inline-flex;gap:8px;direction:ltr}@media (max-width:800px){.kxtop{top:10px;right:10px}}.kxtop button{position:relative;width:40px;height:40px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(11,31,92,.85);color:#fff;cursor:pointer;font-size:17px;line-height:1;box-shadow:0 6px 18px rgba(0,0,0,.25);backdrop-filter:blur(6px)}.kxtop button:hover{background:rgba(29,58,154,.95)}
     .kxtop b{position:absolute;top:-4px;inset-inline-end:-4px;background:#dc2626;color:#fff;border-radius:999px;font:900 10px Cairo,Tahoma,sans-serif;padding:0 5px;line-height:16px}
-    .sd-i{position:relative}.sd-i .kxst{margin-inline-start:6px;opacity:0;font-size:14px;color:#f7c21e;cursor:pointer;flex:none;padding:0 2px}.sd-i:hover .kxst,.sd-i .kxst[data-on="1"]{opacity:.9}@media (hover:none){.sd-i .kxst{opacity:.55}}
-    .kxfav{margin:2px 0 8px;padding-bottom:6px;border-bottom:1px solid rgba(255,255,255,.1)}.kxfav-h{font:800 11px Cairo,Tahoma,sans-serif;letter-spacing:1px;opacity:.7;padding:4px 12px}
     .kxsr,.kxnt{position:fixed;inset:0;z-index:99998;background:rgba(5,12,40,.55);display:flex;justify-content:center;align-items:flex-start;padding-top:10vh;font-family:Cairo,Tahoma,sans-serif}.kxsr[hidden],.kxnt[hidden]{display:none}
     .kxsr-c,.kxnt-c{width:min(620px,94vw);background:#fff;color:#13234a;border-radius:16px;box-shadow:0 30px 80px rgba(0,0,0,.45);overflow:hidden}
     .kxsr-i{width:100%;box-sizing:border-box;border:0;border-bottom:1px solid #e6ebf5;padding:16px 18px;font:700 17px Cairo,Tahoma,sans-serif;outline:none;color:#13234a}
