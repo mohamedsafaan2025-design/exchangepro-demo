@@ -58,6 +58,8 @@ let UPSTREAM = 'edf44739.ms-rate.pages.dev';
 const CC_SEEN = new Map();
 let UP_ORIGIN = 'https://' + UPSTREAM;  // the ms-rate deployment live on 2026-12-20 (env UPSTREAM overrides it for local tests)
 
+// put a script before the page's LAST </body>: the page's own code can hold "</body>" in a string (e.g. a print window)
+const atEnd = (html, tag) => { const i = html.lastIndexOf('</body>'); return i < 0 ? html + tag : html.slice(0, i) + tag + html.slice(i); };
 const PATCHES = [
   // 📂 one menu group open at a time: opening a group closes the others; on load only this page's group is open
   ["if (t.dataset.sd === 'grp') { e.preventDefault(); const g = t.parentElement, box = g.querySelector('.sd-gi'), open = box.hidden;",
@@ -607,13 +609,13 @@ const MAIN = {
       const out = withTabs(html, id, me, id === 'dash' ? 'ov' : id === 'ccdash' ? 'perf' : id === 'ccsetup' ? 'desk' : id === 'cost' || id === 'costrate' ? 'cost' : id === 'smart' ? 'rl' : 'mkt');
       rh.delete('Content-Length'); rh.delete('ETag'); rh.delete('Content-Encoding'); rh.set('Cache-Control', 'no-store');
       let out2 = m ? out.replace('<script>(()=>{if((localStorage', `<script nonce="${m[1]}">(()=>{if((localStorage`) : out;
-      if (id === 'world') { const tag = `<script${m ? ` nonce="${m[1]}"` : ''}>${WORLD_COMPACT_JS.replace(/<\/script/gi, '<\\/script')}</script>`; out2 = out2.includes('</body>') ? out2.replace('</body>', () => tag + '</body>') : out2 + tag; }
+      if (id === 'world') { const tag = `<script${m ? ` nonce="${m[1]}"` : ''}>${WORLD_COMPACT_JS.replace(/<\/script/gi, '<\\/script')}</script>`; out2 = atEnd(out2, tag); }
       return new Response(out2, { status: 200, headers: rh });
     }
     // 🧩 HR (system page): a tidier, smaller home
     if (/^\/hr(\.html)?$/.test(path) && req.method === 'GET' && r.status === 200 && /text\/html/.test(r.headers.get('Content-Type') || '')) {
       let html = await r.text(); const m = /\snonce="([^"]+)"/.exec(html), tag = `<script${m ? ` nonce="${m[1]}"` : ''}>${HR_COMPACT_JS.replace(/<\/script/gi, '<\\/script')}</script>`;
-      html = html.includes('</body>') ? html.replace('</body>', () => tag + '</body>') : html + tag;
+      html = atEnd(html, tag);
       rh.delete('Content-Length'); rh.delete('ETag'); rh.delete('Content-Encoding'); rh.set('Cache-Control', 'no-store');
       return new Response(html, { status: 200, headers: rh });
     }
@@ -642,7 +644,7 @@ const MAIN = {
       if (me && me.admin) {
         let html = await r.text(); const m = /<script\b[^>]*\snonce="([^"]+)"/.exec(html) || /\snonce="([^"]+)"/.exec(html), nonce = m ? ` nonce="${m[1]}"` : '';
         const tag = `<script${nonce}>${CORP_ROLES_JS.replace(/<\/script/gi, '<\\/script')}</script>`;
-        html = html.includes('</body>') ? html.replace('</body>', () => tag + '</body>') : html + tag;
+        html = atEnd(html, tag);
         rh.delete('Content-Length'); rh.delete('ETag'); rh.delete('Content-Encoding'); rh.set('Cache-Control', 'no-store');
         return new Response(html, { status: 200, headers: rh });
       }
