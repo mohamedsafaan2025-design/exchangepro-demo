@@ -71,6 +71,17 @@ const xsheet = (name, head, rows) => `<Worksheet ss:Name="${xe(name).slice(0, 31
 async function daysIn(env, co, idx, from, to) { const L = []; for (const d of idx.filter((x) => x >= from && x <= to).sort()) { const v = await dayOf(env, co, d); if (v) L.push({ d, rows: v.rows }); } return L; }
 const brSum = (L) => { const br = {}; L.forEach((x) => x.rows.forEach((r) => { const b = (br[r.n] = br[r.n] || { n: r.n, days: 0, ...Object.fromEntries(F.map((k) => [k, 0])) }); b.days++; F.forEach((k) => (b[k] += r[k])); })); return Object.values(br).map((b) => ({ ...b, ...Object.fromEntries(F.map((k) => [k, k === 'tr' ? b[k] : r3(b[k])])) })).sort((a, b) => b.inc - a.inc); };
 
+// 📆 period reports (from → to), saved apart from the daily ones
+// kv: x:rem:per:<co>:<from>_<to> = { from, to, rows, at, by } ; x:rem:pidx:<co> = [ids, newest first]
+const PID = /^\d{4}-\d{2}-\d{2}_\d{4}-\d{2}-\d{2}$/;
+const spanOf = (from, to) => Math.round((Date.parse(to) - Date.parse(from)) / 864e5) + 1;
+const shiftMon = (d, n) => { const x = new Date(Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1 + n, 1)), last = new Date(Date.UTC(x.getUTCFullYear(), x.getUTCMonth() + 1, 0)).getUTCDate(); return `${x.toISOString().slice(0, 8)}${String(Math.min(+d.slice(8), last)).padStart(2, '0')}`; };
+const perOf = async (env, co, id) => P(await kvGet(env, `x:rem:per:${co}:${id}`), null);
+// what to compare a period with: the same dates last month, else last year, else the latest saved period before it
+function cmpId(id, ids) { const [f, to] = id.split('_'), m1 = `${shiftMon(f, -1)}_${shiftMon(to, -1)}`, y1 = `${shiftMon(f, -12)}_${shiftMon(to, -12)}`;
+  if (ids.includes(m1)) return { id: m1, why: 'month' }; if (ids.includes(y1)) return { id: y1, why: 'year' };
+  const before = ids.filter((x) => x.split('_')[1] < f).sort((a, b) => (a.split('_')[1] < b.split('_')[1] ? 1 : -1)); return before[0] ? { id: before[0], why: 'before' } : null; }
+
 export async function remitApi(req, env, me, url, hooks = {}) {
   if (!me.admin) return J({ error: 'Admins only' }, 403);
   const co = me.co, idx = await idxOf(env, co);
@@ -86,6 +97,15 @@ export async function remitApi(req, env, me, url, hooks = {}) {
       const tg = await tgOf(env, co, m), md = mDays(m), isCur = m === kwDay().slice(0, 7), tot0 = sum(L.flatMap((x) => x.rows));
       const proj = L.length ? (isCur ? r3((tot0.inc / L.length) * md) : tot0.inc) : 0;
       return J({ grid, tg: tg.t, tgFrom: tg.from, mdays: md, isCur, proj, cfg: await cfgOf(env, co), days: L.map((x) => ({ d: x.d, ...sum(x.rows) })), total: { ...sum(L.flatMap((x) => x.rows)), days: L.length }, branches: Object.values(br).map((b) => ({ ...b, ...Object.fromEntries(F.map((k) => [k, k === 'tr' ? b[k] : r3(b[k])])) })).sort((a, b) => b.inc - a.inc), prev: prevSum, months: [...new Set(idx.map((d) => d.slice(0, 7)))].sort().reverse() });
+    }
+    if (url.searchParams.has('p')) {
+      const ids = P(await kvGet(env, `x:rem:pidx:${co}`), []); let id = url.searchParams.get('p'); if (!PID.test(id || '') || !ids.includes(id)) id = ids[0] || null;
+      const list = []; for (const x of ids.slice(0, 200)) { const v = await perOf(env, co, x); if (v) list.push({ id: x, from: v.from, to: v.to, days: spanOf(v.from, v.to), inc: sum(v.rows).inc }); }
+      if (!id) return J({ id: null, list });
+      const cur = await perOf(env, co, id), c = cmpId(id, ids), cv = c ? await perOf(env, co, c.id) : null, days = spanOf(cur.from, cur.to);
+      return J({ id, list, from: cur.from, to: cur.to, days, rows: cur.rows, at: cur.at, by: cur.by, sum: sum(cur.rows),
+        cmp: cv ? { id: c.id, why: c.why, from: cv.from, to: cv.to, days: spanOf(cv.from, cv.to), rows: cv.rows, sum: sum(cv.rows) } : null,
+        notes: notesOf(cur.rows, cv, []), tg: (await tgOf(env, co, cur.from.slice(0, 7))).t, ai: { ar: P(await kvGet(env, `x:rem:ai:${co}:p:${id}:ar`), null), en: P(await kvGet(env, `x:rem:ai:${co}:p:${id}:en`), null) } });
     }
     const xm = url.searchParams.get('x');
     if (xm && MON.test(xm)) {   // 📥 the month as an Excel file
@@ -143,7 +163,18 @@ export async function remitApi(req, env, me, url, hooks = {}) {
         return J({ rows: clean(j.rows), grand: g, d: DAY.test(j.date || '') ? j.date : '', to: DAY.test(j.to || '') ? j.to : '', model: r.model });
       }
       if (b.act === 'ai-note') {
-        const d = String(b.d || ''), ar = b.lang !== 'en'; const cur = await dayOf(env, co, d); if (!cur) return J({ error: 'No report for this day' }, 404);
+        const ar = b.lang !== 'en';
+        if (b.p) {   // a period
+          const id = String(b.p), ids = P(await kvGet(env, `x:rem:pidx:${co}`), []); const cur = PID.test(id) ? await perOf(env, co, id) : null; if (!cur) return J({ error: 'No such period' }, 404);
+          const c = cmpId(id, ids), cv = c ? await perOf(env, co, c.id) : null, S = sum(cur.rows), days = spanOf(cur.from, cur.to);
+          const sys = ar ? 'أنت محلل مالي في شركة صرافة وحوالات في الكويت. تكتب للمدير العام تحليل قصير لفترة بالعربي الفصيح البسيط. استخدم الأرقام الموجودة فقط ولا تخترع أرقام أو أسباب أكيدة؛ إذا ذكرت سبب محتمل قل "ممكن". العملة د.ك بثلاث خانات عشرية.' : 'You are a financial analyst at a money exchange and remittance company in Kuwait, writing a short brief on a period for the general manager. Use only the numbers given; do not invent numbers or certain causes; say "possibly" for a likely reason. Currency KWD with 3 decimals.';
+          const ask = (ar ? 'اكتب 6 إلى 8 نقاط قصيرة (كل نقطة سطر يبدأ بـ •): الصورة العامة للفترة ومتوسط اليوم، المقارنة مع الفترة الثانية إن وجدت (على متوسط اليوم إذا عدد الأيام مختلف)، ترتيب الفروع وأبرز صعود ونزول، الهامش ومصدر الدخل (فرق العملة والعمولة)، الفروع اللي دخلها للحوالة ضعيف، وتوصيتين عمليتين. بدون مقدمة وبدون عنوان.' : 'Write 6 to 8 short bullet points (each a line starting with •): the overall picture and the average per day, the comparison with the other period if given (per day if the day counts differ), branch ranking and the biggest rises and falls, margin and income source (exchange difference vs commission), branches with weak income per transaction, and two practical recommendations. No intro, no title.')
+            + `\n\nPeriod ${cur.from} to ${cur.to} (${days} days): transactions ${S.tr}, amount ${Math.round(S.lcy)} KWD, income ${r3(S.inc)} (exchange diff ${r3(S.exv)}, commission ${r3(S.comm)}), bank charges ${r3(S.bank)}.\n\nperiod,branch,transactions,kwd_amount,commission,exchange_diff,income\n${csvOf(cur.from + '..' + cur.to, cur.rows)}`
+            + (cv ? `\n\nComparison period ${cv.from} to ${cv.to} (${spanOf(cv.from, cv.to)} days), same columns:\n${csvOf(cv.from + '..' + cv.to, cv.rows)}` : '\n\n(No other period saved to compare with.)');
+          const r = await aiRun(env, TEXT, { messages: [{ role: 'system', content: sys }, { role: 'user', content: ask }], max_tokens: 1000, temperature: 0.2 });
+          const text = r.text.replace(/\*\*/g, '').trim().slice(0, 4000); await kvPut(env, `x:rem:ai:${co}:p:${id}:${ar ? 'ar' : 'en'}`, { text, at: new Date().toISOString(), model: r.model }); return J({ text, model: r.model });
+        }
+        const d = String(b.d || ''); const cur = await dayOf(env, co, d); if (!cur) return J({ error: 'No report for this day' }, 404);
         const older = idx.filter((x) => x < d).sort().reverse().slice(0, 7), H = []; for (const x of older) { const v = await dayOf(env, co, x); if (v) H.push(csvOf(x, v.rows)); }
         const S = sum(cur.rows), sys = ar ? 'أنت محلل مالي في شركة صرافة وحوالات في الكويت. تكتب للمدير العام ملخص يومي قصير بالعربي الفصيح البسيط. استخدم الأرقام الموجودة فقط ولا تخترع أرقام أو أسباب أكيدة؛ إذا ذكرت سبب محتمل قل "ممكن". العملة د.ك بثلاث خانات عشرية.' : 'You are a financial analyst at a money exchange and remittance company in Kuwait, writing a short daily brief for the general manager. Use only the numbers given; do not invent numbers or certain causes; say "possibly" for a likely reason. Currency KWD with 3 decimals.';
         const ask = (ar ? 'اكتب 5 إلى 7 نقاط قصيرة (كل نقطة سطر يبدأ بـ •): الصورة العامة لليوم مقارنة بالأيام اللي قبله، أبرز الفروع صعوداً ونزولاً، الهامش ومصدر الدخل (فرق العملة والعمولة)، أي شي يحتاج انتباه، وتوصية أو ثنتين عملية. بدون مقدمة وبدون عنوان.' : 'Write 5 to 7 short bullet points (each a line starting with •): the overall picture vs previous days, the branches that rose and fell most, margin and income source (exchange difference vs commission), anything that needs attention, and one or two practical recommendations. No intro, no title.')
@@ -160,6 +191,19 @@ export async function remitApi(req, env, me, url, hooks = {}) {
       const r = await aiRun(env, TEXT, { messages: [{ role: 'system', content: sys }, { role: 'user', content: `date,branch,transactions,kwd_amount,commission,exchange_diff,income\n${L.join('\n')}\n\nQuestion: ${q}` }], max_tokens: 900, temperature: 0.1 });
       return J({ text: r.text.replace(/\*\*/g, '').trim().slice(0, 4000), model: r.model, days: L.length });
     } catch (e) { return J({ error: String(e.message || e).slice(0, 500) }, 502); }
+  }
+  if (b.act === 'savep') {
+    const from = String(b.from || ''), to = String(b.to || ''); if (!DAY.test(from) || !DAY.test(to) || to < from || to > kwDay(Date.now() + 864e5) || spanOf(from, to) > 400) return J({ error: 'Pick a valid period (up to 400 days)' }, 400);
+    const rows = clean(b.rows); if (!rows.length) return J({ error: 'No branch rows' }, 400);
+    const names = new Set(); for (const r of rows) { if (names.has(r.n)) return J({ error: `"${r.n}" is listed twice` }, 400); names.add(r.n); }
+    const id = `${from}_${to}`, ids = P(await kvGet(env, `x:rem:pidx:${co}`), []);
+    await kvPut(env, `x:rem:per:${co}:${id}`, { from, to, rows, at: new Date().toISOString(), by: String(me.name || me.u).slice(0, 60) });
+    if (!ids.includes(id)) { ids.push(id); ids.sort().reverse(); await kvPut(env, `x:rem:pidx:${co}`, ids.slice(0, 500)); }
+    await kvDel(env, `x:rem:ai:${co}:p:${id}:ar`); await kvDel(env, `x:rem:ai:${co}:p:${id}:en`); return J({ ok: true, id });
+  }
+  if (b.act === 'delp') {
+    const id = String(b.id || ''); if (!PID.test(id)) return J({ error: 'Bad period' }, 400); const ids = P(await kvGet(env, `x:rem:pidx:${co}`), []);
+    await kvDel(env, `x:rem:per:${co}:${id}`); await kvDel(env, `x:rem:ai:${co}:p:${id}:ar`); await kvDel(env, `x:rem:ai:${co}:p:${id}:en`); await kvPut(env, `x:rem:pidx:${co}`, ids.filter((x) => x !== id)); return J({ ok: true });
   }
   if (b.act === 'targets') {
     const m = String(b.m || ''); if (!MON.test(m)) return J({ error: 'Bad month' }, 400);

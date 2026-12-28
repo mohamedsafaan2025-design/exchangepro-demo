@@ -93,7 +93,7 @@
   const sumOf = (rows) => { const o = Object.fromEntries(F.map((k) => [k, 0])); rows.forEach((r) => F.forEach((k) => (o[k] += +r[k] || 0))); return o; };
   const qs = new URLSearchParams(location.search);
   const addD = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10), wkStart = (d) => addD(d, -new Date(d + 'T00:00:00Z').getUTCDay());
-  let VIEW = qs.get('m') ? 'month' : qs.get('w') ? 'week' : 'day', D = null, M = null, W = null, CUR_W = qs.get('w') ? wkStart(qs.get('w')) : '', CUR_D = qs.get('d') || '', CUR_M = qs.get('m') || today().slice(0, 7);
+  let VIEW = qs.get('m') ? 'month' : qs.get('w') ? 'week' : qs.has('p') ? 'period' : 'day', D = null, M = null, W = null, P = null, CUR_P = qs.get('p') || '', CUR_W = qs.get('w') ? wkStart(qs.get('w')) : '', CUR_D = qs.get('d') || '', CUR_M = qs.get('m') || today().slice(0, 7);
 
   // ---------- change arrows ----------
   const ch = (a, b, lbl) => { if (b == null || !isFinite(b) || !b) return `<em>${lbl} —</em>`; const p = ((a - b) / Math.abs(b)) * 100, up = p >= 0; return `<em>${lbl} <span class="${up ? 'up' : 'dn'}">${up ? '▲' : '▼'} ${Math.abs(p).toFixed(1)}%</span></em>`; };
@@ -285,6 +285,57 @@
     const out = document.createElement('canvas'); out.width = 1080; out.height = Math.ceil(y + 30); out.getContext('2d').drawImage(P.cv, 0, 0); await share(out, `remittance-week-${W.from}.png`);
   }
 
+  // ---------- 📆 period view ----------
+  async function loadPeriod() {
+    P = await api('?p=' + encodeURIComponent(CUR_P || '')); CUR_P = P.id || ''; drawBar(); const app = $('app');
+    if (!P.id) { app.innerHTML = `<div class="card"><div class="none">${t('No period reports yet. Press “Enter a period” and paste a Remittance Summary for a period (for example 01/11 to 26/11).', 'ما فيه تقارير فترة بعد. اضغط «إدخال فترة» والصق تقرير Remittance Summary لفترة (مثلاً من 01/11 إلى 26/11).')}</div></div>`; return; }
+    const S = P.sum, C = P.cmp, k = C ? P.days / C.days : 1, rows = [...P.rows].sort((a, b) => b.inc - a.inc), mx = Math.max(...rows.map((r) => r.inc), 1), per = S.tr ? S.inc / S.tr : 0;
+    const why = C ? (C.why === 'month' ? t('same dates last month', 'نفس التواريخ الشهر اللي فات') : C.why === 'year' ? t('same dates last year', 'نفس التواريخ السنة اللي فاتت') : t('the period before', 'الفترة اللي قبلها')) : '';
+    const cg = (a, b0, flat) => { const b = b0 == null ? null : flat ? b0 : b0 * k; return b == null || !b ? '' : `<span class="${a >= b ? 'up' : 'dn'}">${a >= b ? '▲' : '▼'} ${Math.abs((a - b) / b * 100).toFixed(1)}%</span>`; };
+    const cmpR = (n) => (C ? C.rows.find((x) => x.n === n) || null : null);
+    const tile = (lbl, val, cmpTxt) => `<div class="t"><small>${lbl}</small><b>${val}</b><em>${cmpTxt || '&nbsp;'}</em></div>`;
+    app.innerHTML = `<div class="k">${tile(t('Period', 'الفترة'), `${P.days} ${t('days', 'يوم')}`, `${dd(P.from)} – ${dd(P.to)}`)}${tile(t('Transactions', 'عدد الحوالات'), n0(S.tr), `${n0(S.tr / P.days)} ${t('a day', 'باليوم')} ${cg(S.tr, C && C.sum.tr)}`)}${tile(t('Amount (KWD)', 'المبلغ (د.ك)'), n0(S.lcy), `${t('margin', 'الهامش')} ${S.lcy ? (S.inc / S.lcy * 100).toFixed(2) : 0}% ${cg(S.lcy, C && C.sum.lcy)}`)}${tile(t('Total income (KWD)', 'إجمالي الدخل (د.ك)'), n3(S.inc), cg(S.inc, C && C.sum.inc))}${tile(t('Income per day', 'الدخل باليوم'), n3(S.inc / P.days), `${t('per trans', 'للحوالة')} ${n3(per)}`)}</div>
+      ${C ? `<div class="note" style="color:#c9d6f3;padding:0 0 10px">${t('Compared with', 'مقارنة مع')} ${why}: ${dd(C.from)} – ${dd(C.to)} (${C.days} ${t('days', 'يوم')})${k !== 1 ? ' · ' + t('scaled to the same number of days', 'محسوبة على نفس عدد الأيام') : ''}</div>` : `<div class="note" style="color:#c9d6f3;padding:0 0 10px">${t('Save the same dates of the month before to see the comparison.', 'احفظ نفس التواريخ من الشهر اللي قبله عشان تطلع المقارنة.')}</div>`}
+      <div class="g2"><div>
+      <div class="card"><div class="ch"><h2>📊 ${t('Income by branch', 'الدخل حسب الفرع')} · ${dd(P.from)} – ${dd(P.to)}</h2><span class="note" style="padding:0">${t('margin', 'الهامش')} ${S.lcy ? (S.inc / S.lcy * 100).toFixed(2) : 0}%</span></div>
+        <div class="split"><div style="width:${S.inc ? (S.exv / S.inc * 100) : 50}%;background:#1d3a9a">${t('Exchange difference', 'فرق العملة')} ${n3(S.exv)} · ${S.inc ? Math.round(S.exv / S.inc * 100) : 0}%</div><div style="flex:1;background:#f59e0b">${t('Commission', 'العمولة')} ${n3(S.comm)} · ${S.inc ? Math.round(S.comm / S.inc * 100) : 0}%</div></div>
+        <div class="tw"><table><thead><tr><th>${t('Branch', 'الفرع')}</th><th></th><th class="n">${t('Income', 'الدخل')}</th><th class="n">${t('Share', 'النسبة')}</th><th class="n">${t('Trans', 'العدد')}</th><th class="n">${t('Per day', 'باليوم')}</th><th class="n">${t('Per trans', 'للحوالة')}</th><th class="n">${t('Avg KWD', 'متوسط د.ك')}</th><th class="n">${t('Margin', 'الهامش')}</th>${C ? `<th class="n">${t('vs compare', 'مقابل المقارنة')}</th>` : ''}</tr></thead>
+        <tbody>${rows.map((r) => { const c = cmpR(r.n); return `<tr><td><b>${esc(nice(r.n))}</b></td><td style="width:22%"><div class="bw"><i style="width:${(r.inc / mx * 100).toFixed(1)}%"></i></div></td><td class="n"><b>${n3(r.inc)}</b></td><td class="n">${S.inc ? (r.inc / S.inc * 100).toFixed(1) : 0}%</td><td class="n">${n0(r.tr)}</td><td class="n">${n3(r.inc / P.days)}</td><td class="n">${r.tr ? n3(r.inc / r.tr) : '—'}</td><td class="n">${r.tr ? n0(r.lcy / r.tr) : '—'}</td><td class="n">${r.lcy ? (r.inc / r.lcy * 100).toFixed(2) + '%' : '—'}</td>${C ? `<td class="n">${c ? cg(r.inc, c.inc) : `<span style="color:#94a3b8">${t('new', 'جديد')}</span>`}</td>` : ''}</tr>`; }).join('')}</tbody>
+        <tfoot><tr><td>${t('Total', 'المجموع')} · ${rows.length} ${t('branches', 'فرع')}</td><td></td><td class="n">${n3(S.inc)}</td><td class="n">100%</td><td class="n">${n0(S.tr)}</td><td class="n">${n3(S.inc / P.days)}</td><td class="n">${n3(per)}</td><td class="n">${S.tr ? n0(S.lcy / S.tr) : '—'}</td><td class="n">${S.lcy ? (S.inc / S.lcy * 100).toFixed(2) : 0}%</td>${C ? `<td class="n">${cg(S.inc, C.sum.inc)}</td>` : ''}</tr></tfoot></table></div>
+        <div class="note">${t('Saved by', 'حفظه')} ${esc(P.by)} · ${t('Bank charges', 'رسوم البنك')} ${n3(S.bank)} · ${t('Total amount', 'المبلغ الكلي')} ${n3(S.tot)}</div></div>
+      </div><div>
+      <div class="card"><div class="ch"><h2>📌 ${t('Notes', 'الملاحظات')}</h2></div><ul class="nt">${P.notes.map((x) => `<li class="${x.warn ? 'w' : ''}">${esc((AR ? x.ar : x.en).replace(/last report/g, 'the compared period').replace(/التقرير اللي قبله/g, 'فترة المقارنة'))}</li>`).join('') || '<li>—</li>'}</ul></div>
+      <div class="card"><div class="ch"><h2>🤖 ${t('AI analysis', 'تحليل الذكاء الاصطناعي')}</h2><button class="btn w" id="paiGo">${pAi() ? '↻ ' + t('Again', 'من جديد') : '✨ ' + t('Analyse', 'حلّل')}</button></div><div class="ai" id="paiOut">${pAi() ? esc(pAi()) + `<small>${t('Check the figures before sending.', 'راجع الأرقام قبل الإرسال.')}</small>` : `<span style="color:#64748b">${t('A short brief on the whole period for the manager, with the comparison if there is one.', 'تحليل قصير للفترة كاملة للمدير، مع المقارنة إذا موجودة.')}</span>`}</div></div>
+      <div class="card"><div class="ch"><h2>📲 ${t('Send to the general manager', 'إرسال للمدير العام')}</h2></div><div style="padding:12px 16px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn w" id="ppic">🖼 ${t('Picture', 'الصورة')}</button><button class="btn wa" id="pwa">🟢 ${t('WhatsApp text', 'نص واتساب')}</button><button class="btn" id="pcp">📋 ${t('Copy text', 'انسخ النص')}</button></div></div>
+      </div></div>`;
+    $('paiGo').onclick = async () => { const b = $('paiGo'), o = $('paiOut'); b.disabled = true; o.innerHTML = `<span class="spin"></span> ${t('Analysing…', 'جاري التحليل…')}`;
+      try { const j = await api('', { act: 'ai-note', p: P.id, lang: AR ? 'ar' : 'en' }); P.ai[AR ? 'ar' : 'en'] = { text: j.text }; loadPeriod(); } catch (e) { o.innerHTML = `<span style="color:#b91c1c">${esc(e.message)}</span>`; b.disabled = false; } };
+    $('pwa').onclick = () => window.open('https://wa.me/?text=' + encodeURIComponent(perText()), '_blank'); $('pcp').onclick = async () => { try { await navigator.clipboard.writeText(perText()); toast(t('Copied', 'انتسخ')); } catch (e) { prompt('', perText()); } };
+    $('ppic').onclick = () => perPic();
+  }
+  const pAi = () => (P && P.ai && P.ai[AR ? 'ar' : 'en'] && P.ai[AR ? 'ar' : 'en'].text) || '';
+  function perText() {
+    const S = P.sum, C = P.cmp, k = C ? P.days / C.days : 1, pc = (a, b0) => { const b = b0 ? b0 * k : 0; return b ? ` (${a >= b ? '▲' : '▼'}${Math.abs((a - b) / b * 100).toFixed(1)}%)` : ''; }, rows = [...P.rows].sort((a, b) => b.inc - a.inc);
+    const L = [AR ? `📆 *نتائج الحوالات للفترة*` : `📆 *Remittance results for the period*`, `${dd(P.from)} – ${dd(P.to)} · ${P.days} ${t('days', 'يوم')}`, '',
+      `${t('Transactions', 'عدد الحوالات')}: *${n0(S.tr)}*${pc(S.tr, C && C.sum.tr)}`, `${t('Amount', 'المبلغ')}: *${n0(S.lcy)} ${t('KWD', 'د.ك')}*${pc(S.lcy, C && C.sum.lcy)}`, `${t('Total income', 'إجمالي الدخل')}: *${n3(S.inc)} ${t('KWD', 'د.ك')}*${pc(S.inc, C && C.sum.inc)}`,
+      `${t('Income per day', 'الدخل باليوم')}: ${n3(S.inc / P.days)} · ${t('margin', 'الهامش')} ${S.lcy ? (S.inc / S.lcy * 100).toFixed(2) : 0}%`, '', AR ? '*الفروع:*' : '*Branches:*', ...rows.map((r, i) => `${i + 1}. ${nice(r.n)}: ${n3(r.inc)}`)];
+    if (C) L.push('', t(`(Compared with ${dd(C.from)} – ${dd(C.to)}${k !== 1 ? ', per day' : ''}.)`, `(مقارنة مع ${dd(C.from)} – ${dd(C.to)}${k !== 1 ? '، على متوسط اليوم' : ''}.)`));
+    if (pAi()) L.push('', AR ? '*🤖 التحليل:*' : '*🤖 Analysis:*', pAi());
+    return L.join('\n');
+  }
+  async function perPic() {
+    const S = P.sum, C = P.cmp, k = C ? P.days / C.days : 1, rows = [...P.rows].sort((a, b) => b.inc - a.inc), notes = P.notes.slice(0, 6), AIL = pAi() ? pAi().split('\n').map((s) => s.trim()).filter(Boolean).slice(0, 10) : [];
+    const PB = picBase(4200, t('Remittance results for the period', 'نتائج الحوالات للفترة'), `${dd(P.from)} – ${dd(P.to)} · ${P.days} ${t('days', 'يوم')} · ${rows.length} ${t('branches', 'فرع')}`), { g, X, S0, FN } = PB;
+    const cg = (a, b0) => { const b = b0 ? b0 * k : 0; return b ? `${a >= b ? '▲' : '▼'} ${Math.abs((a - b) / b * 100).toFixed(1)}%` : ''; }, cc = (a, b0) => { const b = b0 ? b0 * k : 0; return b ? (a >= b ? '#15803d' : '#b91c1c') : '#94a3b8'; };
+    tiles(PB, 216, [[t('Transactions', 'عدد الحوالات'), n0(S.tr), cg(S.tr, C && C.sum.tr), cc(S.tr, C && C.sum.tr)], [t('Amount (KWD)', 'المبلغ (د.ك)'), n0(S.lcy), cg(S.lcy, C && C.sum.lcy), cc(S.lcy, C && C.sum.lcy)], [t('Income (KWD)', 'الدخل (د.ك)'), n3(S.inc), cg(S.inc, C && C.sum.inc), cc(S.inc, C && C.sum.inc)], [t('Per day', 'باليوم'), n3(S.inc / P.days), `${t('margin', 'الهامش')} ${S.lcy ? (S.inc / S.lcy * 100).toFixed(2) : 0}%`]]);
+    let y = 216 + 128 + 70; y = bars(PB, y, rows, S.inc, t('Income by branch', 'الدخل حسب الفرع'));
+    y += 50; g.textAlign = S0; g.fillStyle = '#0f1b3d'; g.font = FN(900, 28); g.fillText('📌 ' + t('Notes', 'الملاحظات'), X(56), y); y += 44; g.font = FN(700, 21);
+    notes.forEach((x) => { g.fillStyle = x.warn ? '#b45309' : '#1e293b'; y = wrapText(g, '• ' + (AR ? x.ar : x.en).replace(/last report/g, 'the compared period').replace(/التقرير اللي قبله/g, 'فترة المقارنة'), X(64), y, 950, 30) + 4; });
+    if (AIL.length) { y += 36; g.fillStyle = '#0f1b3d'; g.font = FN(900, 28); g.fillText('🤖 ' + t('Analysis', 'التحليل'), X(56), y); y += 44; g.font = FN(700, 21); g.fillStyle = '#1e293b'; AIL.forEach((s) => { y = wrapText(g, /^[•\-*]/.test(s) ? '• ' + s.replace(/^[•\-*]\s*/, '') : s, X(64), y, 950, 30) + 4; }); }
+    if (C) { y += 24; g.fillStyle = '#94a3b8'; g.font = FN(700, 18); g.fillText(t(`Compared with ${dd(C.from)} – ${dd(C.to)}${k !== 1 ? ' (per day)' : ''}`, `مقارنة مع ${dd(C.from)} – ${dd(C.to)}${k !== 1 ? ' (على متوسط اليوم)' : ''}`), X(56), y); }
+    const out = document.createElement('canvas'); out.width = 1080; out.height = Math.ceil(y + 40); out.getContext('2d').drawImage(PB.cv, 0, 0); await share(out, `remittance-${P.from}_${P.to}.png`);
+  }
+
   // 🔔 reminders and alerts
   async function bell() {
     const c = (M && M.cfg) || (await api('?m=' + CUR_M)).cfg || {}, md = document.createElement('div'); md.className = 'md';
@@ -312,17 +363,20 @@
   // ---------- top bar ----------
   function drawBar() {
     const b = $('bar'), idx = (D && D.idx) || [];
-    b.innerHTML = `<div class="seg"><button data-v="day" class="${VIEW === 'day' ? 'on' : ''}">${t('Day', 'اليوم')}</button><button data-v="week" class="${VIEW === 'week' ? 'on' : ''}">${t('Week', 'الأسبوع')}</button><button data-v="month" class="${VIEW === 'month' ? 'on' : ''}">${t('Month', 'الشهر')}</button></div>
+    b.innerHTML = `<div class="seg"><button data-v="day" class="${VIEW === 'day' ? 'on' : ''}">${t('Day', 'اليوم')}</button><button data-v="week" class="${VIEW === 'week' ? 'on' : ''}">${t('Week', 'الأسبوع')}</button><button data-v="month" class="${VIEW === 'month' ? 'on' : ''}">${t('Month', 'الشهر')}</button><button data-v="period" class="${VIEW === 'period' ? 'on' : ''}">📆 ${t('Period', 'الفترة')}</button></div>
       ${VIEW === 'day' ? `<select class="in" id="dSel">${(idx.includes(CUR_D) || !CUR_D ? idx : [CUR_D, ...idx]).map((d) => `<option value="${d}" ${d === CUR_D ? 'selected' : ''}>${wd(d)} ${dd(d)}</option>`).join('') || `<option>—</option>`}</select>`
+        : VIEW === 'period' ? `<select class="in" id="pSel">${((P && P.list) || []).map((x) => `<option value="${x.id}" ${x.id === CUR_P ? 'selected' : ''}>${dd(x.from)} – ${dd(x.to)} · ${x.days} ${t('days', 'يوم')}</option>`).join('') || `<option>—</option>`}</select>`
         : VIEW === 'week' ? `<select class="in" id="wSel">${[...new Set([CUR_W, ...((W && W.weeks) || [])])].filter(Boolean).sort().reverse().map((w) => `<option value="${w}" ${w === CUR_W ? 'selected' : ''}>${dd(w)} – ${dd(addD(w, 6))}</option>`).join('')}</select>`
         : `<select class="in" id="mSel">${[...new Set([CUR_M, ...((M && M.months) || [])])].sort().reverse().map((m) => `<option value="${m}" ${m === CUR_M ? 'selected' : ''}>${mm(m)}</option>`).join('')}</select>`}
-      <button class="btn w" id="ent">📥 ${t('Enter a day', 'إدخال يوم')}</button><button class="btn" id="bell" title="${t('Reminders and alerts', 'التذكير والتنبيهات')}">🔔</button>${VIEW === 'day' && D && D.day ? `<button class="btn" id="edt">✏ ${t('Edit', 'تعديل')}</button><button class="btn r" id="del">🗑</button>` : ''}`;
+      <button class="btn w" id="ent">📥 ${VIEW === 'period' ? t('Enter a period', 'إدخال فترة') : t('Enter a day', 'إدخال يوم')}</button>${VIEW === 'period' && P && P.id ? `<button class="btn" id="pedt">✏ ${t('Edit', 'تعديل')}</button><button class="btn r" id="pdel">🗑</button>` : ''}<button class="btn" id="bell" title="${t('Reminders and alerts', 'التذكير والتنبيهات')}">🔔</button>${VIEW === 'day' && D && D.day ? `<button class="btn" id="edt">✏ ${t('Edit', 'تعديل')}</button><button class="btn r" id="del">🗑</button>` : ''}`;
     b.querySelectorAll('[data-v]').forEach((x) => (x.onclick = () => { VIEW = x.dataset.v; go(); }));
     if ($('dSel')) $('dSel').onchange = (e) => { CUR_D = e.target.value; go(); }; if ($('mSel')) $('mSel').onchange = (e) => { CUR_M = e.target.value; go(); }; if ($('wSel')) $('wSel').onchange = (e) => { CUR_W = e.target.value; go(); }; $('bell').onclick = () => bell();
-    $('ent').onclick = () => entry(); if ($('edt')) $('edt').onclick = () => entry(D.d, D.day.rows);
+    $('ent').onclick = () => (VIEW === 'period' ? entry(addD(today(), -30), null, addD(today(), -1)) : entry());
+    if ($('pSel')) $('pSel').onchange = (e) => { CUR_P = e.target.value; go(); }; if ($('pedt')) $('pedt').onclick = () => entry(P.from, P.rows, P.to);
+    if ($('pdel')) $('pdel').onclick = async () => { if (!confirm(t('Delete the period ', 'تحذف الفترة ') + dd(P.from) + ' – ' + dd(P.to) + '?')) return; try { await api('', { act: 'delp', id: P.id }); CUR_P = ''; toast(t('Deleted', 'انحذف')); go(); } catch (e) { alert(e.message); } }; if ($('edt')) $('edt').onclick = () => entry(D.d, D.day.rows);
     if ($('del')) $('del').onclick = async () => { if (!confirm(t('Delete the report of ', 'تحذف تقرير يوم ') + dd(D.d) + '?')) return; try { await api('', { act: 'del', d: D.d }); CUR_D = ''; toast(t('Deleted', 'انحذف')); go(); } catch (e) { alert(e.message); } };
   }
-  async function go() { try { history.replaceState(null, '', VIEW === 'month' ? '?m=' + CUR_M : VIEW === 'week' ? (CUR_W ? '?w=' + CUR_W : location.pathname) : CUR_D ? '?d=' + CUR_D : location.pathname); if (VIEW === 'month') { if (!D) D = await api(''); await loadMonth(); } else if (VIEW === 'week') { if (!D) D = await api(''); await loadWeek(); } else await loadDay(); } catch (e) { $('app').innerHTML = `<div class="card"><div class="none">${esc(e.message)}</div></div>`; } }
+  async function go() { try { history.replaceState(null, '', VIEW === 'period' ? '?p=' + CUR_P : VIEW === 'month' ? '?m=' + CUR_M : VIEW === 'week' ? (CUR_W ? '?w=' + CUR_W : location.pathname) : CUR_D ? '?d=' + CUR_D : location.pathname); if (VIEW === 'month') { if (!D) D = await api(''); await loadMonth(); } else if (VIEW === 'week') { if (!D) D = await api(''); await loadWeek(); } else if (VIEW === 'period') { if (!D) D = await api(''); await loadPeriod(); } else await loadDay(); } catch (e) { $('app').innerHTML = `<div class="card"><div class="none">${esc(e.message)}</div></div>`; } }
 
   // ---------- reading the report ----------
   const MON = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
@@ -375,26 +429,27 @@
   async function shrink(f) { const bmp = await createImageBitmap(f), k = Math.min(1, 2000 / Math.max(bmp.width, bmp.height)), cv = document.createElement('canvas'); cv.width = Math.round(bmp.width * k); cv.height = Math.round(bmp.height * k);
     const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(bmp, 0, 0, cv.width, cv.height); return cv.toDataURL('image/jpeg', 0.88); }
   // ---------- the entry window ----------
-  function entry(d0, rows0) {
+  function entry(d0, rows0, to0) {
     const md = document.createElement('div'); md.className = 'md'; document.body.appendChild(md);
-    let rows = rows0 ? rows0.map((r) => ({ ...r })) : [], grand = null, mode = rows0 ? 'type' : 'paste', d = d0 || today(), to = '';
+    let rows = rows0 ? rows0.map((r) => ({ ...r })) : [], grand = null, mode = rows0 ? 'type' : 'paste', d = d0 || today(), to = to0 || '';
     const close = () => md.remove();
     const draw = () => {
       const per = to && d && to !== d, ndays = per ? Math.round((Date.parse(to) - Date.parse(d)) / 864e5) + 1 : 1;
       const S = sumOf(rows), chk = grand ? F.filter((k) => k !== 'vat' && Math.abs(S[k] - grand[k]) > (k === 'tr' ? 0 : 0.011)) : null;
       md.innerHTML = `<div class="mc"><div class="mh"><h3>📥 ${t('Enter a day', 'إدخال يوم')}</h3><button class="btn" id="x">✕</button></div><div class="mb">
-        <label style="font-weight:800;font-size:13px">${t('Report date', 'تاريخ التقرير')} <input type="date" class="in" id="dt" value="${d}"></label>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center"><label style="font-weight:800;font-size:13px">${per ? t('From', 'من') : t('Report date', 'تاريخ التقرير')} <input type="date" class="in" id="dt" value="${d}"></label>
+          <label style="font-weight:800;font-size:13px">${t('To', 'إلى')} <input type="date" class="in" id="dt2" value="${to || ''}"></label><span class="note" style="padding:0">${t('Leave “To” empty for one day; fill it for a period.', 'اترك «إلى» فاضي ليوم واحد، وعبّيه لفترة.')}</span></div>
         <div class="tabs"><button data-m="paste" class="${mode === 'paste' ? 'on' : ''}">📋 ${t('Paste from PDF', 'لصق من الـ PDF')}</button><button data-m="file" class="${mode === 'file' ? 'on' : ''}">📄 ${t('Excel / CSV file', 'ملف Excel / CSV')}</button><button data-m="img" class="${mode === 'img' ? 'on' : ''}">📷 ${t('Picture (AI)', 'صورة (ذكاء اصطناعي)')}</button><button data-m="type" class="${mode === 'type' ? 'on' : ''}">⌨ ${t('Type', 'كتابة')}</button></div>
         ${mode === 'paste' ? `<div class="note" style="padding:0 0 6px">${t('Open the PDF, select all (Ctrl+A), copy (Ctrl+C) and paste here (Ctrl+V).', 'افتح الـ PDF، حدد الكل (Ctrl+A)، انسخ (Ctrl+C)، والصق هنا (Ctrl+V).')}</div><textarea class="in" id="tx" placeholder="Remittance Summary…"></textarea><div style="margin-top:6px"><button class="btn g" id="rd">🔎 ${t('Read', 'اقرأ')}</button></div>`
           : mode === 'img' ? `<div class="note" style="padding:0 0 6px">${t('A clear, straight picture or screenshot of the report. The AI reads it; check the numbers against the Grand Total before saving.', 'صورة واضحة ومستقيمة أو لقطة شاشة للتقرير. الذكاء الاصطناعي يقرأها، وراجع الأرقام مع الـ Grand Total قبل الحفظ.')}</div><input type="file" id="im" accept="image/*"> <span id="imSt"></span>`
           : mode === 'file' ? `<div class="note" style="padding:0 0 6px">${t('The report saved as Excel (.xlsx) or CSV. (Old .xls: open it in Excel and save as .xlsx.)', 'التقرير محفوظ Excel (.xlsx) أو CSV. (ملف .xls القديم: افتحه في Excel واحفظه .xlsx.)')}</div><input type="file" id="fl" accept=".xlsx,.csv,.txt">`
           : `<div class="note" style="padding:0 0 6px">${t('Type or fix the numbers below.', 'اكتب أو صحّح الأرقام تحت.')} <button class="btn" id="addr" style="height:26px">＋ ${t('Branch', 'فرع')}</button> ${!rows.length && D && D.idx && D.idx.length ? `<button class="btn" id="last" style="height:26px">↺ ${t('Branches of the last report', 'فروع آخر تقرير')}</button>` : ''}</div>`}
-        ${per ? `<div class="chk bad">⛔ ${t(`This report covers a period: ${dd(d)} to ${dd(to)} (${ndays} days), not one day. Use the daily report (the same date in “from” and “to”), one for each day.`, `هالتقرير لفترة: من ${dd(d)} إلى ${dd(to)} (${ndays} يوم)، مو ليوم واحد. استخدم التقرير اليومي (نفس التاريخ في «من» و«إلى»)، تقرير لكل يوم.`)}</div>` : ''}
+        ${per ? (to < d ? `<div class="chk bad">⛔ ${t('“To” is before “From”.', '«إلى» قبل «من».')}</div>` : `<div class="chk x" style="background:#e0e7ff;color:#1e3a8a">📆 ${t(`Period report: ${dd(d)} to ${dd(to)} (${ndays} days). It is saved under “Period” and analysed as a whole; the daily results stay as they are.`, `تقرير فترة: من ${dd(d)} إلى ${dd(to)} (${ndays} يوم). ينحفظ في «الفترة» وينحلّل كامل، والنتائج اليومية ما تتأثر.`)}</div>`) : ''}
         ${rows.length ? `<div class="chk ${chk == null ? 'x' : chk.length ? 'bad' : 'ok'}">${chk == null ? `${rows.length} ${t('branches read', 'فرع انقرأ')} · ${t('no Grand Total to check against', 'ما فيه Grand Total نطابق عليه')}` : chk.length ? `⚠ ${t('Does not match the Grand Total in: ', 'ما يطابق الـ Grand Total في: ')}${chk.map((k) => COLS.find((c) => c[0] === k)[AR ? 2 : 1] + ` (${n3(S[k])} ≠ ${n3(grand[k])})`).join(', ')}` : `✓ ${rows.length} ${t('branches — matches the Grand Total', 'فرع — يطابق الـ Grand Total')} (${S.tr} · ${n3(S.inc)})`}</div>
           <div class="tw rv"><table><thead><tr><th>${t('Branch', 'الفرع')}</th>${COLS.map((c) => `<th class="n">${AR ? c[2] : c[1]}</th>`).join('')}<th></th></tr></thead><tbody>${rows.map((r, i) => `<tr><td><input class="nm" data-i="${i}" data-k="n" value="${esc(r.n)}"></td>${F.map((k) => `<td><input data-i="${i}" data-k="${k}" value="${r[k]}" inputmode="decimal"></td>`).join('')}<td><button class="btn r" data-rm="${i}" style="height:26px;padding:0 8px">✕</button></td></tr>`).join('')}</tbody>
           <tfoot><tr><td>${t('Total', 'المجموع')}</td>${F.map((k) => `<td class="n">${k === 'tr' ? S[k] : n3(S[k])}</td>`).join('')}<td></td></tr></tfoot></table></div>` : ''}
-        <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn" id="cn">${t('Cancel', 'إلغاء')}</button><button class="btn g" id="sv" ${rows.length && !per ? '' : 'disabled'}>💾 ${t('Save', 'احفظ')}</button></div></div></div>`;
-      $('x').onclick = close; $('cn').onclick = close; $('dt').onchange = (e) => { d = e.target.value; if (to) { to = ''; draw(); } };
+        <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn" id="cn">${t('Cancel', 'إلغاء')}</button><button class="btn g" id="sv" ${rows.length && !(per && to < d) ? '' : 'disabled'}>💾 ${t('Save', 'احفظ')}</button></div></div></div>`;
+      $('x').onclick = close; $('cn').onclick = close; $('dt').onchange = (e) => { d = e.target.value; draw(); }; $('dt2').onchange = (e) => { to = e.target.value; draw(); };
       md.querySelectorAll('[data-m]').forEach((b) => (b.onclick = () => { mode = b.dataset.m; draw(); }));
       const got = (txt) => { const p = parse(txt); if (!p.rows.length) return alert(t('No branch rows found. Check that you copied the whole table.', 'ما لقيت صفوف فروع. تأكد إنك نسخت الجدول كامل.')); rows = p.rows; grand = p.grand; if (p.d) d = p.d; to = p.to || ''; mode = 'type'; draw(); };
       if ($('rd')) $('rd').onclick = () => got($('tx').value);
@@ -406,6 +461,8 @@
       md.querySelectorAll('[data-i]').forEach((inp) => (inp.onchange = () => { const r = rows[+inp.dataset.i], k = inp.dataset.k; r[k] = k === 'n' ? inp.value.trim() : +String(inp.value).replace(/,/g, '') || 0; draw(); }));
       md.querySelectorAll('[data-rm]').forEach((b) => (b.onclick = () => { rows.splice(+b.dataset.rm, 1); draw(); }));
       $('sv').onclick = async () => { if (chk && chk.length && !confirm(t('The numbers do not match the Grand Total. Save anyway?', 'الأرقام ما تطابق الـ Grand Total. تحفظ على كل حال؟'))) return;
+        if (per) { if (P && P.list && P.list.find((x) => x.id === `${d}_${to}`) && !confirm(t('This period is already saved. Replace it?', 'هالفترة محفوظة. تبدلها؟'))) return;
+          try { $('sv').disabled = true; const j = await api('', { act: 'savep', from: d, to, rows: rows.filter((r) => r.n) }); close(); toast(t('Saved', 'انحفظ')); CUR_P = j.id; VIEW = 'period'; go(); } catch (e) { $('sv').disabled = false; alert(e.message); } return; }
         if (D && D.idx && D.idx.includes(d) && !rows0 && !confirm(t('A report for this day is already saved. Replace it?', 'فيه تقرير محفوظ لهاليوم. تبدله؟'))) return;
         try { $('sv').disabled = true; await api('', { act: 'save', d, rows: rows.filter((r) => r.n) }); close(); toast(t('Saved', 'انحفظ')); CUR_D = d; VIEW = 'day'; go(); } catch (e) { $('sv').disabled = false; alert(e.message); } };
       const tx = $('tx'); if (tx) tx.focus();
