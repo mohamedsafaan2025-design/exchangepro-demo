@@ -32,6 +32,14 @@
   .btn.w{background:#f7c21e;color:#0c1d55}.btn.g{background:#16a34a;color:#fff}.btn.wa{background:#25d366;color:#fff}.btn.r{background:#fee2e2;color:#b91c1c}.btn:disabled{opacity:.5;cursor:default}
   .in{height:34px;border:1.5px solid #d5ddec;border-radius:10px;font:inherit;font-weight:700;font-size:13px;padding:0 8px;color:#13234a;background:#fff}
   .k{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:14px}
+  .pc .up,.pc .dn{unicode-bidi:isolate;direction:ltr;display:inline-block}
+  .pres .psg{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;padding:14px 16px}
+  .pc{background:#f6f8fd;border:1px solid #e6ebf5;border-radius:14px;padding:12px 14px}.pc .ph{display:flex;align-items:center;gap:8px;font-weight:900;font-size:14px;margin-bottom:8px}.pc .ph span{font-size:18px}.pc .ph i{margin-inline-start:auto;font-style:normal;color:#94a3b8;font-size:11px}
+  .pc .pb{font-size:26px;font-weight:900;color:#0c1d55;line-height:1.1}.pc .pb small{font-size:13px;color:#64748b}.pc .pl{display:flex;align-items:baseline;gap:8px;padding:4px 0;border-bottom:1px dashed #e2e8f0;font-size:13px}.pc .pl span{flex:1}.pc .pl b{font-variant-numeric:tabular-nums}.pc .pl em{font-style:normal;color:#64748b;font-size:12px;min-width:58px;text-align:end}
+  .pc .pn{color:#64748b;font-size:12px;font-weight:700;margin-top:6px}.pc .ps{font-weight:900;font-size:12px;color:#475569;margin:8px 0 2px}.pc .pw{margin-top:8px;font-size:12.5px;background:#fff;border-radius:10px;padding:7px 9px}.pc .pr{margin:0;padding-inline-start:18px;font-size:13px;line-height:1.7}
+  .pc table.pt{width:100%;border-collapse:collapse;font-size:12.5px}.pc .pt th{font-size:11px;color:#64748b;text-align:end;padding:3px 4px}.pc .pt td{padding:4px;text-align:end;border-bottom:1px dashed #e2e8f0;font-variant-numeric:tabular-nums}.pc .pt td:first-child{text-align:start}
+  .pfs{position:fixed;inset:0;z-index:9999;background:linear-gradient(135deg,#0b2260,#13306f);display:flex;align-items:center;justify-content:center;padding:3vw}.pfc{width:min(1000px,100%)}.pft{display:flex;justify-content:space-between;color:#c9d6f3;font-weight:800;font-size:14px;margin-bottom:12px}
+  .pc.big{background:#fff;padding:28px 34px;border-radius:22px;zoom:1.35}.pfb{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:16px}.pfb span{display:flex;gap:6px}.pfb span i{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.3)}.pfb span i.on{background:#f7c21e}
   .kt{background:#fff;border-radius:14px;padding:11px 14px;box-shadow:0 10px 30px rgba(5,20,60,.25)}
   .kt small{display:block;color:#64748b;font-weight:800;font-size:11.5px}.kt b{display:block;font-size:21px;font-weight:900;color:#0f1b3d;font-variant-numeric:tabular-nums}
   .kt em{display:block;font-style:normal;font-size:11.5px;font-weight:800;color:#94a3b8;line-height:1.5}
@@ -113,7 +121,11 @@
   const today = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10);
   const nice = (s) => String(s).split(' ').map((w) => (/\d/.test(w) && w.length <= 4 ? w.toUpperCase() : w.toLowerCase().replace(/(^|[(\-])([a-z])/g, (a, b, c) => b + c.toUpperCase()))).join(' ');
   const toast = (m) => { const x = document.createElement('div'); x.className = 'toast'; x.textContent = m; document.body.appendChild(x); setTimeout(() => x.remove(), 2600); };
-  const api = async (q, body) => { const r = await fetch('/api/x/remit' + (q || ''), body ? { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : { credentials: 'same-origin', cache: 'no-store' }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || r.status); return j; };
+  const AI_ON = () => localStorage.getItem('kx-rem-ai') === '1';   // 🤖 automatic AI: off unless switched on
+  const aiSw = () => `<button class="btn" data-aisw style="height:30px;padding:0 10px;font-size:12px;${AI_ON() ? 'background:#dcfce7;color:#166534' : ''}" title="${t('Automatic analysis after compare and before WhatsApp', 'تحليل تلقائي بعد المقارنة وقبل الواتساب')}">${AI_ON() ? '● ' + t('Auto: on', 'تلقائي: تشغيل') : '○ ' + t('Auto: off', 'تلقائي: إيقاف')}</button>`;
+  document.addEventListener('click', (e) => { const b = e.target.closest('[data-aisw]'); if (!b) return; localStorage.setItem('kx-rem-ai', AI_ON() ? '0' : '1'); document.querySelectorAll('[data-aisw]').forEach((x) => (x.outerHTML = aiSw())); toast(AI_ON() ? t('Automatic AI is on', 'التحليل التلقائي اشتغل') : t('Automatic AI is off', 'التحليل التلقائي انقفل')); });
+  const api = async (q, body) => { if (body && /^ai-/.test(body.act || '')) { const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 45000); try { const r = await fetch('/api/x/remit', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: ac.signal }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'Error ' + r.status); return j; } catch (e) { throw new Error(e.name === 'AbortError' ? t('The AI took too long. Try again later.', 'الذكاء الاصطناعي تأخر كثير. جرّب بعدين.') : e.message); } finally { clearTimeout(tm); } }
+    const r = await fetch('/api/x/remit' + (q || ''), body ? { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : { credentials: 'same-origin', cache: 'no-store' }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || r.status); return j; };
   $('eb').textContent = t('FINANCE', 'التحليل المالي'); $('h1').textContent = RMODE ? t('Monthly report', 'التقرير الشهري') : t('Daily remittance results', 'النتائج اليومية للحوالات'); document.title = (RMODE ? t('Monthly report', 'التقرير الشهري') : t('Daily results', 'النتائج اليومية')) + ' — MS Rate';
   $('sub').textContent = RMODE ? t('Upload the Remittance Summary for a period (From – To); it is checked against the Grand Total, compared with the period before and analysed.', 'ارفع تقرير الـ Remittance Summary لفترة (من – إلى)، ينطابق مع الـ Grand Total، وينقارن مع الفترة اللي قبله، وينحلّل.') : t('Enter the daily Remittance Summary; the results, notes and the picture for the general manager are made from it.', 'دخّل تقرير الحوالات اليومي، والنتائج والملاحظات وصورة المدير العام تطلع منه.');
   const F = ['tr', 'fx', 'lcy', 'bank', 'comm', 'exv', 'vat', 'inc', 'tot'];
@@ -146,7 +158,7 @@
       </div><div>
       <div class="card"><div class="ch"><h2>📌 ${t('Notes', 'الملاحظات')}</h2></div><ul class="nt">${D.notes.map((x) => `<li class="${x.warn ? 'w' : ''}">${esc(AR ? x.ar : x.en)}</li>`).join('') || `<li>${t('—', '—')}</li>`}</ul>
         ${D.idx.filter((x) => x < D.d).length < 3 ? `<div class="note">${t('Comparing each branch with its own average starts after 3 saved days.', 'مقارنة كل فرع بمتوسطه تبدأ بعد 3 أيام محفوظة.')}</div>` : ''}</div>
-      <div class="card"><div class="ch"><h2>🤖 ${t('AI analysis', 'تحليل الذكاء الاصطناعي')}</h2><button class="btn w" id="aiGo">${aiTxt() ? '↻ ' + t('Again', 'من جديد') : '✨ ' + t('Analyse', 'حلّل')}</button></div><div class="ai" id="aiOut">${aiTxt() ? esc(aiTxt()) + `<small>${t('Check the figures before sending. ', 'راجع الأرقام قبل الإرسال. ')}${esc((D.ai[AR ? 'ar' : 'en'] || {}).model || '').split('/').pop()}</small>` : `<span style="color:#64748b">${t('Writes a short brief for the manager from today and the 7 days before. It is added to the picture and the WhatsApp text.', 'يكتب ملخص قصير للمدير من اليوم والـ 7 أيام اللي قبله، وينضاف للصورة ونص الواتساب.')}</span>`}</div></div>
+      <div class="card"><div class="ch"><h2>🤖 ${t('AI analysis', 'تحليل الذكاء الاصطناعي')}</h2><span style="display:flex;gap:6px">${aiSw()}<button class="btn w" id="aiGo">${aiTxt() ? '↻ ' + t('Again', 'من جديد') : '✨ ' + t('Analyse', 'حلّل')}</button></span></div><div class="ai" id="aiOut">${aiTxt() ? esc(aiTxt()) + `<small>${t('Check the figures before sending. ', 'راجع الأرقام قبل الإرسال. ')}${esc((D.ai[AR ? 'ar' : 'en'] || {}).model || '').split('/').pop()}</small>` : `<span style="color:#64748b">${t('Writes a short brief for the manager from today and the 7 days before. It is added to the picture and the WhatsApp text.', 'يكتب ملخص قصير للمدير من اليوم والـ 7 أيام اللي قبله، وينضاف للصورة ونص الواتساب.')}</span>`}</div></div>
       <div class="card"><div class="ch"><h2>💬 ${t('Ask about the numbers', 'اسأل عن الأرقام')}</h2></div><div style="padding:12px 16px;display:flex;gap:8px"><input class="in" id="askQ" style="flex:1" placeholder="${t('e.g. Which branch grew most this month?', 'مثلاً: أي فرع تحسّن أكثر هالشهر؟')}"><button class="btn g" id="askGo">${t('Ask', 'اسأل')}</button></div><div class="ai" id="askOut" style="padding-top:0"></div></div>
       <div class="card"><div class="ch"><h2>📲 ${t('Send to the general manager', 'إرسال للمدير العام')}</h2></div><div style="padding:12px 16px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn w" id="pic">🖼 ${t('Picture', 'الصورة')}</button><button class="btn wa" id="wa">🟢 ${t('WhatsApp text', 'نص واتساب')}</button><button class="btn" id="cp">📋 ${t('Copy text', 'انسخ النص')}</button></div>
         <div class="note">${t('The picture opens the share window (choose WhatsApp and the manager). Nothing is sent by itself.', 'الصورة تفتح نافذة المشاركة (تختار واتساب والمدير). ما ينرسل شي لحاله.')}</div></div>
@@ -160,7 +172,7 @@
   }
   // 🟢 WhatsApp: if there is no AI analysis yet, write it first, then open WhatsApp with it
   async function waWithAi(has, make, text, btn) {
-    if (has()) return window.open('https://wa.me/?text=' + encodeURIComponent(text()), '_blank');
+    if (has() || !AI_ON()) return window.open('https://wa.me/?text=' + encodeURIComponent(text()), '_blank');
     const w = window.open('', '_blank'), old = btn.innerHTML; btn.disabled = true; btn.innerHTML = `<span class="spin"></span> ${t('Writing the analysis…', 'جاري كتابة التحليل…')}`;
     try { await make(); } catch (e) { toast(t('The analysis failed; sending without it.', 'التحليل ما اشتغل، بيرسل بدونه.')); }
     btn.disabled = false; btn.innerHTML = old; const u = 'https://wa.me/?text=' + encodeURIComponent(text()); if (w) w.location.href = u; else window.open(u, '_blank');
@@ -320,6 +332,61 @@
     const out = document.createElement('canvas'); out.width = 1080; out.height = Math.ceil(y + 30); out.getContext('2d').drawImage(P.cv, 0, 0); await share(out, `remittance-week-${W.from}.png`);
   }
 
+  // ---------- 🎯 the financial presentation (from the saved numbers: instant and exact) ----------
+  function presOf() {
+    const S = P.sum, C = P.cmp, k = C ? P.days / C.days : 1, rows = [...P.rows].sort((a, b) => b.inc - a.inc), pt = (o) => (o.tr ? o.inc / o.tr : 0);
+    const kd = (x) => `${x >= 0 ? '+' : '−'}${n3(Math.abs(x))}`, pc = (a, b) => (b ? `${a >= b ? '▲' : '▼'} ${Math.abs((a - b) / b * 100).toFixed(1)}%` : ''), cls = (a, b) => (a >= b ? 'up' : 'dn');
+    const ln = (l, v, extra) => `<div class="pl"><span>${l}</span><b>${v}</b>${extra ? `<em>${extra}</em>` : ''}</div>`, sl = [];
+    const kpd = S.inc / P.days, share = S.inc ? S.exv / S.inc * 100 : 0;
+    // 1 headline
+    { const b = C ? C.sum.inc * k : 0; sl.push({ ic: '💰', h: t('Headline', 'الخلاصة'), big: `${n3(S.inc)} <small>${t('KWD', 'د.ك')}</small>`, sub: C ? `<span class="${cls(S.inc, b)}">${pc(S.inc, b)} · ${kd(S.inc - b)} ${t('KWD', 'د.ك')}</span> ${t('vs', 'عن')} ${dd(C.from)} – ${dd(C.to)}` : `${dd(P.from)} – ${dd(P.to)}`,
+      body: ln(t('Income per day', 'الدخل باليوم'), n3(kpd)) + ln(t('Transactions', 'الحوالات'), n0(S.tr), `${n0(S.tr / P.days)} ${t('a day', 'باليوم')}`) + ln(t('Amount', 'المبلغ'), n0(S.lcy) + ' ' + t('KWD', 'د.ك')) + ln(t('Margin', 'الهامش'), (S.lcy ? S.inc / S.lcy * 100 : 0).toFixed(2) + '%'),
+      txt: [`${t('Income', 'الدخل')}: ${n3(S.inc)} ${t('KWD', 'د.ك')}${C ? ` (${pc(S.inc, C.sum.inc * k)})` : ''}`] }); }
+    // 2 comparison + why income moved
+    if (C) { const items = [[t('Transactions', 'الحوالات'), S.tr, C.sum.tr * k, n0], [t('Amount (KWD)', 'المبلغ (د.ك)'), S.lcy, C.sum.lcy * k, n0], [t('Income (KWD)', 'الدخل (د.ك)'), S.inc, C.sum.inc * k, n3], [t('Income per trans', 'الدخل للحوالة'), pt(S), pt(C.sum), n3]];
+      const ptP = pt(C.sum), vol = (S.tr - C.sum.tr * k) * ptP, rate = S.tr * (pt(S) - ptP);
+      sl.push({ ic: '⚖', h: t('This period vs the one before', 'الفترة مقابل اللي قبلها'), body: `<table class="pt"><tr><th></th><th>${t('Now', 'الحين')}</th><th>${t('Before', 'قبل')}${k !== 1 ? '*' : ''}</th><th></th></tr>${items.map(([l, a, b, f]) => `<tr><td>${l}</td><td><b>${f(a)}</b></td><td>${f(b)}</td><td class="${cls(a, b)}">${pc(a, b)}</td></tr>`).join('')}</table>`
+        + `<div class="pw"><b>${t('Why income moved', 'ليش تغيّر الدخل')}:</b> ${t('number of transactions', 'عدد الحوالات')} <span class="${cls(vol, 0)}">${kd(vol)}</span> · ${t('income per transaction', 'الدخل للحوالة')} <span class="${cls(rate, 0)}">${kd(rate)}</span> ${t('KWD', 'د.ك')}</div>${k !== 1 ? `<div class="pn">* ${t('scaled to the same number of days', 'محسوبة على نفس عدد الأيام')}</div>` : ''}`,
+        txt: [`${t('Why income moved', 'ليش تغيّر الدخل')}: ${t('transactions', 'عدد الحوالات')} ${kd(vol)} · ${t('income per transaction', 'الدخل للحوالة')} ${kd(rate)} ${t('KWD', 'د.ك')}`] }); }
+    // 3 top branches
+    { const top = rows.slice(0, 3), s3 = top.reduce((a, r) => a + r.inc, 0); sl.push({ ic: '🏆', h: t('Top branches', 'أعلى الفروع'), body: top.map((r, i) => ln(`${['🥇', '🥈', '🥉'][i]} ${esc(nice(r.n))}`, n3(r.inc), `${S.inc ? (r.inc / S.inc * 100).toFixed(1) : 0}%`)).join('') + `<div class="pn">${t('The top 3 make', 'أعلى 3 فروع يجيبون')} ${S.inc ? (s3 / S.inc * 100).toFixed(1) : 0}% ${t('of income', 'من الدخل')}</div>`,
+      txt: [`${t('Top', 'الأعلى')}: ${top.map((r) => `${nice(r.n)} ${n3(r.inc)}`).join('، ')}`] }); }
+    // 4 rises and falls
+    if (C) { const d = rows.map((r) => { const o = C.rows.find((x) => x.n === r.n); return o ? { n: r.n, d: r.inc - o.inc * k, p: o.inc ? (r.inc - o.inc * k) / (o.inc * k) * 100 : 0 } : null; }).filter(Boolean).sort((a, b) => b.d - a.d);
+      const up = d.filter((x) => x.d > 0).slice(0, 3), dn = d.filter((x) => x.d < 0).reverse().slice(0, 3), row = (x) => ln(esc(nice(x.n)), `<span class="${cls(x.d, 0)}">${kd(x.d)}</span>`, `${x.p >= 0 ? '▲' : '▼'} ${Math.abs(x.p).toFixed(1)}%`);
+      sl.push({ ic: '📈', h: t('Biggest rises and falls', 'أكبر صعود ونزول'), body: `<div class="ps">${t('Rises', 'صعود')}</div>${up.map(row).join('') || '<div class="pn">—</div>'}<div class="ps">${t('Falls', 'نزول')}</div>${dn.map(row).join('') || '<div class="pn">—</div>'}`,
+        txt: [up[0] ? `${t('Biggest rise', 'أكبر صعود')}: ${nice(up[0].n)} ${kd(up[0].d)}` : '', dn[0] ? `${t('Biggest fall', 'أكبر نزول')}: ${nice(dn[0].n)} ${kd(dn[0].d)}` : ''].filter(Boolean) }); }
+    // 5 income mix
+    { const cS = C ? (C.sum.inc ? C.sum.exv / C.sum.inc * 100 : 0) : null; sl.push({ ic: '🧩', h: t('Where income comes from', 'مصادر الدخل'), body: `<div class="split" style="margin:4px 0 10px"><div style="width:${share}%;background:#1d3a9a">${share.toFixed(0)}%</div><div style="flex:1;background:#f59e0b">${(100 - share).toFixed(0)}%</div></div>`
+      + ln('🟦 ' + t('Exchange difference', 'فرق العملة'), n3(S.exv), C ? `<span class="${cls(S.exv, C.sum.exv * k)}">${pc(S.exv, C.sum.exv * k)}</span>` : '') + ln('🟧 ' + t('Commission', 'العمولة'), n3(S.comm), C ? `<span class="${cls(S.comm, C.sum.comm * k)}">${pc(S.comm, C.sum.comm * k)}</span>` : '') + ln(t('Bank charges', 'رسوم البنك'), n3(S.bank))
+      + (cS != null ? `<div class="pn">${t('Exchange share was', 'نسبة فرق العملة كانت')} ${cS.toFixed(1)}% ${t('and is now', 'وصارت')} ${share.toFixed(1)}%</div>` : ''), txt: [] }); }
+    // 6 weak income per transaction
+    const avg = pt(S), weak = rows.filter((r) => r.tr >= 50).sort((a, b) => pt(a) - pt(b)).slice(0, 3);
+    sl.push({ ic: '🔻', h: t('Lowest income per transaction', 'أقل دخل للحوالة'), body: weak.map((r) => ln(esc(nice(r.n)), n3(pt(r)), `${n0(r.tr)} ${t('trans', 'حوالة')}`)).join('') + `<div class="pn">${t('Average', 'المتوسط')} ${n3(avg)} ${t('KWD a transaction', 'د.ك للحوالة')}</div>`, txt: [] });
+    // 7 recommendations (rules on the numbers)
+    const rec = [];
+    if (C) { const ptP = pt(C.sum), vol = (S.tr - C.sum.tr * k) * ptP, rate = S.tr * (pt(S) - ptP);
+      if (S.inc < C.sum.inc * k) rec.push(Math.abs(vol) >= Math.abs(rate) ? t('Income fell mainly because there were fewer transactions: push volume (offers, corporate clients, follow-up).', 'الدخل نزل أساساً لأن الحوالات قلّت: ركّز على زيادة العدد (عروض، شركات، متابعة العملاء).') : t('Income fell mainly because each transaction earned less: review rates and commissions.', 'الدخل نزل أساساً لأن ربح الحوالة الواحدة قلّ: راجع الأسعار والعمولات.'));
+      else rec.push(t('Income grew: find what worked in the rising branches and repeat it in the others.', 'الدخل زاد: شوف وش اشتغل في الفروع الصاعدة وطبّقه في الباقي.'));
+      const d = rows.map((r) => { const o = C.rows.find((x) => x.n === r.n); return o ? { n: r.n, p: o.inc ? (r.inc - o.inc * k) / (o.inc * k) * 100 : 0 } : null; }).filter((x) => x && x.p <= -10);
+      if (d.length) rec.push(`${t('Follow up with the branches down 10% or more', 'تابع الفروع اللي نزلت 10% أو أكثر')}: ${d.map((x) => nice(x.n)).join('، ')}.`); }
+    if (weak.length && pt(weak[0]) < avg * 0.75) rec.push(`${t('Lift income per transaction in', 'ارفع دخل الحوالة في')} ${weak.map((r) => nice(r.n)).join('، ')} (${t('under the average', 'أقل من المتوسط')} ${n3(avg)}).`);
+    if (rows[0] && S.inc && rows[0].inc / S.inc > 0.2) rec.push(`${nice(rows[0].n)} ${t('alone makes', 'لحاله يجيب')} ${(rows[0].inc / S.inc * 100).toFixed(1)}% ${t('of income: keep it strong and grow the others to spread the risk.', 'من الدخل: حافظ عليه ونمّ الفروع الثانية عشان ما يتركّز الخطر.')}`);
+    sl.push({ ic: '✅', h: t('Recommendations', 'التوصيات'), body: `<ol class="pr">${rec.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>`, txt: rec.map((x) => '✅ ' + x) });
+    return sl;
+  }
+  const presHtml = (sl) => `<div class="card pres"><div class="ch"><h2>🎯 ${t('Financial presentation', 'العرض المالي')} · ${dd(P.from)} – ${dd(P.to)}</h2><button class="btn n" id="pshow" style="background:#1d3a9a;color:#fff">▶ ${t('Present', 'عرض')}</button></div>
+    <div class="psg">${sl.map((s, i) => `<div class="pc"><div class="ph"><span>${s.ic}</span>${s.h}<i>${i + 1}/${sl.length}</i></div>${s.big ? `<div class="pb">${s.big}</div><div class="pn" style="margin:0 0 8px">${s.sub}</div>` : ''}${s.body}</div>`).join('')}</div></div>`;
+  function presShow(sl) {   // full screen, one slide at a time
+    let i = 0; const ov = document.createElement('div'); ov.className = 'pfs'; document.body.appendChild(ov);
+    const draw = () => { const s = sl[i]; ov.innerHTML = `<div class="pfc"><div class="pft"><span>MS · ${t('Remittance results', 'نتائج الحوالات')} · ${dd(P.from)} – ${dd(P.to)}</span><span>${i + 1} / ${sl.length}</span></div><div class="pc big"><div class="ph"><span>${s.ic}</span>${s.h}</div>${s.big ? `<div class="pb">${s.big}</div><div class="pn" style="margin:0 0 14px">${s.sub}</div>` : ''}${s.body}</div>
+      <div class="pfb"><button class="btn" data-g="-1" ${i ? '' : 'disabled'}>${AR ? '→' : '←'}</button><span>${sl.map((_, j) => `<i class="${j === i ? 'on' : ''}"></i>`).join('')}</span><button class="btn" data-g="1" ${i < sl.length - 1 ? '' : 'disabled'}>${AR ? '←' : '→'}</button><button class="btn" data-x>✕ ${t('Close', 'إغلاق')}</button></div></div>`;
+      ov.querySelectorAll('[data-g]').forEach((b) => (b.onclick = () => { i = Math.max(0, Math.min(sl.length - 1, i + +b.dataset.g)); draw(); })); ov.querySelector('[data-x]').onclick = close; };
+    const key = (e) => { if (e.key === 'Escape') close(); const f = AR ? -1 : 1; if (e.key === 'ArrowRight') { i = Math.max(0, Math.min(sl.length - 1, i + f)); draw(); } if (e.key === 'ArrowLeft') { i = Math.max(0, Math.min(sl.length - 1, i - f)); draw(); } };
+    const close = () => { ov.remove(); document.removeEventListener('keydown', key); document.fullscreenElement && document.exitFullscreen().catch(() => {}); };
+    document.addEventListener('keydown', key); draw(); ov.requestFullscreen && ov.requestFullscreen().catch(() => {});
+  }
+
   // ---------- 📆 period view ----------
   async function loadPeriod() {
     P = await api('?p=' + encodeURIComponent(CUR_P || '')); CUR_P = P.id || ''; drawBar(); const app = $('app');
@@ -331,6 +398,7 @@
     const tile = (lbl, val, cmpTxt) => `<div class="kt"><small>${lbl}</small><b>${val}</b><em>${cmpTxt || '&nbsp;'}</em></div>`;
     app.innerHTML = `<div class="k">${tile(t('Period', 'الفترة'), `${P.days} ${t('days', 'يوم')}`, `${dd(P.from)} – ${dd(P.to)}`)}${tile(t('Transactions', 'عدد الحوالات'), n0(S.tr), `${n0(S.tr / P.days)} ${t('a day', 'باليوم')} ${cg(S.tr, C && C.sum.tr)}`)}${tile(t('Amount (KWD)', 'المبلغ (د.ك)'), n0(S.lcy), `${t('margin', 'الهامش')} ${S.lcy ? (S.inc / S.lcy * 100).toFixed(2) : 0}% ${cg(S.lcy, C && C.sum.lcy)}`)}${tile(t('Total income (KWD)', 'إجمالي الدخل (د.ك)'), n3(S.inc), cg(S.inc, C && C.sum.inc))}${tile(t('Income per day', 'الدخل باليوم'), n3(S.inc / P.days), `${t('per trans', 'للحوالة')} ${n3(per)}`)}</div>
       ${C ? `<div class="note" style="color:#c9d6f3;padding:0 0 10px">${t('Compared with', 'مقارنة مع')} ${why}: ${dd(C.from)} – ${dd(C.to)} (${C.days} ${t('days', 'يوم')})${k !== 1 ? ' · ' + t('scaled to the same number of days', 'محسوبة على نفس عدد الأيام') : ''}</div>` : `<div class="note" style="color:#c9d6f3;padding:0 0 10px">${t('Save the same dates of the month before to see the comparison.', 'احفظ نفس التواريخ من الشهر اللي قبله عشان تطلع المقارنة.')}</div>`}
+      ${presHtml(PRES = presOf())}
       <div class="g2"><div>
       <div class="card"><div class="ch"><h2>📊 ${t('Income by branch', 'الدخل حسب الفرع')} · ${dd(P.from)} – ${dd(P.to)}</h2><span class="note" style="padding:0">${t('margin', 'الهامش')} ${S.lcy ? (S.inc / S.lcy * 100).toFixed(2) : 0}%</span></div>
         <div class="split"><div style="width:${S.inc ? (S.exv / S.inc * 100) : 50}%;background:#1d3a9a">${t('Exchange difference', 'فرق العملة')} ${n3(S.exv)} · ${S.inc ? Math.round(S.exv / S.inc * 100) : 0}%</div><div style="flex:1;background:#f59e0b">${t('Commission', 'العمولة')} ${n3(S.comm)} · ${S.inc ? Math.round(S.comm / S.inc * 100) : 0}%</div></div>
@@ -340,16 +408,17 @@
         <div class="note">${t('Saved by', 'حفظه')} ${esc(P.by)} · ${t('Bank charges', 'رسوم البنك')} ${n3(S.bank)} · ${t('Total amount', 'المبلغ الكلي')} ${n3(S.tot)}</div></div>
       </div><div>
       <div class="card"><div class="ch"><h2>📌 ${t('Notes', 'الملاحظات')}</h2></div><ul class="nt">${P.notes.map((x) => `<li class="${x.warn ? 'w' : ''}">${esc((AR ? x.ar : x.en).replace(/last report/g, 'the compared period').replace(/التقرير اللي قبله/g, 'فترة المقارنة'))}</li>`).join('') || '<li>—</li>'}</ul></div>
-      <div class="card"><div class="ch"><h2>🤖 ${t('AI analysis', 'تحليل الذكاء الاصطناعي')}</h2><button class="btn w" id="paiGo">${pAi() ? '↻ ' + t('Again', 'من جديد') : '✨ ' + t('Analyse', 'حلّل')}</button></div><div class="ai" id="paiOut">${pAi() ? esc(pAi()) + `<small>${t('Check the figures before sending.', 'راجع الأرقام قبل الإرسال.')}</small>` : `<span style="color:#64748b">${t('A short brief on the whole period for the manager, with the comparison if there is one.', 'تحليل قصير للفترة كاملة للمدير، مع المقارنة إذا موجودة.')}</span>`}</div></div>
+      <div class="card"><div class="ch"><h2>🤖 ${t('AI analysis', 'تحليل الذكاء الاصطناعي')}</h2><span style="display:flex;gap:6px">${aiSw()}<button class="btn w" id="paiGo">${pAi() ? '↻ ' + t('Again', 'من جديد') : '✨ ' + t('Analyse', 'حلّل')}</button></span></div><div class="ai" id="paiOut">${pAi() ? esc(pAi()) + `<small>${t('Check the figures before sending.', 'راجع الأرقام قبل الإرسال.')}</small>` : `<span style="color:#64748b">${t('A short brief on the whole period for the manager, with the comparison if there is one.', 'تحليل قصير للفترة كاملة للمدير، مع المقارنة إذا موجودة.')}</span>`}</div></div>
       <div class="card"><div class="ch"><h2>📲 ${t('Send to the general manager', 'إرسال للمدير العام')}</h2></div><div style="padding:12px 16px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn w" id="ppic">🖼 ${t('Picture', 'الصورة')}</button><button class="btn wa" id="pwa">🟢 ${t('WhatsApp text', 'نص واتساب')}</button><button class="btn" id="pcp">📋 ${t('Copy text', 'انسخ النص')}</button></div></div>
       </div></div>`;
-    if (AUTO_AI) { AUTO_AI = false; if (!pAi()) setTimeout(() => $('paiGo') && $('paiGo').click(), 50); }
+    $('pshow').onclick = () => presShow(PRES);
+    if (AUTO_AI) { AUTO_AI = false; if (!pAi() && AI_ON()) setTimeout(() => $('paiGo') && $('paiGo').click(), 50); }
     $('paiGo').onclick = async () => { const b = $('paiGo'), o = $('paiOut'); b.disabled = true; o.innerHTML = `<span class="spin"></span> ${t('Analysing…', 'جاري التحليل…')}`;
       try { const j = await api('', { act: 'ai-note', p: P.id, lang: AR ? 'ar' : 'en' }); P.ai[AR ? 'ar' : 'en'] = { text: j.text }; loadPeriod(); } catch (e) { o.innerHTML = `<span style="color:#b91c1c">${esc(e.message)}</span>`; b.disabled = false; } };
     $('pwa').onclick = () => waWithAi(pAi, async () => { const j = await api('', { act: 'ai-note', p: P.id, lang: AR ? 'ar' : 'en' }); P.ai[AR ? 'ar' : 'en'] = { text: j.text }; const o = $('paiOut'); if (o) o.textContent = j.text; }, perText, $('pwa')); $('pcp').onclick = async () => { try { await navigator.clipboard.writeText(perText()); toast(t('Copied', 'انتسخ')); } catch (e) { prompt('', perText()); } };
     $('ppic').onclick = () => perPic();
   }
-  let AUTO_AI = false;
+  let AUTO_AI = false, PRES = [];
   // ⚖ the compare window: this period and the one before, each from its own Remittance Summary
   function compareWin() {
     const md = document.createElement('div'); md.className = 'md'; document.body.appendChild(md);
@@ -389,6 +458,7 @@
       `${t('Transactions', 'عدد الحوالات')}: *${n0(S.tr)}*${pc(S.tr, C && C.sum.tr)}`, `${t('Amount', 'المبلغ')}: *${n0(S.lcy)} ${t('KWD', 'د.ك')}*${pc(S.lcy, C && C.sum.lcy)}`, `${t('Total income', 'إجمالي الدخل')}: *${n3(S.inc)} ${t('KWD', 'د.ك')}*${pc(S.inc, C && C.sum.inc)}`,
       `${t('Income per day', 'الدخل باليوم')}: ${n3(S.inc / P.days)} · ${t('margin', 'الهامش')} ${S.lcy ? (S.inc / S.lcy * 100).toFixed(2) : 0}%`, '', AR ? '*الفروع:*' : '*Branches:*', ...rows.map((r, i) => `${i + 1}. ${nice(r.n)}: ${n3(r.inc)}`)];
     if (C) L.push('', t(`(Compared with ${dd(C.from)} – ${dd(C.to)}${k !== 1 ? ', per day' : ''}.)`, `(مقارنة مع ${dd(C.from)} – ${dd(C.to)}${k !== 1 ? '، على متوسط اليوم' : ''}.)`));
+    const KP = PRES.slice(1).flatMap((s) => s.txt); if (KP.length) L.push('', AR ? '*🎯 أهم النقاط:*' : '*🎯 Key points:*', ...KP.map((x) => (x.startsWith('✅') ? x : '• ' + x)));
     if (P.notes.length) L.push('', AR ? '*📌 الملاحظات:*' : '*📌 Notes:*', ...P.notes.map((x) => '• ' + (AR ? x.ar : x.en).replace(/last report/g, 'the compared period').replace(/التقرير اللي قبله/g, 'فترة المقارنة')));
     if (pAi()) L.push('', AR ? '*🤖 التحليل:*' : '*🤖 Analysis:*', pAi());
     return L.join('\n');
