@@ -133,7 +133,7 @@
   // ---------- buttons in the menu top ----------
   function bells() {
     const top = document.querySelector('.sd-top'); if (!top) return;
-    let w = top.querySelector('.kxtop'); if (!w) { w = document.createElement('span'); w.className = 'kxtop'; top.appendChild(w);
+    let w = document.querySelector('.kxtop'); if (!w) { w = document.createElement('span'); w.className = 'kxtop'; document.body.appendChild(w);
       w.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; e.preventDefault(); if (b.dataset.k === 's') openSearch(); else openBell(); }); }
     const html = `<button type="button" data-k="s" title="${T('Search everything (Ctrl+K)', 'ابحث في كل السيستم (Ctrl+K)')}">🔍</button>` + (() => { const n = (+CFG.unread || 0) + (+CFG.tasks || 0); return `<button type="button" data-k="n" title="${T('Alerts, tasks and price alerts', 'التنبيهات والمهام وتنبيه السعر')}">🔔${n ? `<b>${n > 99 ? '99+' : n}</b>` : ''}</button>`; })();
     if (w.innerHTML !== html) w.innerHTML = html;
@@ -155,7 +155,7 @@
     const css = document.createElement('style');
     css.textContent = `.kxwm{position:fixed;inset:0;pointer-events:none;z-index:9990;background-repeat:repeat;-webkit-print-color-adjust:exact;print-color-adjust:exact}
     .kxnet{position:fixed;top:0;left:0;right:0;z-index:99999;background:#dc2626;color:#fff;font:800 14px Cairo,Tahoma,sans-serif;text-align:center;padding:8px 12px}.kxnet[data-ok]{background:#16a34a}.kxnet[data-w]{background:#f59e0b;color:#1a1a1a}
-    .kxtop{display:inline-flex;gap:4px;margin-inline-start:auto}.kxtop button{position:relative;width:32px;height:32px;border-radius:9px;border:0;background:rgba(255,255,255,.08);color:inherit;cursor:pointer;font-size:15px;line-height:1}.kxtop button:hover{background:rgba(255,255,255,.16)}
+    .kxtop{position:fixed;top:14px;right:18px;z-index:9995;display:inline-flex;gap:8px;direction:ltr}@media (max-width:800px){.kxtop{top:10px;right:10px}}.kxtop button{position:relative;width:40px;height:40px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(11,31,92,.85);color:#fff;cursor:pointer;font-size:17px;line-height:1;box-shadow:0 6px 18px rgba(0,0,0,.25);backdrop-filter:blur(6px)}.kxtop button:hover{background:rgba(29,58,154,.95)}
     .kxtop b{position:absolute;top:-4px;inset-inline-end:-4px;background:#dc2626;color:#fff;border-radius:999px;font:900 10px Cairo,Tahoma,sans-serif;padding:0 5px;line-height:16px}
     .sd-i{position:relative}.sd-i .kxst{margin-inline-start:6px;opacity:0;font-size:14px;color:#f7c21e;cursor:pointer;flex:none;padding:0 2px}.sd-i:hover .kxst,.sd-i .kxst[data-on="1"]{opacity:.9}@media (hover:none){.sd-i .kxst{opacity:.55}}
     .kxfav{margin:2px 0 8px;padding-bottom:6px;border-bottom:1px solid rgba(255,255,255,.1)}.kxfav-h{font:800 11px Cairo,Tahoma,sans-serif;letter-spacing:1px;opacity:.7;padding:4px 12px}
