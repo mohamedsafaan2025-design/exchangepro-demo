@@ -75,7 +75,34 @@
 <script>
 (() => {
   const AR = (localStorage.getItem('msr-lang') || '') === 'ar';
-  const RMODE = /\/reports(\.html)?$/.test(location.pathname);   // opened as Monthly report → periods only
+  const RMODE = /\/reports(\.html)?$/.test(location.pathname);
+  // 📅 every date box is DD/MM/YY (the browser's own box follows its language, e.g. MM/DD/YYYY). Code still reads and sets .value as YYYY-MM-DD.
+  (() => {
+    const V = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+    const show = (i) => (i ? `${i.slice(8, 10)}/${i.slice(5, 7)}/${i.slice(2, 4)}` : '');
+    const read = (s) => { const m = /^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2}|\d{4})$/.exec(String(s).trim()); if (!m) return ''; let y = +m[3]; if (y < 100) y += 2000; const d = new Date(Date.UTC(y, +m[2] - 1, +m[1])); return d.getUTCDate() === +m[1] && d.getUTCMonth() === +m[2] - 1 ? d.toISOString().slice(0, 10) : ''; };
+    const fire = (el) => { el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); };
+    function up(el) {
+      if (el.dataset.ddmm) return; el.dataset.ddmm = '1'; let iso = V.get.call(el);
+      el.type = 'text'; el.placeholder = 'DD/MM/YY'; el.inputMode = 'numeric'; el.autocomplete = 'off'; el.dir = 'ltr'; el.style.width = '118px'; el.style.paddingInlineEnd = '30px';
+      Object.defineProperty(el, 'value', { configurable: true, get: () => iso, set: (v) => { iso = /^\d{4}-\d{2}-\d{2}$/.test(String(v)) ? String(v) : ''; V.set.call(el, show(iso)); } });
+      V.set.call(el, show(iso));
+      const w = document.createElement('span'); w.style.cssText = 'position:relative;display:inline-flex;align-items:center'; el.before(w); w.appendChild(el);
+      const pk = document.createElement('input'); pk.type = 'date'; pk.tabIndex = -1; pk.style.cssText = 'position:absolute;left:0;bottom:0;width:1px;height:1px;opacity:0;border:0;padding:0;pointer-events:none';
+      const bt = document.createElement('button'); bt.type = 'button'; bt.textContent = '📅'; bt.title = 'DD/MM/YY'; bt.style.cssText = 'position:absolute;inset-inline-end:4px;border:0;background:none;cursor:pointer;font-size:14px;padding:2px';
+      w.append(bt, pk);
+      bt.onclick = () => { V.set.call(pk, iso); try { pk.showPicker(); } catch (e) { pk.focus(); } };
+      pk.onchange = () => { const v = V.get.call(pk); if (v) { iso = v; V.set.call(el, show(iso)); el.style.borderColor = ''; fire(el); } };
+      el.addEventListener('input', (e) => { if (!e.isTrusted) return; let raw = V.get.call(el);
+        if (/\/\//.test(raw)) { raw = raw.replace(/\/{2,}/g, '/'); V.set.call(el, raw); }   // the slash typed after an automatic one
+        else if (/^\d{2}$|^\d{1,2}\/\d{2}$/.test(raw) && e.inputType === 'insertText') { raw += '/'; V.set.call(el, raw); }   // 0112 → 01/12/
+        const v = read(raw); if (v || !raw.trim()) iso = v; el.style.borderColor = raw.trim() && !v ? '#ef4444' : ''; }, true);
+      el.addEventListener('blur', () => { V.set.call(el, show(iso)); el.style.borderColor = ''; });
+    }
+    const scan = (root) => root.querySelectorAll && root.querySelectorAll('input[type="date"]:not([data-ddmm]):not([tabindex="-1"])').forEach(up);
+    new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => n.nodeType === 1 && (n.matches('input[type="date"]:not([tabindex="-1"])') ? up(n) : scan(n))))).observe(document.documentElement, { childList: true, subtree: true });
+    document.addEventListener('DOMContentLoaded', () => scan(document)); scan(document);
+  })();   // opened as Monthly report → periods only
   if (AR) document.documentElement.dir = 'rtl';
   const t = (en, ar) => (AR ? ar : en), $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
