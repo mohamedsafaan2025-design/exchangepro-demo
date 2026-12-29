@@ -108,7 +108,9 @@ async function runJob(env, co, job, cfg, origin) {
   const base = origin || cfg.origin || '', urlOf = (m) => `${base}/sm/${m.id}.${m.ext}`;
   for (const k of TG) { const T = job.t[k]; if (!T || T.st === 'ok' || T.st === 'err') continue;
     if ((k.startsWith('fb') && cfg.fbOn === false) || (k.startsWith('ig') && cfg.igOn === false)) continue;   // that account is OFF: it waits
-    try { job.t[k] = await step(k, { ...T }, job, cfg, urlOf); }
+    try { job.t[k] = await step(k, { ...T }, job, cfg, urlOf);
+      // 💬 the first comment, under the post as soon as it is out
+      const N = job.t[k]; if (job.fc && N.st === 'ok' && !N.fc && (k === 'fbPost' || k === 'igPost')) { try { await graph(k === 'fbPost' ? `/${N.pid}/comments` : `/${N.mid}/comments`, { message: job.fc }, cfg.tok); N.fc = 'ok'; } catch (e) { N.fc = String(e.message).slice(0, 160); } } }
     catch (e) { const n = (T.n || 0) + 1; job.t[k] = n >= 3 || !/temporar|try again|timeout|rate limit|unexpected/i.test(e.message) ? { ...T, st: 'err', err: String(e.message).slice(0, 300), n } : { ...T, st: 'work', n, last: String(e.message).slice(0, 200) }; }
     if (job.t[k].st === 'work' && (job.t[k].n || 0) > 25) job.t[k] = { ...job.t[k], st: 'err', err: 'Meta took too long to process the file' };
   }
@@ -125,9 +127,46 @@ export async function socialMedia(env, id) {
   return new Response(o.value, { headers: { 'Content-Type': (o.metadata && o.metadata.ct) || 'application/octet-stream', 'Cache-Control': 'public, max-age=3600', 'X-Robots-Tag': 'noindex' } });
 }
 
+// 🤖 the site's free Cloudflare AI (same as Finance), with a daily cap
+const TEXT = ['@cf/meta/llama-4-scout-17b-16e-instruct', '@cf/meta/llama-3.3-70b-instruct-fp8-fast', '@cf/mistralai/mistral-small-3.1-24b-instruct'];
+const outText = (r) => { const x = r && (r.response ?? r.result?.response ?? r.choices?.[0]?.message?.content); return typeof x === 'string' ? x : x ? JSON.stringify(x) : ''; };
+async function aiRun(env, input) { if (!env.AI || !env.AI.run) throw new Error('AI is not available on this site');
+  const errs = []; for (const m of TEXT) { try { const s = outText(await env.AI.run(m, input)).trim(); if (s) return s; errs.push('empty'); } catch (e) { errs.push(String(e && e.message || e).slice(0, 80)); } }
+  throw new Error('AI failed — ' + errs.join(' · ')); }
+const kwDay = (ms = Date.now()) => new Date(ms + 3 * 3600e3).toISOString().slice(0, 10);
+// size of a JPEG (to tell the 4:5 rate picture from the 9:16 one)
+function jpegSize(u8) { let i = 2; while (i < u8.length - 9) { if (u8[i] !== 0xff) { i++; continue; } const mk = u8[i + 1], len = (u8[i + 2] << 8) | u8[i + 3];
+    if (mk >= 0xc0 && mk <= 0xc3) return { h: (u8[i + 5] << 8) | u8[i + 6], w: (u8[i + 7] << 8) | u8[i + 8] }; i += 2 + len; } return null; }
+const b64u8 = (s) => { const bin = atob(s); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; };
+// the newest rate pictures, put in the file store so Meta can fetch them: { post, story }
+async function ratesMedia(env, ttl = 2 * 86400) {
+  const r = await env.DB.prepare("SELECT v FROM kv WHERE k LIKE 'soc:img:%' ORDER BY rowid DESC LIMIT 2").all().catch(() => ({ results: [] }));
+  const L = []; for (const x of r.results || []) { const m = /^data:image\/jpeg;base64,(.+)$/.exec(x.v || ''); if (!m) continue; const u8 = b64u8(m[1]), sz = jpegSize(u8) || { w: 1, h: 1 }, id = rid();
+    await env.MSRATE.put('sm:' + id, u8, { expirationTtl: ttl, metadata: { ct: 'image/jpeg' } }); L.push({ id, ct: 'image/jpeg', kind: 'image', ext: 'jpg', size: u8.length, w: sz.w, h: sz.h }); }
+  if (!L.length) return null; L.sort((a, b) => b.w / b.h - a.w / a.h);
+  return { post: L[0], story: L.length > 1 && L[1].w / L[1].h < L[0].w / L[0].h - 0.05 ? L[1] : null };
+}
+// 🔁 keep a file alive for the next run of a repeating post
+async function keepMedia(env, m, ttl) { try { const o = await env.MSRATE.get('sm:' + m.id, { type: 'arrayBuffer' }); if (o) await env.MSRATE.put('sm:' + m.id, o, { expirationTtl: ttl, metadata: { ct: m.ct } }); } catch (e) {} }
+async function nextOf(env, j) {
+  const step = j.rep === 'week' ? 7 * 864e5 : 864e5; let w = (j.when || j.at) + step; while (w < Date.now() + 60e3) w += step;
+  const n = { id: rid(10), at: Date.now(), by: j.by, byU: j.byU, when: w, items: j.items, media: j.media, ...(j.sItems ? { sItems: j.sItems } : {}), cap: j.cap, fc: j.fc || '', rep: j.rep, live: j.live || false, series: j.series || j.id,
+    t: Object.fromEntries(Object.keys(j.t).map((k) => [k, { st: 'wait' }])), st: 'sched', ok: j.ok };
+  if (!n.live) { const ttl = Math.ceil((w - Date.now()) / 1000) + 2 * 86400; for (const m of [...n.items, ...(n.sItems || [])]) await keepMedia(env, m, ttl); }
+  return n;
+}
 const tplOf = async (env, co) => P(await kvGet(env, `x:soc:tpl:${co}`), []);
 const okMedia = (m) => m && /^[a-z2-9]{24}$/.test(m.id || '') && ['image', 'video'].includes(m.kind) && ['jpg', 'mp4', 'mov'].includes(m.ext);
 const cleanMedia = (m) => ({ id: m.id, ct: m.ct, kind: m.kind, ext: m.ext, size: +m.size || 0, w: +m.w || 0, h: +m.h || 0 });
+// 📊 the week's numbers: posts that went out, likes, comments, shares, reach, the best post, and the week before
+async function weekOf(env, co, end) {
+  const L = await jobsOf(env, co), sumOf = (a, b) => { const S = { posts: 0, stories: 0, l: 0, c: 0, sh: 0, r: 0, best: null };
+    for (const j of L) { const at = j.done || j.when || j.at; if (at < a || at >= b) continue; let sc = 0, any = false;
+      for (const [k, T] of Object.entries(j.t)) { if (T.st !== 'ok') continue; any = true; if (k.endsWith('Story')) S.stories += T.cnt || 1; else { S.posts++; const s = T.s || {}; S.l += s.l || 0; S.c += s.c || 0; S.sh += s.sh || 0; S.r += s.r || 0; sc += (s.l || 0) + 2 * (s.c || 0) + 3 * (s.sh || 0); } }
+      if (any && (!S.best || sc > S.best.sc)) S.best = { sc, id: j.id, cap: (j.cap || '').slice(0, 140), at, img: j.media && j.media.kind === 'image' ? `/sm/${j.media.id}.${j.media.ext}` : '', l: Object.values(j.t).reduce((x, T) => x + ((T.s && T.s.l) || 0), 0), c: Object.values(j.t).reduce((x, T) => x + ((T.s && T.s.c) || 0), 0) }; }
+    return S; };
+  const a = end - 7 * 864e5; return { from: a, to: end, now: sumOf(a, end), prev: sumOf(a - 7 * 864e5, a) };
+}
 export async function socialApi(req, env, me, url, push) {
   const co = me.co || '1001';
   if (!(await canSocial(env, me))) return J({ error: 'Only the admin, or users the admin adds, can use Social' }, 403);
@@ -139,6 +178,7 @@ export async function socialApi(req, env, me, url, push) {
       const lg = P(await kvGet(env, `co:${co}:social:log`), []), last = lg.length ? lg[lg.length - 1].at : null;
       return J({ imgs: (r.results || []).map((x) => x.v).filter((v) => /^data:image\/(jpeg|png);base64,/.test(v || '')), at: last });
     }
+    if (url.searchParams.get('week') === '1') return J(await weekOf(env, co, +url.searchParams.get('end') || Date.now()));
     const jobs = (await jobsOf(env, co)).slice(-300).reverse();
     const m = P(await kvGet(env, `co:${co}:social:cfg`), {}), tpls = await tplOf(env, co);
     const rateTpl = [m.capAr, m.capEn].filter(Boolean).join('\n\n') + (m.tags ? '\n\n' + m.tags : '');
@@ -180,7 +220,8 @@ export async function socialApi(req, env, me, url, push) {
     }
     const when = +b.when > Date.now() + 60e3 ? Math.min(+b.when, Date.now() + 28 * 864e5) : 0, its = items.map(cleanMedia);
     const sIts = Array.isArray(b.sItems) && b.sItems.length && b.sItems.slice(0, 10).every(okMedia) ? b.sItems.slice(0, 10).map(cleanMedia) : null;
-    const job = { id: rid(10), at: Date.now(), by: me.name || me.u, byU: me.u, when: when || null, items: its, media: its[0], ...(sIts ? { sItems: sIts } : {}), cap: String(b.cap || '').slice(0, 2200), t, st: review ? 'review' : draft ? 'draft' : when ? 'sched' : 'work' };
+    const rep = ['day', 'week'].includes(b.rep) && when ? b.rep : null, live = !!(rep && b.live);
+    const job = { id: rid(10), at: Date.now(), by: me.name || me.u, byU: me.u, when: when || null, items: its, media: its[0], ...(sIts ? { sItems: sIts } : {}), ...(rep ? { rep, live } : {}), fc: String(b.fc || '').slice(0, 500), cap: String(b.cap || '').slice(0, 2200), t, st: review ? 'review' : draft ? 'draft' : when ? 'sched' : 'work' };
     if (job.st === 'work') await runJob(env, co, job, cfg, url.origin);
     const L = await jobsOf(env, co); L.push(job); await jobsSave(env, co, L);
     if (review && push) { try { await push.note(env, co, { t: '📣 Social post waiting for your approval', b: `${job.by}: ${job.cap.slice(0, 80) || (its.length + ' file' + (its.length > 1 ? 's' : ''))}`, k: 'social', href: 'social.html' }); await push.push(co); } catch (e) {} }
@@ -207,6 +248,31 @@ export async function socialApi(req, env, me, url, push) {
       await graph(`/${T.pid}`, {}, cfg.tok, 'DELETE'); j.t[b.k] = { ...T, st: 'del', delBy: me.name || me.u, delAt: Date.now() };
     } else if (b.act === 'stats') { const n = await statsRun(env, co, cfg, b.id ? [j] : L, b.id ? 2 : 30); await kvPut(env, `x:soc:stat:${co}`, String(Date.now())); await jobsSave(env, co, L); return J({ ok: true, n, jobs: L.slice(-300).reverse() }); }
     await jobsSave(env, co, L); return J({ ok: true, job: j });
+  }
+  if (b.act === 'ai') {
+    const idea = String(b.idea || '').trim().slice(0, 400); if (!idea) return J({ error: 'Write the idea in a few words' }, 400);
+    const qk = `x:soc:aiq:${co}:${kwDay()}`, n = +(await kvGet(env, qk)) || 0; if (n >= 40) return J({ error: 'The AI limit for today is used (40). Try tomorrow' }, 429); await kvPut(env, qk, String(n + 1));
+    const m = P(await kvGet(env, `co:${co}:social:cfg`), {}), who = cfg.pageName || 'a currency exchange company in Kuwait';
+    const lang = b.lang === 'ar' ? 'Arabic only (Gulf / Kuwaiti friendly tone)' : b.lang === 'en' ? 'English only' : 'Arabic first, then the same in English';
+    const txt = await aiRun(env, { messages: [
+      { role: 'system', content: `You write short social media captions for ${who}. Write in ${lang}. Warm, clear, 2 to 4 short lines, a few fitting emojis, then 3 to 6 hashtags on the last line. Never invent prices, rates, offers, phone numbers or links that are not in the idea. Return only the caption text.` + (m.tags ? ` Always include these hashtags: ${String(m.tags).slice(0, 200)}` : '') },
+      { role: 'user', content: idea }], max_tokens: 400 });
+    return J({ ok: true, txt: txt.replace(/^["'\s]+|["'\s]+$/g, '').slice(0, 2200), left: 39 - n });
+  }
+  if (b.act === 'comments' || b.act === 'reply') {
+    if (!me.admin) return J({ error: 'Only the admin' }, 403);
+    const L = await jobsOf(env, co), j = L.find((x) => x.id === b.id), T = j && j.t[b.k]; if (!T || T.st !== 'ok') return J({ error: 'Not found' }, 404);
+    const fb = b.k === 'fbPost', oid = fb ? T.pid : T.mid; if (!oid) return J({ error: 'No post id' }, 400);
+    if (b.act === 'reply') { const msg = String(b.txt || '').trim().slice(0, 1000), cid = String(b.cid || '').replace(/[^\w]/g, ''); if (!msg || !cid) return J({ error: 'Write the answer' }, 400);
+      await graph(fb ? `/${cid}/comments` : `/${cid}/replies`, { message: msg }, cfg.tok); return J({ ok: true }); }
+    const r = fb ? await graph(`/${oid}/comments`, { fields: 'id,message,from{name},created_time,comment_count', limit: '30', order: 'reverse_chronological' }, cfg.tok, 'GET')
+      : await graph(`/${oid}/comments`, { fields: 'id,text,username,timestamp,replies{text,username}', limit: '30' }, cfg.tok, 'GET');
+    return J({ ok: true, list: (r.data || []).map((c) => fb ? { id: c.id, who: (c.from && c.from.name) || '—', txt: c.message || '', at: c.created_time, n: c.comment_count || 0 } : { id: c.id, who: c.username || '—', txt: c.text || '', at: c.timestamp, n: (c.replies && c.replies.data || []).length }) });
+  }
+  if (b.act === 'stopRep') {
+    if (!me.admin) return J({ error: 'Only the admin' }, 403);
+    const L = await jobsOf(env, co), j = L.find((x) => x.id === b.id); if (!j) return J({ error: 'Not found' }, 404);
+    L.forEach((x) => { if ((x.series || x.id) === (j.series || j.id)) { x.rep = null; if (x.st === 'sched') x.st = 'cancel'; } }); await jobsSave(env, co, L); return J({ ok: true });
   }
   if (b.act === 'tplSave' || b.act === 'tplDel') {
     const L = await tplOf(env, co);
@@ -239,10 +305,17 @@ export async function socialTick(env, push) {
     const cfg = await cfgOf(env, co); if (!cfg.tok) continue;
     // 📊 once an hour: refresh the numbers of the posts of the last 14 days
     const sk = `x:soc:stat:${co}`; if (now - (+(await kvGet(env, sk)) || 0) > 3600e3) { await kvPut(env, sk, String(now)); const L1 = await jobsOf(env, co); if (await statsRun(env, co, cfg, L1)) await jobsSave(env, co, L1); }
+    // 📊 Sunday 9:00 Kuwait: the weekly report is ready
+    { const kt = new Date(now + 3 * 3600e3), wk = `x:soc:wkn:${co}`; if (kt.getUTCDay() === 0 && kt.getUTCHours() >= 9 && (await kvGet(env, wk)) !== kwDay(now) && push && push.note) { await kvPut(env, wk, kwDay(now));
+      const W = await weekOf(env, co, now); if (W.now.posts || W.now.stories) { try { await push.note(env, co, { t: '📊 Social weekly report ready', b: `${W.now.posts} posts · ❤ ${W.now.l} · 💬 ${W.now.c}`, k: 'social', href: 'social.html?week=1' }); } catch (e) {} } } }
     if (!due.length || !cfg.on) continue;
-    for (const j of due.slice(0, 5)) { if (j.st === 'sched') j.st = 'work'; await runJob(env, co, j, cfg, cfg.origin); if ((j.st === 'err' || j.st === 'part') && push) { try { await push(co); } catch (e) {} } }
+    const born = [];
+    for (const j of due.slice(0, 5)) { if (j.st === 'sched') { j.st = 'work';
+        if (j.live) { const rm = await ratesMedia(env); if (rm) { j.items = [rm.post]; j.media = rm.post; if (rm.story) j.sItems = [rm.story]; } } }   // 🖼 the newest rate pictures at the time it goes out
+      await runJob(env, co, j, cfg, cfg.origin); if ((j.st === 'err' || j.st === 'part') && push) { try { await (push.push || push)(co); } catch (e) {} }
+      if (j.rep && j.st !== 'work' && !j.nx) { const n = await nextOf(env, j); j.nx = n.id; born.push(n); } }
     // save only what this run changed: a post added meanwhile stays
     const L2 = await jobsOf(env, co), byId = new Map(due.slice(0, 5).map((j) => [j.id, j]));
-    await jobsSave(env, co, L2.map((j) => byId.get(j.id) || j));
+    await jobsSave(env, co, [...L2.map((j) => byId.get(j.id) || j), ...born]);
   }
 }

@@ -132,6 +132,14 @@
   .ce.sched{background:#e0e7ff;color:#3730a3} .ce.review{background:#fef3c7;color:#92400e} .ce.draft{background:#e0f2fe;color:#075985} .ce.err,.ce.part{background:#fee2e2;color:#b91c1c} .ce.rej{background:#f1f5f9;color:#64748b} .ce.work{background:#fef9c3;color:#854d0e}
   .ce[draggable="true"]{cursor:grab;outline:1px dashed currentColor}
   .more{font-size:10px;color:#7a879f;font-weight:800;margin-top:2px} .lg{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:10px} .lg .ce{display:inline-block;cursor:default} .lg small{color:#7a879f;font-weight:700;font-size:11px}
+  .tp.ai{border-color:#c4b5fd;color:#6d28d9;background:#f5f3ff} .fc{width:100%;margin-top:8px;height:38px;border:1.5px solid #d5ddec;border-radius:10px;padding:0 12px;font:inherit;font-size:13px;color:#13234a}
+  .when select{height:38px;border:1.5px solid #d5ddec;border-radius:10px;padding:0 8px;font:inherit;font-weight:800;font-size:13px;color:#13234a;background:#fff} .lv{font-size:12px;font-weight:800;color:#7a5a00;display:inline-flex;gap:5px;align-items:center}
+  .bt{margin-top:8px;font-size:12.5px;font-weight:700;color:#475569;display:flex;gap:8px;align-items:center;flex-wrap:wrap} .bt small{color:#94a3b8} .bt .btn{height:28px;font-size:12px;padding:0 10px}
+  .rp{color:#6d28d9} .btn.y{background:#f7c21e;color:#0c1d55}
+  .dh{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px} .dh h3{margin:0}
+  .cm{border-bottom:1px solid #eef2f8;padding:10px 0} .cm small{color:#94a3b8;font-weight:700} .cm p{margin:4px 0 8px;font-size:13.5px;color:#334155;font-weight:600}
+  .rp2{display:flex;gap:6px} .rp2 input{flex:1;height:34px;border:1.5px solid #d5ddec;border-radius:9px;padding:0 10px;font:inherit;font-size:13px}
+  .wkimg{width:100%;border-radius:14px;box-shadow:0 6px 20px rgba(5,20,60,.15)} .dlg .go{justify-content:center;gap:8px}
   @media (max-width:900px){ .tg{grid-template-columns:repeat(2,1fr)} .pg{grid-template-columns:1fr} .cd{min-height:56px} }
 </style>
 </head>
@@ -157,7 +165,10 @@
     'The file is over 25 MB': 'الملف أكبر من 25 MB', 'Use a picture or a video': 'استخدم صورة أو فيديو', storyLong: 'ستوري الإنستغرام لين 60 ثانية. الفيديو أطول من كذا، فالأفضل تقصّه أو تشيل ستوري الإنستغرام.', notTall: 'الستوري أحلى بالطول (9:16). الصورة هذي بالعرض، فبتطلع بحواف.',
     'Meta key and accounts': 'مفتاح Meta والحسابات', 'Facebook page ID': 'رقم صفحة الفيسبوك (Page ID)', 'Instagram account ID (optional: found from the page)': 'رقم حساب الإنستغرام (اختياري: السيستم يلقاه من الصفحة)', 'Page access token': 'مفتاح الصفحة الدائم (Page access token)',
     'Leave empty to keep the saved key': 'خليه فاضي عشان يبقى المفتاح المحفوظ', 'Who else may use Social (user names, comma between)': 'مين غيرك يقدر يستخدم السوشيال (أسماء المستخدمين، بينهم فاصلة)', Save: 'حفظ', Checking: 'جاري التأكد…',
-    'Saved ✓': 'انحفظ ✓', 'key ends': 'المفتاح ينتهي بـ', 'Only the admin changes the settings': 'الإعدادات للأدمن بس', 'Cancel this post?': 'تلغي هالمنشور؟', manyTx: 'أو اضغط واختار · لين 10 صور أو فيديوهات · JPG, PNG, MP4, MOV · لين 25 MB للملف', 'Remove all': 'شيل الكل', files: 'ملفات', carouselTx: 'تنزل منشور واحد تقلّبه، وتقدر تسحب الصور الصغيرة عشان تغيّر ترتيبها', storyOwn: 'للستوري صورة طويلة خاصة', "Today's rates picture": 'صورة أسعار اليوم',
+    'Saved ✓': 'انحفظ ✓', 'key ends': 'المفتاح ينتهي بـ', 'Only the admin changes the settings': 'الإعدادات للأدمن بس', 'Cancel this post?': 'تلغي هالمنشور؟', 'Write with AI': 'اكتب بالذكاء الاصطناعي', aiAsk: 'وش فكرة المنشور؟ (بكلمتين، مثل: عرض تحويل للهند بدون رسوم اليوم)', Written: 'انكتب', 'left today': 'باقي اليوم',
+    'First comment (optional): WhatsApp number, website…': 'أول تعليق (اختياري): رقم الواتساب، الموقع…', Repeat: 'تكرار', 'No repeat': 'بدون تكرار', 'Every day': 'كل يوم', 'Every week': 'كل أسبوع', 'Newest rate pictures each time': 'أحدث صور الأسعار كل مرة', 'Stop repeat': 'وقّف التكرار', 'Stop this repeating post?': 'توقّف تكرار هالمنشور؟',
+    'Best time': 'أفضل وقت', bestNeed: 'أفضل وقت يطلع بعد ما ينزل 3 منشورات لها أرقام.', 'Use it': 'استخدمه', from: 'من', posts: 'منشورات', Comments: 'التعليقات', 'No comments yet': 'ما فيه تعليقات بعد', answers: 'ردود', 'Answer…': 'اكتب الرد…', Send: 'أرسل', Sent: 'انرسل', 'Answer sent ✓': 'انرسل الرد ✓',
+    'Weekly report': 'التقرير الأسبوعي', 'Social weekly report': 'تقرير السوشيال الأسبوعي', Posts: 'منشورات', Stories: 'ستوري', Likes: 'إعجابات', Shares: 'مشاركات', Reach: 'الوصول', 'Best post of the week': 'أفضل منشور في الأسبوع', 'No posts this week': 'ما نزل شي هالأسبوع', vsTx: '▲▼ مقارنة بالأسبوع اللي قبله', 'Copy text': 'انسخ النص', Download: 'تنزيل', Share: 'شارك', 'Copied ✓': 'انتسخ ✓', manyTx: 'أو اضغط واختار · لين 10 صور أو فيديوهات · JPG, PNG, MP4, MOV · لين 25 MB للملف', 'Remove all': 'شيل الكل', files: 'ملفات', carouselTx: 'تنزل منشور واحد تقلّبه، وتقدر تسحب الصور الصغيرة عشان تغيّر ترتيبها', storyOwn: 'للستوري صورة طويلة خاصة', "Today's rates picture": 'صورة أسعار اليوم',
     carousel: 'منشور تقلّبه', album: 'ألبوم صور', stories: 'ستوريات ورا بعض', Templates: 'قوالب', 'Save as template': 'احفظ كقالب', 'Rate posts': 'كلام صور الأسعار', 'Delete this template?': 'تحذف هالقالب؟', 'Write the text first': 'اكتب الكلام أول', 'Template name': 'اسم القالب',
     'Send for approval': 'أرسل للموافقة', 'Save draft': 'احفظ مسودّة', reviewTx: 'المنشور يروح للأدمن، وينزل بعد ما يوافق عليه.', albumPics: 'منشور الفيسبوك بأكثر من ملف ياخذ صور بس. شيل الفيديو أو شيل منشور الفيسبوك.', 'Up to 10 files': 'لين 10 ملفات', 'No rate picture yet': 'ما فيه صورة أسعار محفوظة بعد', 'Rate pictures of': 'صور الأسعار من',
     'Sent for approval ✓': 'انرسل للموافقة ✓', 'Draft saved ✓': 'انحفظت المسودّة ✓', review: 'ينتظر الموافقة', draft: 'مسودّة', rej: 'مرفوض', del: 'انحذف', 'Delete from Facebook': 'احذف من فيسبوك', Approve: 'وافق', Reject: 'ارفض', Delete: 'احذف', 'Waiting for approval': 'ينتظر الموافقة', Rejected: 'مرفوض',
@@ -166,7 +177,7 @@
     step3: 'من Tools ← Graph API Explorer: اختار التطبيق، واختار الصفحة، وعلّم الصلاحيات: pages_show_list, pages_read_engagement, pages_manage_posts, instagram_basic, instagram_content_publish ← Generate Access Token.',
     step4: 'خلّه مفتاح دائم: من Business Settings ← System users ← سوّ مستخدم نظام Admin ← أضف له الصفحة والإنستغرام ← Generate new token بنفس الصلاحيات و«Never» للانتهاء.',
     step5: 'رقم الصفحة: صفحة الفيسبوك ← About ← Page transparency ← Page ID. الصقه هنا، والصق المفتاح، واضغط حفظ. السيستم يتأكد ويطلع اسم الصفحة والإنستغرام.' };
-  const EN = { manyTx: 'or click to choose · up to 10 pictures or videos · JPG, PNG, MP4, MOV · up to 25 MB each', carouselTx: 'one post people swipe; drag the small pictures to change the order', storyOwn: 'stories get their own tall picture', carousel: 'carousel', album: 'photo album', stories: 'stories in a row', reviewTx: 'The post goes to the admin and comes out once approved.', albumPics: 'A Facebook post with several files takes pictures only. Remove the video or take Facebook post off.', dragTx: 'Drag a scheduled post to another day to move it', review: 'Waiting', draft: 'Draft', rej: 'Rejected', del: 'Deleted', fnTx: 'Facebook and Instagram are posted by Meta’s official way, on the same link as the rate posts.', closedTx: 'Social is closed. Press OPEN to publish.', subTx: 'Upload a picture or a video once and publish it to Facebook and Instagram: post or story, now or at a time you pick.', ok: 'Done', err: 'Failed', work: 'Working', wait: 'Waiting', sched: 'Scheduled', cancel: 'Cancelled',
+  const EN = { aiAsk: 'What is the post about? (a few words, e.g. no-fee transfer to India today)', bestNeed: 'The best time shows once 3 posts have numbers.', vsTx: '▲▼ compared with the week before', manyTx: 'or click to choose · up to 10 pictures or videos · JPG, PNG, MP4, MOV · up to 25 MB each', carouselTx: 'one post people swipe; drag the small pictures to change the order', storyOwn: 'stories get their own tall picture', carousel: 'carousel', album: 'photo album', stories: 'stories in a row', reviewTx: 'The post goes to the admin and comes out once approved.', albumPics: 'A Facebook post with several files takes pictures only. Remove the video or take Facebook post off.', dragTx: 'Drag a scheduled post to another day to move it', review: 'Waiting', draft: 'Draft', rej: 'Rejected', del: 'Deleted', fnTx: 'Facebook and Instagram are posted by Meta’s official way, on the same link as the rate posts.', closedTx: 'Social is closed. Press OPEN to publish.', subTx: 'Upload a picture or a video once and publish it to Facebook and Instagram: post or story, now or at a time you pick.', ok: 'Done', err: 'Failed', work: 'Working', wait: 'Waiting', sched: 'Scheduled', cancel: 'Cancelled',
     storyLong: 'Instagram stories are up to 60 seconds. This video is longer: trim it, or take Instagram story off.', notTall: 'Stories look best tall (9:16). This picture is wide, so it will show with bands.',
     step1: 'The Instagram account is Business or Creator and linked to the Facebook page (Instagram settings: Account type).', step2: 'At developers.facebook.com open the same app made for WhatsApp → Use cases → add “Manage everything on your Page” and “Instagram API”.',
     step3: 'Tools → Graph API Explorer: pick the app and the page, tick pages_show_list, pages_read_engagement, pages_manage_posts, instagram_basic, instagram_content_publish → Generate Access Token.',
@@ -180,7 +191,7 @@
   const post = (b) => api('', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) });
   $('eb').textContent = t('MARKET'); $('h1').textContent = t('Social'); $('sub').textContent = t('subTx'); document.title = t('Social') + ' — MS Rate';
 
-  let D = null, FILES = [], SFILE = null, LATER = false, VIEW = 'list', CM = null; const TO = { fbPost: true, fbStory: false, igPost: true, igStory: false };
+  let D = null, FILES = [], SFILE = null, LATER = false, RATES = false, REP = '', LIVE = false, VIEW = 'list', CM = null; const TO = { fbPost: true, fbStory: false, igPost: true, igStory: false };
   const FBI = '<svg viewBox="0 0 24 24" width="20" height="20" fill="#fff" aria-hidden="true"><path d="M14.2 24v-9.3h3.1l.5-3.7h-3.6V8.7c0-1.1.3-1.8 1.8-1.8h1.9V3.6c-.3 0-1.5-.1-2.8-.1-2.8 0-4.7 1.7-4.7 4.8V11H7.3v3.7h3.1V24z"/></svg>';
   const IGI = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1.2" fill="#fff" stroke="none"/></svg>';
   const TG = [['fbPost', 'fb', 'f', 'Facebook post', 'on the page'], ['fbStory', 'fb', 'f', 'Facebook story', '24 hours'], ['igPost', 'ig', '◎', 'Instagram post', 'video → Reel'], ['igStory', 'ig', '◎', 'Instagram story', '24 hours']];
@@ -200,10 +211,14 @@
           <button class="rates" type="button" id="rates">🖼 ${t("Today's rates picture")}</button></div>
         <div class="pr"><div class="rows">${TG.map(([k, c2, ic, l, s]) => { const dis = c2 === 'fb' ? !hasFb : !hasIg, on = TO[k] && !dis;
             return `<button type="button" data-to="${k}" class="rw ${on ? 'on' : ''}" ${dis ? 'disabled' : ''}><u></u><i class="${c2}">${c2 === 'fb' ? FBI : IGI}</i><b>${t(l)}</b><small>${dis ? (!c.on ? 'CLOSED' : (c2 === 'fb' ? !c.fbOn : !c.igOn) ? 'OFF' : t('Not connected')) : many && !k.endsWith('Story') ? (k === 'igPost' ? t('carousel') : t('album')) : many ? FILES.length + ' ' + t('stories') : t(s)}</small></button>`; }).join('')}</div>
-          <div class="tpl"><span>📝 ${t('Templates')}</span>${(D.tpls || []).map((x) => `<button type="button" class="tp" data-tpl="${esc(x.id)}" title="${esc(x.txt.slice(0, 160))}">${esc(x.fixed ? t(x.name) : x.name)}${x.fixed ? '' : `<i data-tdel="${esc(x.id)}">✕</i>`}</button>`).join('')}<button type="button" class="tp sv" id="tsave">💾 ${t('Save as template')}</button></div>
+          <div class="tpl"><span>📝 ${t('Templates')}</span>${(D.tpls || []).map((x) => `<button type="button" class="tp" data-tpl="${esc(x.id)}" title="${esc(x.txt.slice(0, 160))}">${esc(x.fixed ? t(x.name) : x.name)}${x.fixed ? '' : `<i data-tdel="${esc(x.id)}">✕</i>`}</button>`).join('')}<button type="button" class="tp sv" id="tsave">💾 ${t('Save as template')}</button><button type="button" class="tp ai" id="aiw">✨ ${t('Write with AI')}</button></div>
           <textarea id="cap" dir="auto" maxlength="2200" placeholder="${t('Write the text…')}">${esc(cap0)}</textarea><div class="cnt" id="cc"></div>
+          <input class="fc" id="fc" dir="auto" maxlength="500" placeholder="💬 ${t('First comment (optional): WhatsApp number, website…')}" value="${esc($('fc') ? $('fc').value : '')}">
           <div class="when"><div class="seg"><button type="button" data-w="0" class="${LATER ? '' : 'on'}">${t('Now')}</button><button type="button" data-w="1" class="${LATER ? 'on' : ''}">${t('Later')}</button></div>
-            <span id="wl" ${LATER ? '' : 'hidden'}><input type="date" id="wd"> <input type="time" id="wt" step="300"></span></div>
+            <span id="wl" ${LATER ? '' : 'hidden'}><input type="date" id="wd"> <input type="time" id="wt" step="300">
+              <select id="rep" title="${t('Repeat')}"><option value="">🔁 ${t('No repeat')}</option><option value="day" ${REP === 'day' ? 'selected' : ''}>🔁 ${t('Every day')}</option><option value="week" ${REP === 'week' ? 'selected' : ''}>🔁 ${t('Every week')}</option></select>
+              ${RATES && REP ? `<label class="lv"><input type="checkbox" id="live" ${LIVE ? 'checked' : ''}> ${t('Newest rate pictures each time')}</label>` : ''}</span></div>
+          ${LATER ? `<div class="bt" id="bt">${bestTx()}</div>` : ''}
           <div class="warn" id="wn"></div><div class="bar" id="pb" hidden><i></i></div>
           <div class="btns"><button class="big" id="pub" type="button" ${c.on || !D.admin ? '' : 'disabled'}>📣 ${!D.admin ? t('Send for approval') : LATER ? t('Schedule') : t('Publish now')}</button>${D.admin ? `<button class="btn dr" id="draft" type="button">💾 ${t('Save draft')}</button>` : ''}</div>
           <div class="go"><span class="msg" id="msg"></span></div>
@@ -215,7 +230,7 @@
     drop.ondrop = (e) => { e.preventDefault(); drop.classList.remove('on'); addFiles([...e.dataTransfer.files]); };
     fi.onchange = () => { addFiles([...fi.files]); fi.value = ''; };
     if ($('addf')) $('addf').onclick = () => fi.click();
-    if ($('fx')) $('fx').onclick = () => { FILES = []; SFILE = null; drawNew(); };
+    if ($('fx')) $('fx').onclick = () => { FILES = []; SFILE = null; RATES = false; drawNew(); };
     document.querySelectorAll('[data-rm]').forEach((b) => (b.onclick = (e) => { e.stopPropagation(); FILES.splice(+b.dataset.rm, 1); if (!FILES.length) SFILE = null; drawNew(); }));
     // drag a thumbnail to change the order
     let dragI = -1; document.querySelectorAll('[data-tn]').forEach((el) => { el.ondragstart = () => (dragI = +el.dataset.tn); el.ondragover = (e) => e.preventDefault();
@@ -230,6 +245,10 @@
     document.querySelectorAll('[data-to]').forEach((b) => (b.onclick = () => { TO[b.dataset.to] = !TO[b.dataset.to]; b.classList.toggle('on', TO[b.dataset.to]); warn(); }));
     document.querySelectorAll('[data-w]').forEach((b) => (b.onclick = () => { LATER = b.dataset.w === '1'; drawNew(); if (LATER) { const d = kw(Date.now() + 3600e3); $('wd').value = d.toISOString().slice(0, 10); $('wt').value = `${p2(d.getUTCHours())}:00`; } }));
     $('pub').onclick = () => publish(false); if ($('draft')) $('draft').onclick = () => publish(true); warn();
+    if ($('rep')) $('rep').onchange = () => { const d = $('wd').value, tm = $('wt').value; REP = $('rep').value; drawNew(); if (d) { $('wd').value = d; $('wt').value = tm; } };
+    if ($('live')) $('live').onchange = () => (LIVE = $('live').checked);
+    if ($('btu')) $('btu').onclick = () => { const s = bestSlot(); if (!s) return; const d = kw(s); $('wd').value = d.toISOString().slice(0, 10); $('wt').value = `${p2(d.getUTCHours())}:00`; };
+    $('aiw').onclick = aiWrite;
   }
   function warn() { const W = []; const on = (k) => TO[k] && !document.querySelector(`[data-to="${k}"]`).disabled, SF = SFILE ? [SFILE] : FILES;
     if (SF.some((f) => f.kind === 'video' && f.dur > 60) && on('igStory')) W.push(t('storyLong'));
@@ -260,7 +279,7 @@
   async function ratesPic() { const b = $('rates'); b.disabled = true; b.textContent = '⏳ …';
     try { const j = await api('?rates=1'); if (!j.imgs || !j.imgs.length) { toast(t('No rate picture yet')); b.disabled = false; return drawNew(); }
       const fs = []; for (const u of j.imgs) { const bl = await (await fetch(u)).blob(); const f = await fileOf(new File([bl], 'rates.jpg', { type: 'image/jpeg' })); if (f) fs.push(f); }
-      fs.sort((a, c) => c.ratio - a.ratio); FILES = [fs[0]]; SFILE = fs.length > 1 && fs[1].ratio < fs[0].ratio - 0.05 ? fs[1] : null;
+      fs.sort((a, c) => c.ratio - a.ratio); RATES = true; LIVE = true; FILES = [fs[0]]; SFILE = fs.length > 1 && fs[1].ratio < fs[0].ratio - 0.05 ? fs[1] : null;
       TO.fbPost = TO.igPost = true; TO.fbStory = TO.igStory = !!SFILE;
       const rt = (D.tpls || []).find((x) => x.id === 'rates'); if (rt && $('cap') && !$('cap').value.trim()) $('cap').value = rt.txt;
       drawNew(); if (j.at) toast(t('Rate pictures of') + ' ' + when(Date.parse(j.at)));
@@ -281,9 +300,9 @@
     try { const items = [], sItems = [];
       for (let i = 0; i < FILES.length; i++) { b.innerHTML = `⏳ ${t('Uploading…')} ${FILES.length > 1 ? i + 1 + '/' + FILES.length : ''}`; items.push(await upload(FILES[i], w, keep)); }
       if (SFILE) sItems.push(await upload(SFILE, w, keep));
-      b.innerHTML = '⏳ ' + t('Publishing…'); const j = await post({ act: 'post', items, sItems, cap: $('cap').value, to, when: w || 0, draft });
+      b.innerHTML = '⏳ ' + t('Publishing…'); const j = await post({ act: 'post', items, sItems, cap: $('cap').value, to, when: w || 0, draft, rep: LATER ? REP : '', live: LATER && REP && RATES ? LIVE : false, fc: $('fc').value });
       toast(j.job.st === 'review' ? t('Sent for approval ✓') : j.job.st === 'draft' ? t('Draft saved ✓') : w ? t('Scheduled ✓') : t('Published ✓'));
-      FILES = []; SFILE = null; LATER = false; $('cap').value = ''; await load(); drawNew(); if (j.job && j.job.st === 'err') toast(t('err'));
+      FILES = []; SFILE = null; LATER = false; RATES = false; REP = ''; LIVE = false; $('cap').value = ''; $('fc').value = ''; await load(); drawNew(); if (j.job && j.job.st === 'err') toast(t('err'));
     } catch (e) { msg.textContent = e.message; drawNew(); $('msg').textContent = e.message; }
   }
   const TL = { fbPost: 'Facebook post', fbStory: 'Facebook story', igPost: 'Instagram post', igStory: 'Instagram story' };
@@ -297,13 +316,16 @@
     const acts = [];
     if (D.admin && ['review', 'draft'].includes(j.st)) acts.push(`<button class="btn g" data-appr="${j.id}">✔ ${j.st === 'draft' ? t('Publish') : t('Approve')}</button>`, j.st === 'review' ? `<button class="btn r" data-rej="${j.id}">✖ ${t('Reject')}</button>` : '');
     if (['sched', 'review', 'draft'].includes(j.st) && (D.admin || j.byU === D.me)) acts.push(`<button class="btn r" data-cancel="${j.id}">${j.st === 'sched' ? t('Cancel') : t('Delete')}</button>`);
+    if (D.admin) ['fbPost', 'igPost'].forEach((k) => { const x = j.t[k]; if (x && x.st === 'ok' && (x.pid || x.mid)) acts.push(`<button class="btn" data-cm="${j.id}|${k}">💬 ${k === 'fbPost' ? 'Facebook' : 'Instagram'}</button>`); });
+    if (D.admin && j.rep && j.st === 'sched') acts.push(`<button class="btn r" data-stop="${j.id}">⏹ ${t('Stop repeat')}</button>`);
     if (D.admin && Object.values(j.t).some((x) => x.st === 'err') && alive) acts.push(`<button class="btn" data-retry="${j.id}">↻ ${t('Retry')}</button>`);
-    return `<div class="job ${j.st}">${th}<div><div class="cap">${esc(j.cap || '—')}</div><div class="sm">${j.when ? '🗓 ' + when(j.when) : when(j.at)} · ${t('by')} ${esc(j.by)}${j.ok ? ` · ✔ ${esc(j.ok.by)}` : ''}${j.st === 'review' ? ` · <b class="rv">⏳ ${t('Waiting for approval')}</b>` : ''}${j.st === 'rej' ? ` · <b class="rj">✖ ${t('Rejected')}${j.rej && j.rej.why ? ': ' + esc(j.rej.why) : ''}</b>` : ''}</div><div class="chips">${ch}</div>
-      ${err ? `<div class="sm" style="color:#b91c1c;margin-top:4px">${esc(err.err)}</div>` : ''}<div class="ja">${acts.join('')}</div></div></div>`; }
+    return `<div class="job ${j.st}">${th}<div><div class="cap">${esc(j.cap || '—')}</div><div class="sm">${j.when ? '🗓 ' + when(j.when) : when(j.at)} · ${t('by')} ${esc(j.by)}${j.ok ? ` · ✔ ${esc(j.ok.by)}` : ''}${j.rep ? ` · <b class="rp">🔁 ${j.rep === 'week' ? t('Every week') : t('Every day')}${j.live ? ' · 🖼' : ''}</b>` : ''}${j.st === 'review' ? ` · <b class="rv">⏳ ${t('Waiting for approval')}</b>` : ''}${j.st === 'rej' ? ` · <b class="rj">✖ ${t('Rejected')}${j.rej && j.rej.why ? ': ' + esc(j.rej.why) : ''}</b>` : ''}</div><div class="chips">${ch}</div>
+      ${err ? `<div class="sm" style="color:#b91c1c;margin-top:4px">${esc(err.err)}</div>` : ''}${j.fc ? `<div class="sm">💬 ${esc(j.fc.slice(0, 80))}${Object.values(j.t).some((x) => x.fc && x.fc !== 'ok') ? ' · ⚠ ' + esc(Object.values(j.t).find((x) => x.fc && x.fc !== 'ok').fc) : ''}</div>` : ''}<div class="ja">${acts.join('')}</div></div></div>`; }
   function drawJobs() {
     const L = D.jobs, pend = L.filter((j) => j.st === 'review').length;
     $('hh').innerHTML = `${t('History')}${pend ? ` <b class="pend">${pend} ${t('waiting')}</b>` : ''}`;
-    $('hv').innerHTML = `<div class="seg"><button type="button" data-v="list" class="${VIEW === 'list' ? 'on' : ''}">☰ ${t('List')}</button><button type="button" data-v="cal" class="${VIEW === 'cal' ? 'on' : ''}">🗓 ${t('Calendar')}</button></div>${D.admin ? `<button class="btn" id="rst" type="button">📊 ${t('Refresh numbers')}</button>` : ''}`;
+    $('hv').innerHTML = `<div class="seg"><button type="button" data-v="list" class="${VIEW === 'list' ? 'on' : ''}">☰ ${t('List')}</button><button type="button" data-v="cal" class="${VIEW === 'cal' ? 'on' : ''}">🗓 ${t('Calendar')}</button></div>${D.admin ? `<button class="btn" id="rst" type="button">↻ ${t('Refresh numbers')}</button><button class="btn y" id="wkr" type="button">📊 ${t('Weekly report')}</button>` : ''}`;
+    if ($('wkr')) $('wkr').onclick = () => weekly();
     document.querySelectorAll('[data-v]').forEach((b) => (b.onclick = () => { VIEW = b.dataset.v; drawJobs(); }));
     if ($('rst')) $('rst').onclick = async () => { $('rst').disabled = true; try { const j = await post({ act: 'stats' }); D.jobs = j.jobs; drawJobs(); toast(t('Numbers updated ✓')); } catch (x) { toast(x.message); $('rst').disabled = false; } };
     if (VIEW === 'cal') return drawCal();
@@ -336,8 +358,58 @@
     if (r) { r.disabled = true; try { await post({ act: 'retry', id: r.dataset.retry }); load(); } catch (x) { toast(x.message); r.disabled = false; } }
     if (a) { a.disabled = true; try { const j = await post({ act: 'approve', id: a.dataset.appr }); toast(j.job.st === 'sched' ? t('Scheduled ✓') : t('Published ✓')); load(); } catch (x) { toast(x.message); a.disabled = false; } }
     if (rj) { const why = prompt(t('Why? (the employee sees it)')); if (why === null) return; try { await post({ act: 'reject', id: rj.dataset.rej, why }); load(); } catch (x) { toast(x.message); } }
+    const cm = e.target.closest('[data-cm]'), sp = e.target.closest('[data-stop]');
+    if (cm) { const [id, k] = cm.dataset.cm.split('|'); comments(id, k); }
+    if (sp) { if (!confirm(t('Stop this repeating post?'))) return; try { await post({ act: 'stopRep', id: sp.dataset.stop }); load(); } catch (x) { toast(x.message); } }
     if (dl) { e.preventDefault(); if (!confirm(t('Delete this post from the Facebook page?'))) return; const [id, k] = dl.dataset.del.split('|'); try { await post({ act: 'del', id, k }); toast(t('Deleted ✓')); load(); } catch (x) { toast(x.message); } } });
 
+  // ✨ caption from a short idea
+  async function aiWrite() { const idea = prompt(t('aiAsk')); if (!idea || !idea.trim()) return; const b = $('aiw'); b.disabled = true; b.textContent = '⏳ …';
+    try { const j = await post({ act: 'ai', idea, lang: AR ? 'both' : 'both' }); const ta = $('cap'); ta.value = j.txt; ta.dispatchEvent(new Event('input')); toast(`✨ ${t('Written')} · ${j.left} ${t('left today')}`); } catch (x) { toast(x.message); }
+    b.disabled = false; b.textContent = '✨ ' + t('Write with AI'); }
+  // 💡 the hour and day that got the most likes + comments
+  function bestStats() { const g = {}; (D.jobs || []).forEach((j) => { const s = ['fbPost', 'igPost'].map((k) => j.t[k] && j.t[k].s).filter(Boolean); if (!s.length) return;
+      const d = kw(j.when || j.at), key = d.getUTCDay() + '|' + d.getUTCHours(), v = s.reduce((a, x) => a + (x.l || 0) + 2 * (x.c || 0) + 3 * (x.sh || 0), 0); (g[key] = g[key] || { n: 0, v: 0 }); g[key].n++; g[key].v += v; });
+    const L = Object.entries(g).map(([k, x]) => ({ k, avg: x.v / x.n, n: x.n })); return { L: L.sort((a, b) => b.avg - a.avg), total: L.reduce((a, x) => a + x.n, 0) }; }
+  function bestSlot() { const { L, total } = bestStats(); if (total < 3 || !L.length) return null; const [wd, h] = L[0].k.split('|').map(Number);
+    for (let i = 0; i < 8; i++) { const d = kw(Date.now() + i * 864e5); if (d.getUTCDay() !== wd) continue; const s = Date.parse(`${d.toISOString().slice(0, 10)}T${p2(h)}:00:00+03:00`); if (s > Date.now() + 5 * 60e3) return s; } return null; }
+  function bestTx() { const { L, total } = bestStats(); if (total < 3 || !L.length) return `💡 ${t('bestNeed')}`;
+    const WD = AR ? ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'] : ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], [wd, h] = L[0].k.split('|').map(Number);
+    return `💡 ${t('Best time')}: <b>${WD[wd]} ${p2(h)}:00</b> <small>(${t('from')} ${total} ${t('posts')})</small> <button class="btn" type="button" id="btu">${t('Use it')}</button>`; }
+  const dlg = (html) => { const w = document.createElement('div'); w.className = 'dlg'; w.innerHTML = `<div class="box">${html}</div>`; document.body.appendChild(w); w.addEventListener('click', (e) => { if (e.target === w || e.target.closest('[data-x]')) w.remove(); }); return w; };
+  // 💬 comments of a post, and answers
+  async function comments(id, k) { const w = dlg(`<div class="dh"><h3>💬 ${k === 'fbPost' ? 'Facebook' : 'Instagram'} · ${t('Comments')}</h3><button class="btn" data-x>✕</button></div><div id="cml"><div class="none">…</div></div>`);
+    try { const j = await post({ act: 'comments', id, k }); const box = w.querySelector('#cml');
+      if (!j.list.length) { box.innerHTML = `<div class="none">${t('No comments yet')}</div>`; return; }
+      box.innerHTML = j.list.map((c) => `<div class="cm"><div><b>${esc(c.who)}</b> <small>${c.at ? when(Date.parse(c.at)) : ''}${c.n ? ' · ' + c.n + ' ' + t('answers') : ''}</small></div><p dir="auto">${esc(c.txt)}</p>
+        <div class="rp2"><input dir="auto" placeholder="${t('Answer…')}" data-ri="${esc(c.id)}"><button class="btn g" data-rs="${esc(c.id)}">${t('Send')}</button></div></div>`).join('');
+      box.querySelectorAll('[data-rs]').forEach((b) => (b.onclick = async () => { const inp = box.querySelector(`[data-ri="${b.dataset.rs}"]`), txt = inp.value.trim(); if (!txt) return; b.disabled = true;
+        try { await post({ act: 'reply', id, k, cid: b.dataset.rs, txt }); inp.value = ''; inp.placeholder = '✓ ' + t('Sent'); toast(t('Answer sent ✓')); } catch (x) { toast(x.message); } b.disabled = false; }));
+    } catch (x) { w.querySelector('#cml').innerHTML = `<div class="none" style="color:#b91c1c">${esc(x.message)}</div>`; } }
+  // 📊 weekly report: numbers and a picture to send to the manager
+  async function weekly() { const w = dlg(`<div class="dh"><h3>📊 ${t('Weekly report')}</h3><button class="btn" data-x>✕</button></div><div id="wkb"><div class="none">…</div></div>`);
+    try { const W = await api('?week=1'), N = W.now, P0 = W.prev, d = (ms) => when(ms).slice(0, 8), ch = (a, b) => (b ? `${a >= b ? '▲' : '▼'} ${Math.abs(Math.round(((a - b) / b) * 100))}%` : '');
+      const K = [['📣', t('Posts'), N.posts, P0.posts], ['📱', t('Stories'), N.stories, P0.stories], ['❤', t('Likes'), N.l, P0.l], ['💬', t('Comments'), N.c, P0.c], ['↗', t('Shares'), N.sh, P0.sh], ['👁', t('Reach'), N.r, P0.r]];
+      const cv = document.createElement('canvas'); cv.width = 1080; cv.height = 1350; const g = cv.getContext('2d'), F = (s, wt = 800) => `${wt} ${s}px Cairo, Tahoma, Arial`;
+      const gr = g.createLinearGradient(0, 0, 1080, 0); gr.addColorStop(0, '#0c1d55'); gr.addColorStop(1, '#1d3a9a'); g.fillStyle = '#f4f7fd'; g.fillRect(0, 0, 1080, 1350); g.fillStyle = gr; g.fillRect(0, 0, 1080, 240);
+      g.fillStyle = '#fff'; g.font = F(56, 900); g.fillText(`📊 ${t('Social weekly report')}`, 60, 120); g.fillStyle = '#f7c21e'; g.font = F(34, 800); g.fillText(`${d(W.from)} → ${d(W.to)}  ·  ${D.cfg.pageName || ''}`, 60, 185);
+      K.forEach(([ic, lb, v, pv], i) => { const x = 60 + (i % 3) * 330, y = 290 + Math.floor(i / 3) * 250; g.fillStyle = '#fff'; g.beginPath(); g.roundRect(x, y, 300, 220, 28); g.fill();
+        g.fillStyle = '#64748b'; g.font = F(30, 800); g.fillText(`${ic} ${lb}`, x + 28, y + 60); g.fillStyle = '#13234a'; g.font = F(76, 900); g.fillText(String(v || 0), x + 28, y + 150);
+        const c = ch(v, pv); if (c) { g.fillStyle = v >= pv ? '#16a34a' : '#dc2626'; g.font = F(28, 900); g.fillText(c, x + 28, y + 196); } });
+      g.fillStyle = '#13234a'; g.font = F(38, 900); g.fillText(`🏆 ${t('Best post of the week')}`, 60, 860);
+      const B = N.best; if (B) { g.fillStyle = '#fff'; g.beginPath(); g.roundRect(60, 890, 960, 300, 28); g.fill(); g.fillStyle = '#334155'; g.font = F(30, 700);
+          const words = (B.cap || '—').replace(/\s+/g, ' ').split(' '); let line = '', y = 960; for (const wd of words) { const tl = line ? line + ' ' + wd : wd; if (g.measureText(tl).width > (B.img ? 620 : 900)) { g.fillText(line, 90, y); y += 44; line = wd; if (y > 1090) break; } else line = tl; } if (y <= 1090) g.fillText(line, 90, y);
+          g.fillStyle = '#16a34a'; g.font = F(32, 900); g.fillText(`❤ ${B.l}   💬 ${B.c}   ·   ${d(B.at)}`, 90, 1160);
+          if (B.img) { try { const im = new Image(); im.crossOrigin = 'anonymous'; im.src = B.img; await im.decode(); const s = Math.min(260 / im.width, 260 / im.height); g.drawImage(im, 1000 - im.width * s, 910, im.width * s, im.height * s); } catch (e) {} } }
+      else { g.fillStyle = '#64748b'; g.font = F(30, 700); g.fillText(t('No posts this week'), 60, 920); }
+      g.fillStyle = '#94a3b8'; g.font = F(24, 700); g.fillText(t('vsTx'), 60, 1300);
+      const url = cv.toDataURL('image/png'), txt = `📊 ${t('Social weekly report')} ${d(W.from)} → ${d(W.to)}\n` + K.map(([ic, lb, v, pv]) => `${ic} ${lb}: ${v || 0}${ch(v, pv) ? ' (' + ch(v, pv) + ')' : ''}`).join('\n') + (B ? `\n🏆 ${(B.cap || '').slice(0, 80)}` : '');
+      w.querySelector('#wkb').innerHTML = `<img class="wkimg" src="${url}" alt=""><div class="go"><button class="btn" id="wcp">📋 ${t('Copy text')}</button><button class="btn" id="wdl">⬇ ${t('Download')}</button><button class="btn g" id="wsh">📤 ${t('Share')}</button></div>`;
+      const blob = async () => (await fetch(url)).blob();
+      w.querySelector('#wdl').onclick = async () => { const a = document.createElement('a'); a.href = URL.createObjectURL(await blob()); a.download = 'social-week.png'; a.click(); };
+      w.querySelector('#wcp').onclick = async () => { try { await navigator.clipboard.writeText(txt); toast(t('Copied ✓')); } catch (e) { toast(e.message); } };
+      w.querySelector('#wsh').onclick = async () => { const f = new File([await blob()], 'social-week.png', { type: 'image/png' }); if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f], text: txt }); } catch (e) {} } else w.querySelector('#wdl').click(); };
+    } catch (x) { w.querySelector('#wkb').innerHTML = `<div class="none" style="color:#b91c1c">${esc(x.message)}</div>`; } }
   function drawAcc() { const c = D.cfg;
     const sw = (w, on, ok) => D.admin && ok ? `<button class="sw ${on ? 'on' : ''}" data-sw="${w}" type="button" title="${on ? 'ON' : 'OFF'}"><b>${on ? 'ON' : 'OFF'}</b><i></i></button>` : `<em class="${on ? 'on' : ''}">${on ? 'ON' : 'OFF'}</em>`;
     $('acc').innerHTML = `<span class="${c.page && c.hasTok && c.fbOn && c.on ? 'ok' : 'no'}"><i class="fb">${FBI}</i>${c.pageName ? esc(c.pageName) : 'Facebook · ' + t('Not connected')}${sw('fb', c.fbOn, c.page && c.hasTok)}</span><span class="${c.ig && c.hasTok && c.igOn && c.on ? 'ok' : 'no'}"><i class="ig">${IGI}</i>${c.igName ? '@' + esc(c.igName) : 'Instagram · ' + t('Not connected')}${sw('ig', c.igOn, c.ig && c.hasTok)}</span>`;
@@ -348,7 +420,7 @@
     try { const j = await post({ act: 'onoff', on: !D.cfg.on }); D.cfg.on = j.on; drawAcc(); drawNew(); toast(j.on ? 'OPEN ✓' : 'CLOSED ✓'); } catch (x) { toast(x.message); b.disabled = false; } }
   async function load() { try { D = await api(''); D.me = D.me || ''; drawAcc(); if (!$('drop') || !FILES.length) drawNew(); drawJobs(); } catch (e) { $('new').innerHTML = `<div class="none">${esc(e.message)}</div>`; $('jobs').innerHTML = ''; } }
   // 📌 a picture sent from another page (rate posts, corporate posts)
-  (async () => { await load(); try { const s = sessionStorage.getItem('kx-social-img'); if (s) { sessionStorage.removeItem('kx-social-img'); const b = await (await fetch(s)).blob(); await addFiles([new File([b], 'post.jpg', { type: b.type || 'image/png' })]); } } catch (e) {} })();
+  (async () => { await load(); if (new URLSearchParams(location.search).get('week') === '1' && D && D.admin) weekly(); try { const s = sessionStorage.getItem('kx-social-img'); if (s) { sessionStorage.removeItem('kx-social-img'); const b = await (await fetch(s)).blob(); await addFiles([new File([b], 'post.jpg', { type: b.type || 'image/png' })]); } } catch (e) {} })();
   setInterval(() => { if (!document.hidden && D && D.jobs.some((j) => ['work', 'sched', 'review'].includes(j.st))) api('').then((j) => { D.jobs = j.jobs; drawJobs(); }).catch(() => {}); }, 20000);
 })();
 </script>
