@@ -61,6 +61,22 @@
   .closed{background:#fee2e2;color:#991b1b;border-radius:12px;padding:10px 14px;font-weight:800;font-size:13px;margin-bottom:12px}
   .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#0c1d55;color:#fff;padding:10px 18px;border-radius:12px;font-weight:800;z-index:60}
   @media (max-width:900px){ .grid{grid-template-columns:1fr} .tg{grid-template-columns:1fr} }
+  /* compact */
+  main{max-width:1060px;padding:18px 18px 50px} h1{font-size:22px;margin:4px 0 2px} .sub{font-size:12.5px} .top{margin-bottom:10px}
+  .acc{margin-bottom:10px} .acc span{padding:3px 9px;font-size:11.5px}
+  .grid{grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:12px} .card{padding:14px;border-radius:14px} .card h2{font-size:15px;margin-bottom:10px}
+  .drop{min-height:112px;border-radius:12px;padding:10px;flex-direction:row;gap:12px} .drop>div{font-size:24px!important} .drop b{font-size:13.5px;display:block} .drop span{font-size:11.5px}
+  .drop .dt{text-align:start} .drop img,.drop video{max-height:220px}
+  label.f{margin:10px 0 5px;font-size:11.5px} textarea{min-height:64px;font-size:13px;padding:8px 10px;border-radius:10px} .cnt{font-size:10.5px;margin-top:-2px}
+  .tg{grid-template-columns:repeat(4,1fr);gap:6px} .tg button{padding:7px 8px;gap:7px;font-size:12px;border-radius:10px;flex-direction:column;align-items:center;text-align:center;position:relative}
+  .tg button i{width:24px;height:24px;border-radius:7px;font-size:12px} .tg button small{font-size:10px}
+  .tg button.on::after{position:absolute;top:4px;inset-inline-end:6px;margin:0;font-size:11px}
+  .row2{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px} .row2 .lbl{font-size:11.5px;font-weight:800;color:#5b6b8c}
+  .seg button{padding:4px 11px;font-size:12px} .when input{height:32px;font-size:12px;padding:0 8px} .row2 .btn{height:34px;margin-inline-start:auto}
+  .go{margin-top:6px} .go .msg{font-size:12px} .warn{font-size:11.5px;padding:6px 10px;margin-top:8px}
+  .oo{height:34px;font-size:12px;padding:0 14px 0 5px;gap:8px} .oo i{width:24px;height:24px}
+  .job{grid-template-columns:48px 1fr;gap:10px;padding:9px 0} .th{width:48px;height:48px;font-size:18px} .job .cap{font-size:12.5px} .chip{font-size:10.5px;padding:1px 7px}
+  @media (max-width:900px){ .tg{grid-template-columns:repeat(2,1fr)} }
 </style>
 </head>
 <body>
@@ -110,15 +126,15 @@
   function drawNew() {
     const c = D.cfg, hasFb = !!(c.on && c.page && c.hasTok), hasIg = !!(c.on && c.ig && c.hasTok);
     $('new').innerHTML = `<h2>📤 ${t('New post')}</h2>${c.on ? '' : `<div class="closed">⛔ ${t('closedTx')}</div>`}
-      <div class="drop" id="drop">${F ? (F.kind === 'video' ? `<video src="${F.url}" controls muted playsinline></video>` : `<img src="${F.url}" alt="">`) + '<button class="x" id="fx" type="button">✕</button>' : `<div style="font-size:34px">🖼🎬</div><b>${t('Drop a picture or a video here')}</b><span>${t('or click to choose · JPG, PNG, MP4, MOV · up to 25 MB')}</span>`}</div>
+      <div class="drop" id="drop">${F ? (F.kind === 'video' ? `<video src="${F.url}" controls muted playsinline></video>` : `<img src="${F.url}" alt="">`) + '<button class="x" id="fx" type="button">✕</button>' : `<div style="font-size:24px">🖼🎬</div><div class="dt"><b>${t('Drop a picture or a video here')}</b><span>${t('or click to choose · JPG, PNG, MP4, MOV · up to 25 MB')}</span></div>`}</div>
       <input type="file" id="fi" accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime" hidden>
       <div class="meta" id="fm">${F ? `<span>${F.kind === 'video' ? '🎬' : '🖼'} ${esc(F.name)}</span><span>${(F.size / 1048576).toFixed(1)} MB</span>${DUR ? `<span>⏱ ${Math.round(DUR)}s</span>` : ''}${F.from ? `<span>📌 ${t('From the picture')}</span>` : ''}` : ''}</div>
       <label class="f">${t('Caption')}</label><textarea id="cap" maxlength="2200" placeholder="${t('Write the text…')}">${esc($('cap') ? $('cap').value : '')}</textarea><div class="cnt" id="cc"></div>
       <label class="f">${t('Where to publish')}</label><div class="tg">${TG.map(([k, c2, ic, l, s]) => { const dis = c2 === 'fb' ? !hasFb : !hasIg; return `<button type="button" data-to="${k}" class="${TO[k] && !dis ? 'on' : ''}" ${dis ? 'disabled title="' + t('Not connected') + '"' : ''}><i class="${c2}">${ic}</i><span>${t(l)}<small>${dis ? (c.on ? t('Not connected') : 'CLOSED') : t(s)}</small></span></button>`; }).join('')}</div>
-      <label class="f">${t('When')}</label><div class="when"><div class="seg"><button type="button" data-w="0" class="${LATER ? '' : 'on'}">${t('Now')}</button><button type="button" data-w="1" class="${LATER ? 'on' : ''}">${t('Later')}</button></div>
-        <span id="wl" ${LATER ? '' : 'hidden'}><input type="date" id="wd"> <input type="time" id="wt" step="300"></span></div>
+      <div class="row2"><span class="lbl">${t('When')}</span><div class="when"><div class="seg"><button type="button" data-w="0" class="${LATER ? '' : 'on'}">${t('Now')}</button><button type="button" data-w="1" class="${LATER ? 'on' : ''}">${t('Later')}</button></div>
+        <span id="wl" ${LATER ? '' : 'hidden'}><input type="date" id="wd"> <input type="time" id="wt" step="300"></span></div><button class="btn g" id="pub" type="button" ${c.on ? '' : 'disabled'}>${LATER ? '🗓 ' + t('Schedule') : '🚀 ' + t('Publish')}</button></div>
       <div class="warn" id="wn"></div><div class="bar" id="pb" hidden><i></i></div>
-      <div class="go"><span class="msg" id="msg"></span><button class="btn g" id="pub" type="button" ${c.on ? '' : 'disabled'}>${LATER ? '🗓 ' + t('Schedule') : '🚀 ' + t('Publish')}</button></div>`;
+      <div class="go"><span class="msg" id="msg"></span></div>`;
     const drop = $('drop'), fi = $('fi');
     drop.onclick = (e) => { if (e.target.closest('#fx,video')) return; fi.click(); };
     drop.ondragover = (e) => { e.preventDefault(); drop.classList.add('on'); }; drop.ondragleave = () => drop.classList.remove('on');
