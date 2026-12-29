@@ -435,7 +435,7 @@
       <div class="fld"><label>${t('Valid until')}</label><input id="oVa" maxlength="40" value="${esc(opt.valid)}" placeholder="12:00 PM" style="width:150px"></div>
       <div class="fld"><label>${t('Design')}</label><select id="oTh">${Object.entries(THEMES).map(([k, v]) => `<option value="${k}">${t(v.name)}</option>`).join('')}</select></div>
       <div class="fld"><label>${t('Post language')}</label><select id="oLg"><option value="en">English</option><option value="ar">العربية</option></select></div>
-      <div class="fld" style="margin-inline-start:auto"><label>${t('Rates of')}</label><b>${short(asOf())}</b></div>
+      <div class="fld" style="margin-inline-start:auto"><label>${t('Rates of')}</label><b class="kxnow">${short(new Date().toISOString())}</b></div>
     </div></div>`;
   }
   function bindOpts(re) {
@@ -487,7 +487,7 @@
         <div class="lhd"><span></span><span>${t('CURRENCY')}</span><span>1 KWD =</span><span>${t('PER 1000')}</span></div>
         <div class="lrw mn" data-k="main"><input type="checkbox" data-ck="main"><div class="cn"><span class="ic">📋</span><b>${t('Main Post (all rates)')}</b></div><button class="kbtn b-gh" id="cp" style="height:32px;font-size:12px">📋 ${t('Copy text')}</button></div>
         ${L.map((r) => `<div class="lrw" data-k="${r.c}"><input type="checkbox" data-ck="${r.c}"><div class="cn">${flagEl(r.c)}<div style="min-width:0"><b>${esc(r.c)}</b><small>${esc(opt.lang === 'ar' ? NAME_AR[r.c] || r.name : r.name)}</small></div></div><input class="vv" data-pe="${r.c}" inputmode="decimal" value="${per(r.sell)}"><input class="vv" data-k1="${r.c}" inputmode="decimal" value="${k1(r.sell)}"></div>`).join('')}
-        <small style="display:block;color:#64748b;font-weight:700;margin:6px 2px">${t('Only active currencies are in the pictures.')} · ${t('Rates of')} ${short(asOf())}</small>
+        <small style="display:block;color:#64748b;font-weight:700;margin:6px 2px">${t('Only active currencies are in the pictures.')} · ${t('Rates of')} <span class="kxnow">${short(new Date().toISOString())}</span></small>
       </div>
       <div class="rgt">
         <div class="rbtns"><button class="kbtn b-pr" id="dl">⬇ ${t('Download this post')}</button><button class="kbtn b-gd" id="zipA">⬇ ${t('Download all posts (ZIP)')}</button><button class="kbtn b-wa" id="sh">🟢 ${t('WhatsApp')}</button></div>
@@ -497,6 +497,7 @@
     const paintSel = () => { document.querySelectorAll('.lrw').forEach((e) => e.classList.toggle('sel', e.dataset.k === SEL)); document.querySelectorAll('[data-ck]').forEach((e) => (e.checked = CHK.has(e.dataset.ck)));
       $('prvT').textContent = SEL === 'main' ? t('Main post') : SEL + ' · ' + (L.find((r) => r.c === SEL) || {}).name; };
     const re = async () => { if (SEL === 'main') await drawMain($('cv')); else await drawOne($('cv'), L.find((r) => r.c === SEL)); paintSel(); };
+    clearInterval(window.__kxNow); window.__kxNow = setInterval(() => document.querySelectorAll('.kxnow').forEach((e) => (e.textContent = short(new Date().toISOString()))), 20000);   // 'Rates of' shows today's date and time
     clearInterval(window.__kxClock); window.__kxClock = setInterval(() => { if (!document.hidden && $('cv') && document.body.contains($('cv'))) re().catch(() => {}); }, 60000);   // the preview's clock stays current
     bindOpts(() => showMain()); await re();
     if (QC && SEL === QC) { const e = document.querySelector(`.lrw[data-k="${QC}"]`); if (e) e.scrollIntoView({ block: 'center' }); }
