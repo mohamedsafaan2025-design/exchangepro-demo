@@ -222,7 +222,7 @@ async function staffData(env, co) {
   const all = emps.results.map((e) => {
     let p = {}; try { p = JSON.parse(e.prof || '{}') || {}; } catch (x) {}
     return { id: e.id, code: e.code || '', name: e.name || '', br: e.br || '', job: e.job || '', phone: e.phone || '', act: e.act ? 1 : 0, nat: String(p.nat || '').toUpperCase(), gender: p.gender || '', docs: { civilExp: isDay(p.civilExp) ? p.civilExp : '', resExp: isDay(p.resExp) ? p.resExp : '', passportExp: isDay(p.passportExp) ? p.passportExp : '', contractExp: isDay(p.contractExp) ? p.contractExp : '' },
-      leave: cur[e.id] || (isDay(p.away) ? { id: 'away', away: 1, k: 'annual', d1: p.away, d2: '' } : null), nextLeave: next[e.id] || null, wo: RB[e.id] ? RB[e.id].wo : +e.wo || 0, hrs: RB[e.id] ? RB[e.id].hrs : +e.hrs || 0 };
+      leave: cur[e.id] || (isDay(p.away) ? { id: 'away', away: 1, k: 'annual', d1: p.away, d2: '' } : null), nextLeave: next[e.id] || null, wo: RB[e.id] ? RB[e.id].wo : +e.wo || 0, hrs: RB[e.id] ? RB[e.id].hrs : +e.hrs || 0, mo: RB[e.id] && RB[e.id].mo != null ? RB[e.id].mo : null };
   });
   return { today, branches, items: all.filter((e) => e.act), inactive: all.filter((e) => !e.act) };
 }

@@ -103,6 +103,9 @@
   .who .nm{font-weight:800;font-size:13.5px;line-height:1.25}
   .who .id{font-size:11px;color:#7a879f;font-weight:700}
   .who .id .cd{color:#1d4ed8;font-weight:900} .who .id .jb{color:#0f766e;font-weight:800}
+  th.bal{font-size:11px;white-space:nowrap} td.bal{text-align:center;white-space:nowrap} .g1 col.bl{width:84px}
+  .bm,.bp2,.bx2{display:inline-block;min-width:40px;font-weight:900;font-size:12.5px;border-radius:8px;padding:3px 8px} .bm{background:#e8f7ee;color:#15803d;box-shadow:inset 0 0 0 1px #86efac} .bm small{font-size:10px;opacity:.7} .bm.z{background:#f1f5f9;color:#64748b;box-shadow:inset 0 0 0 1px #cbd5e1}
+  .bp2{background:#fff4e6;color:#c2410c;box-shadow:inset 0 0 0 1px #fdba74} .bp2.neg{background:#fdecea;color:#b91c1c;box-shadow:inset 0 0 0 1px #fca5a5} .bx2{background:#f4f0ff;color:#6d28d9;box-shadow:inset 0 0 0 1px #c4b5fd}
   .blt{display:flex;gap:4px;flex-wrap:wrap;margin-top:3px} .blt span,.kt{font-size:10.5px;font-weight:900;border-radius:6px;padding:1px 6px;white-space:nowrap}
   .kt{background:#f7c21e;color:#0c1d55} .kt.sm{display:inline-block;margin-top:3px;font-size:10px} .blt .bp{background:#fff4e6;color:#c2410c;box-shadow:inset 0 0 0 1px #fdba74} .blt .bx{background:#f4f0ff;color:#6d28d9;box-shadow:inset 0 0 0 1px #c4b5fd}
   .whoRow{display:flex;align-items:center;gap:10px} .whoRow > div{min-width:0}
@@ -198,7 +201,7 @@
 (function () {
   const AR = (localStorage.getItem('msr-lang') || '') === 'ar';
   if (AR) { document.documentElement.dir = 'rtl'; document.documentElement.lang = 'ar'; }
-  const T = { pending: 'معلّقة', extra: 'زيادة', 'Pending days': 'الأيام المعلقة', 'Extra hours': 'الساعات الزيادة', d: 'ي', TEAM: 'الفريق', 'View schedule': 'عرض الجدول', 'One page — all branches': 'صفحة وحدة — كل الفروع', 'pictures — one per branch': 'صورة — صورة لكل فرع', Recommended: 'مقترح', 'pictures saved — attach them in WhatsApp': 'صور انحفظت — أرفقها في الواتساب',
+  const T = { 'Off this month': 'Off هالشهر', 'Pending off': 'Off معلّق (الشهور اللي قبل)', pending: 'معلّقة', extra: 'زيادة', 'Pending days': 'الأيام المعلقة', 'Extra hours': 'الساعات الزيادة', d: 'ي', TEAM: 'الفريق', 'View schedule': 'عرض الجدول', 'One page — all branches': 'صفحة وحدة — كل الفروع', 'pictures — one per branch': 'صورة — صورة لكل فرع', Recommended: 'مقترح', 'pictures saved — attach them in WhatsApp': 'صور انحفظت — أرفقها في الواتساب',
     wideNote: 'صورة وحدة بالعرض، الفروع جنب بعض في أعمدة، مع المجاميع فوق. مناسبة للإدارة أو قروب المديرين.', wideNoteWk: 'صورة وحدة فيها كل الفروع والأيام المختارة.', eachNote: 'كل فرع في صورة لحاله وباسمه. على الجوال تنرسل كلها مرة وحدة في نفس المحادثة؛ على الكمبيوتر تنحفظ وترفقها.', sub: 'اختار الأيام أو الفروع أو موظف — وشاركه على الواتساب.', 'Share all': 'شارك الكل', 'Send to each employee': 'أرسل لكل موظف', Print: 'طباعة',
     Days: 'الأيام', Today: 'اليوم', Tomorrow: 'بكرة', 'This week': 'هذا الأسبوع', 'Next 7 days': 'الـ 7 أيام الجاية', to: 'إلى', Branches: 'الفروع', Employee: 'الموظف', 'All branches': 'كل الفروع', 'All staff': 'كل الموظفين',
     'Loading…': 'جاري التحميل…', Working: 'دوام', Off: 'راحة', Leave: 'إجازة', 'Not set': 'ما تحدد', Total: 'المجموع', Hours: 'الساعات', Note: 'ملاحظة', Day: 'اليوم', Share: 'شارك', Send: 'أرسل',
@@ -352,9 +355,11 @@
   const numS = (v) => String(Math.round(+v * 100) / 100);
   const balTag = (p, d) => { const k = d ? keyOf(p, d) : '', a = [];
     if (k) a.push(`<span class="kt">🔑 ${k}</span>`);
-    if (+p.wo) a.push(`<span class="bp" title="${t('Pending days')}">⏳ ${numS(p.wo)}${t('d')} ${t('pending')}</span>`);
-    if (+p.hrs) a.push(`<span class="bx" title="${t('Extra hours')}">⏱ ${numS(p.hrs)}${t('h')} ${t('extra')}</span>`);
     return a.length ? `<div class="blt">${a.join('')}</div>` : ''; };
+  // 🗓 three columns: off days left this month (of 4) · pending off from previous months · extra hours
+  const HAS_MO = () => !!(D && D.people && D.people.some((p) => p.mo != null));
+  const balTh = () => `${HAS_MO() ? `<th class="bal">${t('Off this month')}</th>` : ''}<th class="bal">${t('Pending off')}</th><th class="bal">${t('Extra hours')}</th>`;
+  const balTd = (p) => `${HAS_MO() ? `<td class="bal"><span class="bm${p.mo === 0 ? ' z' : ''}">${p.mo != null ? `${numS(p.mo)}<small>/4</small>` : '—'}</span></td>` : ''}<td class="bal"><span class="bp2${+p.wo < 0 ? ' neg' : ''}">${+p.wo ? numS(p.wo) + t('d') : '0'}</span></td><td class="bal"><span class="bx2">${+p.hrs ? numS(p.hrs) + t('h') : '0'}</span></td>`;
   const keyCell = (p, d) => { const k = keyOf(p, d); return k ? `<span class="kt sm">🔑${k}</span>` : ''; };
   const noteTag = (c) => c && c.n ? `<div class="nt" title="${esc(c.n)}">📝 ${esc(c.n)}</div>` : '';
   function branchCard(g) {
@@ -364,11 +369,11 @@
     const c = { ok: 0, off: 0, lv: 0, miss: 0 }; people.forEach((p) => days.forEach((d) => c[kind(cellOf(p, d))]++));
     const n = people.length * days.length || 1;
     const head = one
-      ? `<colgroup><col><col class="h"><col class="h"><col class="tt"></colgroup><tr><th>${t('Employee')}</th><th>${t('From')}</th><th>${t('To')}</th><th>${t('Total')}</th></tr>`
-      : `<tr><th>${t('Employee')}</th>${days.map((d) => `<th class="${d === td ? 'td' : ''}">${esc(fmt(d, { weekday: 'short' }))}<span class="dm">${esc(fmt(d, { day: 'numeric', month: 'short' }))}</span></th>`).join('')}<th>${t('Total')}</th></tr>`;
+      ? `<colgroup><col><col class="h"><col class="h"><col class="tt">${HAS_MO() ? '<col class="bl">' : ''}<col class="bl"><col class="bl"></colgroup><tr><th>${t('Employee')}</th><th>${t('From')}</th><th>${t('To')}</th><th>${t('Total')}</th>${balTh()}</tr>`
+      : `<tr><th>${t('Employee')}</th>${days.map((d) => `<th class="${d === td ? 'td' : ''}">${esc(fmt(d, { weekday: 'short' }))}<span class="dm">${esc(fmt(d, { day: 'numeric', month: 'short' }))}</span></th>`).join('')}<th>${t('Total')}</th>${balTh()}</tr>`;
     const body = people.map((p) => {
       const m = days.reduce((s, d) => s + mOf(cellOf(p, d)), 0);
-      return `<tr><td class="who"><div class="whoRow">${sendBtn(p)}<div><div class="nm" title="${esc(title(p.name))}">${esc(title(p.name))}</div><div class="id"><span class="cd">#${esc(p.code)}</span>${p.job ? ` · <span class="jb">${esc(p.job)}</span>` : ''}</div>${balTag(p, one ? days[0] : '')}${one ? noteTag(cellOf(p, days[0])) : ''}</div></div></td>${one ? ftCells(cellOf(p, days[0])) : days.map((d) => `<td>${cellHtml(cellOf(p, d))}${keyCell(p, d)}</td>`).join('')}<td class="tot">${m ? hTxt(m) + t('h') : '—'}</td></tr>`;
+      return `<tr><td class="who"><div class="whoRow">${sendBtn(p)}<div><div class="nm" title="${esc(title(p.name))}">${esc(title(p.name))}</div><div class="id"><span class="cd">#${esc(p.code)}</span>${p.job ? ` · <span class="jb">${esc(p.job)}</span>` : ''}</div>${balTag(p, one ? days[0] : '')}${one ? noteTag(cellOf(p, days[0])) : ''}</div></div></td>${one ? ftCells(cellOf(p, days[0])) : days.map((d) => `<td>${cellHtml(cellOf(p, d))}${keyCell(p, d)}</td>`).join('')}<td class="tot">${m ? hTxt(m) + t('h') : '—'}</td>${balTd(p)}</tr>`;
     }).join('');
     const seg = (k, col) => c[k] ? `<span style="width:${(c[k] / n) * 100}%;background:${col}"></span>` : '';
     return `<section class="bc"><div class="bh"><span class="bn">${esc(g.b.name)}</span><span class="pill off">${people.length} ${t('staff')}</span><span class="sp"></span><button class="mini wa" data-pic="${esc(g.b.id)}" type="button"><svg class="wai" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg> ${t('Share')}</button></div>

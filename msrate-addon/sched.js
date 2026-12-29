@@ -244,7 +244,7 @@ export async function personalApi(env, req, url, tok) {
     if (req.method === 'GET') {
       const emps = (await env.DB.prepare('SELECT id, name, code, job, wo, hrs FROM stf_emp WHERE co=? AND br=? AND act=1 ORDER BY ord, name').bind(L.co, b.id).all()).results;
       const rb = await runBal(env, L.co, emps, kwDay()), cv = (await convList(env, L.co)).filter((x) => x.br === b.id).slice(-100);
-      return json({ staff: emps.map((e) => ({ id: e.id, name: e.name, code: e.code, job: e.job, hrs: (rb[e.id] || {}).hrs ?? (+e.hrs || 0), wo: (rb[e.id] || {}).wo ?? (+e.wo || 0) })), list: cv });
+      return json({ staff: emps.map((e) => ({ id: e.id, name: e.name, code: e.code, job: e.job, hrs: (rb[e.id] || {}).hrs ?? (+e.hrs || 0), wo: (rb[e.id] || {}).wo ?? (+e.wo || 0), mo: (rb[e.id] || {}).mo ?? null })), list: cv });
     }
     const body = await req.json().catch(() => ({}));
     if (body.id) return convDecide(env, L.co, str(body.id, 12), !!body.ok, who.name, 'mgr', b.id);
@@ -271,7 +271,7 @@ export async function personalApi(env, req, url, tok) {
     return json({ days, sheets: sheets.map((s) => ({ d: s.d, holiday: s.holiday, staff: s.staff.map((e) => ({ id: e.id, name: e.name, code: e.code, job: e.job, leave: !!e.leave, row: e.row, isWo: e.isWo, at: e.at, guest: e.guest })) })), shifts: shiftsOf(cfg), need: cfg.min || 2, min: addDays(today, -1), max: addDays(today, 14) });
   }
   const sheet = await day(env, L.co, d, b.id);
-  { const rbal = await runBal(env, L.co, sheet.staff, today); sheet.staff.forEach((e) => { const o = rbal[e.id]; if (o) { e.wo = o.wo; e.hrs = o.hrs; } }); }
+  { const rbal = await runBal(env, L.co, sheet.staff, today); sheet.staff.forEach((e) => { const o = rbal[e.id]; if (o) { e.wo = o.wo; e.hrs = o.hrs; if (o.mo != null) { e.mo = o.mo; e.moT = o.moT; } } }); }
   const bn = Object.fromEntries(brs.map((x) => [x.id, x.name]));
   sheet.staff.forEach((e) => { if (e.at) e.atName = bn[e.at] || ''; if (e.guest) e.fromName = bn[e.br] || ''; if (e.newFrom) e.newFromName = bn[e.newFrom.br] || ''; delete e.br; });
   const cfg = (await brCfgAll(env, L.co))[b.id] || {};
@@ -289,10 +289,14 @@ async function balLocks(env, co) { try { return JSON.parse((await kvGet(env, `x:
 // 🧮 running balance: what the manager entered (up to the day before x:sched:bal upto, else x:sched:balfrom:<co>)
 // + from the next day on: extra hours over 8 a day from the schedule, and one off due every 7 days (leave days left out) minus the weekly offs taken.
 // Counted up to `upto` (today); days ahead are not counted. emps: [{ id, wo, hrs }] → { <id>: { wo, hrs, wo0, hrs0, from, exM, due, taken } }
+// 🗓 from M4_FROM: each employee has M4_N off days a month, taken any day. Each off taken comes off them; when they are used up,
+// further offs come off the pending days. What is left at month end is added to the pending days. Before M4_FROM: the weekly rule above.
+export const M4_FROM = '2027-01-01', M4_N = 4;
+const ymAdd = (m, k) => { const [y, mo] = m.split('-').map(Number), d = new Date(Date.UTC(y, mo - 1 + k, 1)); return d.toISOString().slice(0, 7); };
 export async function runBal(env, co, emps, upto) {
   const lk = await balLocks(env, co), def = (await kvGet(env, `x:sched:balfrom:${co}`)) || '', out = {}, from = {};
   for (const e of emps) { const u = lk[e.id] && lk[e.id].upto; from[e.id] = isDay(u) ? addDays(u, 1) : isDay(def) ? def : ''; out[e.id] = { wo: +e.wo || 0, hrs: +e.hrs || 0, wo0: +e.wo || 0, hrs0: +e.hrs || 0, from: from[e.id], exM: 0, due: 0, taken: 0 }; }
-  const lo = Object.values(from).filter(Boolean).sort()[0];
+  const M4 = upto >= M4_FROM, lo = [...Object.values(from).filter(Boolean), ...(M4 ? [M4_FROM] : [])].sort()[0];
   const CV = await convList(env, co), applyConv = () => {
     // ⏱→⏳ approved conversions dated from the counting start: hours leave the extra balance; to off days also adds days
     for (const c of CV) { const o = out[c.e]; if (!o || c.st !== 'ok' || c.d > upto || (o.from && c.d < o.from)) continue;
@@ -308,12 +312,15 @@ export async function runBal(env, co, emps, upto) {
   // 🌴 approved leave from the leave plan / the employee's link counts as leave too (unless they worked that day)
   { const P = await lpApproved(env, co); for (const [e, ps] of Object.entries(P)) for (const [a, b] of ps) if (b >= lo && a <= upto) (lb[e] = lb[e] || []).push({ d1: a, d2: b, plan: 1 }); }
   for (const e of emps) {
-    const o = out[e.id]; if (!o.from || o.from > upto) continue;
+    const o = out[e.id], start = o.from || (M4 ? M4_FROM : ''); if (!start || start > upto) continue;
     // weeks of 7 working-calendar days (leave days left out): a full week owes one off; the week in progress owes
     // nothing yet, but an extra off taken in it (more than one) already counts against the balance
-    let n = 0; const wk = [];
-    for (let d = o.from; d <= upto; d = addDays(d, 1)) {
+    let n = 0; const wk = [], mt = {};
+    for (let d = start; d <= upto; d = addDays(d, 1)) {
       { const lr = (lb[e.id] || []).find((l) => l.d1 <= d && l.d2 >= d), r0 = (rb[e.id] || {})[d]; if (lr && !(lr.plan && r0 && (r0.off || r0.s))) continue; }
+      if (d >= M4_FROM) { const r = (rb[e.id] || {})[d]; if (!r) continue;   // 🗓 the monthly rule
+        if (r.off) { if (!/sick|public holiday|in\s*lieu/i.test(r.n || '')) { const m = d.slice(0, 7); mt[m] = (mt[m] || 0) + 1; o.taken++; } continue; }
+        const w = (r.s && r.t ? spanM(r.s, r.t) : 0) + (r.s2 && r.t2 ? spanM(r.s2, r.t2) : 0); if (w > 480) o.exM += w - 480; continue; }
       const k = Math.floor(n / 7); n++; wk[k] = wk[k] || 0; const r = (rb[e.id] || {})[d]; if (!r) continue;
       if (r.off) { if (!/sick|public holiday|in\s*lieu/i.test(r.n || '')) { o.taken++; wk[k]++; } continue; }
       const w = (r.s && r.t ? spanM(r.s, r.t) : 0) + (r.s2 && r.t2 ? spanM(r.s2, r.t2) : 0);
@@ -321,7 +328,10 @@ export async function runBal(env, co, emps, upto) {
     }
     o.due = Math.floor(n / 7);
     let dl = 0; wk.forEach((c, k) => { dl += (k < o.due ? 1 - c : -Math.max(0, c - 1)); });
-    o.wo = Math.round((o.wo0 + dl) * 100) / 100;
+    let md = 0; const cm = upto.slice(0, 7);
+    if (M4) { for (let m = (start > M4_FROM ? start : M4_FROM).slice(0, 7); m <= cm; m = ymAdd(m, 1)) { const tk = mt[m] || 0; md += m < cm ? M4_N - tk : -Math.max(0, tk - M4_N); }
+      o.mo = Math.max(0, M4_N - (mt[cm] || 0)); o.moT = mt[cm] || 0; o.moN = M4_N; }
+    o.wo = Math.round((o.wo0 + dl + md) * 100) / 100;
     o.hrs = Math.round((o.hrs0 + o.exM / 60) * 100) / 100;
   }
   return applyConv();
@@ -628,7 +638,7 @@ export async function myApi(env, req, url, tok) {
   let hb = {}; try { hb = JSON.parse(((await env.DB.prepare('SELECT v FROM hr_bal WHERE co=? AND e=?').bind(L.co, L.e).first().catch(() => null)) || {}).v || '{}') || {}; } catch (e) {}
   const used = +(((await env.DB.prepare("SELECT COALESCE(SUM(days),0) n FROM hr_leave WHERE co=? AND e=? AND k='annual' AND st='ok' AND substr(d1,1,4)=?").bind(L.co, L.e, today.slice(0, 4)).first().catch(() => null)) || {}).n || 0);
   const RQ = await reqList(env, L.co), SW = await swapList(env, L.co), AL = await annualLeft(env, L.co, L.e, today.slice(0, 4), RQ), OF = await offFree(env, L.co, emp, RQ);
-  const bal = { hrs: rb.hrs ?? (+emp.hrs || 0), wo: rb.wo ?? (+emp.wo || 0), annual: AL.left, annualFree: AL.free, woFree: OF.free }; void used; void hb; void annualDef;
+  const bal = { hrs: rb.hrs ?? (+emp.hrs || 0), wo: rb.wo ?? (+emp.wo || 0), ...(rb.mo != null ? { mo: rb.mo, moT: rb.moT, moN: M4_N } : {}), annual: AL.left, annualFree: AL.free, woFree: OF.free }; void used; void hb; void annualDef;
   // 🔁 colleagues in the branch and their days ahead (to pick a swap), my requests and swaps
   const mates = (await env.DB.prepare('SELECT id, name FROM stf_emp WHERE co=? AND br=? AND act=1 AND id<>? ORDER BY ord, name').bind(L.co, who.br, L.e).all()).results;
   const mrows = (await env.DB.prepare('SELECT e, d, br, s, t, s2, t2, off, n FROM stf_sched WHERE co=? AND br=? AND d>? AND d<=?').bind(L.co, who.br, today, addDays(today, 14)).all()).results.map((r) => ({ e: r.e, d: r.d, txt: rowTxt(r), off: r.off ? 1 : 0 }));
@@ -757,7 +767,7 @@ export async function adminApi(env, req, url, me, act) {
       const r = e.row, c = e.leave ? { lv: e.leave.k || 'leave' } : r ? { s: r.s, t: r.t, s2: r.s2, t2: r.t2, off: r.off, n: r.n } : null;
       if (c) (cells[e.id] = cells[e.id] || {})[days[i]] = c;
     }));
-    { const ps = [...people.values()], rbal = await runBal(env, me.co, ps, today); ps.forEach((p) => { const o = rbal[p.id]; if (o) { p.wo = o.wo; p.hrs = o.hrs; } }); }
+    { const ps = [...people.values()], rbal = await runBal(env, me.co, ps, today); ps.forEach((p) => { const o = rbal[p.id]; if (o) { p.wo = o.wo; p.hrs = o.hrs; if (o.mo != null) { p.mo = o.mo; p.moT = o.moT; } } }); }
     const keys = {}; sheets.forEach((s, i) => { if (Object.keys(s.keys || {}).length) keys[days[i]] = s.keys; });
     return json({ days, today, branches: brs, people: [...people.values()], cells, keys });
   }
@@ -1235,7 +1245,7 @@ export async function adminApi(env, req, url, me, act) {
       R.lieuOwed = Math.max(0, R.holWorked - R.lieuTaken);
       R.offDue = Math.floor(Math.max(0, upto) / 7); R.offMissed = Math.max(0, R.offDue - R.weeklyOff);
       // 🧮 the running balance (what the manager entered + counted from the next day): pending offs and extra hours now
-      { const o = RB[e.id]; R.offPending = o ? o.wo : R.woSys; R.hrsNow = o ? o.hrs : R.hrsSys; R.balFrom = o ? o.from : ''; R.exNewM = o ? o.exM : 0; R.offDueNew = o ? o.due : 0; R.offTakenNew = o ? o.taken : 0; }
+      { const o = RB[e.id]; R.offPending = o ? o.wo : R.woSys; R.hrsNow = o ? o.hrs : R.hrsSys; R.balFrom = o ? o.from : ''; R.exNewM = o ? o.exM : 0; R.offDueNew = o ? o.due : 0; R.offTakenNew = o ? o.taken : 0; R.moLeft = o && o.mo != null ? o.mo : null; R.moTaken = o && o.mo != null ? o.moT : null; }
       const b = balBy[e.id] || {}, ent = (b.annual ?? annualDef) + (+b.carry || 0);
       R.annual = { ent, used: usedBy[e.id] || 0, left: +(ent - (usedBy[e.id] || 0)).toFixed(1), base: b.annual ?? annualDef, carry: +b.carry || 0, own: b.annual != null };
       return R;

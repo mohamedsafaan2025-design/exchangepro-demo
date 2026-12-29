@@ -102,7 +102,7 @@
     'Cancel request': 'إلغاء الطلب', 'Sent': 'انرسل', 'Day': 'اليوم', With: 'مع', Me: 'أنا', 'You take': 'تاخذ', 'You give': 'تعطي', 'wants to swap with you': 'يبي يبدّل معك', Agree: 'موافق', No: 'لا', 'Waiting for': 'ينتظر', 'Waiting for the branch in-charge': 'ينتظر مسؤول الفرع',
     'Done: the schedule was changed': 'تم: الجدول تعدّل', 'The hours changed, so it was cancelled': 'الدوام تغيّر، فانلغى', 'Pick a day with hours set': 'اختر يوم فيه دوام محدد', 'Not set': 'ما تحدد', 'Write the date like 28/12/26': 'اكتب التاريخ كذا 28/12/26', 'The end is before the start': 'النهاية قبل البداية',
     'Only': 'متاح', 'free': 'بس', 'After the branch in-charge, the office approves too.': 'بعد مسؤول الفرع، المكتب يعتمد بعد.', 'They agree, then the branch in-charge approves.': 'زميلك يوافق، وبعدها مسؤول الفرع يعتمد.', 'Same hours': 'نفس الدوام', swap: 'تبديل' });
-  Object.assign(T, { 'Extra hours': 'ساعات زيادة', 'Pending off days': 'أيام Off معلقة', 'Annual leave left': 'السنوية الباقية', 'Approved leave': 'إجازة معتمدة' });
+  Object.assign(T, { 'Off left this month': 'Off الباقي هالشهر', 'Extra hours': 'ساعات زيادة', 'Pending off days': 'أيام Off معلقة', 'Annual leave left': 'السنوية الباقية', 'Approved leave': 'إجازة معتمدة' });
   Object.assign(T, { Announcement: 'تعميم', Read: 'قرأته', 'I have read it': 'قرأت', 'your shift': 'شفتك', 'I arrived': 'وصلت', 'I am leaving': 'طلعت', Arrived: 'وصلت', Left: 'طلعت', Late: 'متأخر', 'On time': 'بالوقت', 'Check out now?': 'تسجّل خروجك الحين؟',
     'Your location is asked to confirm you are at the branch': 'يطلب موقعك عشان يتأكد إنك بالفرع', 'You checked in already today.': 'سجّلت وصولك اليوم من قبل.', 'Check in first.': 'سجّل وصولك أول.', 'You checked out already today.': 'سجّلت خروجك اليوم من قبل.' });
   const t = (k) => (AR ? T[k] : null) || k;
@@ -158,7 +158,7 @@
     // 🧮 my balance and approved leave
     if (D.bal) { const n2 = (v) => String(Math.round((+v || 0) * 100) / 100), dmy = (d) => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(2, 4)}`;
       $('balC').hidden = false;
-      $('bal').innerHTML = `<div class="x">⏱ ${n2(D.bal.hrs)}${AR ? ' س' : 'h'}<small>${t('Extra hours')}</small></div><div class="p">⏳ ${n2(D.bal.wo)}<small>${t('Pending off days')}</small></div><div class="a">🌴 ${n2(D.bal.annual)}<small>${t('Annual leave left')}</small></div>`;
+      $('bal').innerHTML = (D.bal.mo != null ? `<div class="p" style="background:#e8f7ee;color:#15803d">🗓 ${n2(D.bal.mo)}/${D.bal.moN || 4}<small>${t('Off left this month')}</small></div>` : '') + `<div class="x">⏱ ${n2(D.bal.hrs)}${AR ? ' س' : 'h'}<small>${t('Extra hours')}</small></div><div class="p">⏳ ${n2(D.bal.wo)}<small>${t('Pending off days')}</small></div><div class="a">🌴 ${n2(D.bal.annual)}<small>${t('Annual leave left')}</small></div>`;
       $('plans').innerHTML = (D.plans || []).map(([a, b]) => `<div class="lvb">🌴 ${t('Approved leave')}: ${dmy(a)} → ${dmy(b)}</div>`).join(''); }
     drawReqs();
     const el = document.querySelector('.dy.today'); if (el) el.scrollIntoView({ block: 'center' });
