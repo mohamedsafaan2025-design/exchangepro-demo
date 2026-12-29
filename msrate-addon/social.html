@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Social — MS Rate</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Cairo,Tahoma,sans-serif;color:#13234a}
+  main{max-width:1160px;margin:0 auto;padding:26px 22px 60px}
+  .top{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+  .eyebrow{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:800;letter-spacing:2px;color:#a9bcdc}
+  .eyebrow::before{content:"";width:22px;height:3px;border-radius:2px;background:#f7c21e}
+  h1{font-size:28px;font-weight:800;margin:6px 0 4px} .sub{font-size:14px;margin:0;color:#c9d6f2}
+  .grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:16px;align-items:start}
+  .card{background:#fff;border-radius:18px;box-shadow:0 10px 30px rgba(5,20,60,.25);padding:18px;color:#13234a}
+  .card h2{margin:0 0 12px;font-size:17px;display:flex;align-items:center;gap:8px}
+  .btn{height:38px;border-radius:11px;border:0;font:inherit;font-weight:800;font-size:13px;padding:0 14px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;background:#eef2fb;color:#1d3a9a;text-decoration:none}
+  .btn.y{background:#f7c21e;color:#0c1d55} .btn.g{background:#16a34a;color:#fff} .btn.r{background:#fee2e2;color:#b91c1c} .btn:disabled{opacity:.55;cursor:default}
+  .drop{border:2px dashed #c9d4ea;border-radius:16px;min-height:220px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;cursor:pointer;background:#f8faff;padding:14px;position:relative;overflow:hidden}
+  .drop.on{border-color:#1d3a9a;background:#eef3ff} .drop b{font-size:15px} .drop span{font-size:12.5px;color:#64748b;font-weight:700}
+  .drop img,.drop video{max-width:100%;max-height:340px;border-radius:12px;display:block}
+  .drop .x{position:absolute;top:8px;inset-inline-end:8px;width:30px;height:30px;border-radius:50%;border:0;background:rgba(12,29,85,.75);color:#fff;font-size:15px;cursor:pointer}
+  .meta{font-size:12px;color:#64748b;font-weight:700;margin-top:6px;display:flex;gap:10px;flex-wrap:wrap}
+  label.f{display:block;font-size:12px;font-weight:800;color:#5b6b8c;margin:14px 0 6px}
+  textarea{width:100%;min-height:110px;border:1.5px solid #d5ddec;border-radius:12px;padding:10px 12px;font:inherit;font-size:14px;color:#13234a;resize:vertical}
+  .cnt{font-size:11.5px;color:#94a3b8;font-weight:700;text-align:end}
+  .tg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .tg button{display:flex;align-items:center;gap:10px;border:1.5px solid #d5ddec;background:#fff;border-radius:12px;padding:10px 12px;font:inherit;font-weight:800;font-size:13.5px;cursor:pointer;color:#13234a;text-align:start}
+  .tg button i{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font-style:normal;font-size:15px;color:#fff;flex:none}
+  .tg button small{display:block;font-size:11px;color:#8a96b0;font-weight:700}
+  .tg button.on{border-color:#1d3a9a;background:#eef3ff;box-shadow:inset 0 0 0 1px #1d3a9a} .tg button.on::after{content:'✓';margin-inline-start:auto;color:#1d3a9a;font-weight:900}
+  .tg button:disabled{opacity:.45;cursor:default}
+  .fb{background:#1877f2} .ig{background:linear-gradient(45deg,#f58529,#dd2a7b,#8134af)}
+  .when{display:flex;gap:8px;flex-wrap:wrap;align-items:center} .seg{display:flex;background:#eef2fb;border-radius:11px;padding:3px} .seg button{border:0;background:none;font:inherit;font-weight:800;font-size:13px;padding:6px 14px;border-radius:9px;cursor:pointer;color:#5b6b8c} .seg button.on{background:#fff;color:#1d3a9a;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+  .when input{height:38px;border:1.5px solid #d5ddec;border-radius:10px;padding:0 10px;font:inherit;font-weight:800;color:#13234a}
+  .warn{background:#fff7e6;color:#92400e;border-radius:10px;padding:8px 12px;font-size:12.5px;font-weight:700;margin-top:10px} .warn:empty{display:none}
+  .go{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;align-items:center} .go .msg{margin-inline-end:auto;font-size:13px;font-weight:800;color:#b91c1c}
+  .bar{height:6px;border-radius:4px;background:#eef2fb;overflow:hidden;margin-top:10px} .bar i{display:block;height:100%;width:0;background:#16a34a;transition:width .2s}
+  .job{display:grid;grid-template-columns:64px 1fr;gap:12px;padding:12px 0;border-bottom:1px solid #eef2f8} .job:last-child{border-bottom:0}
+  .th{width:64px;height:64px;border-radius:10px;background:#eef2fb center/cover no-repeat;display:grid;place-items:center;font-size:22px;color:#7a879f}
+  .job .cap{font-size:13px;font-weight:700;color:#334155;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .job .sm{font-size:11.5px;color:#8a96b0;font-weight:700}
+  .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px} .chip{border-radius:8px;padding:2px 8px;font-size:11.5px;font-weight:900;text-decoration:none;white-space:nowrap}
+  .chip.ok{background:#dcfce7;color:#166534} .chip.err{background:#fee2e2;color:#b91c1c;cursor:help} .chip.work,.chip.wait{background:#fef3c7;color:#92400e} .chip.sched{background:#e0e7ff;color:#3730a3} .chip.cancel{background:#f1f5f9;color:#64748b}
+  .ja{display:flex;gap:6px;margin-top:6px} .ja .btn{height:28px;font-size:12px;padding:0 10px}
+  .none{color:#7a879f;font-weight:700;font-size:13.5px;text-align:center;padding:20px}
+  .acc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px} .acc span{border-radius:10px;padding:5px 10px;font-size:12.5px;font-weight:800;background:#f1f5f9;color:#475569}
+  .acc span.ok{background:#dcfce7;color:#166534} .acc span.no{background:#fee2e2;color:#b91c1c}
+  .dlg{position:fixed;inset:0;background:rgba(8,18,50,.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
+  .dlg .box{background:#fff;border-radius:18px;max-width:600px;width:100%;max-height:92vh;overflow:auto;padding:20px;color:#13234a}
+  .dlg h3{margin:0 0 6px} .dlg p{margin:0 0 10px;color:#64748b;font-size:13px;font-weight:700}
+  .dlg input{width:100%;height:40px;border:1.5px solid #d5ddec;border-radius:10px;padding:0 12px;font:inherit;font-weight:800;font-size:14px;color:#13234a}
+  .dlg ol{margin:0 0 12px;padding-inline-start:20px;font-size:13px;line-height:1.8;color:#334155;font-weight:600;background:#f8faff;border-radius:12px;padding-block:10px}
+  .dlg .chk{font-size:13px;font-weight:800;margin-top:8px;line-height:1.7}
+  .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#0c1d55;color:#fff;padding:10px 18px;border-radius:12px;font-weight:800;z-index:60}
+  @media (max-width:900px){ .grid{grid-template-columns:1fr} .tg{grid-template-columns:1fr} }
+</style>
+</head>
+<body>
+<main>
+  <div class="top"><div><div class="eyebrow" id="eb">MARKET</div><h1 id="h1">Social</h1><p class="sub" id="sub"></p></div><div id="tbtn"></div></div>
+  <div id="acc" class="acc"></div>
+  <div class="grid">
+    <section class="card" id="new"></section>
+    <section class="card"><h2>🕘 <span id="hh"></span></h2><div id="jobs"><div class="none">…</div></div></section>
+  </div>
+</main>
+<script>
+(() => {
+  const AR = (localStorage.getItem('msr-lang') || '') === 'ar';
+  if (AR) document.documentElement.dir = 'rtl';
+  const T = { MARKET: 'السوق', Social: 'السوشيال', subTx: 'ارفع صورة أو فيديو مرة وحدة، وانشره على فيسبوك وإنستغرام: منشور أو ستوري، الحين أو بوقت تختاره.', 'New post': 'منشور جديد', History: 'السجل',
+    'Drop a picture or a video here': 'اسحب صورة أو فيديو هنا', 'or click to choose · JPG, PNG, MP4, MOV · up to 25 MB': 'أو اضغط واختار · JPG, PNG, MP4, MOV · لين 25 MB', Caption: 'الكلام اللي ينزل مع المنشور', 'Write the text…': 'اكتب الكلام…',
+    'Where to publish': 'وين ينزل', 'Facebook post': 'منشور فيسبوك', 'Facebook story': 'ستوري فيسبوك', 'Instagram post': 'منشور إنستغرام', 'Instagram story': 'ستوري إنستغرام', 'video → Reel': 'الفيديو ينزل Reel', '24 hours': '24 ساعة', 'on the page': 'على الصفحة',
+    When: 'متى', Now: 'الحين', Later: 'بوقت', Publish: 'انشر', Schedule: 'جدولة', Settings: 'الإعدادات', 'Not connected': 'مو مربوط', 'Uploading…': 'جاري الرفع…', 'Publishing…': 'جاري النشر…',
+    'Pick a file first': 'اختار ملف أول', 'Pick where to publish': 'اختار وين ينزل', 'Pick a time in the future': 'اختار وقت جاي', 'Published ✓': 'انشر ✓', 'Scheduled ✓': 'انجدول ✓', 'Nothing yet': 'ما فيه شي بعد',
+    ok: 'نزل', err: 'فشل', work: 'جاري', wait: 'ينتظر', sched: 'مجدول', cancel: 'ملغي', Cancel: 'إلغاء', Retry: 'حاول مرة ثانية', Open: 'افتح', by: 'من', at: 'الساعة',
+    'The file is over 25 MB': 'الملف أكبر من 25 MB', 'Use a picture or a video': 'استخدم صورة أو فيديو', storyLong: 'ستوري الإنستغرام لين 60 ثانية. الفيديو أطول من كذا، فالأفضل تقصّه أو تشيل ستوري الإنستغرام.', notTall: 'الستوري أحلى بالطول (9:16). الصورة هذي بالعرض، فبتطلع بحواف.',
+    'Meta key and accounts': 'مفتاح Meta والحسابات', 'Facebook page ID': 'رقم صفحة الفيسبوك (Page ID)', 'Instagram account ID (optional: found from the page)': 'رقم حساب الإنستغرام (اختياري: السيستم يلقاه من الصفحة)', 'Page access token': 'مفتاح الصفحة الدائم (Page access token)',
+    'Leave empty to keep the saved key': 'خليه فاضي عشان يبقى المفتاح المحفوظ', 'Who else may use Social (user names, comma between)': 'مين غيرك يقدر يستخدم السوشيال (أسماء المستخدمين، بينهم فاصلة)', Save: 'حفظ', Checking: 'جاري التأكد…',
+    'Saved ✓': 'انحفظ ✓', 'key ends': 'المفتاح ينتهي بـ', 'Only the admin changes the settings': 'الإعدادات للأدمن بس', 'Cancel this post?': 'تلغي هالمنشور؟', 'From the picture': 'من الصورة',
+    step1: 'حساب الإنستغرام يكون Business أو Creator ومربوط بصفحة الفيسبوك (من إعدادات الإنستغرام: Account type).', step2: 'في developers.facebook.com افتح نفس التطبيق اللي سويناه للواتساب ← Use cases ← أضف «Manage everything on your Page» و«Instagram API».',
+    step3: 'من Tools ← Graph API Explorer: اختار التطبيق، واختار الصفحة، وعلّم الصلاحيات: pages_show_list, pages_read_engagement, pages_manage_posts, instagram_basic, instagram_content_publish ← Generate Access Token.',
+    step4: 'خلّه مفتاح دائم: من Business Settings ← System users ← سوّ مستخدم نظام Admin ← أضف له الصفحة والإنستغرام ← Generate new token بنفس الصلاحيات و«Never» للانتهاء.',
+    step5: 'رقم الصفحة: صفحة الفيسبوك ← About ← Page transparency ← Page ID. الصقه هنا، والصق المفتاح، واضغط حفظ. السيستم يتأكد ويطلع اسم الصفحة والإنستغرام.' };
+  const EN = { subTx: 'Upload a picture or a video once and publish it to Facebook and Instagram: post or story, now or at a time you pick.', ok: 'Done', err: 'Failed', work: 'Working', wait: 'Waiting', sched: 'Scheduled', cancel: 'Cancelled',
+    storyLong: 'Instagram stories are up to 60 seconds. This video is longer: trim it, or take Instagram story off.', notTall: 'Stories look best tall (9:16). This picture is wide, so it will show with bands.',
+    step1: 'The Instagram account is Business or Creator and linked to the Facebook page (Instagram settings: Account type).', step2: 'At developers.facebook.com open the same app made for WhatsApp → Use cases → add “Manage everything on your Page” and “Instagram API”.',
+    step3: 'Tools → Graph API Explorer: pick the app and the page, tick pages_show_list, pages_read_engagement, pages_manage_posts, instagram_basic, instagram_content_publish → Generate Access Token.',
+    step4: 'Make it permanent: Business Settings → System users → add an Admin system user → give it the page and Instagram → Generate new token with the same permissions, expiry “Never”.',
+    step5: 'Page ID: the Facebook page → About → Page transparency → Page ID. Paste it here with the token and press Save. The system checks and shows the page and Instagram names.' };
+  const t = (k) => (AR ? T[k] || EN[k] || k : EN[k] || k);
+  const $ = (id) => document.getElementById(id), esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const toast = (s) => { const d = document.createElement('div'); d.className = 'toast'; d.textContent = s; document.body.appendChild(d); setTimeout(() => d.remove(), 2600); };
+  const p2 = (n) => String(n).padStart(2, '0'), kw = (ms) => new Date(ms + 3 * 3600e3), when = (ms) => { const d = kw(ms); return `${p2(d.getUTCDate())}/${p2(d.getUTCMonth() + 1)}/${String(d.getUTCFullYear()).slice(2)} ${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}`; };
+  const api = async (q, o) => { const r = await fetch('/api/x/social' + q, { credentials: 'same-origin', ...(o || {}) }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'Error ' + r.status); return j; };
+  const post = (b) => api('', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) });
+  $('eb').textContent = t('MARKET'); $('h1').textContent = t('Social'); $('sub').textContent = t('subTx'); $('hh').textContent = t('History'); document.title = t('Social') + ' — MS Rate';
+
+  let D = null, F = null, BLOB = null, DUR = 0, RATIO = 1, LATER = false; const TO = { fbPost: true, fbStory: false, igPost: true, igStory: false };
+  const TG = [['fbPost', 'fb', 'f', 'Facebook post', 'on the page'], ['fbStory', 'fb', 'f', 'Facebook story', '24 hours'], ['igPost', 'ig', '◎', 'Instagram post', 'video → Reel'], ['igStory', 'ig', '◎', 'Instagram story', '24 hours']];
+
+  function drawNew() {
+    const c = D.cfg, hasFb = !!(c.page && c.hasTok), hasIg = !!(c.ig && c.hasTok);
+    $('new').innerHTML = `<h2>📤 ${t('New post')}</h2>
+      <div class="drop" id="drop">${F ? (F.kind === 'video' ? `<video src="${F.url}" controls muted playsinline></video>` : `<img src="${F.url}" alt="">`) + '<button class="x" id="fx" type="button">✕</button>' : `<div style="font-size:34px">🖼🎬</div><b>${t('Drop a picture or a video here')}</b><span>${t('or click to choose · JPG, PNG, MP4, MOV · up to 25 MB')}</span>`}</div>
+      <input type="file" id="fi" accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime" hidden>
+      <div class="meta" id="fm">${F ? `<span>${F.kind === 'video' ? '🎬' : '🖼'} ${esc(F.name)}</span><span>${(F.size / 1048576).toFixed(1)} MB</span>${DUR ? `<span>⏱ ${Math.round(DUR)}s</span>` : ''}${F.from ? `<span>📌 ${t('From the picture')}</span>` : ''}` : ''}</div>
+      <label class="f">${t('Caption')}</label><textarea id="cap" maxlength="2200" placeholder="${t('Write the text…')}">${esc($('cap') ? $('cap').value : '')}</textarea><div class="cnt" id="cc"></div>
+      <label class="f">${t('Where to publish')}</label><div class="tg">${TG.map(([k, c2, ic, l, s]) => { const dis = c2 === 'fb' ? !hasFb : !hasIg; return `<button type="button" data-to="${k}" class="${TO[k] && !dis ? 'on' : ''}" ${dis ? 'disabled title="' + t('Not connected') + '"' : ''}><i class="${c2}">${ic}</i><span>${t(l)}<small>${dis ? t('Not connected') : t(s)}</small></span></button>`; }).join('')}</div>
+      <label class="f">${t('When')}</label><div class="when"><div class="seg"><button type="button" data-w="0" class="${LATER ? '' : 'on'}">${t('Now')}</button><button type="button" data-w="1" class="${LATER ? 'on' : ''}">${t('Later')}</button></div>
+        <span id="wl" ${LATER ? '' : 'hidden'}><input type="date" id="wd"> <input type="time" id="wt" step="300"></span></div>
+      <div class="warn" id="wn"></div><div class="bar" id="pb" hidden><i></i></div>
+      <div class="go"><span class="msg" id="msg"></span><button class="btn g" id="pub" type="button">${LATER ? '🗓 ' + t('Schedule') : '🚀 ' + t('Publish')}</button></div>`;
+    const drop = $('drop'), fi = $('fi');
+    drop.onclick = (e) => { if (e.target.closest('#fx,video')) return; fi.click(); };
+    drop.ondragover = (e) => { e.preventDefault(); drop.classList.add('on'); }; drop.ondragleave = () => drop.classList.remove('on');
+    drop.ondrop = (e) => { e.preventDefault(); drop.classList.remove('on'); if (e.dataTransfer.files[0]) pick(e.dataTransfer.files[0]); };
+    fi.onchange = () => fi.files[0] && pick(fi.files[0]);
+    if ($('fx')) $('fx').onclick = () => { F = null; BLOB = null; DUR = 0; drawNew(); };
+    const cc = () => ($('cc').textContent = `${$('cap').value.length} / 2200`); $('cap').oninput = cc; cc();
+    document.querySelectorAll('[data-to]').forEach((b) => (b.onclick = () => { TO[b.dataset.to] = !TO[b.dataset.to]; b.classList.toggle('on', TO[b.dataset.to]); warn(); }));
+    document.querySelectorAll('[data-w]').forEach((b) => (b.onclick = () => { LATER = b.dataset.w === '1'; drawNew(); if (LATER) { const d = kw(Date.now() + 3600e3); $('wd').value = d.toISOString().slice(0, 10); $('wt').value = `${p2(d.getUTCHours())}:00`; } }));
+    $('pub').onclick = publish; warn();
+  }
+  function warn() { const W = []; const on = (k) => TO[k] && !document.querySelector(`[data-to="${k}"]`).disabled;
+    if (F && F.kind === 'video' && on('igStory') && DUR > 60) W.push(t('storyLong'));
+    if (F && (on('igStory') || on('fbStory')) && RATIO > 1.05) W.push(t('notTall'));
+    if ($('wn')) $('wn').innerHTML = W.map(esc).join('<br>'); }
+
+  // a picture becomes JPEG (Instagram takes JPEG only), at most 2160 px on the long side
+  async function toJpeg(file) {
+    const url = URL.createObjectURL(file), im = new Image(); im.src = url; await im.decode();
+    const s = Math.min(1, 2160 / Math.max(im.naturalWidth, im.naturalHeight)), cv = document.createElement('canvas'); cv.width = Math.round(im.naturalWidth * s); cv.height = Math.round(im.naturalHeight * s);
+    const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(im, 0, 0, cv.width, cv.height); URL.revokeObjectURL(url); RATIO = cv.width / cv.height;
+    return new Promise((ok) => cv.toBlob(ok, 'image/jpeg', 0.9));
+  }
+  async function pick(file, from) {
+    $('msg') && ($('msg').textContent = '');
+    const vid = /^video\/(mp4|quicktime)$/.test(file.type), img = /^image\//.test(file.type);
+    if (!vid && !img) return toast(t('Use a picture or a video'));
+    BLOB = vid ? file : await toJpeg(file);
+    if (BLOB.size > 25 * 1048576) { BLOB = null; return toast(t('The file is over 25 MB')); }
+    F = { kind: vid ? 'video' : 'image', name: file.name || 'picture.jpg', size: BLOB.size, url: URL.createObjectURL(BLOB), ct: vid ? file.type : 'image/jpeg', from }; DUR = 0;
+    if (vid) { const v = document.createElement('video'); v.preload = 'metadata'; v.src = F.url; v.onloadedmetadata = () => { DUR = v.duration || 0; RATIO = v.videoWidth / (v.videoHeight || 1); drawNew(); }; }
+    drawNew();
+  }
+  function upload(blob, ct, whenMs) {
+    return new Promise((ok, no) => { const x = new XMLHttpRequest(); x.open('POST', '/api/x/social?up=1&when=' + (whenMs || 0)); x.setRequestHeader('Content-Type', ct); x.withCredentials = true;
+      x.upload.onprogress = (e) => { if (e.lengthComputable) $('pb').firstChild.style.width = Math.round((e.loaded / e.total) * 100) + '%'; };
+      x.onload = () => { let j = {}; try { j = JSON.parse(x.responseText); } catch (e) {} x.status === 200 ? ok(j) : no(new Error(j.error || 'Error ' + x.status)); }; x.onerror = () => no(new Error('Network error')); x.send(blob); });
+  }
+  async function publish() {
+    const msg = $('msg'); msg.textContent = '';
+    if (!BLOB) return (msg.textContent = t('Pick a file first'));
+    const to = {}; TG.forEach(([k]) => { if (TO[k] && !document.querySelector(`[data-to="${k}"]`).disabled) to[k] = 1; });
+    if (!Object.keys(to).length) return (msg.textContent = t('Pick where to publish'));
+    let w = 0; if (LATER) { const d = $('wd').value, tm = $('wt').value; w = Date.parse(`${d}T${tm || '00:00'}:00+03:00`); if (!(w > Date.now() + 60e3)) return (msg.textContent = t('Pick a time in the future')); }
+    const b = $('pub'); b.disabled = true; $('pb').hidden = false;
+    try { b.innerHTML = '<span>⏳</span> ' + t('Uploading…'); const up = await upload(BLOB, F.ct, w);
+      b.innerHTML = '<span>⏳</span> ' + t('Publishing…'); const j = await post({ act: 'post', media: up.media, cap: $('cap').value, to, when: w || 0 });
+      toast(w ? t('Scheduled ✓') : t('Published ✓')); F = null; BLOB = null; DUR = 0; $('cap').value = ''; await load(); if (j.job && j.job.st === 'err') toast(t('err'));
+    } catch (e) { msg.textContent = e.message; b.disabled = false; b.textContent = LATER ? '🗓 ' + t('Schedule') : '🚀 ' + t('Publish'); $('pb').hidden = true; }
+  }
+  const TL = { fbPost: 'Facebook post', fbStory: 'Facebook story', igPost: 'Instagram post', igStory: 'Instagram story' };
+  function drawJobs() {
+    const L = D.jobs; if (!L.length) { $('jobs').innerHTML = `<div class="none">${t('Nothing yet')}</div>`; return; }
+    $('jobs').innerHTML = L.map((j) => { const alive = Date.now() - (j.when || j.at) < 2 * 864e5, src = `/sm/${j.media.id}.${j.media.ext}`;
+      const th = j.media.kind === 'image' && alive ? `<div class="th" style="background-image:url('${src}')"></div>` : `<div class="th">${j.media.kind === 'video' ? '🎬' : '🖼'}</div>`;
+      const ch = Object.entries(j.t).map(([k, x]) => { const st = j.st === 'sched' || j.st === 'cancel' ? j.st : x.st, lb = `${t(TL[k])} · ${t(st)}`;
+        return x.st === 'ok' && x.link ? `<a class="chip ok" href="${esc(x.link)}" target="_blank" rel="noopener">${esc(lb)} ↗</a>` : `<span class="chip ${st}" ${x.err ? `title="${esc(x.err)}"` : ''}>${esc(lb)}${x.err ? ' ⓘ' : ''}</span>`; }).join('');
+      const err = Object.values(j.t).find((x) => x.st === 'err' && x.err);
+      return `<div class="job">${th}<div><div class="cap">${esc(j.cap || '—')}</div><div class="sm">${j.when ? '🗓 ' + when(j.when) : when(j.at)} · ${t('by')} ${esc(j.by)} · ${(j.media.size / 1048576).toFixed(1)} MB</div><div class="chips">${ch}</div>
+        ${err ? `<div class="sm" style="color:#b91c1c;margin-top:4px">${esc(err.err)}</div>` : ''}
+        <div class="ja">${j.st === 'sched' ? `<button class="btn r" data-cancel="${j.id}">${t('Cancel')}</button>` : ''}${Object.values(j.t).some((x) => x.st === 'err') && alive ? `<button class="btn" data-retry="${j.id}">↻ ${t('Retry')}</button>` : ''}</div></div></div>`; }).join('');
+  }
+  document.addEventListener('click', async (e) => { const c = e.target.closest('[data-cancel]'), r = e.target.closest('[data-retry]');
+    if (c) { if (!confirm(t('Cancel this post?'))) return; try { await post({ act: 'cancel', id: c.dataset.cancel }); load(); } catch (x) { toast(x.message); } }
+    if (r) { r.disabled = true; try { await post({ act: 'retry', id: r.dataset.retry }); load(); } catch (x) { toast(x.message); r.disabled = false; } } });
+
+  function drawAcc() { const c = D.cfg;
+    $('acc').innerHTML = `<span class="${c.page && c.hasTok ? 'ok' : 'no'}">f ${c.pageName ? esc(c.pageName) : t('Facebook post').split(' ')[0] + ' · ' + t('Not connected')}</span><span class="${c.ig && c.hasTok ? 'ok' : 'no'}">◎ ${c.igName ? '@' + esc(c.igName) : 'Instagram · ' + t('Not connected')}</span>`;
+    $('tbtn').innerHTML = D.admin ? `<button class="btn y" id="set" type="button">⚙ ${t('Settings')}</button>` : ''; if ($('set')) $('set').onclick = settings; }
+  function settings() {
+    const c = D.cfg, w = document.createElement('div'); w.className = 'dlg';
+    w.innerHTML = `<div class="box"><h3>⚙ ${t('Meta key and accounts')}</h3><ol>${['step1', 'step2', 'step3', 'step4', 'step5'].map((k) => `<li>${esc(t(k))}</li>`).join('')}</ol>
+      <label class="f">${t('Facebook page ID')}</label><input id="sp" inputmode="numeric" value="${esc(c.page)}">
+      <label class="f">${t('Instagram account ID (optional: found from the page)')}</label><input id="si" inputmode="numeric" value="${esc(c.ig)}">
+      <label class="f">${t('Page access token')}${c.hasTok ? ` · ${t('key ends')} …${esc(c.tokEnd)}` : ''}</label><input id="st" type="password" autocomplete="off" placeholder="${c.hasTok ? t('Leave empty to keep the saved key') : 'EAAG…'}">
+      <label class="f">${t('Who else may use Social (user names, comma between)')}</label><input id="su" value="${esc((c.users || []).join(', '))}">
+      <div class="chk" id="sk"></div><div class="go"><button class="btn" type="button" id="sx">${t('Cancel')}</button><button class="btn g" type="button" id="ss">${t('Save')}</button></div></div>`;
+    document.body.appendChild(w); w.addEventListener('click', (e) => { if (e.target === w || e.target.id === 'sx') w.remove(); });
+    w.querySelector('#ss').onclick = async (e) => { const b = e.target; b.disabled = true; w.querySelector('#sk').textContent = t('Checking');
+      try { const j = await post({ act: 'cfg', page: w.querySelector('#sp').value, ig: w.querySelector('#si').value, tok: w.querySelector('#st').value, users: w.querySelector('#su').value.split(',').map((x) => x.trim()).filter(Boolean) });
+        const k = j.chk || {}; w.querySelector('#sk').innerHTML = [k.page ? `✅ Facebook: ${esc(k.page)}` : k.pageErr ? `❌ Facebook: ${esc(k.pageErr)}` : '', k.ig ? `✅ Instagram: @${esc(k.ig)}` : k.igErr ? `❌ Instagram: ${esc(k.igErr)}` : ''].filter(Boolean).join('<br>') || t('Saved ✓');
+        D.cfg = { ...D.cfg, ...j.cfg }; drawAcc(); drawNew(); b.disabled = false; toast(t('Saved ✓'));
+      } catch (x) { w.querySelector('#sk').textContent = '❌ ' + x.message; b.disabled = false; } };
+  }
+  async function load() { try { D = await api(''); drawAcc(); if (!$('drop') || !F) drawNew(); drawJobs(); } catch (e) { $('new').innerHTML = `<div class="none">${esc(e.message)}</div>`; $('jobs').innerHTML = ''; } }
+  // 📌 a picture sent from another page (rate posts, corporate posts)
+  (async () => { await load(); try { const s = sessionStorage.getItem('kx-social-img'); if (s) { sessionStorage.removeItem('kx-social-img'); const b = await (await fetch(s)).blob(); await pick(new File([b], 'post.jpg', { type: b.type || 'image/png' }), 1); } } catch (e) {} })();
+  setInterval(() => { if (!document.hidden && D && D.jobs.some((j) => j.st === 'work' || j.st === 'sched')) api('').then((j) => { D.jobs = j.jobs; drawJobs(); }).catch(() => {}); }, 20000);
+})();
+</script>
+<script src="/ms.js"></script>
+</body>
+</html>
