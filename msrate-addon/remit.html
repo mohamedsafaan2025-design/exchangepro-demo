@@ -33,7 +33,8 @@
   .in{height:34px;border:1.5px solid #d5ddec;border-radius:10px;font:inherit;font-weight:700;font-size:13px;padding:0 8px;color:#13234a;background:#fff}
   .k{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:14px}
   .pc .up,.pc .dn{unicode-bidi:isolate;direction:ltr;display:inline-block}
-  .pmenu{position:absolute;top:calc(100% + 6px);inset-inline-start:0;z-index:50;background:#fff;border-radius:12px;box-shadow:0 12px 30px rgba(5,20,60,.3);padding:6px;min-width:180px;display:flex;flex-direction:column}.pmenu button{border:0;background:none;text-align:start;font:800 13px Cairo,Tahoma,sans-serif;color:#13234a;padding:9px 12px;border-radius:8px;cursor:pointer;white-space:nowrap}.pmenu button:hover{background:#eef2fb}
+  .pmenu[hidden]{display:none!important}.pmenu{position:absolute;top:calc(100% + 6px);inset-inline-start:0;z-index:50;background:#fff;border-radius:12px;box-shadow:0 12px 30px rgba(5,20,60,.3);padding:6px;min-width:180px;display:flex;flex-direction:column}.pmenu button{border:0;background:none;text-align:start;font:800 13px Cairo,Tahoma,sans-serif;color:#13234a;padding:9px 12px;border-radius:8px;cursor:pointer;white-space:nowrap}.pmenu button:hover{background:#eef2fb}
+  .ways{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;padding:10px 18px 20px}.way{border:1.5px dashed #d5ddec;border-radius:14px;padding:16px;text-align:center;display:flex;flex-direction:column;gap:6px;align-items:center}.way .wi{font-size:26px}.way b{font-size:14.5px}.way span{color:#64748b;font-size:12.5px;font-weight:700;flex:1}.way .btn.n{background:#1d3a9a;color:#fff}
   .brn{cursor:pointer}.brn:hover{color:#1d3a9a;text-decoration:underline}
   .gcs{display:flex;flex-wrap:wrap;gap:5px}.gch{display:inline-block;border-radius:8px;padding:2px 8px;font-size:11.5px;font-weight:800;cursor:pointer}.gch.gA{background:#dcfce7;color:#166534}.gch.gB{background:#fef3c7;color:#92400e}.gch.gC{background:#fee2e2;color:#991b1b}
   .pres .psg{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;padding:14px 16px}
@@ -144,8 +145,13 @@
 
   // ---------- day view ----------
   async function loadDay() {
-    D = await api('?d=' + encodeURIComponent(CUR_D || '')); CUR_D = D.d; drawBar(); const app = $('app');
-    if (!D.day) { app.innerHTML = `<div class="card"><div class="none">${D.idx.length ? t('Nothing saved for ', 'ما فيه تقرير محفوظ ليوم ') + dd(D.d) : t('No reports yet. Press “Enter a day” and paste the Remittance Summary.', 'ما فيه تقارير بعد. اضغط «إدخال يوم» والصق تقرير الحوالات.')}<br><br><button class="btn w" id="e0">📥 ${t('Enter a day', 'إدخال يوم')}</button></div></div>`; $('e0').onclick = () => entry(); return; }
+    D = await api('?d=' + encodeURIComponent(CUR_D || '')); CUR_D = D.d;
+    if (!D.idx.length && !qs.get('d') && !FIRST_DONE) { FIRST_DONE = true; const pp = await api('?p=').catch(() => null); if (pp && pp.id) { P = pp; CUR_P = pp.id; VIEW = 'period'; return go(); } }
+    FIRST_DONE = true; drawBar(); const app = $('app');
+    if (!D.day) { const way = (ic, h, s, id, cls) => `<div class="way"><div class="wi">${ic}</div><b>${h}</b><span>${s}</span><button class="btn ${cls}" id="${id}">${h}</button></div>`;
+      app.innerHTML = `<div class="card"><div class="none" style="padding-bottom:6px">${D.idx.length ? t('Nothing saved for ', 'ما فيه تقرير محفوظ ليوم ') + dd(D.d) + (D.idx[0] ? ` · ${t('last report', 'آخر تقرير')}: <a href="#" id="e9">${dd(D.idx[0])}</a>` : '') : t('No daily reports yet. Start with one of these:', 'ما فيه تقارير يومية بعد. ابدأ بوحدة من هذي:')}</div>
+        <div class="ways">${way('📥', t('Enter a day', 'إدخال يوم'), t('The daily Remittance Summary: the day, the week and the month are built from it.', 'تقرير الحوالات اليومي: منه يطلع اليوم والأسبوع والشهر.'), 'e0', 'w')}${way('📆', t('Enter a period', 'إدخال فترة'), t('A Remittance Summary from – to, e.g. a whole month.', 'تقرير Remittance Summary من – إلى، مثلاً شهر كامل.'), 'e1', '')}${way('⚖', t('Compare two periods', 'مقارنة فترتين'), t('This month and the month before, the same days: saved, compared and presented.', 'هالشهر والشهر اللي قبله لنفس الأيام: تنحفظ وتنقارن وتنعرض.'), 'e2', 'n')}</div></div>`;
+      $('e0').onclick = () => entry(); $('e1').onclick = () => { VIEW = 'period'; entry(addD(today(), -30), null, addD(today(), -1)); }; $('e2').onclick = () => compareWin(); if ($('e9')) $('e9').onclick = (e) => { e.preventDefault(); CUR_D = D.idx[0]; go(); }; return; }
     const S = D.day.sum, PS = D.prev && D.prev.sum, WS = D.week && D.week.sum, rows = [...D.day.rows].sort((a, b) => b.inc - a.inc), mx = Math.max(...rows.map((r) => r.inc), 1);
     const pv = (n) => D.prev ? (D.prev.rows.find((x) => x.n === n) || null) : null;
     const tile = (lbl, v, a, pk, fmt) => `<div class="kt"><small>${lbl}</small><b>${fmt(v)}</b>${ch(a, PS && PS[pk] != null ? (pk === 'per' ? (PS.tr ? PS.inc / PS.tr : 0) : PS[pk]) : null, t('vs ', 'مقابل ') + (D.prev ? dd(D.prev.d) : t('previous', 'السابق')))}${ch(a, WS ? (pk === 'per' ? (WS.tr ? WS.inc / WS.tr : 0) : WS[pk]) : null, t('vs last ', 'مقابل ') + wd(D.d))}</div>`;
@@ -494,7 +500,7 @@
     $('pwa').onclick = () => waWithAi(pAi, async () => { const j = await api('', { act: 'ai-note', p: P.id, lang: AR ? 'ar' : 'en' }); P.ai[AR ? 'ar' : 'en'] = { text: j.text }; const o = $('paiOut'); if (o) o.textContent = j.text; }, perText, $('pwa')); $('pcp').onclick = async () => { try { await navigator.clipboard.writeText(perText()); toast(t('Copied', 'انتسخ')); } catch (e) { prompt('', perText()); } };
     $('ppic').onclick = () => perPic();
   }
-  let AUTO_AI = false, PRES = [], PRES_D = null, TREND = null, GRADES = {};
+  let FIRST_DONE = false, AUTO_AI = false, PRES = [], PRES_D = null, TREND = null, GRADES = {};
   // ⚖ the compare window: this period and the one before, each from its own Remittance Summary
   function compareWin() {
     const md = document.createElement('div'); md.className = 'md'; document.body.appendChild(md);
@@ -578,13 +584,15 @@
 
   // ---------- top bar ----------
   function drawBar() {
+    if (!RMODE) { const T = { day: [t('Daily remittance results', 'النتائج اليومية للحوالات'), t('Daily results', 'النتائج اليومية')], week: [t('Weekly remittance results', 'النتائج الأسبوعية للحوالات'), t('Weekly results', 'النتائج الأسبوعية')], month: [t('Monthly remittance results', 'النتائج الشهرية للحوالات'), t('Monthly results', 'النتائج الشهرية')], period: [t('Remittance results by period', 'نتائج الحوالات حسب الفترة'), t('Period results', 'نتائج الفترة')] }[VIEW]; $('h1').textContent = T[0]; document.title = T[1] + ' — MS Rate'; }
+    const HAS = VIEW === 'day' ? !!(D && D.day) : VIEW === 'week' ? !!(W && W.days && W.days.length) : VIEW === 'period' ? !!(P && P.id) : false;
     const b = $('bar'), idx = (D && D.idx) || [];
     b.innerHTML = `<div class="seg" ${RMODE ? 'hidden' : ''}><button data-v="day" class="${VIEW === 'day' ? 'on' : ''}">${t('Day', 'اليوم')}</button><button data-v="week" class="${VIEW === 'week' ? 'on' : ''}">${t('Week', 'الأسبوع')}</button><button data-v="month" class="${VIEW === 'month' ? 'on' : ''}">${t('Month', 'الشهر')}</button><button data-v="period" class="${VIEW === 'period' ? 'on' : ''}">📆 ${t('Period', 'الفترة')}</button></div>
       ${VIEW === 'day' ? `<select class="in" id="dSel">${(idx.includes(CUR_D) || !CUR_D ? idx : [CUR_D, ...idx]).map((d) => `<option value="${d}" ${d === CUR_D ? 'selected' : ''}>${wd(d)} ${dd(d)}</option>`).join('') || `<option>—</option>`}</select>`
         : VIEW === 'period' ? `<select class="in" id="pSel">${((P && P.list) || []).map((x) => `<option value="${x.id}" ${x.id === CUR_P ? 'selected' : ''}>${rg(x.from, x.to)} · ${x.days} ${t('days', 'يوم')}</option>`).join('') || `<option>—</option>`}</select>`
         : VIEW === 'week' ? `<select class="in" id="wSel">${[...new Set([CUR_W, ...((W && W.weeks) || [])])].filter(Boolean).sort().reverse().map((w) => `<option value="${w}" ${w === CUR_W ? 'selected' : ''}>${rg(w, addD(w, 6))}</option>`).join('')}</select>`
         : `<select class="in" id="mSel">${[...new Set([CUR_M, ...((M && M.months) || [])])].sort().reverse().map((m) => `<option value="${m}" ${m === CUR_M ? 'selected' : ''}>${mm(m)}</option>`).join('')}</select>`}
-      ${VIEW !== 'month' ? `<span style="position:relative"><button class="btn" id="post" style="background:#16a34a;color:#fff">📷 Post / WhatsApp</button><div class="pmenu" id="pmenu" hidden></div></span>` : ''}
+      ${VIEW !== 'month' && HAS ? `<span style="position:relative"><button class="btn" id="post" style="background:#16a34a;color:#fff">📷 Post / WhatsApp</button><div class="pmenu" id="pmenu" hidden></div></span>` : ''}
       <button class="btn w" id="ent">📥 ${VIEW === 'period' ? t('Enter a period', 'إدخال فترة') : t('Enter a day', 'إدخال يوم')}</button>${VIEW === 'period' ? `<button class="btn n" id="pcmp" style="background:#1d3a9a;color:#fff">⚖ ${t('Compare two periods', 'مقارنة فترتين')}</button>` : ''}${VIEW === 'period' && P && P.id ? `<button class="btn" id="pedt">✏ ${t('Edit', 'تعديل')}</button><button class="btn r" id="pdel">🗑</button>` : ''}<button class="btn" id="bell" title="${t('Reminders and alerts', 'التذكير والتنبيهات')}">🔔</button>${VIEW === 'day' && D && D.day ? `<button class="btn" id="edt">✏ ${t('Edit', 'تعديل')}</button><button class="btn r" id="del">🗑</button>` : ''}`;
     b.querySelectorAll('[data-v]').forEach((x) => (x.onclick = () => { VIEW = x.dataset.v; go(); }));
     if ($('dSel')) $('dSel').onchange = (e) => { CUR_D = e.target.value; go(); }; if ($('mSel')) $('mSel').onchange = (e) => { CUR_M = e.target.value; go(); }; if ($('wSel')) $('wSel').onchange = (e) => { CUR_W = e.target.value; go(); }; $('bell').onclick = () => bell();
