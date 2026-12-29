@@ -200,7 +200,10 @@ async function withEtag(req, body, headers) {
   return new Response(buf, { status: 200, headers: H });
 }
 const PAGE_H = { 'Content-Type': 'text/html; charset=utf-8', 'X-Frame-Options': 'SAMEORIGIN', 'Referrer-Policy': 'same-origin' };
-const htmlPage = (req, html) => withEtag(req, html, PAGE_H);
+// 📅 DD/MM/YY date boxes on every add-on page (the same code as the Finance page, taken from it)
+const DDMM_JS = (() => { const a = REMIT_PAGE.indexOf('  // 📅 every date box is DD/MM/YY'), b = a > 0 ? REMIT_PAGE.indexOf('\n  })();', a) : -1; return b > a ? REMIT_PAGE.slice(a, b + 8) : ''; })();
+const ddmm = (html) => (DDMM_JS && typeof html === 'string' && html.includes('type="date"') && !html.includes('every date box is DD/MM/YY') && !html.includes('::-webkit-datetime-edit{opacity:0}') ? atEnd(html, `<script>${DDMM_JS.replace(/<\/script/gi, '<\\/script')}</script>`) : html);
+const htmlPage = (req, html) => withEtag(req, ddmm(html), PAGE_H);
 const json = (d, s = 200) => new Response(JSON.stringify(d), { status: s, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
 
 async function staffData(env, co) {
@@ -539,7 +542,7 @@ const MAIN = {
       const cd = url.pathname.match(/^\/api\/x\/sched-card\/([A-Za-z0-9]{20})$/);
       if (cd) return env.DB ? await linkCard(env, cd[1]) : new Response('', { status: 404 });
       if (lg) return env.DB ? await linkLogo(env, lg[1]) : new Response('', { status: 404 });
-      if (sl) return new Response(env.DB ? await linkPage(env, sl[1], LINK_PAGE, url.origin) : LINK_PAGE, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer', 'X-Robots-Tag': 'noindex' } });
+      if (sl) return new Response(env.DB ? await linkPage(env, sl[1], ddmm(LINK_PAGE), url.origin) : ddmm(LINK_PAGE), { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer', 'X-Robots-Tag': 'noindex' } });
       const sp = url.pathname.match(/^\/api\/x\/sched\/([A-Za-z0-9]{18})$/);
       if (sp) {
         if (req.method === 'POST') { const o = req.headers.get('Origin'); if (o && o !== url.origin) return json({ error: 'Bad origin' }, 403); }

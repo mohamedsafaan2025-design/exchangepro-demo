@@ -68,6 +68,11 @@ const cfgOf = async (env, co) => ({ rem: true, hour: 11, alert: true, week: true
 const weekStart = (d) => addDays(d, -new Date(d + 'T00:00:00Z').getUTCDay());   // weeks run Sunday → Saturday
 const xe = (s) => String(s ?? '').replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' })[c]);
 const xsheet = (name, head, rows) => `<Worksheet ss:Name="${xe(name).slice(0, 31)}"><Table><Row>${head.map((h) => `<Cell ss:StyleID="h"><Data ss:Type="String">${xe(h)}</Data></Cell>`).join('')}</Row>${rows.map((r) => `<Row>${r.map((v) => (typeof v === 'number' && isFinite(v) ? `<Cell><Data ss:Type="Number">${v}</Data></Cell>` : `<Cell><Data ss:Type="String">${xe(v)}</Data></Cell>`)).join('')}</Row>`).join('')}</Table></Worksheet>`;
+// 🎯 the targets for any span of days: each month's target × the share of that month inside the span
+async function tgSpan(env, co, from, to) { const o = {}; if (!from || !to || to < from) return o; let m = from.slice(0, 7);
+  for (let i = 0; i < 14 && m <= to.slice(0, 7); i++) { const md = mDays(m), a = from > m + '-01' ? from : m + '-01', z = to < `${m}-${String(md).padStart(2, '0')}` ? to : `${m}-${String(md).padStart(2, '0')}`, n = spanOf(a, z), tg = (await tgOf(env, co, m)).t;
+    Object.entries(tg).forEach(([b, v]) => (o[b] = (o[b] || 0) + (+v || 0) * n / md)); m = new Date(Date.parse(m + '-01T00:00:00Z') + 32 * 864e5).toISOString().slice(0, 7); }
+  Object.keys(o).forEach((b) => (o[b] = r3(o[b]))); return o; }
 async function daysIn(env, co, idx, from, to) { const L = []; for (const d of idx.filter((x) => x >= from && x <= to).sort()) { const v = await dayOf(env, co, d); if (v) L.push({ d, rows: v.rows }); } return L; }
 const brSum = (L) => { const br = {}; L.forEach((x) => x.rows.forEach((r) => { const b = (br[r.n] = br[r.n] || { n: r.n, days: 0, ...Object.fromEntries(F.map((k) => [k, 0])) }); b.days++; F.forEach((k) => (b[k] += r[k])); })); return Object.values(br).map((b) => ({ ...b, ...Object.fromEntries(F.map((k) => [k, k === 'tr' ? b[k] : r3(b[k])])) })).sort((a, b) => b.inc - a.inc); };
 
@@ -95,11 +100,18 @@ export async function remitApi(req, env, me, url, hooks = {}) {
       for (const d of days) { const x = await dayOf(env, co, d); if (x) L.push({ d, rows: x.rows }); }
       const br = {}; L.forEach((x) => x.rows.forEach((r) => { const b = (br[r.n] = br[r.n] || { n: r.n, days: 0, ...Object.fromEntries(F.map((k) => [k, 0])) }); b.days++; F.forEach((k) => (b[k] += r[k])); }));
       const pm = new Date(Date.parse(m + '-01T00:00:00Z') - 864e5).toISOString().slice(0, 7), pdays = idx.filter((d) => d.startsWith(pm)); let prevSum = null;
-      if (pdays.length) { const PL = []; for (const d of pdays) { const x = await dayOf(env, co, d); if (x) PL.push(...x.rows); } prevSum = { ...sum(PL), days: pdays.length }; }
+      let prevBr = []; if (pdays.length) { const PL = [], PD = []; for (const d of pdays) { const x = await dayOf(env, co, d); if (x) { PL.push(...x.rows); PD.push({ d, rows: x.rows }); } } prevSum = { ...sum(PL), days: pdays.length, from: pdays[pdays.length - 1] < pdays[0] ? pdays[pdays.length - 1] : [...pdays].sort()[0], to: [...pdays].sort().pop() }; prevBr = brSum(PD).map((b) => ({ n: b.n, inc: b.inc, tr: b.tr })); }
       const grid = {}; L.forEach((x) => x.rows.forEach((r) => ((grid[r.n] = grid[r.n] || {})[x.d.slice(8)] = r3(r.inc))));
       const tg = await tgOf(env, co, m), md = mDays(m), isCur = m === kwDay().slice(0, 7), tot0 = sum(L.flatMap((x) => x.rows));
       const proj = L.length ? (isCur ? r3((tot0.inc / L.length) * md) : tot0.inc) : 0;
-      return J({ grid, tg: tg.t, tgFrom: tg.from, mdays: md, isCur, proj, cfg: await cfgOf(env, co), days: L.map((x) => ({ d: x.d, ...sum(x.rows) })), total: { ...sum(L.flatMap((x) => x.rows)), days: L.length }, branches: Object.values(br).map((b) => ({ ...b, ...Object.fromEntries(F.map((k) => [k, k === 'tr' ? b[k] : r3(b[k])])) })).sort((a, b) => b.inc - a.inc), prev: prevSum, months: [...new Set(idx.map((d) => d.slice(0, 7)))].sort().reverse() });
+      return J({ grid, tg: tg.t, tgFrom: tg.from, mdays: md, isCur, proj, cfg: await cfgOf(env, co), days: L.map((x) => ({ d: x.d, ...sum(x.rows) })), total: { ...sum(L.flatMap((x) => x.rows)), days: L.length }, branches: Object.values(br).map((b) => ({ ...b, ...Object.fromEntries(F.map((k) => [k, k === 'tr' ? b[k] : r3(b[k])])) })).sort((a, b) => b.inc - a.inc), prev: prevSum, prevBr, tgp: L.length ? await tgSpan(env, co, m + '-01', L[L.length - 1].d) : {}, from: L.length ? L[0].d : null, to: L.length ? L[L.length - 1].d : null, months: [...new Set(idx.map((d) => d.slice(0, 7)))].sort().reverse() });
+    }
+    if (url.searchParams.has('tr')) {   // 📈 the trend: the last 8 saved periods and the last 6 months of daily reports, per branch
+      const ids = P(await kvGet(env, `x:rem:pidx:${co}`), []), per = [];
+      for (const x of ids.slice(0, 40)) { const v = await perOf(env, co, x); if (v) per.push({ id: x, from: v.from, to: v.to, days: spanOf(v.from, v.to), sum: sum(v.rows), br: Object.fromEntries(v.rows.map((r) => [r.n, { inc: r3(r.inc), tr: r.tr }])) }); }
+      per.sort((a, b) => (a.from < b.from ? -1 : 1)); const mons = [...new Set(idx.map((d) => d.slice(0, 7)))].sort().slice(-6), months = [];
+      for (const m of mons) { const L = await daysIn(env, co, idx, m + '-01', m + '-31'); if (!L.length) continue; months.push({ m, days: L.length, sum: sum(L.flatMap((x) => x.rows)), br: Object.fromEntries(brSum(L).map((b) => [b.n, { inc: b.inc, tr: b.tr }])) }); }
+      return J({ periods: per.slice(-8), months });
     }
     if (url.searchParams.has('p')) {
       const ids = P(await kvGet(env, `x:rem:pidx:${co}`), []); let id = url.searchParams.get('p'); if (!PID.test(id || '') || !ids.includes(id)) id = ids[0] || null;
@@ -108,7 +120,7 @@ export async function remitApi(req, env, me, url, hooks = {}) {
       const cur = await perOf(env, co, id), c = cmpFor(cur, id, ids), cv = c ? await perOf(env, co, c.id) : null, days = spanOf(cur.from, cur.to);
       return J({ id, list, from: cur.from, to: cur.to, days, rows: cur.rows, at: cur.at, by: cur.by, sum: sum(cur.rows),
         cmp: cv ? { id: c.id, why: c.why, from: cv.from, to: cv.to, days: spanOf(cv.from, cv.to), rows: cv.rows, sum: sum(cv.rows) } : null,
-        notes: notesOf(cur.rows, cv, []), tg: (await tgOf(env, co, cur.from.slice(0, 7))).t, ai: { ar: P(await kvGet(env, `x:rem:ai:${co}:p:${id}:ar`), null), en: P(await kvGet(env, `x:rem:ai:${co}:p:${id}:en`), null) } });
+        notes: notesOf(cur.rows, cv, []), tg: (await tgOf(env, co, cur.from.slice(0, 7))).t, tgp: await tgSpan(env, co, cur.from, cur.to), ai: { ar: P(await kvGet(env, `x:rem:ai:${co}:p:${id}:ar`), null), en: P(await kvGet(env, `x:rem:ai:${co}:p:${id}:en`), null) } });
     }
     const xp = url.searchParams.get('xp');
     if (xp && PID.test(xp)) {   // 📥 a period as an Excel file (with the compared period)
@@ -136,7 +148,7 @@ export async function remitApi(req, env, me, url, hooks = {}) {
     if (wq && DAY.test(wq)) {   // 🗓 a week (Sunday → Saturday) vs the week before
       const from = weekStart(wq), to = addDays(from, 6), pf = addDays(from, -7), L = await daysIn(env, co, idx, from, to), PL = await daysIn(env, co, idx, pf, addDays(from, -1));
       const BR = brSum(L), PB = brSum(PL), weeks = [...new Set(idx.map(weekStart))].sort().reverse().slice(0, 60);
-      return J({ from, to, weeks, days: L.map((x) => ({ d: x.d, ...sum(x.rows) })), sum: { ...sum(L.flatMap((x) => x.rows)), days: L.length }, prev: PL.length ? { ...sum(PL.flatMap((x) => x.rows)), days: PL.length } : null,
+      return J({ from, to, weeks, tgp: L.length ? await tgSpan(env, co, L[0].d, L[L.length - 1].d) : {}, days: L.map((x) => ({ d: x.d, ...sum(x.rows) })), sum: { ...sum(L.flatMap((x) => x.rows)), days: L.length }, prev: PL.length ? { ...sum(PL.flatMap((x) => x.rows)), days: PL.length } : null,
         branches: BR.map((b) => { const p = PB.find((x) => x.n === b.n); return { ...b, pinc: p ? p.inc : null, ptr: p ? p.tr : null, pdays: p ? p.days : 0 }; }), gone: PB.filter((p) => !BR.find((b) => b.n === p.n)).map((p) => p.n) });
     }
     let d = url.searchParams.get('d'); if (!d || !DAY.test(d)) d = idx[0] || kwDay();
