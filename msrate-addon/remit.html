@@ -413,7 +413,7 @@
     sl.push({ ic: '✅', h: t('Recommendations', 'التوصيات'), body: `<ol class="pr">${rec.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>`, txt: rec.map((x) => '✅ ' + x) });
     return sl;
   }
-  const presHtml = (sl, P) => `<div class="card pres"><div class="ch"><h2>🎯 ${t('Financial presentation', 'العرض المالي')} · ${rg(P.from, P.to)}</h2><span style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn" id="ppdf">🖨 PDF</button><button class="btn" id="pimg">🖼 ${t('Pictures', 'صور')}</button><button class="btn n" id="pshow" style="background:#1d3a9a;color:#fff">▶ ${t('Present', 'عرض')}</button></span></div>
+  const presHtml = (sl, P) => `<div class="card pres"><div class="ch"><h2>🎯 ${t('Financial presentation', 'العرض المالي')} · ${rg(P.from, P.to)}</h2><span style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn" id="pfile" style="background:#16a34a;color:#fff">📤 ${t('Share as one file (PDF)', 'مشاركة كملف واحد (PDF)')}</button><button class="btn" id="ppdf">🖨 ${t('Print', 'طباعة')}</button><button class="btn n" id="pshow" style="background:#1d3a9a;color:#fff">▶ ${t('Present', 'عرض')}</button></span></div>
     <div class="psg">${sl.map((s, i) => `<div class="pc"><div class="ph"><span>${s.ic}</span>${s.h}<i>${i + 1}/${sl.length}</i></div>${s.big ? `<div class="pb">${s.big}</div><div class="pn" style="margin:0 0 8px">${s.sub}</div>` : ''}${s.body}</div>`).join('')}</div></div>`;
   function presShow(sl, P) {   // full screen, one slide at a time
     let i = 0; const ov = document.createElement('div'); ov.className = 'pfs'; document.body.appendChild(ov);
@@ -434,20 +434,37 @@
       <script>window.onload=()=>setTimeout(()=>window.print(),400)<\/script></body></html>`); w.document.close();
   }
   // 🖼 a picture of each slide (drawn from the page itself), shared together or downloaded
-  async function presImgs(sl, P, btn) {
-    const old = btn.innerHTML; btn.disabled = true; btn.innerHTML = `<span class="spin"></span>`; const css = [...document.querySelectorAll('style')].map((x) => x.textContent).join('\n'), files = [];
-    try { for (let i = 0; i < sl.length; i++) { const s = sl[i], box = document.createElement('div');
-        box.setAttribute('dir', AR ? 'rtl' : 'ltr'); box.style.cssText = 'position:fixed;left:-20000px;top:0;width:1080px;padding:30px;box-sizing:border-box;background:linear-gradient(135deg,#0b2260,#13306f);font-family:Cairo,Tahoma,sans-serif';
-        box.innerHTML = `<style>${css}</style><div class="pft" style="display:flex;justify-content:space-between;color:#c9d6f3;font-weight:800;font-size:16px;margin-bottom:14px"><span>MS · ${t('Remittance results', 'نتائج الحوالات')} · ${rg(P.from, P.to)}</span><span>\u2066${i + 1} / ${sl.length}\u2069</span></div><div class="pc big" style="zoom:1.25"><div class="ph"><span>${s.ic}</span>${s.h}</div>${s.big ? `<div class="pb">${s.big}</div><div class="pn" style="margin:0 0 14px">${s.sub}</div>` : ''}${s.body}</div>`;
+  async function slideCanvases(sl, P) {
+    const css = [...document.querySelectorAll('style')].map((x) => x.textContent).join('\n'), out = [];
+    for (let i = 0; i < sl.length; i++) { const s = sl[i], box = document.createElement('div');
+        box.setAttribute('dir', AR ? 'rtl' : 'ltr'); box.style.cssText = 'position:fixed;left:-20000px;top:0;width:864px;padding:24px;box-sizing:border-box;background:linear-gradient(135deg,#0b2260,#13306f);font-family:Cairo,Tahoma,sans-serif';
+        box.className = 'kxsnap'; box.innerHTML = `<style>${css}\n.kxsnap,.kxsnap *{font-family:Arial,Tahoma,sans-serif!important}</style><div class="pft" style="display:flex;justify-content:space-between;color:#c9d6f3;font-weight:800;font-size:16px;margin-bottom:14px"><span>MS · ${t('Remittance results', 'نتائج الحوالات')} · ${rg(P.from, P.to)}</span><span>\u2066${i + 1} / ${sl.length}\u2069</span></div><div class="pc big" style="zoom:1"><div class="ph"><span>${s.ic}</span>${s.h}</div>${s.big ? `<div class="pb">${s.big}</div><div class="pn" style="margin:0 0 14px">${s.sub}</div>` : ''}${s.body}</div>`;
         document.body.appendChild(box); const h = Math.ceil(box.getBoundingClientRect().height); const xml = new XMLSerializer().serializeToString(box); box.remove();
-        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="${h}"><foreignObject x="0" y="0" width="1080" height="${h}">${xml.replace(/left:\s*-20000px;?/, 'left:0;')}</foreignObject></svg>`;
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="864" height="${h}"><foreignObject x="0" y="0" width="864" height="${h}">${xml.replace(/left:\s*-20000px;?/, 'left:0;')}</foreignObject></svg>`;
         const img = new Image(); await new Promise((ok, no) => { img.onload = ok; img.onerror = () => no(new Error('draw')); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); });
-        const cv = document.createElement('canvas'); cv.width = 2160; cv.height = h * 2; const g = cv.getContext('2d'); g.fillStyle = '#13306f'; g.fillRect(0, 0, cv.width, cv.height); g.scale(2, 2); g.drawImage(img, 0, 0);
-        const blob = await new Promise((ok) => cv.toBlob(ok, 'image/png')); if (!blob) throw new Error('draw'); files.push(new File([blob], `slide-${i + 1}-${P.from}.png`, { type: 'image/png' })); }
-      if (navigator.canShare && navigator.canShare({ files })) await navigator.share({ files, title: t('Financial presentation', 'العرض المالي') }).catch(() => {});
-      else files.forEach((f, i) => setTimeout(() => { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); }, i * 350));
-      toast(`${files.length} ${t('pictures ready', 'صور جاهزة')}`);
-    } catch (e) { alert(t('This browser could not draw the pictures. Use PDF instead.', 'هالمتصفح ما قدر يرسم الصور. استخدم PDF بدالها.')); }
+        const cv = document.createElement('canvas'); cv.width = 2160; cv.height = Math.round(h * 2.5); const g = cv.getContext('2d'); g.fillStyle = '#13306f'; g.fillRect(0, 0, cv.width, cv.height); g.scale(2.5, 2.5); g.drawImage(img, 0, 0);
+        out.push(cv); }
+    return out;
+  }
+  // 📄 a real PDF file from JPEG pages (no library): one slide a page
+  async function pdfOf(cvs) {
+    const enc = new TextEncoder(), parts = [], offs = []; let len = 0; const push = (x) => { const b = typeof x === 'string' ? enc.encode(x) : x; parts.push(b); len += b.length; };
+    const n = cvs.length, PW = 842; push('%PDF-1.4\n'); const at = (id) => { offs[id] = len; push(`${id} 0 obj\n`); };
+    at(1); push('<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+    at(2); push(`<< /Type /Pages /Count ${n} /Kids [${cvs.map((_, i) => `${3 + 3 * i} 0 R`).join(' ')}] >>\nendobj\n`);
+    for (let i = 0; i < n; i++) { const cv = cvs[i], jb = new Uint8Array(await (await new Promise((ok) => cv.toBlob(ok, 'image/jpeg', 0.86))).arrayBuffer()), ph = +(PW * cv.height / cv.width).toFixed(2), pg = 3 + 3 * i, im = pg + 1, ct = pg + 2, cs = `q ${PW} 0 0 ${ph} 0 0 cm /Im0 Do Q`;
+      at(pg); push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PW} ${ph}] /Resources << /XObject << /Im0 ${im} 0 R >> >> /Contents ${ct} 0 R >>\nendobj\n`);
+      at(im); push(`<< /Type /XObject /Subtype /Image /Width ${cv.width} /Height ${cv.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jb.length} >>\nstream\n`); push(jb); push('\nendstream\nendobj\n');
+      at(ct); push(`<< /Length ${cs.length} >>\nstream\n${cs}\nendstream\nendobj\n`); }
+    const xref = len, total = 3 + 3 * n; push(`xref\n0 ${total}\n0000000000 65535 f \n` + Array.from({ length: total - 1 }, (_, k) => String(offs[k + 1]).padStart(10, '0') + ' 00000 n \n').join('') + `trailer\n<< /Size ${total} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
+    return new Blob(parts, { type: 'application/pdf' });
+  }
+  async function presFile(sl, P, btn) {
+    const old = btn.innerHTML; btn.disabled = true; btn.innerHTML = `<span class="spin"></span> ${t('Making the file…', 'جاري تجهيز الملف…')}`;
+    try { const f = new File([await pdfOf(await slideCanvases(sl, P))], `presentation-${P.from}_${P.to}.pdf`, { type: 'application/pdf' });
+      if (navigator.canShare && navigator.canShare({ files: [f] })) await navigator.share({ files: [f], title: t('Financial presentation', 'العرض المالي') }).catch(() => {});
+      else { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); toast(t('The PDF is downloaded: attach it in WhatsApp.', 'انحفظ ملف PDF: أرفقه في الواتساب.')); }
+    } catch (e) { alert(t('This browser could not make the file. Use Print and save as PDF.', 'هالمتصفح ما قدر يسوي الملف. استخدم «طباعة» واحفظه PDF.')); }
     btn.disabled = false; btn.innerHTML = old;
   }
   // 🏢 a branch page: the branch across the saved periods and months
@@ -467,7 +484,7 @@
     if (!e.target.closest('#pmenu') && $('pmenu')) $('pmenu').hidden = true;
     const br = e.target.closest('[data-brn]'); if (br && !e.target.closest('.pfs')) { branchWin(br.dataset.brn); return; }
     const id = e.target.closest('button') && e.target.closest('button').id; if (!PRES.length || !PRES_D) return;
-    if (id === 'pshow') presShow(PRES, PRES_D); else if (id === 'ppdf') presPdf(PRES, PRES_D); else if (id === 'pimg') presImgs(PRES, PRES_D, e.target.closest('button'));
+    if (id === 'pshow') presShow(PRES, PRES_D); else if (id === 'ppdf') presPdf(PRES, PRES_D); else if (id === 'pfile') presFile(PRES, PRES_D, e.target.closest('button'));
   });
 
   // ---------- 📆 period view ----------
@@ -585,18 +602,18 @@
   // ---------- top bar ----------
   function drawBar() {
     if (!RMODE) { const T = { day: [t('Daily remittance results', 'النتائج اليومية للحوالات'), t('Daily results', 'النتائج اليومية')], week: [t('Weekly remittance results', 'النتائج الأسبوعية للحوالات'), t('Weekly results', 'النتائج الأسبوعية')], month: [t('Monthly remittance results', 'النتائج الشهرية للحوالات'), t('Monthly results', 'النتائج الشهرية')], period: [t('Remittance results by period', 'نتائج الحوالات حسب الفترة'), t('Period results', 'نتائج الفترة')] }[VIEW]; $('h1').textContent = T[0]; document.title = T[1] + ' — MS Rate'; }
-    const HAS = VIEW === 'day' ? !!(D && D.day) : VIEW === 'week' ? !!(W && W.days && W.days.length) : VIEW === 'period' ? !!(P && P.id) : false;
+    const HAS = VIEW === 'day' ? !!(D && D.day) : VIEW === 'week' ? !!(W && W.days && W.days.length) : VIEW === 'period' ? !!(P && P.id) : !!(M && M.days && M.days.length);
     const b = $('bar'), idx = (D && D.idx) || [];
     b.innerHTML = `<div class="seg" ${RMODE ? 'hidden' : ''}><button data-v="day" class="${VIEW === 'day' ? 'on' : ''}">${t('Day', 'اليوم')}</button><button data-v="week" class="${VIEW === 'week' ? 'on' : ''}">${t('Week', 'الأسبوع')}</button><button data-v="month" class="${VIEW === 'month' ? 'on' : ''}">${t('Month', 'الشهر')}</button><button data-v="period" class="${VIEW === 'period' ? 'on' : ''}">📆 ${t('Period', 'الفترة')}</button></div>
       ${VIEW === 'day' ? `<select class="in" id="dSel">${(idx.includes(CUR_D) || !CUR_D ? idx : [CUR_D, ...idx]).map((d) => `<option value="${d}" ${d === CUR_D ? 'selected' : ''}>${wd(d)} ${dd(d)}</option>`).join('') || `<option>—</option>`}</select>`
         : VIEW === 'period' ? `<select class="in" id="pSel">${((P && P.list) || []).map((x) => `<option value="${x.id}" ${x.id === CUR_P ? 'selected' : ''}>${rg(x.from, x.to)} · ${x.days} ${t('days', 'يوم')}</option>`).join('') || `<option>—</option>`}</select>`
         : VIEW === 'week' ? `<select class="in" id="wSel">${[...new Set([CUR_W, ...((W && W.weeks) || [])])].filter(Boolean).sort().reverse().map((w) => `<option value="${w}" ${w === CUR_W ? 'selected' : ''}>${rg(w, addD(w, 6))}</option>`).join('')}</select>`
         : `<select class="in" id="mSel">${[...new Set([CUR_M, ...((M && M.months) || [])])].sort().reverse().map((m) => `<option value="${m}" ${m === CUR_M ? 'selected' : ''}>${mm(m)}</option>`).join('')}</select>`}
-      ${VIEW !== 'month' && HAS ? `<span style="position:relative"><button class="btn" id="post" style="background:#16a34a;color:#fff">📷 Post / WhatsApp</button><div class="pmenu" id="pmenu" hidden></div></span>` : ''}
+      ${HAS ? `<span style="position:relative"><button class="btn" id="post" style="background:#16a34a;color:#fff">📷 Post / WhatsApp</button><div class="pmenu" id="pmenu" hidden></div></span>` : ''}
       <button class="btn w" id="ent">📥 ${VIEW === 'period' ? t('Enter a period', 'إدخال فترة') : t('Enter a day', 'إدخال يوم')}</button>${VIEW === 'period' ? `<button class="btn n" id="pcmp" style="background:#1d3a9a;color:#fff">⚖ ${t('Compare two periods', 'مقارنة فترتين')}</button>` : ''}${VIEW === 'period' && P && P.id ? `<button class="btn" id="pedt">✏ ${t('Edit', 'تعديل')}</button><button class="btn r" id="pdel">🗑</button>` : ''}<button class="btn" id="bell" title="${t('Reminders and alerts', 'التذكير والتنبيهات')}">🔔</button>${VIEW === 'day' && D && D.day ? `<button class="btn" id="edt">✏ ${t('Edit', 'تعديل')}</button><button class="btn r" id="del">🗑</button>` : ''}`;
     b.querySelectorAll('[data-v]').forEach((x) => (x.onclick = () => { VIEW = x.dataset.v; go(); }));
     if ($('dSel')) $('dSel').onchange = (e) => { CUR_D = e.target.value; go(); }; if ($('mSel')) $('mSel').onchange = (e) => { CUR_M = e.target.value; go(); }; if ($('wSel')) $('wSel').onchange = (e) => { CUR_W = e.target.value; go(); }; $('bell').onclick = () => bell();
-    if ($('post')) $('post').onclick = (e) => { e.stopPropagation(); const m = $('pmenu'), ids = VIEW === 'day' ? ['pic', 'wa', 'cp'] : VIEW === 'week' ? ['wpic', 'wwa'] : ['ppic', 'pwa', 'pcp'], L = { pic: '🖼 ' + t('Picture', 'الصورة'), wpic: '🖼 ' + t('Picture', 'الصورة'), ppic: '🖼 ' + t('Picture', 'الصورة'), wa: '🟢 ' + t('WhatsApp text', 'نص واتساب'), wwa: '🟢 ' + t('WhatsApp text', 'نص واتساب'), pwa: '🟢 ' + t('WhatsApp text', 'نص واتساب'), cp: '📋 ' + t('Copy text', 'انسخ النص'), pcp: '📋 ' + t('Copy text', 'انسخ النص') };
+    if ($('post')) $('post').onclick = (e) => { e.stopPropagation(); const m = $('pmenu'), ids = VIEW === 'day' ? ['pic', 'wa', 'cp'] : VIEW === 'week' ? ['pfile', 'wpic', 'wwa'] : VIEW === 'month' ? ['pfile'] : ['pfile', 'ppic', 'pwa', 'pcp'], L = { pfile: '📄 ' + t('Presentation as one file (PDF)', 'العرض كملف واحد (PDF)'), pic: '🖼 ' + t('Picture', 'الصورة'), wpic: '🖼 ' + t('Picture', 'الصورة'), ppic: '🖼 ' + t('Picture', 'الصورة'), wa: '🟢 ' + t('WhatsApp text', 'نص واتساب'), wwa: '🟢 ' + t('WhatsApp text', 'نص واتساب'), pwa: '🟢 ' + t('WhatsApp text', 'نص واتساب'), cp: '📋 ' + t('Copy text', 'انسخ النص'), pcp: '📋 ' + t('Copy text', 'انسخ النص') };
       if (!m.hidden) { m.hidden = true; return; } const ok = ids.filter((i) => $(i)); if (!ok.length) return toast(t('Nothing to send yet', 'ما فيه شي ينرسل بعد'));
       m.innerHTML = ok.map((i) => `<button data-go="${i}">${L[i]}</button>`).join(''); m.hidden = false; m.querySelectorAll('[data-go]').forEach((b) => (b.onclick = () => { m.hidden = true; $(b.dataset.go).click(); })); };
     $('ent').onclick = () => (VIEW === 'period' ? entry(addD(today(), -30), null, addD(today(), -1)) : entry());
