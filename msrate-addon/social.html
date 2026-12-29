@@ -61,21 +61,30 @@
   .closed{background:#fee2e2;color:#991b1b;border-radius:12px;padding:10px 14px;font-weight:800;font-size:13px;margin-bottom:12px}
   .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#0c1d55;color:#fff;padding:10px 18px;border-radius:12px;font-weight:800;z-index:60}
   @media (max-width:900px){ .grid{grid-template-columns:1fr} .tg{grid-template-columns:1fr} }
-  /* compact */
-  main{max-width:1060px;padding:18px 18px 50px} h1{font-size:22px;margin:4px 0 2px} .sub{font-size:12.5px} .top{margin-bottom:10px}
-  .acc{margin-bottom:10px} .acc span{padding:3px 9px;font-size:11.5px}
-  .grid{grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:12px} .card{padding:14px;border-radius:14px} .card h2{font-size:15px;margin-bottom:10px}
-  .drop{min-height:112px;border-radius:12px;padding:10px;flex-direction:row;gap:12px} .drop>div{font-size:24px!important} .drop b{font-size:13.5px;display:block} .drop span{font-size:11.5px}
-  .drop .dt{text-align:start} .drop img,.drop video{max-height:220px}
-  label.f{margin:10px 0 5px;font-size:11.5px} textarea{min-height:64px;font-size:13px;padding:8px 10px;border-radius:10px} .cnt{font-size:10.5px;margin-top:-2px}
-  .tg{grid-template-columns:repeat(4,1fr);gap:6px} .tg button{padding:7px 8px;gap:7px;font-size:12px;border-radius:10px;flex-direction:column;align-items:center;text-align:center;position:relative}
-  .tg button i{width:24px;height:24px;border-radius:7px;font-size:12px} .tg button small{font-size:10px}
-  .tg button.on::after{position:absolute;top:4px;inset-inline-end:6px;margin:0;font-size:11px}
-  .row2{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px} .row2 .lbl{font-size:11.5px;font-weight:800;color:#5b6b8c}
-  .seg button{padding:4px 11px;font-size:12px} .when input{height:32px;font-size:12px;padding:0 8px} .row2 .btn{height:34px;margin-inline-start:auto}
-  .go{margin-top:6px} .go .msg{font-size:12px} .warn{font-size:11.5px;padding:6px 10px;margin-top:8px}
-  .oo{height:34px;font-size:12px;padding:0 14px 0 5px;gap:8px} .oo i{width:24px;height:24px}
-  .job{grid-template-columns:48px 1fr;gap:10px;padding:9px 0} .th{width:48px;height:48px;font-size:18px} .job .cap{font-size:12.5px} .chip{font-size:10.5px;padding:1px 7px}
+  .acc span{display:inline-flex;align-items:center;gap:6px} .acc i{width:20px;height:20px;border-radius:6px;display:grid;place-items:center;font-style:normal} .acc i svg{width:12px;height:12px} .acc .fb{border-radius:50%}
+  .tg .fb{border-radius:50%}
+  .acc span{padding:4px 5px 4px 6px!important;gap:7px!important}
+  .sw{display:inline-flex;align-items:center;gap:5px;height:22px;border-radius:999px;border:0;padding:0 3px 0 8px;font:inherit;font-size:10px;font-weight:900;cursor:pointer;background:#fecaca;color:#991b1b;margin-inline-start:4px}
+  .sw i{width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25)} .sw.on{background:#16a34a;color:#fff} .sw:not(.on){flex-direction:row-reverse;padding:0 8px 0 3px}
+  .acc em{font-style:normal;font-size:10px;font-weight:900;border-radius:999px;padding:1px 7px;background:#fecaca;color:#991b1b} .acc em.on{background:#16a34a;color:#fff}
+  /* medium size */
+  main{max-width:1140px;padding:22px 20px 56px} h1{font-size:26px;margin:4px 0 4px} .sub{font-size:13.5px} .top{margin-bottom:12px}
+  .acc{margin-bottom:14px;gap:10px} .acc span{padding:6px 8px 6px 8px!important;font-size:14px;border-radius:12px;gap:9px!important}
+  .acc i{width:28px!important;height:28px!important;border-radius:8px} .acc i svg{width:17px!important;height:17px!important}
+  .sw{height:26px;font-size:11px;padding:0 4px 0 10px} .sw i{width:19px;height:19px} .sw:not(.on){padding:0 10px 0 4px}
+  .grid{grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:16px} .card{padding:18px;border-radius:16px} .card h2{font-size:17px;margin-bottom:12px}
+  .drop{min-height:150px;border-radius:14px;padding:14px;flex-direction:row;gap:14px} .drop b{font-size:15px;display:block;margin-bottom:4px} .drop span{font-size:12.5px}
+  .drop .dt{text-align:start} .drop img,.drop video{max-height:260px}
+  label.f{margin:14px 0 6px;font-size:12.5px} textarea{min-height:86px;font-size:14px;padding:10px 12px;border-radius:12px} .cnt{font-size:11.5px}
+  .tg{grid-template-columns:repeat(4,1fr);gap:8px} .tg button{padding:12px 8px;gap:8px;font-size:13.5px;border-radius:12px;flex-direction:column;align-items:center;text-align:center;position:relative}
+  .tg button i{width:38px;height:38px;border-radius:11px} .tg button i svg{width:22px;height:22px} .tg button small{font-size:11px}
+  .tg button.on::after{position:absolute;top:6px;inset-inline-end:8px;margin:0;font-size:13px}
+  .row2{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:16px} .row2 .lbl{font-size:12.5px;font-weight:800;color:#5b6b8c}
+  .seg button{padding:6px 14px;font-size:13px} .when input{height:38px;font-size:13px} .row2 .btn{height:42px;padding:0 20px;font-size:14px;margin-inline-start:auto}
+  .go{margin-top:8px} .warn{font-size:12.5px}
+  .oo{height:40px;font-size:13px;padding:0 16px 0 6px} .oo i{width:28px;height:28px}
+  .job{grid-template-columns:60px 1fr;gap:12px;padding:12px 0} .th{width:60px;height:60px;font-size:22px} .job .cap{font-size:13.5px} .chip{font-size:11.5px;padding:2px 8px}
+  .fb{background:#1877f2!important} .ig{background:radial-gradient(circle at 30% 107%,#fdf497 0%,#fdf497 5%,#fd5949 45%,#d6249f 60%,#285AEB 90%)!important}
   @media (max-width:900px){ .tg{grid-template-columns:repeat(2,1fr)} }
 </style>
 </head>
@@ -121,16 +130,18 @@
   $('eb').textContent = t('MARKET'); $('h1').textContent = t('Social'); $('sub').textContent = t('subTx'); $('hh').textContent = t('History'); document.title = t('Social') + ' — MS Rate';
 
   let D = null, F = null, BLOB = null, DUR = 0, RATIO = 1, LATER = false; const TO = { fbPost: true, fbStory: false, igPost: true, igStory: false };
+  const FBI = '<svg viewBox="0 0 24 24" width="20" height="20" fill="#fff" aria-hidden="true"><path d="M14.2 24v-9.3h3.1l.5-3.7h-3.6V8.7c0-1.1.3-1.8 1.8-1.8h1.9V3.6c-.3 0-1.5-.1-2.8-.1-2.8 0-4.7 1.7-4.7 4.8V11H7.3v3.7h3.1V24z"/></svg>';
+  const IGI = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1.2" fill="#fff" stroke="none"/></svg>';
   const TG = [['fbPost', 'fb', 'f', 'Facebook post', 'on the page'], ['fbStory', 'fb', 'f', 'Facebook story', '24 hours'], ['igPost', 'ig', '◎', 'Instagram post', 'video → Reel'], ['igStory', 'ig', '◎', 'Instagram story', '24 hours']];
 
   function drawNew() {
-    const c = D.cfg, hasFb = !!(c.on && c.page && c.hasTok), hasIg = !!(c.on && c.ig && c.hasTok);
+    const c = D.cfg, hasFb = !!(c.on && c.fbOn && c.page && c.hasTok), hasIg = !!(c.on && c.igOn && c.ig && c.hasTok);
     $('new').innerHTML = `<h2>📤 ${t('New post')}</h2>${c.on ? '' : `<div class="closed">⛔ ${t('closedTx')}</div>`}
       <div class="drop" id="drop">${F ? (F.kind === 'video' ? `<video src="${F.url}" controls muted playsinline></video>` : `<img src="${F.url}" alt="">`) + '<button class="x" id="fx" type="button">✕</button>' : `<div style="font-size:24px">🖼🎬</div><div class="dt"><b>${t('Drop a picture or a video here')}</b><span>${t('or click to choose · JPG, PNG, MP4, MOV · up to 25 MB')}</span></div>`}</div>
       <input type="file" id="fi" accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime" hidden>
       <div class="meta" id="fm">${F ? `<span>${F.kind === 'video' ? '🎬' : '🖼'} ${esc(F.name)}</span><span>${(F.size / 1048576).toFixed(1)} MB</span>${DUR ? `<span>⏱ ${Math.round(DUR)}s</span>` : ''}${F.from ? `<span>📌 ${t('From the picture')}</span>` : ''}` : ''}</div>
       <label class="f">${t('Caption')}</label><textarea id="cap" maxlength="2200" placeholder="${t('Write the text…')}">${esc($('cap') ? $('cap').value : '')}</textarea><div class="cnt" id="cc"></div>
-      <label class="f">${t('Where to publish')}</label><div class="tg">${TG.map(([k, c2, ic, l, s]) => { const dis = c2 === 'fb' ? !hasFb : !hasIg; return `<button type="button" data-to="${k}" class="${TO[k] && !dis ? 'on' : ''}" ${dis ? 'disabled title="' + t('Not connected') + '"' : ''}><i class="${c2}">${ic}</i><span>${t(l)}<small>${dis ? (c.on ? t('Not connected') : 'CLOSED') : t(s)}</small></span></button>`; }).join('')}</div>
+      <label class="f">${t('Where to publish')}</label><div class="tg">${TG.map(([k, c2, ic, l, s]) => { const dis = c2 === 'fb' ? !hasFb : !hasIg; return `<button type="button" data-to="${k}" class="${TO[k] && !dis ? 'on' : ''}" ${dis ? 'disabled title="' + t('Not connected') + '"' : ''}><i class="${c2}">${c2 === 'fb' ? FBI : IGI}</i><span>${t(l)}<small>${dis ? (!c.on ? 'CLOSED' : (c2 === 'fb' ? !c.fbOn : !c.igOn) ? 'OFF' : t('Not connected')) : t(s)}</small></span></button>`; }).join('')}</div>
       <div class="row2"><span class="lbl">${t('When')}</span><div class="when"><div class="seg"><button type="button" data-w="0" class="${LATER ? '' : 'on'}">${t('Now')}</button><button type="button" data-w="1" class="${LATER ? 'on' : ''}">${t('Later')}</button></div>
         <span id="wl" ${LATER ? '' : 'hidden'}><input type="date" id="wd"> <input type="time" id="wt" step="300"></span></div><button class="btn g" id="pub" type="button" ${c.on ? '' : 'disabled'}>${LATER ? '🗓 ' + t('Schedule') : '🚀 ' + t('Publish')}</button></div>
       <div class="warn" id="wn"></div><div class="bar" id="pb" hidden><i></i></div>
@@ -202,7 +213,10 @@
     if (r) { r.disabled = true; try { await post({ act: 'retry', id: r.dataset.retry }); load(); } catch (x) { toast(x.message); r.disabled = false; } } });
 
   function drawAcc() { const c = D.cfg;
-    $('acc').innerHTML = `<span class="${c.page && c.hasTok ? 'ok' : 'no'}">f ${c.pageName ? esc(c.pageName) : t('Facebook post').split(' ')[0] + ' · ' + t('Not connected')}</span><span class="${c.ig && c.hasTok ? 'ok' : 'no'}">◎ ${c.igName ? '@' + esc(c.igName) : 'Instagram · ' + t('Not connected')}</span>`;
+    const sw = (w, on, ok) => D.admin && ok ? `<button class="sw ${on ? 'on' : ''}" data-sw="${w}" type="button" title="${on ? 'ON' : 'OFF'}"><b>${on ? 'ON' : 'OFF'}</b><i></i></button>` : `<em class="${on ? 'on' : ''}">${on ? 'ON' : 'OFF'}</em>`;
+    $('acc').innerHTML = `<span class="${c.page && c.hasTok && c.fbOn && c.on ? 'ok' : 'no'}"><i class="fb">${FBI}</i>${c.pageName ? esc(c.pageName) : 'Facebook · ' + t('Not connected')}${sw('fb', c.fbOn, c.page && c.hasTok)}</span><span class="${c.ig && c.hasTok && c.igOn && c.on ? 'ok' : 'no'}"><i class="ig">${IGI}</i>${c.igName ? '@' + esc(c.igName) : 'Instagram · ' + t('Not connected')}${sw('ig', c.igOn, c.ig && c.hasTok)}</span>`;
+    document.querySelectorAll('[data-sw]').forEach((b) => (b.onclick = async () => { const w = b.dataset.sw, k = w + 'On'; b.disabled = true;
+      try { const j = await post({ act: 'onoff', which: w, on: !D.cfg[k] }); D.cfg[k] = j.on; drawAcc(); drawNew(); toast((w === 'fb' ? 'Facebook ' : 'Instagram ') + (j.on ? 'ON ✓' : 'OFF ✓')); } catch (x) { toast(x.message); b.disabled = false; } }));
     $('tbtn').innerHTML = D.admin ? `<button class="oo ${c.on ? 'on' : ''}" id="oo" type="button"><i></i><b>${c.on ? 'OPEN' : 'CLOSED'}</b></button>` : `<span class="oo ${c.on ? 'on' : ''}"><i></i><b>${c.on ? 'OPEN' : 'CLOSED'}</b></span>`; if ($('oo') && $('oo').tagName === 'BUTTON') $('oo').onclick = onoff; }
   async function onoff() { const b = $('oo'); b.disabled = true;
     try { const j = await post({ act: 'onoff', on: !D.cfg.on }); D.cfg.on = j.on; drawAcc(); drawNew(); toast(j.on ? 'OPEN ✓' : 'CLOSED ✓'); } catch (x) { toast(x.message); b.disabled = false; } }

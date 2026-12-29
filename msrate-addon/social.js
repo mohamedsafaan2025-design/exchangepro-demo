@@ -14,7 +14,7 @@ const rid = (n = 24) => { const a = new Uint8Array(n); crypto.getRandomValues(a)
 const ownOf = async (env, co) => P(await kvGet(env, `x:soc:cfg:${co}`), {});
 // 🔗 the Facebook / Instagram link the system already has (co:<co>:social:cfg, used for the rate posts): the key stays on the server
 const cfgOf = async (env, co) => { const o = await ownOf(env, co), m = P(await kvGet(env, `co:${co}:social:cfg`), {});
-  return { ...o, on: o.on !== false, page: String(m.page || '').replace(/\D/g, ''), ig: String(m.igId || '').replace(/\D/g, ''), tok: m.pageToken || m.token || '', pageName: m.pageName || '', igName: m.igName || '' }; };
+  return { ...o, on: o.on !== false, fbOn: o.fbOn !== false, igOn: o.igOn !== false, page: String(m.page || '').replace(/\D/g, ''), ig: String(m.igId || '').replace(/\D/g, ''), tok: m.pageToken || m.token || '', pageName: m.pageName || '', igName: m.igName || '' }; };
 const jobsOf = async (env, co) => P(await kvGet(env, `x:soc:jobs:${co}`), []);
 const jobsSave = (env, co, L) => kvPut(env, `x:soc:jobs:${co}`, L.slice(-300));
 export const canSocial = async (env, me) => !!me && (me.admin || ((await ownOf(env, me.co || '1001')).users || []).includes(me.u));
@@ -61,6 +61,7 @@ async function step(key, T, job, cfg, mediaUrl) {
 async function runJob(env, co, job, cfg, origin) {
   const url = `${origin || cfg.origin || ''}/sm/${job.media.id}.${job.media.ext}`;
   for (const k of TG) { const T = job.t[k]; if (!T || T.st === 'ok' || T.st === 'err') continue;
+    if ((k.startsWith('fb') && cfg.fbOn === false) || (k.startsWith('ig') && cfg.igOn === false)) continue;   // that account is OFF: it waits
     try { job.t[k] = await step(k, { ...T }, job, cfg, url); }
     catch (e) { const n = (T.n || 0) + 1; job.t[k] = n >= 3 || !/temporar|try again|timeout|rate limit|unexpected/i.test(e.message) ? { ...T, st: 'err', err: String(e.message).slice(0, 300), n } : { ...T, st: 'work', n, last: String(e.message).slice(0, 200) }; }
     if (job.t[k].st === 'work' && (job.t[k].n || 0) > 25) job.t[k] = { ...job.t[k], st: 'err', err: 'Meta took too long to process the file' };
@@ -84,7 +85,7 @@ export async function socialApi(req, env, me, url) {
   const cfg = await cfgOf(env, co);
   if (req.method === 'GET') {
     const jobs = (await jobsOf(env, co)).slice(-60).reverse();
-    return J({ cfg: { page: !!cfg.page, ig: !!cfg.ig, pageName: cfg.pageName, igName: cfg.igName, hasTok: !!cfg.tok, on: cfg.on, onBy: cfg.by || '', onAt: cfg.at || null },
+    return J({ cfg: { page: !!cfg.page, ig: !!cfg.ig, pageName: cfg.pageName, igName: cfg.igName, hasTok: !!cfg.tok, on: cfg.on, fbOn: cfg.fbOn, igOn: cfg.igOn, onBy: cfg.by || '', onAt: cfg.at || null },
       jobs, admin: !!me.admin, now: Date.now() });
   }
   if (url.searchParams.get('up') === '1') {
@@ -101,13 +102,16 @@ export async function socialApi(req, env, me, url) {
   const b = await req.json().catch(() => ({}));
   if (b.act === 'onoff') {
     if (!me.admin) return J({ error: 'Only the admin' }, 403);
-    const o = await ownOf(env, co); await kvPut(env, `x:soc:cfg:${co}`, { ...o, on: !!b.on, by: me.name || me.u, at: Date.now(), origin: url.origin });
-    return J({ ok: true, on: !!b.on });
+    const o = await ownOf(env, co), f = b.which === 'fb' ? 'fbOn' : b.which === 'ig' ? 'igOn' : 'on';
+    await kvPut(env, `x:soc:cfg:${co}`, { ...o, [f]: !!b.on, by: me.name || me.u, at: Date.now(), origin: url.origin });
+    return J({ ok: true, which: f, on: !!b.on });
   }
   if (b.act === 'post') {
     const m = b.media || {}; if (!/^[a-z2-9]{24}$/.test(m.id || '') || !['image', 'video'].includes(m.kind) || !['jpg', 'mp4', 'mov'].includes(m.ext)) return J({ error: 'Upload the file first' }, 400);
     const t = {}; for (const k of TG) if (b.to && b.to[k]) t[k] = { st: 'wait' };
     if (!Object.keys(t).length) return J({ error: 'Pick where to publish' }, 400);
+    if ((t.fbPost || t.fbStory) && !cfg.fbOn) return J({ error: 'Facebook is OFF' }, 400);
+    if ((t.igPost || t.igStory) && !cfg.igOn) return J({ error: 'Instagram is OFF' }, 400);
     if ((t.fbPost || t.fbStory) && !cfg.page) return J({ error: 'The Facebook page is not linked' }, 400);
     if ((t.igPost || t.igStory) && !cfg.ig) return J({ error: 'The Instagram account is not linked' }, 400);
     if (!cfg.on) return J({ error: 'Social is closed. Press OPEN first' }, 400);
