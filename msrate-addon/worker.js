@@ -513,7 +513,7 @@ const MAIN = {
         if (!me.ok) return Response.redirect(url.origin + '/', 302);
         return await htmlPage(req, withTabs(SCHED_PAGE, 'schedule', me));
       }
-      const sa = path.match(/^\/api\/x\/sched-admin(?:\/(save|link|pin|plink|unbind|week|card|range|report|wod|brcfg|log|holidays|lend|elinks|otok|bal|balopen|team|lp|conv|close|req|trend|ann|att|docs|estat|phones|desk|draftwk))?$/);
+      const sa = path.match(/^\/api\/x\/sched-admin(?:\/(save|link|pin|plink|unbind|week|card|range|report|wod|brcfg|log|holidays|lend|elinks|otok|bal|balopen|adj|team|lp|conv|close|req|trend|ann|att|docs|estat|phones|desk|draftwk))?$/);
       if (sa) {
         if (req.method === 'POST') { const o = req.headers.get('Origin'); if (o && o !== url.origin) return json({ error: 'Bad origin' }, 403); }
         const me = await whoAmI(req);

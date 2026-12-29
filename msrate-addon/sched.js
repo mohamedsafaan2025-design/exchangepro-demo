@@ -225,6 +225,7 @@ export async function personalApi(env, req, url, tok) {
   const brs = await branches(env, L.co), b = brs.find((x) => x.id === who.br);
   if (!b) return json({ error: 'Branch not found.' }, 404);
   if (url.searchParams.get('bal') === '1') return balApi(env, req, L.co, b.id, who.name);
+  if (url.searchParams.get('adj') === '1' && req.method === 'POST') return adjApi(env, await req.json().catch(() => ({})), L.co, b.id, who.name, 'mgr');
   if (url.searchParams.get('lp') === '1') return lpLink(env, req, L.co, b.id, who.name);
   if (url.searchParams.get('ann') === '1') {
     if (req.method === 'GET') return json({ anns: await annFor(env, L.co, L.e, b.id) });
@@ -271,7 +272,7 @@ export async function personalApi(env, req, url, tok) {
     return json({ days, sheets: sheets.map((s) => ({ d: s.d, holiday: s.holiday, staff: s.staff.map((e) => ({ id: e.id, name: e.name, code: e.code, job: e.job, leave: !!e.leave, row: e.row, isWo: e.isWo, at: e.at, guest: e.guest })) })), shifts: shiftsOf(cfg), need: cfg.min || 2, min: addDays(today, -1), max: addDays(today, 14) });
   }
   const sheet = await day(env, L.co, d, b.id);
-  { const rbal = await runBal(env, L.co, sheet.staff, today); sheet.staff.forEach((e) => { const o = rbal[e.id]; if (o) { e.wo = o.wo; e.hrs = o.hrs; if (o.mo != null) { e.mo = o.mo; e.moT = o.moT; } } }); }
+  { const rbal = await runBal(env, L.co, sheet.staff, today); sheet.staff.forEach((e) => { const o = rbal[e.id]; if (o) { e.wo = o.wo; e.hrs = o.hrs; if (o.mo != null) { e.mo = o.mo; e.moT = o.moT; e.moN = o.moN; e.n = o.n; } } }); }
   const bn = Object.fromEntries(brs.map((x) => [x.id, x.name]));
   sheet.staff.forEach((e) => { if (e.at) e.atName = bn[e.at] || ''; if (e.guest) e.fromName = bn[e.br] || ''; if (e.newFrom) e.newFromName = bn[e.newFrom.br] || ''; delete e.br; });
   const cfg = (await brCfgAll(env, L.co))[b.id] || {};
@@ -293,11 +294,17 @@ async function balLocks(env, co) { try { return JSON.parse((await kvGet(env, `x:
 // further offs come off the pending days. What is left at month end is added to the pending days. Before M4_FROM: the weekly rule above.
 export const M4_FROM = '2027-01-01', M4_N = 4;
 const ymAdd = (m, k) => { const [y, mo] = m.split('-').map(Number), d = new Date(Date.UTC(y, mo - 1 + k, 1)); return d.toISOString().slice(0, 7); };
+// ✏ balance edits by the admin or the branch manager, any time: x:sched:adj:<co> → [{ id, e, k: 'wo'|'hrs'|'mo', v (change), d, by, at, from, why, was, to }]
+// 'mo' changes that month's allowance; days a month per employee: x:sched:m4n:<co> → { <emp>: n } (else M4_N)
+async function adjList(env, co) { try { const a = JSON.parse((await kvGet(env, `x:sched:adj:${co}`)) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+async function m4nMap(env, co) { try { return JSON.parse((await kvGet(env, `x:sched:m4n:${co}`)) || '{}') || {}; } catch (e) { return {}; } }
 export async function runBal(env, co, emps, upto) {
   const lk = await balLocks(env, co), def = (await kvGet(env, `x:sched:balfrom:${co}`)) || '', out = {}, from = {};
   for (const e of emps) { const u = lk[e.id] && lk[e.id].upto; from[e.id] = isDay(u) ? addDays(u, 1) : isDay(def) ? def : ''; out[e.id] = { wo: +e.wo || 0, hrs: +e.hrs || 0, wo0: +e.wo || 0, hrs0: +e.hrs || 0, from: from[e.id], exM: 0, due: 0, taken: 0 }; }
   const M4 = upto >= M4_FROM, lo = [...Object.values(from).filter(Boolean), ...(M4 ? [M4_FROM] : [])].sort()[0];
+  const [ADJ, M4N] = await Promise.all([adjList(env, co), m4nMap(env, co)]);
   const CV = await convList(env, co), applyConv = () => {
+    for (const a of ADJ) { const o = out[a.e]; if (!o || a.k === 'mo' || a.d > upto || (o.from && a.d < o.from)) continue; o[a.k] = Math.round((o[a.k] + a.v) * 100) / 100; }
     // ⏱→⏳ approved conversions dated from the counting start: hours leave the extra balance; to off days also adds days
     for (const c of CV) { const o = out[c.e]; if (!o || c.st !== 'ok' || c.d > upto || (o.from && c.d < o.from)) continue;
       o.hrs = Math.round((o.hrs - c.h) * 100) / 100; if (c.k === 'off') o.wo = Math.round((o.wo + c.days) * 100) / 100; o.conv = (o.conv || 0) + c.h; }
@@ -329,8 +336,9 @@ export async function runBal(env, co, emps, upto) {
     o.due = Math.floor(n / 7);
     let dl = 0; wk.forEach((c, k) => { dl += (k < o.due ? 1 - c : -Math.max(0, c - 1)); });
     let md = 0; const cm = upto.slice(0, 7);
-    if (M4) { for (let m = (start > M4_FROM ? start : M4_FROM).slice(0, 7); m <= cm; m = ymAdd(m, 1)) { const tk = mt[m] || 0; md += m < cm ? M4_N - tk : -Math.max(0, tk - M4_N); }
-      o.mo = Math.max(0, M4_N - (mt[cm] || 0)); o.moT = mt[cm] || 0; o.moN = M4_N; }
+    if (M4) { const NE = Number.isFinite(+M4N[e.id]) ? +M4N[e.id] : M4_N, allow = (m) => NE + ADJ.filter((a) => a.e === e.id && a.k === 'mo' && a.d.slice(0, 7) === m).reduce((s, a) => s + a.v, 0);
+      for (let m = (start > M4_FROM ? start : M4_FROM).slice(0, 7); m <= cm; m = ymAdd(m, 1)) { const tk = mt[m] || 0, al = allow(m); md += m < cm ? al - tk : -Math.max(0, tk - al); }
+      const al = allow(cm); o.moRaw = al - (mt[cm] || 0); o.mo = Math.max(0, o.moRaw); o.moT = mt[cm] || 0; o.moN = al; o.n = NE; }
     o.wo = Math.round((o.wo0 + dl + md) * 100) / 100;
     o.hrs = Math.round((o.hrs0 + o.exM / 60) * 100) / 100;
   }
@@ -565,6 +573,27 @@ async function reqBoard(env, co, br) {
   const N = (id) => { const e = nm[id] || {}; return { name: e.name || id, code: e.code || '', job: e.job || '' }; };
   return { reqs: reqs.map((r) => ({ ...r, who: N(r.e) })), swaps: swaps.map((s) => ({ ...s, aw: N(s.a), bw: N(s.b) })) };
 }
+async function adjApi(env, body, co, br, by, from) {
+  body = body || {}; const e = str(body.e, 20);
+  const emp = await env.DB.prepare('SELECT id, br, name, wo, hrs FROM stf_emp WHERE co=? AND id=? AND act=1').bind(co, e).first();
+  if (!emp || (br && emp.br !== br)) return json({ error: 'Employee not found' }, 404);
+  const num = (v, lo, hi) => { if (v === '' || v == null) return null; const x = Math.round(+v * 100) / 100; return Number.isFinite(x) && x >= lo && x <= hi ? x : NaN; };
+  const today = kwDay(), now = Date.now(), cur = (await runBal(env, co, [emp], today))[emp.id] || {}, why = str(body.why, 120);
+  const A = await adjList(env, co), done = [];
+  if (body.n !== undefined && body.n !== '') { const n = num(body.n, 0, 31); if (!Number.isInteger(n)) return json({ error: 'Days a month: a whole number 0 – 31' }, 400);
+    const M = await m4nMap(env, co), was = Number.isFinite(+M[e]) ? +M[e] : M4_N; if (n !== was) { if (n === M4_N) delete M[e]; else M[e] = n; await kvSet(env, `x:sched:m4n:${co}`, JSON.stringify(M)).run(); done.push(`days a month ${was} → ${n}`); } }
+  const cur2 = done.length ? (await runBal(env, co, [emp], today))[emp.id] || {} : cur;
+  for (const [k, lo, hi, base, lb] of [['mo', 0, 31, cur2.moRaw, 'off this month'], ['wo', -365, 365, cur2.wo, 'pending off'], ['hrs', -2000, 5000, cur2.hrs, 'extra hours']]) {
+    const v = num(body[k], lo, hi); if (v === null) continue; if (Number.isNaN(v)) return json({ error: `Check ${lb}` }, 400);
+    if (k === 'mo' && base == null) return json({ error: 'Off this month starts on 01/01/27' }, 400);
+    const d = Math.round((v - (+base || 0)) * 100) / 100; if (Math.abs(d) < 0.001) continue;
+    A.push({ id: now.toString(36) + k, e, k, v: d, d: today, by, at: now, from, why, was: k === 'mo' ? Math.max(0, +base || 0) : +base || 0, to: v }); done.push(`${lb} ${k === 'mo' ? Math.max(0, +base || 0) : +base || 0} → ${v}`); }
+  if (!done.length) return json({ ok: true, same: 1 });
+  await kvSet(env, `x:sched:adj:${co}`, JSON.stringify(A.slice(-5000))).run();
+  await audit(env, co, by, 'balance', e, `${from === 'mgr' ? 'Branch manager' : 'Admin'} edit · ${emp.name} · ${done.join(' · ')}${why ? ' · ' + why : ''}`);
+  const nb = (await runBal(env, co, [emp], today))[emp.id] || {};
+  return json({ ok: true, bal: { wo: nb.wo, hrs: nb.hrs, mo: nb.mo ?? null, moN: nb.moN ?? null, n: nb.n ?? null } });
+}
 async function balApi(env, req, co, br, by) {
   const list = async () => (await env.DB.prepare('SELECT id, code, name, job, wo, hrs FROM stf_emp WHERE co=? AND br=? AND act=1 ORDER BY ord, name').bind(co, br).all()).results;
   // ✎ x:sched:balopen:<co> = '1': branch managers may change a saved balance (the first counting date stays as it was)
@@ -638,7 +667,7 @@ export async function myApi(env, req, url, tok) {
   let hb = {}; try { hb = JSON.parse(((await env.DB.prepare('SELECT v FROM hr_bal WHERE co=? AND e=?').bind(L.co, L.e).first().catch(() => null)) || {}).v || '{}') || {}; } catch (e) {}
   const used = +(((await env.DB.prepare("SELECT COALESCE(SUM(days),0) n FROM hr_leave WHERE co=? AND e=? AND k='annual' AND st='ok' AND substr(d1,1,4)=?").bind(L.co, L.e, today.slice(0, 4)).first().catch(() => null)) || {}).n || 0);
   const RQ = await reqList(env, L.co), SW = await swapList(env, L.co), AL = await annualLeft(env, L.co, L.e, today.slice(0, 4), RQ), OF = await offFree(env, L.co, emp, RQ);
-  const bal = { hrs: rb.hrs ?? (+emp.hrs || 0), wo: rb.wo ?? (+emp.wo || 0), ...(rb.mo != null ? { mo: rb.mo, moT: rb.moT, moN: M4_N } : {}), annual: AL.left, annualFree: AL.free, woFree: OF.free }; void used; void hb; void annualDef;
+  const bal = { hrs: rb.hrs ?? (+emp.hrs || 0), wo: rb.wo ?? (+emp.wo || 0), ...(rb.mo != null ? { mo: rb.mo, moT: rb.moT, moN: rb.moN } : {}), annual: AL.left, annualFree: AL.free, woFree: OF.free }; void used; void hb; void annualDef;
   // 🔁 colleagues in the branch and their days ahead (to pick a swap), my requests and swaps
   const mates = (await env.DB.prepare('SELECT id, name FROM stf_emp WHERE co=? AND br=? AND act=1 AND id<>? ORDER BY ord, name').bind(L.co, who.br, L.e).all()).results;
   const mrows = (await env.DB.prepare('SELECT e, d, br, s, t, s2, t2, off, n FROM stf_sched WHERE co=? AND br=? AND d>? AND d<=?').bind(L.co, who.br, today, addDays(today, 14)).all()).results.map((r) => ({ e: r.e, d: r.d, txt: rowTxt(r), off: r.off ? 1 : 0 }));
@@ -765,9 +794,10 @@ export async function adminApi(env, req, url, me, act) {
     sheets.forEach((s, i) => s.staff.forEach((e) => {
       if (!people.has(e.id)) people.set(e.id, { id: e.id, code: e.code, name: e.name, br: e.br, job: e.job, phone: phone[e.id] || '', wo: e.wo, hrs: e.hrs });
       const r = e.row, c = e.leave ? { lv: e.leave.k || 'leave' } : r ? { s: r.s, t: r.t, s2: r.s2, t2: r.t2, off: r.off, n: r.n } : null;
+      if (c && e.at && e.at !== e.br) c.at = e.at;
       if (c) (cells[e.id] = cells[e.id] || {})[days[i]] = c;
     }));
-    { const ps = [...people.values()], rbal = await runBal(env, me.co, ps, today); ps.forEach((p) => { const o = rbal[p.id]; if (o) { p.wo = o.wo; p.hrs = o.hrs; if (o.mo != null) { p.mo = o.mo; p.moT = o.moT; } } }); }
+    { const ps = [...people.values()], rbal = await runBal(env, me.co, ps, today); ps.forEach((p) => { const o = rbal[p.id]; if (o) { p.wo = o.wo; p.hrs = o.hrs; if (o.mo != null) { p.mo = o.mo; p.moT = o.moT; p.moN = o.moN; p.n = o.n; } } }); }
     const keys = {}; sheets.forEach((s, i) => { if (Object.keys(s.keys || {}).length) keys[days[i]] = s.keys; });
     return json({ days, today, branches: brs, people: [...people.values()], cells, keys });
   }
@@ -1245,7 +1275,7 @@ export async function adminApi(env, req, url, me, act) {
       R.lieuOwed = Math.max(0, R.holWorked - R.lieuTaken);
       R.offDue = Math.floor(Math.max(0, upto) / 7); R.offMissed = Math.max(0, R.offDue - R.weeklyOff);
       // 🧮 the running balance (what the manager entered + counted from the next day): pending offs and extra hours now
-      { const o = RB[e.id]; R.offPending = o ? o.wo : R.woSys; R.hrsNow = o ? o.hrs : R.hrsSys; R.balFrom = o ? o.from : ''; R.exNewM = o ? o.exM : 0; R.offDueNew = o ? o.due : 0; R.offTakenNew = o ? o.taken : 0; R.moLeft = o && o.mo != null ? o.mo : null; R.moTaken = o && o.mo != null ? o.moT : null; }
+      { const o = RB[e.id]; R.offPending = o ? o.wo : R.woSys; R.hrsNow = o ? o.hrs : R.hrsSys; R.balFrom = o ? o.from : ''; R.exNewM = o ? o.exM : 0; R.offDueNew = o ? o.due : 0; R.offTakenNew = o ? o.taken : 0; R.moLeft = o && o.mo != null ? o.mo : null; R.moTaken = o && o.mo != null ? o.moT : null; R.moN = o && o.mo != null ? o.moN : null; }
       const b = balBy[e.id] || {}, ent = (b.annual ?? annualDef) + (+b.carry || 0);
       R.annual = { ent, used: usedBy[e.id] || 0, left: +(ent - (usedBy[e.id] || 0)).toFixed(1), base: b.annual ?? annualDef, carry: +b.carry || 0, own: b.annual != null };
       return R;
@@ -1342,6 +1372,7 @@ export async function adminApi(env, req, url, me, act) {
     if (st.length) await env.DB.batch(st);
     return json({ ok: true, n: st.length });
   }
+  if (act === 'adj') return adjApi(env, body, me.co, '', me.name, 'adm');
   if (act === 'balopen') {
     // 🧾 let the branch manager enter one employee's previous balance again
     const e = str(body.e, 20), locks = await balLocks(env, me.co);
