@@ -85,7 +85,31 @@
   .oo{height:40px;font-size:13px;padding:0 16px 0 6px} .oo i{width:28px;height:28px}
   .job{grid-template-columns:60px 1fr;gap:12px;padding:12px 0} .th{width:60px;height:60px;font-size:22px} .job .cap{font-size:13.5px} .chip{font-size:11.5px;padding:2px 8px}
   .fb{background:#1877f2!important} .ig{background:radial-gradient(circle at 30% 107%,#fdf497 0%,#fdf497 5%,#fd5949 45%,#d6249f 60%,#285AEB 90%)!important}
-  @media (max-width:900px){ .tg{grid-template-columns:repeat(2,1fr)} }
+  /* composer, like Publish everywhere */
+  .grid{grid-template-columns:1fr;gap:16px} .cmp{padding:0;overflow:hidden}
+  .ph{display:flex;align-items:center;gap:14px;padding:16px 22px;background:linear-gradient(90deg,#0c1d55,#1d3a9a);color:#fff}
+  .phi{font-size:30px} .ph b{display:block;font-size:19px;font-weight:900} .ph span{font-size:13px;font-weight:800;color:#f7c21e}
+  .cmp .closed{margin:14px 22px 0}
+  .pg{display:grid;grid-template-columns:300px 1fr;gap:20px;padding:20px 22px}
+  .pl .drop{min-height:300px;flex-direction:column;background:#eef3fb;border-radius:16px;padding:14px}
+  .pl .drop.has{border-style:solid;border-color:#e2e8f0;cursor:default}
+  .frames{display:flex;gap:12px;align-items:flex-start;justify-content:center;width:100%}
+  .frames figure{margin:0;text-align:center} .frames figcaption{font-size:12px;font-weight:800;color:#64748b;margin-top:6px}
+  .fr{background:#fff;border-radius:12px;box-shadow:0 4px 14px rgba(5,20,60,.15);overflow:hidden;display:flex;align-items:center;justify-content:center}
+  .f45{width:136px;height:170px} .f916{width:96px;height:170px}
+  .fr img,.fr video{width:100%;height:100%;object-fit:contain;max-height:none;border-radius:0}
+  .rows{display:grid;gap:10px}
+  .rw{display:flex;align-items:center;gap:12px;width:100%;border:1.5px solid #e2e8f0;background:#fff;border-radius:14px;padding:12px 16px;font:inherit;cursor:pointer;color:#13234a;text-align:start}
+  .rw u{width:22px;height:22px;border-radius:6px;border:2px solid #cbd5e1;flex:none;display:grid;place-items:center;text-decoration:none}
+  .rw.on{border-color:#4ade80;background:#f0fdf4} .rw.on u{background:#16a34a;border-color:#16a34a} .rw.on u::after{content:'✓';color:#fff;font-weight:900;font-size:14px}
+  .rw i{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;flex:none} .rw i svg{width:18px;height:18px} .rw .fb{border-radius:50%}
+  .rw b{font-size:15px;font-weight:800} .rw small{margin-inline-start:auto;font-size:12px;color:#94a3b8;font-weight:700}
+  .rw:disabled{opacity:.5;cursor:default}
+  .pr textarea{margin-top:12px;min-height:110px} .pr .when{margin-top:8px}
+  .big{width:100%;height:56px;margin-top:12px;border:0;border-radius:14px;font:inherit;font-size:17px;font-weight:900;color:#fff;cursor:pointer;background:linear-gradient(90deg,#7c3aed,#db2777,#f59e0b);box-shadow:0 8px 22px rgba(219,39,119,.35)}
+  .big:disabled{opacity:.55;cursor:default;box-shadow:none}
+  .fn{margin:10px 0 0;font-size:12px;font-weight:700;color:#64748b;line-height:1.6}
+  @media (max-width:900px){ .tg{grid-template-columns:repeat(2,1fr)} .pg{grid-template-columns:1fr} }
 </style>
 </head>
 <body>
@@ -93,7 +117,7 @@
   <div class="top"><div><div class="eyebrow" id="eb">MARKET</div><h1 id="h1">Social</h1><p class="sub" id="sub"></p></div><div id="tbtn"></div></div>
   <div id="acc" class="acc"></div>
   <div class="grid">
-    <section class="card" id="new"></section>
+    <section class="card cmp" id="new"></section>
     <section class="card"><h2>🕘 <span id="hh"></span></h2><div id="jobs"><div class="none">…</div></div></section>
   </div>
 </main>
@@ -110,12 +134,12 @@
     'The file is over 25 MB': 'الملف أكبر من 25 MB', 'Use a picture or a video': 'استخدم صورة أو فيديو', storyLong: 'ستوري الإنستغرام لين 60 ثانية. الفيديو أطول من كذا، فالأفضل تقصّه أو تشيل ستوري الإنستغرام.', notTall: 'الستوري أحلى بالطول (9:16). الصورة هذي بالعرض، فبتطلع بحواف.',
     'Meta key and accounts': 'مفتاح Meta والحسابات', 'Facebook page ID': 'رقم صفحة الفيسبوك (Page ID)', 'Instagram account ID (optional: found from the page)': 'رقم حساب الإنستغرام (اختياري: السيستم يلقاه من الصفحة)', 'Page access token': 'مفتاح الصفحة الدائم (Page access token)',
     'Leave empty to keep the saved key': 'خليه فاضي عشان يبقى المفتاح المحفوظ', 'Who else may use Social (user names, comma between)': 'مين غيرك يقدر يستخدم السوشيال (أسماء المستخدمين، بينهم فاصلة)', Save: 'حفظ', Checking: 'جاري التأكد…',
-    'Saved ✓': 'انحفظ ✓', 'key ends': 'المفتاح ينتهي بـ', 'Only the admin changes the settings': 'الإعدادات للأدمن بس', 'Cancel this post?': 'تلغي هالمنشور؟', closedTx: 'السوشيال مقفول. اضغط OPEN عشان تنشر.', 'From the picture': 'من الصورة',
+    'Saved ✓': 'انحفظ ✓', 'key ends': 'المفتاح ينتهي بـ', 'Only the admin changes the settings': 'الإعدادات للأدمن بس', 'Cancel this post?': 'تلغي هالمنشور؟', 'Publish everywhere': 'انشر في كل مكان', 'one tap': 'بضغطة وحدة', 'Publish now': 'انشر الحين', fnTx: 'فيسبوك وإنستغرام ينشرون بالطريقة الرسمية من Meta، على نفس ربط صور الأسعار.', closedTx: 'السوشيال مقفول. اضغط OPEN عشان تنشر.', 'From the picture': 'من الصورة',
     step1: 'حساب الإنستغرام يكون Business أو Creator ومربوط بصفحة الفيسبوك (من إعدادات الإنستغرام: Account type).', step2: 'في developers.facebook.com افتح نفس التطبيق اللي سويناه للواتساب ← Use cases ← أضف «Manage everything on your Page» و«Instagram API».',
     step3: 'من Tools ← Graph API Explorer: اختار التطبيق، واختار الصفحة، وعلّم الصلاحيات: pages_show_list, pages_read_engagement, pages_manage_posts, instagram_basic, instagram_content_publish ← Generate Access Token.',
     step4: 'خلّه مفتاح دائم: من Business Settings ← System users ← سوّ مستخدم نظام Admin ← أضف له الصفحة والإنستغرام ← Generate new token بنفس الصلاحيات و«Never» للانتهاء.',
     step5: 'رقم الصفحة: صفحة الفيسبوك ← About ← Page transparency ← Page ID. الصقه هنا، والصق المفتاح، واضغط حفظ. السيستم يتأكد ويطلع اسم الصفحة والإنستغرام.' };
-  const EN = { closedTx: 'Social is closed. Press OPEN to publish.', subTx: 'Upload a picture or a video once and publish it to Facebook and Instagram: post or story, now or at a time you pick.', ok: 'Done', err: 'Failed', work: 'Working', wait: 'Waiting', sched: 'Scheduled', cancel: 'Cancelled',
+  const EN = { fnTx: 'Facebook and Instagram are posted by Meta’s official way, on the same link as the rate posts.', closedTx: 'Social is closed. Press OPEN to publish.', subTx: 'Upload a picture or a video once and publish it to Facebook and Instagram: post or story, now or at a time you pick.', ok: 'Done', err: 'Failed', work: 'Working', wait: 'Waiting', sched: 'Scheduled', cancel: 'Cancelled',
     storyLong: 'Instagram stories are up to 60 seconds. This video is longer: trim it, or take Instagram story off.', notTall: 'Stories look best tall (9:16). This picture is wide, so it will show with bands.',
     step1: 'The Instagram account is Business or Creator and linked to the Facebook page (Instagram settings: Account type).', step2: 'At developers.facebook.com open the same app made for WhatsApp → Use cases → add “Manage everything on your Page” and “Instagram API”.',
     step3: 'Tools → Graph API Explorer: pick the app and the page, tick pages_show_list, pages_read_engagement, pages_manage_posts, instagram_basic, instagram_content_publish → Generate Access Token.',
@@ -136,16 +160,24 @@
 
   function drawNew() {
     const c = D.cfg, hasFb = !!(c.on && c.fbOn && c.page && c.hasTok), hasIg = !!(c.on && c.igOn && c.ig && c.hasTok);
-    $('new').innerHTML = `<h2>📤 ${t('New post')}</h2>${c.on ? '' : `<div class="closed">⛔ ${t('closedTx')}</div>`}
-      <div class="drop" id="drop">${F ? (F.kind === 'video' ? `<video src="${F.url}" controls muted playsinline></video>` : `<img src="${F.url}" alt="">`) + '<button class="x" id="fx" type="button">✕</button>' : `<div style="font-size:24px">🖼🎬</div><div class="dt"><b>${t('Drop a picture or a video here')}</b><span>${t('or click to choose · JPG, PNG, MP4, MOV · up to 25 MB')}</span></div>`}</div>
-      <input type="file" id="fi" accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime" hidden>
-      <div class="meta" id="fm">${F ? `<span>${F.kind === 'video' ? '🎬' : '🖼'} ${esc(F.name)}</span><span>${(F.size / 1048576).toFixed(1)} MB</span>${DUR ? `<span>⏱ ${Math.round(DUR)}s</span>` : ''}${F.from ? `<span>📌 ${t('From the picture')}</span>` : ''}` : ''}</div>
-      <label class="f">${t('Caption')}</label><textarea id="cap" maxlength="2200" placeholder="${t('Write the text…')}">${esc($('cap') ? $('cap').value : '')}</textarea><div class="cnt" id="cc"></div>
-      <label class="f">${t('Where to publish')}</label><div class="tg">${TG.map(([k, c2, ic, l, s]) => { const dis = c2 === 'fb' ? !hasFb : !hasIg; return `<button type="button" data-to="${k}" class="${TO[k] && !dis ? 'on' : ''}" ${dis ? 'disabled title="' + t('Not connected') + '"' : ''}><i class="${c2}">${c2 === 'fb' ? FBI : IGI}</i><span>${t(l)}<small>${dis ? (!c.on ? 'CLOSED' : (c2 === 'fb' ? !c.fbOn : !c.igOn) ? 'OFF' : t('Not connected')) : t(s)}</small></span></button>`; }).join('')}</div>
-      <div class="row2"><span class="lbl">${t('When')}</span><div class="when"><div class="seg"><button type="button" data-w="0" class="${LATER ? '' : 'on'}">${t('Now')}</button><button type="button" data-w="1" class="${LATER ? 'on' : ''}">${t('Later')}</button></div>
-        <span id="wl" ${LATER ? '' : 'hidden'}><input type="date" id="wd"> <input type="time" id="wt" step="300"></span></div><button class="btn g" id="pub" type="button" ${c.on ? '' : 'disabled'}>${LATER ? '🗓 ' + t('Schedule') : '🚀 ' + t('Publish')}</button></div>
-      <div class="warn" id="wn"></div><div class="bar" id="pb" hidden><i></i></div>
-      <div class="go"><span class="msg" id="msg"></span></div>`;
+    const prev = F ? (F.kind === 'video' ? `<video src="${F.url}" muted playsinline loop autoplay></video>` : `<img src="${F.url}" alt="">`) : '';
+    $('new').innerHTML = `<div class="ph"><div class="phi">📣</div><div><b>${t('Publish everywhere')}</b><span>Facebook · Instagram — ${t('one tap')}</span></div></div>
+      ${c.on ? '' : `<div class="closed">⛔ ${t('closedTx')}</div>`}
+      <div class="pg">
+        <div class="pl"><div class="drop ${F ? 'has' : ''}" id="drop">${F ? `<div class="frames"><figure><div class="fr f45">${prev}</div><figcaption>Post 4:5</figcaption></figure><figure><div class="fr f916">${prev}</div><figcaption>Story 9:16</figcaption></figure></div><button class="x" id="fx" type="button">✕</button>`
+          : `<div style="font-size:30px">🖼🎬</div><b>${t('Drop a picture or a video here')}</b><span>${t('or click to choose · JPG, PNG, MP4, MOV · up to 25 MB')}</span>`}</div>
+          <input type="file" id="fi" accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime" hidden>
+          <div class="meta" id="fm">${F ? `<span>${F.kind === 'video' ? '🎬' : '🖼'} ${esc(F.name)}</span><span>${(F.size / 1048576).toFixed(1)} MB</span>${DUR ? `<span>⏱ ${Math.round(DUR)}s</span>` : ''}` : ''}</div></div>
+        <div class="pr"><div class="rows">${TG.map(([k, c2, ic, l, s]) => { const dis = c2 === 'fb' ? !hasFb : !hasIg, on = TO[k] && !dis;
+            return `<button type="button" data-to="${k}" class="rw ${on ? 'on' : ''}" ${dis ? 'disabled' : ''}><u></u><i class="${c2}">${c2 === 'fb' ? FBI : IGI}</i><b>${t(l)}</b><small>${dis ? (!c.on ? 'CLOSED' : (c2 === 'fb' ? !c.fbOn : !c.igOn) ? 'OFF' : t('Not connected')) : t(s)}</small></button>`; }).join('')}</div>
+          <textarea id="cap" dir="auto" maxlength="2200" placeholder="${t('Write the text…')}">${esc($('cap') ? $('cap').value : '')}</textarea><div class="cnt" id="cc"></div>
+          <div class="when"><div class="seg"><button type="button" data-w="0" class="${LATER ? '' : 'on'}">${t('Now')}</button><button type="button" data-w="1" class="${LATER ? 'on' : ''}">${t('Later')}</button></div>
+            <span id="wl" ${LATER ? '' : 'hidden'}><input type="date" id="wd"> <input type="time" id="wt" step="300"></span></div>
+          <div class="warn" id="wn"></div><div class="bar" id="pb" hidden><i></i></div>
+          <button class="big" id="pub" type="button" ${c.on ? '' : 'disabled'}>📣 ${LATER ? t('Schedule') : t('Publish now')}</button>
+          <div class="go"><span class="msg" id="msg"></span></div>
+          <p class="fn">${t('fnTx')}</p></div>
+      </div>`;
     const drop = $('drop'), fi = $('fi');
     drop.onclick = (e) => { if (e.target.closest('#fx,video')) return; fi.click(); };
     drop.ondragover = (e) => { e.preventDefault(); drop.classList.add('on'); }; drop.ondragleave = () => drop.classList.remove('on');
@@ -194,7 +226,7 @@
     try { b.innerHTML = '<span>⏳</span> ' + t('Uploading…'); const up = await upload(BLOB, F.ct, w);
       b.innerHTML = '<span>⏳</span> ' + t('Publishing…'); const j = await post({ act: 'post', media: up.media, cap: $('cap').value, to, when: w || 0 });
       toast(w ? t('Scheduled ✓') : t('Published ✓')); F = null; BLOB = null; DUR = 0; $('cap').value = ''; await load(); if (j.job && j.job.st === 'err') toast(t('err'));
-    } catch (e) { msg.textContent = e.message; b.disabled = false; b.textContent = LATER ? '🗓 ' + t('Schedule') : '🚀 ' + t('Publish'); $('pb').hidden = true; }
+    } catch (e) { msg.textContent = e.message; b.disabled = false; b.textContent = '📣 ' + (LATER ? t('Schedule') : t('Publish now')); $('pb').hidden = true; }
   }
   const TL = { fbPost: 'Facebook post', fbStory: 'Facebook story', igPost: 'Instagram post', igStory: 'Instagram story' };
   function drawJobs() {
