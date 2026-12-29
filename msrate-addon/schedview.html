@@ -401,11 +401,12 @@
 
   // 🖼 picture of what is shown (one branch, or all) — landscape, company logo, days as columns
   // coloured pills in the pictures: KEY (yellow) · pending days (orange) · extra hours (purple); returns where the next text starts
-  const tagPills = (x, F, p, d, sx, baseY, maxX, fs) => {
+  const tagPills = (x, F, p, d, sx, baseY, maxX, fs, noBal) => {
     const k = d ? keyOf(p, d) : '', L = [];
     if (k) L.push([`KEY ${k}`, '#f7c21e', '#0c1d55']);
-    if (+p.wo) L.push([`${numS(p.wo)}d pending`, '#fff4e6', '#c2410c', '#fdba74']);
-    if (+p.hrs) L.push([`${numS(p.hrs)}h extra`, '#f4f0ff', '#6d28d9', '#c4b5fd']);
+    if (!noBal && p.mo != null) L.push([`${numS(p.mo)}/4 this month`, '#e8f7ee', '#15803d', '#86efac']);
+    if (noBal) {} else if (+p.wo) L.push([`${numS(p.wo)}d pending`, '#fff4e6', '#c2410c', '#fdba74']);
+    if (!noBal && +p.hrs) L.push([`${numS(p.hrs)}h extra`, '#f4f0ff', '#6d28d9', '#c4b5fd']);
     // shrink the pills a little if they would not all fit
     const wAll = (f) => { x.font = F(900, f); return L.reduce((s, [q]) => s + x.measureText(q).width + f + 5, 0); };
     while (fs > 8 && sx + wAll(fs) > maxX) fs -= 0.5;
@@ -428,7 +429,9 @@
   async function picture(G) {
     const days = D.days, one = days.length === 1, S = 2;
     const NW = 300, CW = one ? 170 : 150, TW = 90, PAD = 40, RH = 46, BH = 54, NC = one ? 2 : days.length;
-    const W = Math.max(1100, PAD * 2 + NW + CW * NC + TW), NX = PAD + NW + CW * NC + TW + 16;
+    // 🗓 balance columns after TOTAL: off this month (of 4, from January) · pending off · extra hours
+    const BCOL = (HAS_MO() ? [['OFF THIS', 'MONTH', 'mo']] : []).concat([['PENDING', 'OFF', 'wo'], ['EXTRA', 'HOURS', 'hrs']]), BW = 104, BX = PAD + NW + CW * NC + TW;
+    const W = Math.max(1100 + (one ? BCOL.length * BW : 0), PAD * 2 + NW + CW * NC + TW + BCOL.length * BW), NX = BX + BCOL.length * BW + 16;
     let H = 150 + 46; G.forEach((g) => { H += BH + RH * g.people.length + 22; }); H += 40;
     const c = document.createElement('canvas'); c.width = W * S; c.height = H * S; const x = c.getContext('2d'); x.scale(S, S);
     try { await document.fonts.load('800 20px Cairo'); } catch (e) {}
@@ -449,7 +452,8 @@
     x.textAlign = 'center';
     if (one) { x.fillText('FROM', PAD + NW + CW / 2, y + 26); x.fillText('TO', PAD + NW + CW * 1.5, y + 26); }
     else days.forEach((d, i) => { const cx = PAD + NW + CW * i + CW / 2; x.fillText(fmtEn(d, { weekday: 'short' }).toUpperCase(), cx, y + 18); x.font = F(700, 12); x.fillText(fmtEn(d, { day: 'numeric', month: 'short' }), cx, y + 36); x.font = F(800, 14); });
-    x.fillText('TOTAL', PAD + NW + CW * NC + TW / 2, y + 26); x.textAlign = 'left';
+    x.fillText('TOTAL', PAD + NW + CW * NC + TW / 2, y + 26);
+    x.font = F(800, 12); BCOL.forEach(([a, b], i) => { const cx = BX + BW * i + BW / 2; x.fillText(a, cx, y + 18); x.fillText(b, cx, y + 34); }); x.font = F(800, 14); x.textAlign = 'left';
     if (one) x.fillText('NOTE', NX, y + 26);
     y += 46;
     const col = { ok: ['#e7f8ee', '#15803d'], off: ['#eef1f6', '#64748b'], lv: ['#d3f1ea', '#0f766e'], miss: [null, '#e08a4b'] };
@@ -463,7 +467,11 @@
       g.people.forEach((p, ri) => {
         if (ri) { x.fillStyle = '#eef2f8'; x.fillRect(PAD + 10, y, W - PAD * 2 - 20, 1); }
         x.fillStyle = '#13234a'; x.font = F(800, 15); x.fillText(fitT(x, title(p.name), NW - 30), PAD + 14, y + 21);
-        x.fillStyle = '#7a879f'; x.font = F(700, 11.5); { const ex = codeJob(x, F, p.code, p.job, PAD + 14, y + 37, PAD + NW - 16, 11.5); tagPills(x, F, p, one ? days[0] : '', ex + 8, y + 37, PAD + NW - 10, 10.5); }
+        x.fillStyle = '#7a879f'; x.font = F(700, 11.5); { const ex = codeJob(x, F, p.code, p.job, PAD + 14, y + 37, PAD + NW - 16, 11.5); tagPills(x, F, p, one ? days[0] : '', ex + 8, y + 37, PAD + NW - 10, 10.5, true); }
+        BCOL.forEach(([, , k], i) => { const v = p[k], cx = BX + BW * i + BW / 2, s = v == null ? '—' : k === 'mo' ? `${numS(v)}/4` : +v ? numS(v) + (k === 'wo' ? 'd' : 'h') : '0';
+          const [bg, fg, bd] = k === 'mo' ? (v ? ['#e8f7ee', '#15803d', '#86efac'] : ['#f1f5f9', '#64748b', '#cbd5e1']) : k === 'wo' ? (+v < 0 ? ['#fdecea', '#b91c1c', '#fca5a5'] : ['#fff4e6', '#c2410c', '#fdba74']) : ['#f4f0ff', '#6d28d9', '#c4b5fd'];
+          x.font = F(900, 13.5); const w = Math.max(44, x.measureText(s).width + 18); x.fillStyle = bg; rr(x, cx - w / 2, y + 10, w, 26, 8); x.fill(); x.strokeStyle = bd; x.lineWidth = 1.2; x.stroke();
+          x.fillStyle = fg; x.textAlign = 'center'; x.fillText(s, cx, y + 28); x.textAlign = 'left'; });
         let tot = 0;
         if (one) {
           const cc = cellOf(p, days[0]), k = kind(cc); tot += mOf(cc);
