@@ -61,7 +61,7 @@
   .pill{border-radius:999px;padding:3px 11px;font-size:12px;font-weight:800;white-space:nowrap}
   .pill.ok{background:#e7f8ee;color:#15803d} .pill.lv{background:#d3f1ea;color:#0f766e} .pill.off{background:#eef1f6;color:#64748b} .pill.miss{background:#fff1e6;color:#c2410c}
   .list{display:grid;gap:16px;margin-top:16px}
-  .list.g1{grid-template-columns:repeat(auto-fill,minmax(430px,1fr));align-items:start}
+  .list.g1{grid-template-columns:repeat(auto-fill,minmax(560px,1fr));align-items:start}
   .kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;padding:14px 18px;background:#f7f9fd;border-top:1px solid #e6ebf5}
   .kpi{background:#fff;border:1px solid #e1e7f2;border-radius:12px;padding:9px 14px;position:relative}
   .kpi::before{content:"";position:absolute;inset-inline-start:0;top:0;bottom:0;width:4px;background:#1d3a9a;border-start-start-radius:12px;border-end-start-radius:12px}
@@ -78,8 +78,8 @@
   .bfoot{padding:8px 16px 12px}
   .ic{width:26px;height:26px;border-radius:8px;border:1px solid #bfe8cf;background:#f3fcf6;color:#15803d;display:inline-flex;align-items:center;justify-content:center;font-size:13px;text-decoration:none;flex:none}
   .ic.off{border-color:#e6ebf3;background:#fafbfd;color:#c3cbda}
-  .g1 table{table-layout:fixed} .g1 col.h{width:96px} .ft{font-weight:800;font-size:13px;color:#15803d;line-height:1.5;white-space:nowrap;direction:ltr} td.ft2{padding-inline:4px}
-  .who .nt{margin:3px 0 0} .g1 col.tt{width:62px}
+  .g1 table{table-layout:fixed} .g1 col.h{width:78px} .ft{font-weight:800;font-size:13px;color:#15803d;line-height:1.5;white-space:nowrap;direction:ltr} td.ft2{padding-inline:4px}
+  .who .nt{margin:3px 0 0} .g1 col.tt{width:48px} .g1 th{padding-inline:4px}
   .g1 td.who .nm,.g1 td.who .id{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .wk td.who,.wk th:first-child{position:sticky;inset-inline-start:0;background:#fff;z-index:1;box-shadow:1px 0 0 #eef2f8}
   .wk th:first-child{background:#f6f8fc} .wk th{min-width:112px}
@@ -103,8 +103,8 @@
   .who .nm{font-weight:800;font-size:13.5px;line-height:1.25}
   .who .id{font-size:11px;color:#7a879f;font-weight:700}
   .who .id .cd{color:#1d4ed8;font-weight:900} .who .id .jb{color:#0f766e;font-weight:800}
-  th.bal{font-size:11px;white-space:nowrap} td.bal{text-align:center;white-space:nowrap} .g1 col.bl{width:84px}
-  .bm,.bp2,.bx2{display:inline-block;min-width:40px;font-weight:900;font-size:12.5px;border-radius:8px;padding:3px 8px} .bm{background:#e8f7ee;color:#15803d;box-shadow:inset 0 0 0 1px #86efac} .bm small{font-size:10px;opacity:.7} .bm.z{background:#f1f5f9;color:#64748b;box-shadow:inset 0 0 0 1px #cbd5e1}
+  th.bal{font-size:10.5px;white-space:normal;line-height:1.2} td.bal{text-align:center;white-space:nowrap;padding-inline:3px} .g1 col.bl{width:68px} .g1 .who .kt{display:inline-block;margin-top:3px}
+  .bm,.bp2,.bx2{display:inline-block;min-width:34px;font-weight:900;font-size:12px;border-radius:8px;padding:3px 6px} .bm{background:#e8f7ee;color:#15803d;box-shadow:inset 0 0 0 1px #86efac} .bm small{font-size:10px;opacity:.7} .bm.z{background:#f1f5f9;color:#64748b;box-shadow:inset 0 0 0 1px #cbd5e1}
   .bp2{background:#fff4e6;color:#c2410c;box-shadow:inset 0 0 0 1px #fdba74} .bp2.neg{background:#fdecea;color:#b91c1c;box-shadow:inset 0 0 0 1px #fca5a5} .bx2{background:#f4f0ff;color:#6d28d9;box-shadow:inset 0 0 0 1px #c4b5fd}
   .blt{display:flex;gap:4px;flex-wrap:wrap;margin-top:3px} .blt span,.kt{font-size:10.5px;font-weight:900;border-radius:6px;padding:1px 6px;white-space:nowrap}
   .kt{background:#f7c21e;color:#0c1d55} .kt.sm{display:inline-block;margin-top:3px;font-size:10px} .blt .bp{background:#fff4e6;color:#c2410c;box-shadow:inset 0 0 0 1px #fdba74} .blt .bx{background:#f4f0ff;color:#6d28d9;box-shadow:inset 0 0 0 1px #c4b5fd}
@@ -158,7 +158,7 @@
   }
 
   @media (max-width:700px){
-    .g1 col.h{width:80px} .g1 col.tt{width:42px}
+    .g1 col.h{width:70px} .g1 col.tt{width:40px} .g1 col.bl{width:56px}
     .g1 td.who .nm,.g1 td.who .id{white-space:normal;overflow-wrap:anywhere;line-height:1.25}
   }
 </style>
