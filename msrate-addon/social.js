@@ -1,6 +1,6 @@
 // 📣 Social: upload a picture or a video once, publish it to the Facebook page (post / story) and Instagram (post or reel / story),
 // now or at a set time. Admins (and the users the admin adds) only.
-// kv (D1): x:soc:cfg:<co>  = { page, ig, tok, pageName, igName, users: [u], by, at }   — tok never leaves the server
+// kv (D1): x:soc:cfg:<co>  = { on, users: [u], by, at, origin }; the page, Instagram and key come from co:<co>:social:cfg and never leave the server
 //          x:soc:jobs:<co> = [{ id, at, by, when, media: { id, ct, kind, ext, size }, cap, t: { fbPost, fbStory, igPost, igStory: { st, err, link, c, v, n } }, st }]
 // media (KV binding MSRATE): sm:<id> → the file, kept until two days after its publish time; served publicly at /sm/<id>.<ext> so Meta can fetch it.
 const P = (s, d) => { try { return s ? JSON.parse(s) : d; } catch (e) { return d; } };
@@ -11,10 +11,13 @@ const G = 'https://graph.facebook.com/v21.0';
 const MAX = 25 * 1024 * 1024;
 const TG = ['fbPost', 'fbStory', 'igPost', 'igStory'];
 const rid = (n = 24) => { const a = new Uint8Array(n); crypto.getRandomValues(a); return [...a].map((x) => 'abcdefghijkmnpqrstuvwxyz23456789'[x % 32]).join(''); };
-const cfgOf = async (env, co) => P(await kvGet(env, `x:soc:cfg:${co}`), {});
+const ownOf = async (env, co) => P(await kvGet(env, `x:soc:cfg:${co}`), {});
+// 🔗 the Facebook / Instagram link the system already has (co:<co>:social:cfg, used for the rate posts): the key stays on the server
+const cfgOf = async (env, co) => { const o = await ownOf(env, co), m = P(await kvGet(env, `co:${co}:social:cfg`), {});
+  return { ...o, on: o.on !== false, page: String(m.page || '').replace(/\D/g, ''), ig: String(m.igId || '').replace(/\D/g, ''), tok: m.pageToken || m.token || '', pageName: m.pageName || '', igName: m.igName || '' }; };
 const jobsOf = async (env, co) => P(await kvGet(env, `x:soc:jobs:${co}`), []);
 const jobsSave = (env, co, L) => kvPut(env, `x:soc:jobs:${co}`, L.slice(-300));
-export const canSocial = async (env, me) => !!me && (me.admin || ((await cfgOf(env, me.co || '1001')).users || []).includes(me.u));
+export const canSocial = async (env, me) => !!me && (me.admin || ((await ownOf(env, me.co || '1001')).users || []).includes(me.u));
 
 async function graph(path, params, tok, method = 'POST') {
   const u = new URL(G + path); let init = { method };
@@ -81,7 +84,7 @@ export async function socialApi(req, env, me, url) {
   const cfg = await cfgOf(env, co);
   if (req.method === 'GET') {
     const jobs = (await jobsOf(env, co)).slice(-60).reverse();
-    return J({ cfg: { page: cfg.page || '', ig: cfg.ig || '', pageName: cfg.pageName || '', igName: cfg.igName || '', hasTok: !!cfg.tok, tokEnd: cfg.tok ? cfg.tok.slice(-4) : '', users: me.admin ? cfg.users || [] : undefined, at: cfg.at || null, by: cfg.by || '' },
+    return J({ cfg: { page: !!cfg.page, ig: !!cfg.ig, pageName: cfg.pageName, igName: cfg.igName, hasTok: !!cfg.tok, on: cfg.on, onBy: cfg.by || '', onAt: cfg.at || null },
       jobs, admin: !!me.admin, now: Date.now() });
   }
   if (url.searchParams.get('up') === '1') {
@@ -96,26 +99,19 @@ export async function socialApi(req, env, me, url) {
     return J({ ok: true, media: { id, ct, kind: ct.startsWith('video') ? 'video' : 'image', ext: ok[ct], size: buf.byteLength }, url: `${url.origin}/sm/${id}.${ok[ct]}` });
   }
   const b = await req.json().catch(() => ({}));
-  if (b.act === 'cfg') {
+  if (b.act === 'onoff') {
     if (!me.admin) return J({ error: 'Only the admin' }, 403);
-    const n = { ...cfg, page: String(b.page ?? cfg.page ?? '').replace(/\D/g, '').slice(0, 30), ig: String(b.ig ?? cfg.ig ?? '').replace(/\D/g, '').slice(0, 30), by: me.name || me.u, at: Date.now(), origin: url.origin };
-    if (typeof b.tok === 'string' && b.tok.trim()) n.tok = b.tok.trim().slice(0, 600);
-    if (Array.isArray(b.users)) n.users = b.users.map((x) => String(x).trim().slice(0, 60)).filter(Boolean).slice(0, 30);
-    // ✔ check what the key opens, and keep the names
-    let chk = {};
-    if (n.tok && n.page) { try { chk.page = (await graph(`/${n.page}`, { fields: 'name' }, n.tok, 'GET')).name; n.pageName = chk.page; } catch (e) { chk.pageErr = e.message; } }
-    if (n.tok && n.ig) { try { chk.ig = (await graph(`/${n.ig}`, { fields: 'username' }, n.tok, 'GET')).username; n.igName = chk.ig; } catch (e) { chk.igErr = e.message; } }
-    if (n.tok && n.page && !n.ig && !chk.pageErr) { try { const r = await graph(`/${n.page}`, { fields: 'instagram_business_account{id,username}' }, n.tok, 'GET'); if (r.instagram_business_account) { n.ig = r.instagram_business_account.id; n.igName = r.instagram_business_account.username; chk.ig = n.igName; chk.igFound = 1; } } catch (e) {} }
-    await kvPut(env, `x:soc:cfg:${co}`, n);
-    return J({ ok: true, chk, cfg: { page: n.page, ig: n.ig, pageName: n.pageName || '', igName: n.igName || '', hasTok: !!n.tok, tokEnd: n.tok ? n.tok.slice(-4) : '', users: n.users || [] } });
+    const o = await ownOf(env, co); await kvPut(env, `x:soc:cfg:${co}`, { ...o, on: !!b.on, by: me.name || me.u, at: Date.now(), origin: url.origin });
+    return J({ ok: true, on: !!b.on });
   }
   if (b.act === 'post') {
     const m = b.media || {}; if (!/^[a-z2-9]{24}$/.test(m.id || '') || !['image', 'video'].includes(m.kind) || !['jpg', 'mp4', 'mov'].includes(m.ext)) return J({ error: 'Upload the file first' }, 400);
     const t = {}; for (const k of TG) if (b.to && b.to[k]) t[k] = { st: 'wait' };
     if (!Object.keys(t).length) return J({ error: 'Pick where to publish' }, 400);
-    if ((t.fbPost || t.fbStory) && !cfg.page) return J({ error: 'Add the Facebook page in Settings first' }, 400);
-    if ((t.igPost || t.igStory) && !cfg.ig) return J({ error: 'Add the Instagram account in Settings first' }, 400);
-    if (!cfg.tok) return J({ error: 'Add the Meta key in Settings first' }, 400);
+    if ((t.fbPost || t.fbStory) && !cfg.page) return J({ error: 'The Facebook page is not linked' }, 400);
+    if ((t.igPost || t.igStory) && !cfg.ig) return J({ error: 'The Instagram account is not linked' }, 400);
+    if (!cfg.on) return J({ error: 'Social is closed. Press OPEN first' }, 400);
+    if (!cfg.tok) return J({ error: 'The Facebook / Instagram link is not set' }, 400);
     const when = +b.when > Date.now() + 60e3 ? Math.min(+b.when, Date.now() + 28 * 864e5) : 0;
     const job = { id: rid(10), at: Date.now(), by: me.name || me.u, when: when || null, media: { id: m.id, ct: m.ct, kind: m.kind, ext: m.ext, size: +m.size || 0 }, cap: String(b.cap || '').slice(0, 2200), t, st: when ? 'sched' : 'work' };
     if (!when) await runJob(env, co, job, cfg, url.origin);
@@ -127,6 +123,7 @@ export async function socialApi(req, env, me, url) {
     if (j.st !== 'sched') return J({ error: 'Already sent' }, 400); j.st = 'cancel'; await jobsSave(env, co, L); return J({ ok: true });
   }
   if (b.act === 'retry') {
+    if (!cfg.on) return J({ error: 'Social is closed. Press OPEN first' }, 400);
     const L = await jobsOf(env, co), j = L.find((x) => x.id === b.id); if (!j) return J({ error: 'Not found' }, 404);
     for (const k of TG) if (j.t[k] && j.t[k].st === 'err') j.t[k] = { st: 'wait' };
     await runJob(env, co, j, cfg, url.origin); await jobsSave(env, co, L); return J({ ok: true, job: j });
@@ -140,7 +137,7 @@ export async function socialTick(env, push) {
   for (const { k } of r.results || []) {
     const co = k.slice('x:soc:jobs:'.length), L = await jobsOf(env, co), now = Date.now();
     const due = L.filter((j) => (j.st === 'sched' && j.when <= now) || j.st === 'work'); if (!due.length) continue;
-    const cfg = await cfgOf(env, co); if (!cfg.tok) continue;
+    const cfg = await cfgOf(env, co); if (!cfg.tok || !cfg.on) continue;
     for (const j of due.slice(0, 5)) { if (j.st === 'sched') j.st = 'work'; await runJob(env, co, j, cfg, cfg.origin); if ((j.st === 'err' || j.st === 'part') && push) { try { await push(co); } catch (e) {} } }
     // save only what this run changed: a post added meanwhile stays
     const L2 = await jobsOf(env, co), byId = new Map(due.slice(0, 5).map((j) => [j.id, j]));
