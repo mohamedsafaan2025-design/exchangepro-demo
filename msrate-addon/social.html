@@ -59,6 +59,7 @@
   .oo i{width:30px;height:30px;border-radius:50%;background:#dc2626;box-shadow:0 0 0 4px rgba(220,38,38,.2)} .oo.on{background:#dcfce7;color:#166534} .oo.on i{background:#16a34a;box-shadow:0 0 0 4px rgba(22,163,74,.2)}
   span.oo{cursor:default} .oo:disabled{opacity:.6}
   .closed{background:#fee2e2;color:#991b1b;border-radius:12px;padding:10px 14px;font-weight:800;font-size:13px;margin-bottom:12px}
+  #toasts{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;align-items:center;z-index:60} #toasts .toast{position:static;transform:none}
   .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#0c1d55;color:#fff;padding:10px 18px;border-radius:12px;font-weight:800;z-index:60}
   @media (max-width:900px){ .grid{grid-template-columns:1fr} .tg{grid-template-columns:1fr} }
   .acc span{display:inline-flex;align-items:center;gap:6px} .acc i{width:20px;height:20px;border-radius:6px;display:grid;place-items:center;font-style:normal} .acc i svg{width:12px;height:12px} .acc .fb{border-radius:50%}
@@ -109,7 +110,29 @@
   .big{display:block;width:60%;min-width:240px;margin:12px auto 0;height:44px;border:0;border-radius:12px;font:inherit;font-size:15px;font-weight:900;color:#fff;cursor:pointer;background:linear-gradient(90deg,#7c3aed,#db2777,#f59e0b);box-shadow:0 5px 14px rgba(219,39,119,.28)}
   .big:disabled{opacity:.55;cursor:default;box-shadow:none}
   .fn{margin:10px 0 0;font-size:12px;font-weight:700;color:#64748b;line-height:1.6}
-  @media (max-width:900px){ .tg{grid-template-columns:repeat(2,1fr)} .pg{grid-template-columns:1fr} }
+  .fr{position:relative} .nb{position:absolute;top:6px;inset-inline-end:6px;background:rgba(12,29,85,.8);color:#fff;font-style:normal;font-size:11px;font-weight:900;border-radius:999px;padding:1px 7px}
+  .strip{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px} .tn{width:46px;height:46px;border-radius:9px;overflow:hidden;position:relative;background:#eef2fb;cursor:grab;border:0;padding:0}
+  .tn img,.tn video{width:100%;height:100%;object-fit:cover} .tn button{position:absolute;top:1px;inset-inline-end:1px;width:16px;height:16px;border-radius:50%;border:0;background:rgba(12,29,85,.8);color:#fff;font-size:9px;cursor:pointer;padding:0;line-height:16px}
+  .tn.add{display:grid;place-items:center;font-size:22px;color:#1d3a9a;cursor:pointer;border:1.5px dashed #c9d4ea;background:#fff}
+  .rates{width:100%;margin-top:10px;height:38px;border-radius:11px;border:1.5px solid #f7c21e;background:#fff8e1;color:#7a5a00;font:inherit;font-weight:900;font-size:13px;cursor:pointer}
+  .tpl{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:12px} .tpl>span{font-size:12px;font-weight:800;color:#5b6b8c}
+  .tp{border:1.5px solid #d5ddec;background:#fff;border-radius:999px;padding:3px 10px;font:inherit;font-size:12px;font-weight:800;color:#1d3a9a;cursor:pointer;display:inline-flex;gap:6px;align-items:center}
+  .tp i{font-style:normal;color:#b91c1c;font-size:10px} .tp.sv{border-style:dashed;color:#16a34a}
+  .btns{display:flex;gap:10px;align-items:center;justify-content:center;margin-top:12px} .btns .big{margin:0} .btn.dr{height:44px}
+  .hhd{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px} .hhd h2{margin:0} #hv{display:flex;gap:8px;align-items:center}
+  .pend{background:#fef3c7;color:#92400e;border-radius:999px;padding:2px 9px;font-size:12px}
+  .th{position:relative} .th em{position:absolute;bottom:3px;inset-inline-end:3px;background:rgba(12,29,85,.85);color:#fff;font-style:normal;font-size:10px;font-weight:900;border-radius:999px;padding:0 6px}
+  .job.review{background:#fffbeb;border-radius:12px;padding-inline:8px} .rv{color:#92400e} .rj{color:#b91c1c}
+  .chip.review{background:#fef3c7;color:#92400e} .chip.draft{background:#e0f2fe;color:#075985} .chip.rej,.chip.del{background:#f1f5f9;color:#64748b;text-decoration:line-through}
+  .dl{border:0;background:none;cursor:pointer;font-size:12px;padding:0 2px} .stt{font-size:11.5px;font-weight:800;color:#475569;background:#f1f5f9;border-radius:8px;padding:1px 7px;white-space:nowrap}
+  .calh{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px} .calh b{font-size:15px}
+  .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px} .cw{font-size:11px;font-weight:800;color:#7a879f;text-align:center;padding:2px 0}
+  .cd{min-height:84px;border:1px solid #eef2f8;border-radius:9px;padding:4px;font-size:11px;background:#fff} .cd.x{border:0;background:none} .cd b{font-size:11px;color:#7a879f} .cd.td{border-color:#1d3a9a;box-shadow:inset 0 0 0 1px #1d3a9a} .cd.on{background:#eef3ff}
+  .ce{display:block;border-radius:6px;padding:1px 5px;margin-top:3px;font-size:10.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;background:#dcfce7;color:#166534}
+  .ce.sched{background:#e0e7ff;color:#3730a3} .ce.review{background:#fef3c7;color:#92400e} .ce.draft{background:#e0f2fe;color:#075985} .ce.err,.ce.part{background:#fee2e2;color:#b91c1c} .ce.rej{background:#f1f5f9;color:#64748b} .ce.work{background:#fef9c3;color:#854d0e}
+  .ce[draggable="true"]{cursor:grab;outline:1px dashed currentColor}
+  .more{font-size:10px;color:#7a879f;font-weight:800;margin-top:2px} .lg{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:10px} .lg .ce{display:inline-block;cursor:default} .lg small{color:#7a879f;font-weight:700;font-size:11px}
+  @media (max-width:900px){ .tg{grid-template-columns:repeat(2,1fr)} .pg{grid-template-columns:1fr} .cd{min-height:56px} }
 </style>
 </head>
 <body>
@@ -118,7 +141,7 @@
   <div id="acc" class="acc"></div>
   <div class="grid">
     <section class="card cmp" id="new"></section>
-    <section class="card"><h2>🕘 <span id="hh"></span></h2><div id="jobs"><div class="none">…</div></div></section>
+    <section class="card"><div class="hhd"><h2>🕘 <span id="hh"></span></h2><div id="hv"></div></div><div id="jobs"><div class="none">…</div></div></section>
   </div>
 </main>
 <script>
@@ -134,12 +157,16 @@
     'The file is over 25 MB': 'الملف أكبر من 25 MB', 'Use a picture or a video': 'استخدم صورة أو فيديو', storyLong: 'ستوري الإنستغرام لين 60 ثانية. الفيديو أطول من كذا، فالأفضل تقصّه أو تشيل ستوري الإنستغرام.', notTall: 'الستوري أحلى بالطول (9:16). الصورة هذي بالعرض، فبتطلع بحواف.',
     'Meta key and accounts': 'مفتاح Meta والحسابات', 'Facebook page ID': 'رقم صفحة الفيسبوك (Page ID)', 'Instagram account ID (optional: found from the page)': 'رقم حساب الإنستغرام (اختياري: السيستم يلقاه من الصفحة)', 'Page access token': 'مفتاح الصفحة الدائم (Page access token)',
     'Leave empty to keep the saved key': 'خليه فاضي عشان يبقى المفتاح المحفوظ', 'Who else may use Social (user names, comma between)': 'مين غيرك يقدر يستخدم السوشيال (أسماء المستخدمين، بينهم فاصلة)', Save: 'حفظ', Checking: 'جاري التأكد…',
-    'Saved ✓': 'انحفظ ✓', 'key ends': 'المفتاح ينتهي بـ', 'Only the admin changes the settings': 'الإعدادات للأدمن بس', 'Cancel this post?': 'تلغي هالمنشور؟', 'Publish everywhere': 'انشر في كل مكان', 'one tap': 'بضغطة وحدة', 'Publish now': 'انشر الحين', fnTx: 'فيسبوك وإنستغرام ينشرون بالطريقة الرسمية من Meta، على نفس ربط صور الأسعار.', closedTx: 'السوشيال مقفول. اضغط OPEN عشان تنشر.', 'From the picture': 'من الصورة',
+    'Saved ✓': 'انحفظ ✓', 'key ends': 'المفتاح ينتهي بـ', 'Only the admin changes the settings': 'الإعدادات للأدمن بس', 'Cancel this post?': 'تلغي هالمنشور؟', manyTx: 'أو اضغط واختار · لين 10 صور أو فيديوهات · JPG, PNG, MP4, MOV · لين 25 MB للملف', 'Remove all': 'شيل الكل', files: 'ملفات', carouselTx: 'تنزل منشور واحد تقلّبه، وتقدر تسحب الصور الصغيرة عشان تغيّر ترتيبها', storyOwn: 'للستوري صورة طويلة خاصة', "Today's rates picture": 'صورة أسعار اليوم',
+    carousel: 'منشور تقلّبه', album: 'ألبوم صور', stories: 'ستوريات ورا بعض', Templates: 'قوالب', 'Save as template': 'احفظ كقالب', 'Rate posts': 'كلام صور الأسعار', 'Delete this template?': 'تحذف هالقالب؟', 'Write the text first': 'اكتب الكلام أول', 'Template name': 'اسم القالب',
+    'Send for approval': 'أرسل للموافقة', 'Save draft': 'احفظ مسودّة', reviewTx: 'المنشور يروح للأدمن، وينزل بعد ما يوافق عليه.', albumPics: 'منشور الفيسبوك بأكثر من ملف ياخذ صور بس. شيل الفيديو أو شيل منشور الفيسبوك.', 'Up to 10 files': 'لين 10 ملفات', 'No rate picture yet': 'ما فيه صورة أسعار محفوظة بعد', 'Rate pictures of': 'صور الأسعار من',
+    'Sent for approval ✓': 'انرسل للموافقة ✓', 'Draft saved ✓': 'انحفظت المسودّة ✓', review: 'ينتظر الموافقة', draft: 'مسودّة', rej: 'مرفوض', del: 'انحذف', 'Delete from Facebook': 'احذف من فيسبوك', Approve: 'وافق', Reject: 'ارفض', Delete: 'احذف', 'Waiting for approval': 'ينتظر الموافقة', Rejected: 'مرفوض',
+    waiting: 'ينتظرون', List: 'القائمة', Calendar: 'التقويم', 'Refresh numbers': 'حدّث الأرقام', 'Numbers updated ✓': 'اتحدّثت الأرقام ✓', dragTx: 'اسحب المنشور المجدول ليوم ثاني عشان تغيّر يومه', 'Moved ✓': 'انتقل ✓', 'Why? (the employee sees it)': 'ليش؟ (الموظف يشوف السبب)', 'Delete this post from the Facebook page?': 'تحذف هالمنشور من صفحة الفيسبوك؟', 'Deleted ✓': 'انحذف ✓', 'Publish everywhere': 'انشر في كل مكان', 'one tap': 'بضغطة وحدة', 'Publish now': 'انشر الحين', fnTx: 'فيسبوك وإنستغرام ينشرون بالطريقة الرسمية من Meta، على نفس ربط صور الأسعار.', closedTx: 'السوشيال مقفول. اضغط OPEN عشان تنشر.', 'From the picture': 'من الصورة',
     step1: 'حساب الإنستغرام يكون Business أو Creator ومربوط بصفحة الفيسبوك (من إعدادات الإنستغرام: Account type).', step2: 'في developers.facebook.com افتح نفس التطبيق اللي سويناه للواتساب ← Use cases ← أضف «Manage everything on your Page» و«Instagram API».',
     step3: 'من Tools ← Graph API Explorer: اختار التطبيق، واختار الصفحة، وعلّم الصلاحيات: pages_show_list, pages_read_engagement, pages_manage_posts, instagram_basic, instagram_content_publish ← Generate Access Token.',
     step4: 'خلّه مفتاح دائم: من Business Settings ← System users ← سوّ مستخدم نظام Admin ← أضف له الصفحة والإنستغرام ← Generate new token بنفس الصلاحيات و«Never» للانتهاء.',
     step5: 'رقم الصفحة: صفحة الفيسبوك ← About ← Page transparency ← Page ID. الصقه هنا، والصق المفتاح، واضغط حفظ. السيستم يتأكد ويطلع اسم الصفحة والإنستغرام.' };
-  const EN = { fnTx: 'Facebook and Instagram are posted by Meta’s official way, on the same link as the rate posts.', closedTx: 'Social is closed. Press OPEN to publish.', subTx: 'Upload a picture or a video once and publish it to Facebook and Instagram: post or story, now or at a time you pick.', ok: 'Done', err: 'Failed', work: 'Working', wait: 'Waiting', sched: 'Scheduled', cancel: 'Cancelled',
+  const EN = { manyTx: 'or click to choose · up to 10 pictures or videos · JPG, PNG, MP4, MOV · up to 25 MB each', carouselTx: 'one post people swipe; drag the small pictures to change the order', storyOwn: 'stories get their own tall picture', carousel: 'carousel', album: 'photo album', stories: 'stories in a row', reviewTx: 'The post goes to the admin and comes out once approved.', albumPics: 'A Facebook post with several files takes pictures only. Remove the video or take Facebook post off.', dragTx: 'Drag a scheduled post to another day to move it', review: 'Waiting', draft: 'Draft', rej: 'Rejected', del: 'Deleted', fnTx: 'Facebook and Instagram are posted by Meta’s official way, on the same link as the rate posts.', closedTx: 'Social is closed. Press OPEN to publish.', subTx: 'Upload a picture or a video once and publish it to Facebook and Instagram: post or story, now or at a time you pick.', ok: 'Done', err: 'Failed', work: 'Working', wait: 'Waiting', sched: 'Scheduled', cancel: 'Cancelled',
     storyLong: 'Instagram stories are up to 60 seconds. This video is longer: trim it, or take Instagram story off.', notTall: 'Stories look best tall (9:16). This picture is wide, so it will show with bands.',
     step1: 'The Instagram account is Business or Creator and linked to the Facebook page (Instagram settings: Account type).', step2: 'At developers.facebook.com open the same app made for WhatsApp → Use cases → add “Manage everything on your Page” and “Instagram API”.',
     step3: 'Tools → Graph API Explorer: pick the app and the page, tick pages_show_list, pages_read_engagement, pages_manage_posts, instagram_basic, instagram_content_publish → Generate Access Token.',
@@ -147,102 +174,169 @@
     step5: 'Page ID: the Facebook page → About → Page transparency → Page ID. Paste it here with the token and press Save. The system checks and shows the page and Instagram names.' };
   const t = (k) => (AR ? T[k] || EN[k] || k : EN[k] || k);
   const $ = (id) => document.getElementById(id), esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const toast = (s) => { const d = document.createElement('div'); d.className = 'toast'; d.textContent = s; document.body.appendChild(d); setTimeout(() => d.remove(), 2600); };
+  const toast = (s) => { let w = document.getElementById('toasts'); if (!w) { w = document.createElement('div'); w.id = 'toasts'; document.body.appendChild(w); } const d = document.createElement('div'); d.className = 'toast'; d.textContent = s; w.appendChild(d); setTimeout(() => d.remove(), 2600); };
   const p2 = (n) => String(n).padStart(2, '0'), kw = (ms) => new Date(ms + 3 * 3600e3), when = (ms) => { const d = kw(ms); return `${p2(d.getUTCDate())}/${p2(d.getUTCMonth() + 1)}/${String(d.getUTCFullYear()).slice(2)} ${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}`; };
   const api = async (q, o) => { const r = await fetch('/api/x/social' + q, { credentials: 'same-origin', ...(o || {}) }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'Error ' + r.status); return j; };
   const post = (b) => api('', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) });
-  $('eb').textContent = t('MARKET'); $('h1').textContent = t('Social'); $('sub').textContent = t('subTx'); $('hh').textContent = t('History'); document.title = t('Social') + ' — MS Rate';
+  $('eb').textContent = t('MARKET'); $('h1').textContent = t('Social'); $('sub').textContent = t('subTx'); document.title = t('Social') + ' — MS Rate';
 
-  let D = null, F = null, BLOB = null, DUR = 0, RATIO = 1, LATER = false; const TO = { fbPost: true, fbStory: false, igPost: true, igStory: false };
+  let D = null, FILES = [], SFILE = null, LATER = false, VIEW = 'list', CM = null; const TO = { fbPost: true, fbStory: false, igPost: true, igStory: false };
   const FBI = '<svg viewBox="0 0 24 24" width="20" height="20" fill="#fff" aria-hidden="true"><path d="M14.2 24v-9.3h3.1l.5-3.7h-3.6V8.7c0-1.1.3-1.8 1.8-1.8h1.9V3.6c-.3 0-1.5-.1-2.8-.1-2.8 0-4.7 1.7-4.7 4.8V11H7.3v3.7h3.1V24z"/></svg>';
   const IGI = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1.2" fill="#fff" stroke="none"/></svg>';
   const TG = [['fbPost', 'fb', 'f', 'Facebook post', 'on the page'], ['fbStory', 'fb', 'f', 'Facebook story', '24 hours'], ['igPost', 'ig', '◎', 'Instagram post', 'video → Reel'], ['igStory', 'ig', '◎', 'Instagram story', '24 hours']];
+  const media = (f) => (f.kind === 'video' ? `<video src="${f.url}" muted playsinline loop autoplay></video>` : `<img src="${f.url}" alt="">`);
 
   function drawNew() {
-    const c = D.cfg, hasFb = !!(c.on && c.fbOn && c.page && c.hasTok), hasIg = !!(c.on && c.igOn && c.ig && c.hasTok);
-    const prev = F ? (F.kind === 'video' ? `<video src="${F.url}" muted playsinline loop autoplay></video>` : `<img src="${F.url}" alt="">`) : '';
+    const c = D.cfg, hasFb = !!(c.on && c.fbOn && c.page && c.hasTok), hasIg = !!(c.on && c.igOn && c.ig && c.hasTok), F = FILES[0], S0 = SFILE || F, many = FILES.length > 1;
+    const cap0 = $('cap') ? $('cap').value : '';
     $('new').innerHTML = `<div class="ph"><div class="phi">📣</div><div><b>${t('Publish everywhere')}</b><span>Facebook · Instagram — ${t('one tap')}</span></div></div>
       ${c.on ? '' : `<div class="closed">⛔ ${t('closedTx')}</div>`}
       <div class="pg">
-        <div class="pl"><div class="drop ${F ? 'has' : ''}" id="drop">${F ? `<div class="frames"><figure><div class="fr f45">${prev}</div><figcaption>Post 4:5</figcaption></figure><figure><div class="fr f916">${prev}</div><figcaption>Story 9:16</figcaption></figure></div><button class="x" id="fx" type="button">✕</button>`
-          : `<div style="font-size:30px">🖼🎬</div><b>${t('Drop a picture or a video here')}</b><span>${t('or click to choose · JPG, PNG, MP4, MOV · up to 25 MB')}</span>`}</div>
-          <input type="file" id="fi" accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime" hidden>
-          <div class="meta" id="fm">${F ? `<span>${F.kind === 'video' ? '🎬' : '🖼'} ${esc(F.name)}</span><span>${(F.size / 1048576).toFixed(1)} MB</span>${DUR ? `<span>⏱ ${Math.round(DUR)}s</span>` : ''}` : ''}</div></div>
+        <div class="pl"><div class="drop ${F ? 'has' : ''}" id="drop">${F ? `<div class="frames"><figure><div class="fr f45">${media(F)}${many ? `<em class="nb">1/${FILES.length}</em>` : ''}</div><figcaption>Post 4:5</figcaption></figure><figure><div class="fr f916">${media(S0)}</div><figcaption>Story 9:16</figcaption></figure></div><button class="x" id="fx" type="button" title="${t('Remove all')}">✕</button>`
+          : `<div style="font-size:30px">🖼🎬</div><b>${t('Drop a picture or a video here')}</b><span>${t('manyTx')}</span>`}</div>
+          <input type="file" id="fi" accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime" multiple hidden>
+          ${F ? `<div class="strip">${FILES.map((f, i) => `<div class="tn" draggable="true" data-tn="${i}">${f.kind === 'video' ? `<video src="${f.url}" muted></video>` : `<img src="${f.url}" alt="">`}<button type="button" data-rm="${i}">✕</button></div>`).join('')}${FILES.length < 10 ? `<button class="tn add" type="button" id="addf">＋</button>` : ''}</div>
+            <div class="meta">${many ? `<span>🖼 ${FILES.length} ${t('files')} · ${t('carouselTx')}</span>` : `<span>${F.kind === 'video' ? '🎬' : '🖼'} ${esc(F.name)}</span><span>${(F.size / 1048576).toFixed(1)} MB</span>${F.dur ? `<span>⏱ ${Math.round(F.dur)}s</span>` : ''}`}${SFILE ? `<span>📱 ${t('storyOwn')}</span>` : ''}</div>` : ''}
+          <button class="rates" type="button" id="rates">🖼 ${t("Today's rates picture")}</button></div>
         <div class="pr"><div class="rows">${TG.map(([k, c2, ic, l, s]) => { const dis = c2 === 'fb' ? !hasFb : !hasIg, on = TO[k] && !dis;
-            return `<button type="button" data-to="${k}" class="rw ${on ? 'on' : ''}" ${dis ? 'disabled' : ''}><u></u><i class="${c2}">${c2 === 'fb' ? FBI : IGI}</i><b>${t(l)}</b><small>${dis ? (!c.on ? 'CLOSED' : (c2 === 'fb' ? !c.fbOn : !c.igOn) ? 'OFF' : t('Not connected')) : t(s)}</small></button>`; }).join('')}</div>
-          <textarea id="cap" dir="auto" maxlength="2200" placeholder="${t('Write the text…')}">${esc($('cap') ? $('cap').value : '')}</textarea><div class="cnt" id="cc"></div>
+            return `<button type="button" data-to="${k}" class="rw ${on ? 'on' : ''}" ${dis ? 'disabled' : ''}><u></u><i class="${c2}">${c2 === 'fb' ? FBI : IGI}</i><b>${t(l)}</b><small>${dis ? (!c.on ? 'CLOSED' : (c2 === 'fb' ? !c.fbOn : !c.igOn) ? 'OFF' : t('Not connected')) : many && !k.endsWith('Story') ? (k === 'igPost' ? t('carousel') : t('album')) : many ? FILES.length + ' ' + t('stories') : t(s)}</small></button>`; }).join('')}</div>
+          <div class="tpl"><span>📝 ${t('Templates')}</span>${(D.tpls || []).map((x) => `<button type="button" class="tp" data-tpl="${esc(x.id)}" title="${esc(x.txt.slice(0, 160))}">${esc(x.fixed ? t(x.name) : x.name)}${x.fixed ? '' : `<i data-tdel="${esc(x.id)}">✕</i>`}</button>`).join('')}<button type="button" class="tp sv" id="tsave">💾 ${t('Save as template')}</button></div>
+          <textarea id="cap" dir="auto" maxlength="2200" placeholder="${t('Write the text…')}">${esc(cap0)}</textarea><div class="cnt" id="cc"></div>
           <div class="when"><div class="seg"><button type="button" data-w="0" class="${LATER ? '' : 'on'}">${t('Now')}</button><button type="button" data-w="1" class="${LATER ? 'on' : ''}">${t('Later')}</button></div>
             <span id="wl" ${LATER ? '' : 'hidden'}><input type="date" id="wd"> <input type="time" id="wt" step="300"></span></div>
           <div class="warn" id="wn"></div><div class="bar" id="pb" hidden><i></i></div>
-          <button class="big" id="pub" type="button" ${c.on ? '' : 'disabled'}>📣 ${LATER ? t('Schedule') : t('Publish now')}</button>
+          <div class="btns"><button class="big" id="pub" type="button" ${c.on || !D.admin ? '' : 'disabled'}>📣 ${!D.admin ? t('Send for approval') : LATER ? t('Schedule') : t('Publish now')}</button>${D.admin ? `<button class="btn dr" id="draft" type="button">💾 ${t('Save draft')}</button>` : ''}</div>
           <div class="go"><span class="msg" id="msg"></span></div>
-          <p class="fn">${t('fnTx')}</p></div>
+          <p class="fn">${!D.admin ? t('reviewTx') : t('fnTx')}</p></div>
       </div>`;
     const drop = $('drop'), fi = $('fi');
-    drop.onclick = (e) => { if (e.target.closest('#fx,video')) return; fi.click(); };
+    drop.onclick = (e) => { if (e.target.closest('#fx,video')) return; if (!FILES.length) fi.click(); };
     drop.ondragover = (e) => { e.preventDefault(); drop.classList.add('on'); }; drop.ondragleave = () => drop.classList.remove('on');
-    drop.ondrop = (e) => { e.preventDefault(); drop.classList.remove('on'); if (e.dataTransfer.files[0]) pick(e.dataTransfer.files[0]); };
-    fi.onchange = () => fi.files[0] && pick(fi.files[0]);
-    if ($('fx')) $('fx').onclick = () => { F = null; BLOB = null; DUR = 0; drawNew(); };
+    drop.ondrop = (e) => { e.preventDefault(); drop.classList.remove('on'); addFiles([...e.dataTransfer.files]); };
+    fi.onchange = () => { addFiles([...fi.files]); fi.value = ''; };
+    if ($('addf')) $('addf').onclick = () => fi.click();
+    if ($('fx')) $('fx').onclick = () => { FILES = []; SFILE = null; drawNew(); };
+    document.querySelectorAll('[data-rm]').forEach((b) => (b.onclick = (e) => { e.stopPropagation(); FILES.splice(+b.dataset.rm, 1); if (!FILES.length) SFILE = null; drawNew(); }));
+    // drag a thumbnail to change the order
+    let dragI = -1; document.querySelectorAll('[data-tn]').forEach((el) => { el.ondragstart = () => (dragI = +el.dataset.tn); el.ondragover = (e) => e.preventDefault();
+      el.ondrop = (e) => { e.preventDefault(); e.stopPropagation(); const to = +el.dataset.tn; if (dragI < 0 || dragI === to) return; const [x] = FILES.splice(dragI, 1); FILES.splice(to, 0, x); drawNew(); }; });
+    $('rates').onclick = ratesPic;
     const cc = () => ($('cc').textContent = `${$('cap').value.length} / 2200`); $('cap').oninput = cc; cc();
+    document.querySelectorAll('[data-tpl]').forEach((b) => (b.onclick = async (e) => { const d = e.target.closest('[data-tdel]');
+      if (d) { e.stopPropagation(); if (!confirm(t('Delete this template?'))) return; try { await post({ act: 'tplDel', id: d.dataset.tdel }); D.tpls = D.tpls.filter((x) => x.id !== d.dataset.tdel); drawNew(); } catch (x) { toast(x.message); } return; }
+      const x = D.tpls.find((y) => y.id === b.dataset.tpl); if (!x) return; const ta = $('cap'); ta.value = ta.value.trim() ? ta.value.trim() + '\n\n' + x.txt : x.txt; cc(); ta.focus(); }));
+    $('tsave').onclick = async () => { const txt = $('cap').value.trim(); if (!txt) return toast(t('Write the text first')); const name = prompt(t('Template name')); if (!name) return;
+      try { const j = await post({ act: 'tplSave', name, txt }); D.tpls = [...D.tpls.filter((x) => x.fixed), ...j.tpls]; drawNew(); toast(t('Saved ✓')); } catch (x) { toast(x.message); } };
     document.querySelectorAll('[data-to]').forEach((b) => (b.onclick = () => { TO[b.dataset.to] = !TO[b.dataset.to]; b.classList.toggle('on', TO[b.dataset.to]); warn(); }));
     document.querySelectorAll('[data-w]').forEach((b) => (b.onclick = () => { LATER = b.dataset.w === '1'; drawNew(); if (LATER) { const d = kw(Date.now() + 3600e3); $('wd').value = d.toISOString().slice(0, 10); $('wt').value = `${p2(d.getUTCHours())}:00`; } }));
-    $('pub').onclick = publish; warn();
+    $('pub').onclick = () => publish(false); if ($('draft')) $('draft').onclick = () => publish(true); warn();
   }
-  function warn() { const W = []; const on = (k) => TO[k] && !document.querySelector(`[data-to="${k}"]`).disabled;
-    if (F && F.kind === 'video' && on('igStory') && DUR > 60) W.push(t('storyLong'));
-    if (F && (on('igStory') || on('fbStory')) && RATIO > 1.05) W.push(t('notTall'));
+  function warn() { const W = []; const on = (k) => TO[k] && !document.querySelector(`[data-to="${k}"]`).disabled, SF = SFILE ? [SFILE] : FILES;
+    if (SF.some((f) => f.kind === 'video' && f.dur > 60) && on('igStory')) W.push(t('storyLong'));
+    if (SF.some((f) => f.ratio > 1.05) && (on('igStory') || on('fbStory'))) W.push(t('notTall'));
+    if (FILES.length > 1 && on('fbPost') && FILES.some((f) => f.kind === 'video')) W.push(t('albumPics'));
     if ($('wn')) $('wn').innerHTML = W.map(esc).join('<br>'); }
 
   // a picture becomes JPEG (Instagram takes JPEG only), at most 2160 px on the long side
   async function toJpeg(file) {
     const url = URL.createObjectURL(file), im = new Image(); im.src = url; await im.decode();
     const s = Math.min(1, 2160 / Math.max(im.naturalWidth, im.naturalHeight)), cv = document.createElement('canvas'); cv.width = Math.round(im.naturalWidth * s); cv.height = Math.round(im.naturalHeight * s);
-    const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(im, 0, 0, cv.width, cv.height); URL.revokeObjectURL(url); RATIO = cv.width / cv.height;
-    return new Promise((ok) => cv.toBlob(ok, 'image/jpeg', 0.9));
+    const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(im, 0, 0, cv.width, cv.height); URL.revokeObjectURL(url);
+    return { blob: await new Promise((ok) => cv.toBlob(ok, 'image/jpeg', 0.9)), w: cv.width, h: cv.height };
   }
-  async function pick(file, from) {
-    $('msg') && ($('msg').textContent = '');
+  async function fileOf(file) {
     const vid = /^video\/(mp4|quicktime)$/.test(file.type), img = /^image\//.test(file.type);
-    if (!vid && !img) return toast(t('Use a picture or a video'));
-    BLOB = vid ? file : await toJpeg(file);
-    if (BLOB.size > 25 * 1048576) { BLOB = null; return toast(t('The file is over 25 MB')); }
-    F = { kind: vid ? 'video' : 'image', name: file.name || 'picture.jpg', size: BLOB.size, url: URL.createObjectURL(BLOB), ct: vid ? file.type : 'image/jpeg', from }; DUR = 0;
-    if (vid) { const v = document.createElement('video'); v.preload = 'metadata'; v.src = F.url; v.onloadedmetadata = () => { DUR = v.duration || 0; RATIO = v.videoWidth / (v.videoHeight || 1); drawNew(); }; }
-    drawNew();
+    if (!vid && !img) { toast(t('Use a picture or a video')); return null; }
+    let blob = file, w = 0, h = 0; if (!vid) ({ blob, w, h } = await toJpeg(file));
+    if (blob.size > 25 * 1048576) { toast(t('The file is over 25 MB')); return null; }
+    const f = { kind: vid ? 'video' : 'image', name: file.name || 'picture.jpg', size: blob.size, url: URL.createObjectURL(blob), ct: vid ? file.type : 'image/jpeg', blob, w, h, ratio: w && h ? w / h : 1, dur: 0 };
+    if (vid) await new Promise((ok) => { const v = document.createElement('video'); v.preload = 'metadata'; v.src = f.url; v.onloadedmetadata = () => { f.dur = v.duration || 0; f.w = v.videoWidth; f.h = v.videoHeight; f.ratio = f.w / (f.h || 1); ok(); }; v.onerror = ok; });
+    return f;
   }
-  function upload(blob, ct, whenMs) {
-    return new Promise((ok, no) => { const x = new XMLHttpRequest(); x.open('POST', '/api/x/social?up=1&when=' + (whenMs || 0)); x.setRequestHeader('Content-Type', ct); x.withCredentials = true;
+  async function addFiles(list) { $('msg') && ($('msg').textContent = '');
+    for (const file of list) { if (FILES.length >= 10) { toast(t('Up to 10 files')); break; } const f = await fileOf(file); if (f) FILES.push(f); }
+    drawNew(); }
+  // 🖼 the newest rate pictures: the 4:5 one for posts, the 9:16 one for stories
+  async function ratesPic() { const b = $('rates'); b.disabled = true; b.textContent = '⏳ …';
+    try { const j = await api('?rates=1'); if (!j.imgs || !j.imgs.length) { toast(t('No rate picture yet')); b.disabled = false; return drawNew(); }
+      const fs = []; for (const u of j.imgs) { const bl = await (await fetch(u)).blob(); const f = await fileOf(new File([bl], 'rates.jpg', { type: 'image/jpeg' })); if (f) fs.push(f); }
+      fs.sort((a, c) => c.ratio - a.ratio); FILES = [fs[0]]; SFILE = fs.length > 1 && fs[1].ratio < fs[0].ratio - 0.05 ? fs[1] : null;
+      TO.fbPost = TO.igPost = true; TO.fbStory = TO.igStory = !!SFILE;
+      const rt = (D.tpls || []).find((x) => x.id === 'rates'); if (rt && $('cap') && !$('cap').value.trim()) $('cap').value = rt.txt;
+      drawNew(); if (j.at) toast(t('Rate pictures of') + ' ' + when(Date.parse(j.at)));
+    } catch (e) { toast(e.message); drawNew(); } }
+  function upload(f, whenMs, keep) {
+    return new Promise((ok, no) => { const x = new XMLHttpRequest(); x.open('POST', '/api/x/social?up=1&when=' + (whenMs || 0) + (keep ? '&keep=1' : '')); x.setRequestHeader('Content-Type', f.ct); x.withCredentials = true;
       x.upload.onprogress = (e) => { if (e.lengthComputable) $('pb').firstChild.style.width = Math.round((e.loaded / e.total) * 100) + '%'; };
-      x.onload = () => { let j = {}; try { j = JSON.parse(x.responseText); } catch (e) {} x.status === 200 ? ok(j) : no(new Error(j.error || 'Error ' + x.status)); }; x.onerror = () => no(new Error('Network error')); x.send(blob); });
+      x.onload = () => { let j = {}; try { j = JSON.parse(x.responseText); } catch (e) {} x.status === 200 ? ok({ ...j.media, w: f.w, h: f.h }) : no(new Error(j.error || 'Error ' + x.status)); }; x.onerror = () => no(new Error('Network error')); x.send(f.blob); });
   }
-  async function publish() {
+  async function publish(draft) {
     const msg = $('msg'); msg.textContent = '';
-    if (!BLOB) return (msg.textContent = t('Pick a file first'));
+    if (!FILES.length) return (msg.textContent = t('Pick a file first'));
     const to = {}; TG.forEach(([k]) => { if (TO[k] && !document.querySelector(`[data-to="${k}"]`).disabled) to[k] = 1; });
+    if (!D.admin || draft) TG.forEach(([k]) => { if (TO[k]) to[k] = 1; });
     if (!Object.keys(to).length) return (msg.textContent = t('Pick where to publish'));
     let w = 0; if (LATER) { const d = $('wd').value, tm = $('wt').value; w = Date.parse(`${d}T${tm || '00:00'}:00+03:00`); if (!(w > Date.now() + 60e3)) return (msg.textContent = t('Pick a time in the future')); }
-    const b = $('pub'); b.disabled = true; $('pb').hidden = false;
-    try { b.innerHTML = '<span>⏳</span> ' + t('Uploading…'); const up = await upload(BLOB, F.ct, w);
-      b.innerHTML = '<span>⏳</span> ' + t('Publishing…'); const j = await post({ act: 'post', media: up.media, cap: $('cap').value, to, when: w || 0 });
-      toast(w ? t('Scheduled ✓') : t('Published ✓')); F = null; BLOB = null; DUR = 0; $('cap').value = ''; await load(); if (j.job && j.job.st === 'err') toast(t('err'));
-    } catch (e) { msg.textContent = e.message; b.disabled = false; b.textContent = '📣 ' + (LATER ? t('Schedule') : t('Publish now')); $('pb').hidden = true; }
+    const b = draft ? $('draft') : $('pub'), keep = draft || !D.admin; b.disabled = true; $('pb').hidden = false;
+    try { const items = [], sItems = [];
+      for (let i = 0; i < FILES.length; i++) { b.innerHTML = `⏳ ${t('Uploading…')} ${FILES.length > 1 ? i + 1 + '/' + FILES.length : ''}`; items.push(await upload(FILES[i], w, keep)); }
+      if (SFILE) sItems.push(await upload(SFILE, w, keep));
+      b.innerHTML = '⏳ ' + t('Publishing…'); const j = await post({ act: 'post', items, sItems, cap: $('cap').value, to, when: w || 0, draft });
+      toast(j.job.st === 'review' ? t('Sent for approval ✓') : j.job.st === 'draft' ? t('Draft saved ✓') : w ? t('Scheduled ✓') : t('Published ✓'));
+      FILES = []; SFILE = null; LATER = false; $('cap').value = ''; await load(); drawNew(); if (j.job && j.job.st === 'err') toast(t('err'));
+    } catch (e) { msg.textContent = e.message; drawNew(); $('msg').textContent = e.message; }
   }
   const TL = { fbPost: 'Facebook post', fbStory: 'Facebook story', igPost: 'Instagram post', igStory: 'Instagram story' };
+  const ST = (j, x) => (['sched', 'cancel', 'review', 'draft', 'rej'].includes(j.st) ? j.st : x.st);
+  const statTx = (s) => (s ? `<span class="stt">❤ ${s.l || 0} · 💬 ${s.c || 0}${s.sh != null ? ' · ↗ ' + s.sh : ''}${s.r != null ? ' · 👁 ' + s.r : ''}</span>` : '');
+  function jobRow(j) { const its = j.items || [j.media], m = its[0], alive = Date.now() - (j.when || j.at) < 2 * 864e5 || ['review', 'draft', 'sched'].includes(j.st), src = `/sm/${m.id}.${m.ext}`;
+    const th = `<div class="th" ${m.kind === 'image' && alive ? `style="background-image:url('${src}')"` : ''}>${m.kind === 'image' && alive ? '' : m.kind === 'video' ? '🎬' : '🖼'}${its.length > 1 ? `<em>${its.length}</em>` : ''}</div>`;
+    const ch = Object.entries(j.t).map(([k, x]) => { const st = ST(j, x), lb = `${t(TL[k])} · ${t(st)}`, del = D.admin && x.st === 'ok' && x.pid && k.startsWith('fb') ? `<button class="dl" data-del="${j.id}|${k}" title="${t('Delete from Facebook')}">🗑</button>` : '';
+      return (x.st === 'ok' && x.link ? `<a class="chip ok" href="${esc(x.link)}" target="_blank" rel="noopener">${esc(lb)} ↗</a>` : `<span class="chip ${st}" ${x.err ? `title="${esc(x.err)}"` : ''}>${esc(lb)}${x.err ? ' ⓘ' : ''}</span>`) + del + (x.s ? statTx(x.s) : ''); }).join('');
+    const err = Object.values(j.t).find((x) => x.st === 'err' && x.err);
+    const acts = [];
+    if (D.admin && ['review', 'draft'].includes(j.st)) acts.push(`<button class="btn g" data-appr="${j.id}">✔ ${j.st === 'draft' ? t('Publish') : t('Approve')}</button>`, j.st === 'review' ? `<button class="btn r" data-rej="${j.id}">✖ ${t('Reject')}</button>` : '');
+    if (['sched', 'review', 'draft'].includes(j.st) && (D.admin || j.byU === D.me)) acts.push(`<button class="btn r" data-cancel="${j.id}">${j.st === 'sched' ? t('Cancel') : t('Delete')}</button>`);
+    if (D.admin && Object.values(j.t).some((x) => x.st === 'err') && alive) acts.push(`<button class="btn" data-retry="${j.id}">↻ ${t('Retry')}</button>`);
+    return `<div class="job ${j.st}">${th}<div><div class="cap">${esc(j.cap || '—')}</div><div class="sm">${j.when ? '🗓 ' + when(j.when) : when(j.at)} · ${t('by')} ${esc(j.by)}${j.ok ? ` · ✔ ${esc(j.ok.by)}` : ''}${j.st === 'review' ? ` · <b class="rv">⏳ ${t('Waiting for approval')}</b>` : ''}${j.st === 'rej' ? ` · <b class="rj">✖ ${t('Rejected')}${j.rej && j.rej.why ? ': ' + esc(j.rej.why) : ''}</b>` : ''}</div><div class="chips">${ch}</div>
+      ${err ? `<div class="sm" style="color:#b91c1c;margin-top:4px">${esc(err.err)}</div>` : ''}<div class="ja">${acts.join('')}</div></div></div>`; }
   function drawJobs() {
-    const L = D.jobs; if (!L.length) { $('jobs').innerHTML = `<div class="none">${t('Nothing yet')}</div>`; return; }
-    $('jobs').innerHTML = L.map((j) => { const alive = Date.now() - (j.when || j.at) < 2 * 864e5, src = `/sm/${j.media.id}.${j.media.ext}`;
-      const th = j.media.kind === 'image' && alive ? `<div class="th" style="background-image:url('${src}')"></div>` : `<div class="th">${j.media.kind === 'video' ? '🎬' : '🖼'}</div>`;
-      const ch = Object.entries(j.t).map(([k, x]) => { const st = j.st === 'sched' || j.st === 'cancel' ? j.st : x.st, lb = `${t(TL[k])} · ${t(st)}`;
-        return x.st === 'ok' && x.link ? `<a class="chip ok" href="${esc(x.link)}" target="_blank" rel="noopener">${esc(lb)} ↗</a>` : `<span class="chip ${st}" ${x.err ? `title="${esc(x.err)}"` : ''}>${esc(lb)}${x.err ? ' ⓘ' : ''}</span>`; }).join('');
-      const err = Object.values(j.t).find((x) => x.st === 'err' && x.err);
-      return `<div class="job">${th}<div><div class="cap">${esc(j.cap || '—')}</div><div class="sm">${j.when ? '🗓 ' + when(j.when) : when(j.at)} · ${t('by')} ${esc(j.by)} · ${(j.media.size / 1048576).toFixed(1)} MB</div><div class="chips">${ch}</div>
-        ${err ? `<div class="sm" style="color:#b91c1c;margin-top:4px">${esc(err.err)}</div>` : ''}
-        <div class="ja">${j.st === 'sched' ? `<button class="btn r" data-cancel="${j.id}">${t('Cancel')}</button>` : ''}${Object.values(j.t).some((x) => x.st === 'err') && alive ? `<button class="btn" data-retry="${j.id}">↻ ${t('Retry')}</button>` : ''}</div></div></div>`; }).join('');
+    const L = D.jobs, pend = L.filter((j) => j.st === 'review').length;
+    $('hh').innerHTML = `${t('History')}${pend ? ` <b class="pend">${pend} ${t('waiting')}</b>` : ''}`;
+    $('hv').innerHTML = `<div class="seg"><button type="button" data-v="list" class="${VIEW === 'list' ? 'on' : ''}">☰ ${t('List')}</button><button type="button" data-v="cal" class="${VIEW === 'cal' ? 'on' : ''}">🗓 ${t('Calendar')}</button></div>${D.admin ? `<button class="btn" id="rst" type="button">📊 ${t('Refresh numbers')}</button>` : ''}`;
+    document.querySelectorAll('[data-v]').forEach((b) => (b.onclick = () => { VIEW = b.dataset.v; drawJobs(); }));
+    if ($('rst')) $('rst').onclick = async () => { $('rst').disabled = true; try { const j = await post({ act: 'stats' }); D.jobs = j.jobs; drawJobs(); toast(t('Numbers updated ✓')); } catch (x) { toast(x.message); $('rst').disabled = false; } };
+    if (VIEW === 'cal') return drawCal();
+    if (!L.length) { $('jobs').innerHTML = `<div class="none">${t('Nothing yet')}</div>`; return; }
+    const sorted = [...L.filter((j) => j.st === 'review'), ...L.filter((j) => j.st !== 'review')];
+    $('jobs').innerHTML = sorted.slice(0, 60).map(jobRow).join('');
   }
-  document.addEventListener('click', async (e) => { const c = e.target.closest('[data-cancel]'), r = e.target.closest('[data-retry]');
+  // 🗓 month calendar: what went out and what is coming; drag a scheduled post to another day
+  function drawCal() {
+    const now = kw(Date.now()); if (!CM) CM = { y: now.getUTCFullYear(), m: now.getUTCMonth() };
+    const first = new Date(Date.UTC(CM.y, CM.m, 1)), days = new Date(Date.UTC(CM.y, CM.m + 1, 0)).getUTCDate(), lead = first.getUTCDay(), key = (d) => `${CM.y}-${p2(CM.m + 1)}-${p2(d)}`;
+    const by = {}; D.jobs.forEach((j) => { if (j.st === 'cancel') return; const d = kw(j.when || j.at).toISOString().slice(0, 10); (by[d] = by[d] || []).push(j); });
+    const today = now.toISOString().slice(0, 10), WD = AR ? ['أحد', 'اثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'] : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    let cells = ''; for (let i = 0; i < lead; i++) cells += '<div class="cd x"></div>';
+    for (let d = 1; d <= days; d++) { const k = key(d), L = (by[k] || []).sort((a, b) => (a.when || a.at) - (b.when || b.at));
+      cells += `<div class="cd ${k === today ? 'td' : ''}" data-day="${k}"><b>${d}</b>${L.slice(0, 4).map((j) => { const tm = kw(j.when || j.at); return `<div class="ce ${j.st}" ${D.admin && ['sched', 'review', 'draft'].includes(j.st) ? `draggable="true" data-mv="${j.id}"` : ''} title="${esc((j.cap || '').slice(0, 120))}">${p2(tm.getUTCHours())}:${p2(tm.getUTCMinutes())} ${esc((j.cap || '—').slice(0, 18))}</div>`; }).join('')}${L.length > 4 ? `<div class="more">+${L.length - 4}</div>` : ''}</div>`; }
+    const MN = new Date(Date.UTC(CM.y, CM.m, 1)).toLocaleDateString(AR ? 'ar' : 'en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+    $('jobs').innerHTML = `<div class="calh"><button class="btn" id="cp">‹</button><b>${MN}</b><button class="btn" id="cn">›</button></div><div class="cal">${WD.map((x) => `<div class="cw">${x}</div>`).join('')}${cells}</div>
+      <div class="lg"><span class="ce ok">${t('ok')}</span><span class="ce sched">${t('sched')}</span><span class="ce review">${t('review')}</span><span class="ce draft">${t('draft')}</span><span class="ce err">${t('err')}</span>${D.admin ? `<small>${t('dragTx')}</small>` : ''}</div>`;
+    $('cp').onclick = () => { CM.m--; if (CM.m < 0) { CM.m = 11; CM.y--; } drawCal(); }; $('cn').onclick = () => { CM.m++; if (CM.m > 11) { CM.m = 0; CM.y++; } drawCal(); };
+    let mv = null; document.querySelectorAll('[data-mv]').forEach((el) => (el.ondragstart = () => (mv = el.dataset.mv)));
+    document.querySelectorAll('[data-day]').forEach((el) => { el.ondragover = (e) => { if (mv) { e.preventDefault(); el.classList.add('on'); } }; el.ondragleave = () => el.classList.remove('on');
+      el.ondrop = async (e) => { e.preventDefault(); el.classList.remove('on'); const j = D.jobs.find((x) => x.id === mv); mv = null; if (!j) return;
+        const o = kw(j.when || Date.now() + 3600e3), nw = Date.parse(`${el.dataset.day}T${p2(o.getUTCHours())}:${p2(o.getUTCMinutes())}:00+03:00`);
+        try { await post({ act: 'move', id: j.id, when: nw }); j.when = nw; drawCal(); toast(t('Moved ✓') + ' ' + when(nw)); } catch (x) { toast(x.message); } }; });
+    document.querySelectorAll('.ce[title]').forEach((el) => (el.onclick = () => { VIEW = 'list'; drawJobs(); }));
+  }
+  document.addEventListener('click', async (e) => { const c = e.target.closest('[data-cancel]'), r = e.target.closest('[data-retry]'), a = e.target.closest('[data-appr]'), rj = e.target.closest('[data-rej]'), dl = e.target.closest('[data-del]');
     if (c) { if (!confirm(t('Cancel this post?'))) return; try { await post({ act: 'cancel', id: c.dataset.cancel }); load(); } catch (x) { toast(x.message); } }
-    if (r) { r.disabled = true; try { await post({ act: 'retry', id: r.dataset.retry }); load(); } catch (x) { toast(x.message); r.disabled = false; } } });
+    if (r) { r.disabled = true; try { await post({ act: 'retry', id: r.dataset.retry }); load(); } catch (x) { toast(x.message); r.disabled = false; } }
+    if (a) { a.disabled = true; try { const j = await post({ act: 'approve', id: a.dataset.appr }); toast(j.job.st === 'sched' ? t('Scheduled ✓') : t('Published ✓')); load(); } catch (x) { toast(x.message); a.disabled = false; } }
+    if (rj) { const why = prompt(t('Why? (the employee sees it)')); if (why === null) return; try { await post({ act: 'reject', id: rj.dataset.rej, why }); load(); } catch (x) { toast(x.message); } }
+    if (dl) { e.preventDefault(); if (!confirm(t('Delete this post from the Facebook page?'))) return; const [id, k] = dl.dataset.del.split('|'); try { await post({ act: 'del', id, k }); toast(t('Deleted ✓')); load(); } catch (x) { toast(x.message); } } });
 
   function drawAcc() { const c = D.cfg;
     const sw = (w, on, ok) => D.admin && ok ? `<button class="sw ${on ? 'on' : ''}" data-sw="${w}" type="button" title="${on ? 'ON' : 'OFF'}"><b>${on ? 'ON' : 'OFF'}</b><i></i></button>` : `<em class="${on ? 'on' : ''}">${on ? 'ON' : 'OFF'}</em>`;
@@ -252,10 +346,10 @@
     $('tbtn').innerHTML = D.admin ? `<button class="oo ${c.on ? 'on' : ''}" id="oo" type="button"><i></i><b>${c.on ? 'OPEN' : 'CLOSED'}</b></button>` : `<span class="oo ${c.on ? 'on' : ''}"><i></i><b>${c.on ? 'OPEN' : 'CLOSED'}</b></span>`; if ($('oo') && $('oo').tagName === 'BUTTON') $('oo').onclick = onoff; }
   async function onoff() { const b = $('oo'); b.disabled = true;
     try { const j = await post({ act: 'onoff', on: !D.cfg.on }); D.cfg.on = j.on; drawAcc(); drawNew(); toast(j.on ? 'OPEN ✓' : 'CLOSED ✓'); } catch (x) { toast(x.message); b.disabled = false; } }
-  async function load() { try { D = await api(''); drawAcc(); if (!$('drop') || !F) drawNew(); drawJobs(); } catch (e) { $('new').innerHTML = `<div class="none">${esc(e.message)}</div>`; $('jobs').innerHTML = ''; } }
+  async function load() { try { D = await api(''); D.me = D.me || ''; drawAcc(); if (!$('drop') || !FILES.length) drawNew(); drawJobs(); } catch (e) { $('new').innerHTML = `<div class="none">${esc(e.message)}</div>`; $('jobs').innerHTML = ''; } }
   // 📌 a picture sent from another page (rate posts, corporate posts)
-  (async () => { await load(); try { const s = sessionStorage.getItem('kx-social-img'); if (s) { sessionStorage.removeItem('kx-social-img'); const b = await (await fetch(s)).blob(); await pick(new File([b], 'post.jpg', { type: b.type || 'image/png' }), 1); } } catch (e) {} })();
-  setInterval(() => { if (!document.hidden && D && D.jobs.some((j) => j.st === 'work' || j.st === 'sched')) api('').then((j) => { D.jobs = j.jobs; drawJobs(); }).catch(() => {}); }, 20000);
+  (async () => { await load(); try { const s = sessionStorage.getItem('kx-social-img'); if (s) { sessionStorage.removeItem('kx-social-img'); const b = await (await fetch(s)).blob(); await addFiles([new File([b], 'post.jpg', { type: b.type || 'image/png' })]); } } catch (e) {} })();
+  setInterval(() => { if (!document.hidden && D && D.jobs.some((j) => ['work', 'sched', 'review'].includes(j.st))) api('').then((j) => { D.jobs = j.jobs; drawJobs(); }).catch(() => {}); }, 20000);
 })();
 </script>
 <script src="/ms.js"></script>
