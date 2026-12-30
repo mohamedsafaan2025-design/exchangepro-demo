@@ -365,13 +365,13 @@
     try {
       const r = await fetch('/api/x/sched-admin/elinks', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids: [e.id] }) });
       const j = await r.json(); if (!r.ok || !j.links || !j.links[e.id]) throw new Error(j.error || 'Error');
-      const msg = `Dear ${title(e.name).split(' ')[0]},\nYour schedule, extra hours, pending off days and approved leave any time 👇\n${location.origin}/me/${j.links[e.id]}\n(Opens with your WhatsApp number)`;
+      const msg = `Dear ${title(e.name).split(' ')[0]},\nYour schedule, extra hours, pending off days and approved leave, any time:\n${location.origin}/me/${j.links[e.id]}\n(Opens with your WhatsApp number)`;
       const u = `https://wa.me/${waNum(e.phone)}?text=${encodeURIComponent(msg)}`; if (win) win.location = u; else location.href = u;
       fetch('/api/x/sched-admin/estat', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sent: e.id }) }).catch(() => {});
     } catch (x) { if (win) win.close(); toast(x.message); }
   }
   // 📱 send every employee their own link, one WhatsApp after another, and see who opened it
-  const linkMsg = (e, tok) => `Dear ${title(e.name).split(' ')[0]},\nYour schedule, extra hours, pending off days and approved leave any time 👇\n${location.origin}/me/${tok}\n(Opens with your WhatsApp number)`;
+  const linkMsg = (e, tok) => `Dear ${title(e.name).split(' ')[0]},\nYour schedule, extra hours, pending off days and approved leave, any time:\n${location.origin}/me/${tok}\n(Opens with your WhatsApp number)`;
   const dt = (ms) => { const d = new Date(ms + 3 * 3600e3).toISOString(); return `${d.slice(8, 10)}/${d.slice(5, 7)} ${d.slice(11, 16)}`; };
   async function linksDlg() {
     const w = document.createElement('div'); w.className = 'dlg'; if (AR) w.dir = 'rtl';
