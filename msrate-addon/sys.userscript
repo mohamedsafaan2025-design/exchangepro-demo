@@ -116,7 +116,7 @@
   function bells() {
     const top = document.querySelector('.sd-top'); if (!top) return;
     // in the site's own top bar, before its search: same size and look (not a second bell or magnifier)
-    const bar = document.querySelector('.kx-top'), anchor = bar && (bar.querySelector('.kx-srch') || bar.querySelector('.kx-lng') || bar.querySelector('.kx-user'));
+    const bar = document.querySelector('.kx-bar') || document.querySelector('.kx-top'), anchor = bar && (bar.querySelector('.kx-srch') || bar.querySelector('.kx-lng') || bar.querySelector('.kx-user'));
     let w = document.querySelector('.kxtop');
     if (!w) { w = document.createElement('span'); w.className = 'kxtop';
       w.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; e.preventDefault(); if (b.dataset.k === 's') openSearch(); else openBell(); }); }

@@ -64,7 +64,7 @@ async function igFinish(T, cfg) {
   return { st: 'ok', mid: pub.id, link: link || (cfg.igName ? `https://www.instagram.com/${cfg.igName}/` : ''), n: T.n };
 }
 async function step(key, T, job, cfg, urlOf) {
-  const items = key.endsWith('Story') && job.sItems && job.sItems.length ? job.sItems : job.items && job.items.length ? job.items : [job.media], cap = job.cap || '';   // stories can have their own tall picture
+  const items = key.endsWith('Story') && job.sItems && job.sItems.length ? job.sItems : job.items && job.items.length ? job.items : [job.media], cap = (key.startsWith('fb') ? job.capFb : job.capIg) || job.cap || '';   // 📝 each platform can have its own text   // stories can have their own tall picture
   T.n = (T.n || 0) + 1;
   const ex = { cover: job.cover ? urlOf(job.cover) : '', thumb: +job.thumb || 0 };
   if (items.length === 1) return stepOne(key, T, items[0], cap, cfg, urlOf(items[0]), ex);
@@ -189,6 +189,22 @@ async function autoRates(env, co, cfg, push) {
   await jobsSave(env, co, L); await logAct(env, co, null, 'Rate post ready', note);
   if (push && push.note) { try { await push.note(env, co, { t: '💱 Rates changed: a rate post is waiting', b: note.slice(0, 140), k: 'social', href: 'social.html' }); if (push.push) await push.push(co); } catch (e) {} }
 }
+// 💬 new comments on the posts of the last 7 days (every 15 minutes): kept until answered or dismissed
+async function watchComments(env, co, cfg, push) {
+  const sk = `x:soc:cseen:${co}`, nk = `x:soc:cnew:${co}`, S = P(await kvGet(env, sk), {}), N = P(await kvGet(env, nk), []), L = await jobsOf(env, co), now = Date.now(), fresh = [];
+  const posts = []; for (const j of L) { if (now - (j.done || j.when || j.at) > 7 * 864e5) continue; for (const k of ['fbPost', 'igPost']) { const T = j.t[k]; if (T && T.st === 'ok' && (k === 'fbPost' ? T.pid : T.mid)) posts.push({ j, k, oid: k === 'fbPost' ? T.pid : T.mid }); } }
+  for (const x of posts.slice(-12)) { const fb = x.k === 'fbPost', key = x.oid; let r;
+    try { r = fb ? await graph(`/${x.oid}/comments`, { fields: 'id,message,from{id,name},created_time', limit: '25', order: 'reverse_chronological' }, cfg.tok, 'GET') : await graph(`/${x.oid}/comments`, { fields: 'id,text,username,timestamp', limit: '25' }, cfg.tok, 'GET'); } catch (e) { continue; }
+    const first = !S[key], seen = new Set(S[key] || []);
+    for (const c of r.data || []) { if (seen.has(c.id)) continue; seen.add(c.id); if (first) continue;   // the first look only learns what is there
+      const mine = fb ? c.from && c.from.id === cfg.page : c.username && cfg.igName && c.username === cfg.igName; if (mine) continue;
+      fresh.push({ id: x.j.id, k: x.k, cid: c.id, who: fb ? (c.from && c.from.name) || '—' : c.username || '—', txt: String((fb ? c.message : c.text) || '').slice(0, 300), at: Date.parse(fb ? c.created_time : c.timestamp) || now, cap: (x.j.cap || '').slice(0, 60) }); }
+    S[key] = [...seen].slice(-200); }
+  for (const k of Object.keys(S)) if (!posts.some((x) => x.oid === k)) delete S[k];
+  await kvPut(env, sk, S); if (!fresh.length) return;
+  await kvPut(env, nk, [...N, ...fresh].slice(-100));
+  if (push && push.note) { try { await push.note(env, co, { t: `💬 ${fresh.length} new comment${fresh.length > 1 ? 's' : ''} on Facebook / Instagram`, b: fresh.slice(0, 3).map((c) => `${c.who}: ${c.txt.slice(0, 50)}`).join(' · '), k: 'social', href: 'social.html?cm=1' }); } catch (e) {} }
+}
 const tplOf = async (env, co) => P(await kvGet(env, `x:soc:tpl:${co}`), []);
 const okMedia = (m) => m && /^[a-z2-9]{24}$/.test(m.id || '') && ['image', 'video'].includes(m.kind) && ['jpg', 'mp4', 'mov'].includes(m.ext);
 const cleanMedia = (m) => ({ id: m.id, ct: m.ct, kind: m.kind, ext: m.ext, size: +m.size || 0, w: +m.w || 0, h: +m.h || 0 });
@@ -219,7 +235,7 @@ export async function socialApi(req, env, me, url, push) {
     const m = P(await kvGet(env, `co:${co}:social:cfg`), {}), tpls = await tplOf(env, co);
     const rateTpl = [m.capAr, m.capEn].filter(Boolean).join('\n\n') + (m.tags ? '\n\n' + m.tags : '');
     return J({ cfg: { page: !!cfg.page, ig: !!cfg.ig, pageName: cfg.pageName, igName: cfg.igName, hasTok: !!cfg.tok, on: cfg.on, fbOn: cfg.fbOn, igOn: cfg.igOn, onBy: cfg.by || '', onAt: cfg.at || null },
-      me: me.u, occ: occNext(), qrs: P(await kvGet(env, `x:soc:qr:${co}`), []), auto: (await ownOf(env, co)).auto || null, curs: me.admin ? Object.keys(await retailRates(env, co)) : [], jobs, tpls: rateTpl.trim() ? [{ id: 'rates', name: 'Rate posts', txt: rateTpl.trim(), fixed: 1 }, ...tpls] : tpls, admin: !!me.admin, now: Date.now() });
+      me: me.u, cnew: me.admin ? P(await kvGet(env, `x:soc:cnew:${co}`), []) : [], slots: (await ownOf(env, co)).slots || [], occ: occNext(), qrs: P(await kvGet(env, `x:soc:qr:${co}`), []), auto: (await ownOf(env, co)).auto || null, curs: me.admin ? Object.keys(await retailRates(env, co)) : [], jobs, tpls: rateTpl.trim() ? [{ id: 'rates', name: 'Rate posts', txt: rateTpl.trim(), fixed: 1 }, ...tpls] : tpls, admin: !!me.admin, now: Date.now() });
   }
   if (url.searchParams.get('up') === '1') {
     // ⬆ the file itself (raw body); the page sends pictures already turned into JPEG
@@ -257,7 +273,7 @@ export async function socialApi(req, env, me, url, push) {
     const when = +b.when > Date.now() + 60e3 ? Math.min(+b.when, Date.now() + 28 * 864e5) : 0, its = items.map(cleanMedia);
     const sIts = Array.isArray(b.sItems) && b.sItems.length && b.sItems.slice(0, 10).every(okMedia) ? b.sItems.slice(0, 10).map(cleanMedia) : null;
     const rep = ['day', 'week'].includes(b.rep) && when ? b.rep : null, live = !!(rep && b.live), cover = b.cover && okMedia(b.cover) && b.cover.kind === 'image' ? cleanMedia(b.cover) : null;
-    const job = { id: rid(10), at: Date.now(), by: me.name || me.u, byU: me.u, when: when || null, items: its, media: its[0], ...(sIts ? { sItems: sIts } : {}), ...(rep ? { rep, live } : {}), ...(cover ? { cover } : {}), ...(+b.thumb > 0 ? { thumb: Math.round(+b.thumb) } : {}), fc: String(b.fc || '').slice(0, 500), cap: String(b.cap || '').slice(0, 2200), t, st: review ? 'review' : draft ? 'draft' : when ? 'sched' : 'work' };
+    const job = { id: rid(10), at: Date.now(), by: me.name || me.u, byU: me.u, when: when || null, items: its, media: its[0], ...(sIts ? { sItems: sIts } : {}), ...(rep ? { rep, live } : {}), ...(cover ? { cover } : {}), ...(+b.thumb > 0 ? { thumb: Math.round(+b.thumb) } : {}), fc: String(b.fc || '').slice(0, 500), ...(String(b.capFb || '').trim() ? { capFb: String(b.capFb).slice(0, 2200) } : {}), ...(String(b.capIg || '').trim() ? { capIg: String(b.capIg).slice(0, 2200) } : {}), cap: String(b.cap || '').slice(0, 2200), t, st: review ? 'review' : draft ? 'draft' : when ? 'sched' : 'work' };
     if (job.st === 'work') await runJob(env, co, job, cfg, url.origin);
     const L = await jobsOf(env, co); L.push(job); await jobsSave(env, co, L);
     await logAct(env, co, me, job.st === 'review' ? 'Sent for approval' : job.st === 'draft' ? 'Saved draft' : job.st === 'sched' ? 'Scheduled' : 'Published', (job.cap || '').slice(0, 80) + (rep ? ` · 🔁 ${rep}` : ''));
@@ -294,6 +310,9 @@ export async function socialApi(req, env, me, url, push) {
     const qk = `x:soc:aiq:${co}:${kwDay()}`, n = +(await kvGet(env, qk)) || 0; if (n >= 40) return J({ error: 'The AI limit for today is used (40). Try tomorrow' }, 429); await kvPut(env, qk, String(n + 1));
     const m = P(await kvGet(env, `co:${co}:social:cfg`), {}), who = cfg.pageName || 'a currency exchange company in Kuwait';
     const lang = b.lang === 'ar' ? 'Arabic only (Gulf / Kuwaiti friendly tone)' : b.lang === 'en' ? 'English only' : 'Arabic first, then the same in English';
+    if (b.mode === 'tr') { const ar = /[\u0600-\u06ff]/.test(idea.slice(0, 200)), src = String(b.idea || '').slice(0, 2000);
+      const tr = await aiRun(env, { messages: [{ role: 'system', content: `Translate this social media caption from ${ar ? 'Arabic to English' : 'English to Arabic (Gulf friendly tone)'}. Keep the emojis and the hashtags as they are, keep numbers exactly. Return only the translation.` }, { role: 'user', content: src }], max_tokens: 700 });
+      return J({ ok: true, txt: tr.replace(/^["'\s]+|["'\s]+$/g, '').slice(0, 2200), left: 39 - n }); }
     const txt = await aiRun(env, { messages: [
       { role: 'system', content: `You write short social media captions for ${who}. Write in ${lang}. Warm, clear, 2 to 4 short lines, a few fitting emojis, then 3 to 6 hashtags on the last line. Never invent prices, rates, offers, phone numbers or links that are not in the idea. Return only the caption text.` + (m.tags ? ` Always include these hashtags: ${String(m.tags).slice(0, 200)}` : '') },
       { role: 'user', content: idea }], max_tokens: 400 });
@@ -304,7 +323,8 @@ export async function socialApi(req, env, me, url, push) {
     const L = await jobsOf(env, co), j = L.find((x) => x.id === b.id), T = j && j.t[b.k]; if (!T || T.st !== 'ok') return J({ error: 'Not found' }, 404);
     const fb = b.k === 'fbPost', oid = fb ? T.pid : T.mid; if (!oid) return J({ error: 'No post id' }, 400);
     if (b.act === 'reply') { const msg = String(b.txt || '').trim().slice(0, 1000), cid = String(b.cid || '').replace(/[^\w]/g, ''); if (!msg || !cid) return J({ error: 'Write the answer' }, 400);
-      await graph(fb ? `/${cid}/comments` : `/${cid}/replies`, { message: msg }, cfg.tok); await logAct(env, co, me, 'Answered a comment', msg.slice(0, 80)); return J({ ok: true }); }
+      await graph(fb ? `/${cid}/comments` : `/${cid}/replies`, { message: msg }, cfg.tok); await logAct(env, co, me, 'Answered a comment', msg.slice(0, 80));
+      { const nk = `x:soc:cnew:${co}`, N = P(await kvGet(env, nk), []); if (N.some((c) => c.cid === cid)) await kvPut(env, nk, N.filter((c) => c.cid !== cid)); } return J({ ok: true }); }
     const r = fb ? await graph(`/${oid}/comments`, { fields: 'id,message,from{name},created_time,comment_count', limit: '30', order: 'reverse_chronological' }, cfg.tok, 'GET')
       : await graph(`/${oid}/comments`, { fields: 'id,text,username,timestamp,replies{text,username}', limit: '30' }, cfg.tok, 'GET');
     return J({ ok: true, list: (r.data || []).map((c) => fb ? { id: c.id, who: (c.from && c.from.name) || '—', txt: c.message || '', at: c.created_time, n: c.comment_count || 0 } : { id: c.id, who: c.username || '—', txt: c.text || '', at: c.timestamp, n: (c.replies && c.replies.data || []).length }) });
@@ -332,6 +352,15 @@ export async function socialApi(req, env, me, url, push) {
     const L = await jobsOf(env, co), j = L.find((x) => x.id === b.id); if (!j) return J({ error: 'Not found' }, 404);
     for (const k of TG) if (j.t[k] && j.t[k].st === 'err') j.t[k] = { st: 'wait' };
     await runJob(env, co, j, cfg, url.origin); await jobsSave(env, co, L); await logAct(env, co, me, 'Tried again', (j.cap || '').slice(0, 80)); return J({ ok: true, job: j });
+  }
+  if (b.act === 'cdone') {   // ✓ a new comment that needs no answer
+    if (!me.admin) return J({ error: 'Only the admin' }, 403);
+    const nk = `x:soc:cnew:${co}`, N = P(await kvGet(env, nk), []), keep = b.all ? [] : N.filter((c) => c.cid !== b.cid); await kvPut(env, nk, keep); return J({ ok: true, cnew: keep });
+  }
+  if (b.act === 'slotsSave') {   // 🕒 fixed posting times for the queue
+    if (!me.admin) return J({ error: 'Only the admin' }, 403);
+    const o = await ownOf(env, co), slots = (Array.isArray(b.slots) ? b.slots : []).filter((s) => s && s.d >= 0 && s.d <= 6 && /^\d\d:\d\d$/.test(s.h || '')).map((s) => ({ d: +s.d, h: s.h })).slice(0, 28);
+    await kvPut(env, `x:soc:cfg:${co}`, { ...o, slots }); await logAct(env, co, me, 'Saved posting times', slots.length + ''); return J({ ok: true, slots });
   }
   if (b.act === 'qrSave') {
     const L = (Array.isArray(b.list) ? b.list : []).map((s) => String(s || '').trim().slice(0, 500)).filter(Boolean).slice(0, 30);
@@ -363,6 +392,7 @@ export async function socialTick(env, push) {
     { const kt = new Date(now + 3 * 3600e3), wk = `x:soc:wkn:${co}`; if (kt.getUTCDay() === 0 && kt.getUTCHours() >= 9 && (await kvGet(env, wk)) !== kwDay(now) && push && push.note) { await kvPut(env, wk, kwDay(now));
       const W = await weekOf(env, co, now); if (W.now.posts || W.now.stories) { try { await push.note(env, co, { t: '📊 Social weekly report ready', b: `${W.now.posts} posts · ❤ ${W.now.l} · 💬 ${W.now.c}`, k: 'social', href: 'social.html?week=1' }); } catch (e) {} } } }
     if (cfg.on) { try { await autoRates(env, co, cfg, push); } catch (e) {} }
+    { const ck = `x:soc:cwt:${co}`; if (now - (+(await kvGet(env, ck)) || 0) > 15 * 60e3) { await kvPut(env, ck, String(now)); try { await watchComments(env, co, cfg, push); } catch (e) {} } }
     if (!due.length || !cfg.on) continue;
     const born = [];
     for (const j of due.slice(0, 5)) { if (j.st === 'sched') { j.st = 'work';
