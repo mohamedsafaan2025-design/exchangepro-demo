@@ -566,7 +566,7 @@ const MAIN = {
       if (mp) { const bn = env.DB ? await meBranch(env, mp[1]) : '', eh = (s) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
         return new Response(MY_PAGE.replace('<title>My schedule</title>', `<title>My schedule</title>
 <meta property="og:type" content="website"><meta property="og:title" content="👉 Open your schedule${bn ? ' · ' + eh(bn) + ' branch' : ''}"><meta property="og:description" content="Shifts, extra hours, off days and approved leave">
-<meta property="og:image" content="${url.origin}/me-card.jpg?v=1"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">`), { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer', 'X-Robots-Tag': 'noindex' } });
+<meta property="og:image" content="${url.origin}/me-card.jpg?v=1"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">`), { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer', 'X-Robots-Tag': 'noindex' } }); }
       const ma = url.pathname.match(/^\/api\/x\/sched-me\/([A-Za-z0-9]{22})$/);
       if (ma) { if (!env.DB) return json({ error: 'Database not linked' }, 500); return await myApi(env, req, url, ma[1]); }
       const pp = url.pathname.match(/^\/api\/x\/sched-p\/([A-Za-z0-9]{20})$/);
