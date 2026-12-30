@@ -116,7 +116,7 @@ export async function growApi(req, env, me, note, push) {
       return J({ days, admin: me.admin, n: A.length, avg: A.length ? Math.round((A.reduce((a, r) => a + r.s, 0) / A.length) * 10) / 10 : 0, stars: [1, 2, 3, 4, 5].map((s) => A.filter((r) => r.s === s).length),
         branches: brs.map((br) => ({ ...br, tok: toks[br.id] || '', n: (bb[br.id] || {}).n || 0, avg: bb[br.id] ? Math.round((bb[br.id].s / bb[br.id].n) * 10) / 10 : 0, low: (bb[br.id] || {}).low || 0 })),
         emps: Object.entries(be).map(([e, x]) => ({ e, name: eN[e] || e, n: x.n, avg: Math.round((x.s / x.n) * 10) / 10 })).sort((a, b2) => b2.avg - a.avg || b2.n - a.n),
-        list: A.slice(0, 200).map((r) => ({ ...r, brN: (brs.find((x) => x.id === r.br) || {}).name || r.br, eN: eN[r.e] || '' })) });
+        list: A.slice(0, 200).map((r) => ({ ...r, brN: (brs.find((x) => x.id === r.br) || {}).name || r.br, eN: eN[r.e] || r.by || '' })) });
     }
     // 💬 team chat
     if (v === 'chat' || act === 'say' || act === 'chatDel') {

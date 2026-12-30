@@ -10,24 +10,52 @@ const okImg = (s) => typeof s === 'string' && s.length < 450000 && IMG.test(s);
 
 // ---------- 🎫 queue ----------
 const qKey = (co, br, d) => `x:grow:q:${co}:${br}:${d || kwDay()}`;
-const qGet = async (env, co, br) => P(await kvGet(env, qKey(co, br)), null) || { last: 0, list: [] };
-function qPublic(Q) { const wait = Q.list.filter((x) => !x.called && !x.skip), called = Q.list.filter((x) => x.called).sort((a, b) => b.called - a.called);
+const qGet = async (env, co, br) => P(await kvGet(env, qKey(co, br)), null) || { last: 0, lastBy: {}, list: [] };
+// services: the customer picks one, the ticket gets its letter (T12, E05) and each desk calls only the services it serves; [] = no services, plain numbers
+const DEF_SVC = [{ k: 'T', en: 'Transfer', ar: 'حوالة' }, { k: 'E', en: 'Exchange', ar: 'صرافة' }, { k: 'C', en: 'Companies', ar: 'شركات' }];
+export const svcGet = async (env, co) => { const v = P(await kvGet(env, `x:grow:qsv:${co}`), null); return Array.isArray(v) ? v : DEF_SVC; };
+const lab = (t) => (t.s || '') + t.n;
+const isWait = (x) => !x.called && !x.skip;
+function newTicket(Q, s, walk) { Q.lastBy = Q.lastBy || {}; const n = s ? (Q.lastBy[s] || 0) + 1 : (Q.last || 0) + 1; if (s) Q.lastBy[s] = n; else Q.last = n;
+  const t = { id: rid(10), n, s: s || '', at: Date.now() }; if (walk) t.walk = 1; Q.list.push(t); return t; }
+function qPublic(Q) { const wait = Q.list.filter(isWait), called = Q.list.filter((x) => x.called).sort((a, b) => b.called - a.called);
   const served = Q.list.filter((x) => x.called), avg = served.length ? Math.round(served.reduce((a, x) => a + (x.called - x.at), 0) / served.length / 60e3) : 0;
-  return { waiting: wait.length, now: called.slice(0, 5).map((x) => ({ n: x.n, desk: x.desk || '' })), avg }; }
+  return { waiting: wait.length, now: called.slice(0, 5).map((x) => ({ n: lab(x), desk: x.desk || '', c: x.called })), avg }; }
+// ⏳ tell the admins once per ticket when someone has waited more than 15 minutes (checked whenever a screen, a customer or a desk looks at the queue)
+async function qAlert(env, co, br, Q, note, push) { const w = Q.list.filter(isWait).sort((a, b) => a.at - b.at)[0]; if (!w || Date.now() - w.at < 15 * 60e3 || Q.al === w.id) return;
+  Q.al = w.id; await kvSet(env, qKey(co, br), JSON.stringify(Q)); const bn = ((await branches(env, co)).find((b) => b.id === br) || {}).name || br;
+  try { await note(env, co, { t: `⏳ ${bn}: ${T15(w)} min waiting`, b: `${Q.list.filter(isWait).length} in the queue`, k: 'queue', href: 'queue.html' }); } catch (e) {} try { await push(env, co, 'high'); } catch (e) {} }
+const T15 = (w) => Math.round((Date.now() - w.at) / 60e3);
+// our rate list for the branch screen ticker (first price of each currency)
+async function tickerRates(env, co) { const rl = P(await kvGet(env, `co:${co}:ratelist`), {}), o = [];
+  for (const x of rl.list || []) { const t = (x.tiers || []).find((y) => parseFloat(String(y.from || '').replace(/,/g, '')) > 0); if (t && /^[A-Z]{3}$/.test(x.cur)) o.push({ c: x.cur, v: String(t.from).slice(0, 14), u: t.unit === 'k1000' ? 'k1000' : 'fc' }); }
+  return o.slice(0, 30); }
+const empOf = async (env, co, name) => { if (!name) return ''; const r = await env.DB.prepare('SELECT id FROM stf_emp WHERE co=? AND act=1 AND lower(trim(name))=lower(trim(?)) LIMIT 1').bind(co, name).first().catch(() => null); return r ? String(r.id) : ''; };
 export async function grow2Public(req, env, kind, tok, note, push) {
   if (kind === 'qs') { const L = P(await kvGet(env, `x:grow:qsk:${tok}`), null); if (!L) return J({ error: 'This link is not working any more' }, 404);
-    const br = (await branches(env, L.co)).find((b) => b.id === L.br); return J({ co: await coName(env, L.co), br: br ? br.name : '', ...qPublic(await qGet(env, L.co, L.br)) }); }
+    const br = (await branches(env, L.co)).find((b) => b.id === L.br), Q = await qGet(env, L.co, L.br); await qAlert(env, L.co, L.br, Q, note, push);
+    return J({ co: await coName(env, L.co), br: br ? br.name : '', ...qPublic(Q), rates: await tickerRates(env, L.co) }); }
   const L = P(await kvGet(env, `x:grow:qtk:${tok}`), null); if (!L) return J({ error: 'This link is not working any more' }, 404);
-  const br = (await branches(env, L.co)).find((b) => b.id === L.br), k = qKey(L.co, L.br), url = new URL(req.url);
-  if (req.method === 'GET') { const Q = await qGet(env, L.co, L.br), id = S(url.searchParams.get('id'), 12), mine = id && Q.list.find((x) => x.id === id);
-    const o = { co: await coName(env, L.co), br: br ? br.name : '', open: (P(await kvGet(env, `x:grow:qo:${L.co}:${L.br}`), { on: true })).on !== false, ...qPublic(Q) };
-    if (mine) { const ahead = Q.list.filter((x) => !x.called && !x.skip && x.n < mine.n).length; o.mine = { n: mine.n, ahead, called: !!mine.called, desk: mine.desk || '', skip: !!mine.skip, done: !!mine.done }; }
+  const br = (await branches(env, L.co)).find((b) => b.id === L.br), k = qKey(L.co, L.br), url = new URL(req.url), svcs = await svcGet(env, L.co);
+  if (req.method === 'GET') { const Q = await qGet(env, L.co, L.br), id = S(url.searchParams.get('id'), 12), mine = id && Q.list.find((x) => x.id === id); await qAlert(env, L.co, L.br, Q, note, push);
+    const o = { co: await coName(env, L.co), br: br ? br.name : '', open: (P(await kvGet(env, `x:grow:qo:${L.co}:${L.br}`), { on: true })).on !== false, svcs, ...qPublic(Q) };
+    if (mine) { const ahead = Q.list.filter((x) => isWait(x) && (x.s || '') === (mine.s || '') && x.at < mine.at).length, sv = svcs.find((s) => s.k === mine.s);
+      o.mine = { n: lab(mine), s: mine.s || '', svc: sv ? { en: sv.en, ar: sv.ar } : null, ahead, called: !!mine.called, desk: mine.desk || '', skip: !!mine.skip, done: !!mine.done, rated: mine.rated || 0 }; }
     return J(o); }
+  const b = await req.json().catch(() => ({}));
+  if (b.act === 'rate') {   // ⭐ the customer rates the service from the ticket page, once per ticket; it goes to the Ratings page with the staff member who served
+    const Q = await qGet(env, L.co, L.br), x = Q.list.find((y) => y.id === S(b.id, 12)); if (!x || !x.called) return J({ error: 'Ticket not found' }, 404); if (x.rated) return J({ error: 'Thank you — you already rated' }, 400);
+    const s = Math.round(+b.s); if (!(s >= 1 && s <= 5)) return J({ error: 'Choose the stars' }, 400);
+    x.rated = s; await kvSet(env, k, JSON.stringify(Q));
+    const r = { id: rid(), at: Date.now(), br: L.br, e: await empOf(env, L.co, x.by), by: x.by || '', q: lab(x), s, c: S(b.c, 400), ph: S(b.ph, 20).replace(/[^\d+]/g, ''), tags: (Array.isArray(b.tags) ? b.tags : []).map((y) => S(y, 30)).slice(0, 5), src: 'queue' };
+    const rk = `x:grow:rv:${L.co}`, A = P(await kvGet(env, rk), []); A.unshift(r); await kvSet(env, rk, JSON.stringify(A.slice(0, 3000)));
+    if (s <= 2) { try { await note(env, L.co, { t: `⭐ ${s}/5 rating · ${br ? br.name : ''} · ${lab(x)}`, b: r.c || 'No comment', k: 'rate', href: 'ratings.html' }); } catch (e) {} try { await push(env, L.co, 'high'); } catch (e) {} }
+    return J({ ok: true }); }
   if ((P(await kvGet(env, `x:grow:qo:${L.co}:${L.br}`), { on: true })).on === false) return J({ error: 'Tickets are closed now' }, 400);
+  const s = svcs.length ? (svcs.find((x) => x.k === b.svc) || {}).k : ''; if (svcs.length && !s) return J({ error: 'Choose the service' }, 400);
   if (await limited(env, req, 'qt', 3)) return J({ error: 'You already took a ticket. Please wait for your number.' }, 429);
-  const b = await req.json().catch(() => ({})), Q = await qGet(env, L.co, L.br), t = { id: rid(10), n: Q.last + 1, at: Date.now(), svc: S(b.svc, 30) };
-  Q.last = t.n; Q.list.push(t); await kvSet(env, k, JSON.stringify(Q));
-  return J({ ok: true, id: t.id, n: t.n });
+  const Q = await qGet(env, L.co, L.br), t = newTicket(Q, s); await kvSet(env, k, JSON.stringify(Q));
+  return J({ ok: true, id: t.id, n: lab(t) });
 }
 
 // ---------- 🏆 quiz points for the scorecard (staff user ↔ employee by the same name) ----------
@@ -48,27 +76,40 @@ export async function grow2Api(req, env, me, note, push, url, b) {
 
   // ---------- 🎫 queue ----------
   if (v === 'queue' || /^q[A-Z]/.test(act)) {
-    await need('queue'); const br = S(b.br || url.searchParams.get('br') || (brs[0] || {}).id, 40); if (!brs.some((x) => x.id === br)) return J({ error: 'Branch not found' }, 400);
+    await need('queue'); const svcs = await svcGet(env, co);
+    if (act === 'qSvc') { if (!me.admin) return J({ error: 'Admins only' }, 403); const L = (Array.isArray(b.svcs) ? b.svcs : []).map((x) => ({ k: S(x.k, 1).toUpperCase(), en: S(x.en, 24), ar: S(x.ar, 24) })).filter((x) => /^[A-Z]$/.test(x.k) && (x.en || x.ar));
+      if (new Set(L.map((x) => x.k)).size !== L.length) return J({ error: 'Each service needs its own letter' }, 400); await kvSet(env, `x:grow:qsv:${co}`, JSON.stringify(L.slice(0, 6))); return J({ ok: true, svcs: L.slice(0, 6) }); }
+    if (url.searchParams.get('all')) {   // 🗺 every branch live + staff performance today (admin)
+      if (!me.admin) return J({ error: 'Admins only' }, 403); const out = [], staff = {};
+      for (const x of brs) { const Q = await qGet(env, co, x.id); await qAlert(env, co, x.id, Q, note, push); const w = Q.list.filter(isWait).sort((a, c) => a.at - c.at), sv = Q.list.filter((y) => y.called), rt = Q.list.filter((y) => y.rated);
+        const desks = [...new Set(Q.list.filter((y) => y.called && Date.now() - y.called < 30 * 60e3).map((y) => y.desk).filter(Boolean))];
+        out.push({ id: x.id, name: x.name, open: (P(await kvGet(env, `x:grow:qo:${co}:${x.id}`), { on: true })).on !== false, waiting: w.length, longest: w[0] ? Math.round((Date.now() - w[0].at) / 60e3) : 0, desks, taken: Q.list.length, served: sv.length,
+          wait: sv.length ? Math.round(sv.reduce((a, y) => a + (y.called - y.at), 0) / sv.length / 60e3) : 0, rate: rt.length ? +(rt.reduce((a, y) => a + y.rated, 0) / rt.length).toFixed(1) : null, now: sv.sort((a, c) => c.called - a.called).slice(0, 3).map((y) => ({ n: lab(y), desk: y.desk })) });
+        for (const y of sv) { const kk = y.byU || y.by || '?', o = (staff[kk] = staff[kk] || { name: y.by || kk, br: new Set(), n: 0, svc: 0, svcN: 0, w: 0, r: 0, rN: 0 }); o.n++; o.br.add(x.name); o.w += y.called - y.at;
+          if (y.done) { o.svc += y.done - y.called; o.svcN++; } if (y.rated) { o.r += y.rated; o.rN++; } } }
+      return J({ branches: out, staff: Object.values(staff).map((o) => ({ name: o.name, br: [...o.br].join(', '), n: o.n, svc: o.svcN ? Math.round(o.svc / o.svcN / 60e3 * 10) / 10 : null, wait: Math.round(o.w / o.n / 60e3), rate: o.rN ? +(o.r / o.rN).toFixed(1) : null, rN: o.rN })).sort((a, c) => c.n - a.n) }); }
+    const br = S(b.br || url.searchParams.get('br') || (brs[0] || {}).id, 40); if (!brs.some((x) => x.id === br)) return J({ error: 'Branch not found' }, 400);
     const k = qKey(co, br); let Q = await qGet(env, co, br), ch = false;
     const mk = async (pre, renew) => { const old = await kvGet(env, `x:grow:${pre}:${co}:${br}`); if (old && !renew) return; if (old) await kvDel(env, `x:grow:${pre}k:${old}`); const t = rid(16); await kvSet(env, `x:grow:${pre}k:${t}`, JSON.stringify({ co, br })); await kvSet(env, `x:grow:${pre}:${co}:${br}`, t); };
     if (act === 'qLink') { if (!me.admin) return J({ error: 'Admins only' }, 403); await mk('qt', !!b.renew); await mk('qs', !!b.renew); }
     if (act === 'qOpen') await kvSet(env, `x:grow:qo:${co}:${br}`, JSON.stringify({ on: !!b.on }));
-    const desk = S(b.desk, 10);
-    if (act === 'qNext') { const t = Q.list.filter((x) => !x.called && !x.skip).sort((a, c) => a.n - c.n)[0]; for (const x of Q.list) if (x.called && !x.done && x.desk === desk) { x.done = Date.now(); }
-      if (t) { t.called = Date.now(); t.desk = desk; t.by = me.name; } ch = true; }
-    if (act === 'qWalk') { const t = { id: rid(10), n: Q.last + 1, at: Date.now(), walk: 1 }; Q.last = t.n; Q.list.push(t); ch = true; }   // a ticket for a customer without a phone
+    const desk = S(b.desk, 10), mySv = Array.isArray(b.svcs) && b.svcs.length ? b.svcs.map((x) => S(x, 1)) : null;   // services this desk serves (null = all)
+    if (act === 'qNext') { const t = Q.list.filter((x) => isWait(x) && (!mySv || !svcs.length || mySv.includes(x.s || ''))).sort((a, c) => a.at - c.at)[0]; for (const x of Q.list) if (x.called && !x.done && x.desk === desk) { x.done = Date.now(); }
+      if (t) { t.called = Date.now(); t.desk = desk; t.by = me.name; t.byU = me.u; } ch = true; }
+    if (act === 'qWalk') { const s = svcs.length ? (svcs.find((x) => x.k === b.svc) || svcs[0]).k : ''; newTicket(Q, s, true); ch = true; }   // a ticket for a customer without a phone
     const x = Q.list.find((y) => y.id === b.id);
     if (act === 'qAgain' && x) { x.called = Date.now(); x.desk = desk || x.desk; ch = true; }
     if (act === 'qSkip' && x) { x.skip = Date.now(); x.called = x.called || 0; ch = true; }
     if (act === 'qBack' && x) { delete x.skip; ch = true; }
     if (act === 'qDone' && x) { x.done = Date.now(); ch = true; }
-    if (act === 'qReset') { if (!me.admin) return J({ error: 'Admins only' }, 403); Q = { last: 0, list: [] }; ch = true; }
-    if (ch) await kvSet(env, k, JSON.stringify(Q));
-    const served = Q.list.filter((y) => y.called), done = Q.list.filter((y) => y.done && y.called);
+    if (act === 'qReset') { if (!me.admin) return J({ error: 'Admins only' }, 403); Q = { last: 0, lastBy: {}, list: [] }; ch = true; }
+    if (ch) await kvSet(env, k, JSON.stringify(Q)); else await qAlert(env, co, br, Q, note, push);
+    const served = Q.list.filter((y) => y.called), done = Q.list.filter((y) => y.done && y.called), rated = Q.list.filter((y) => y.rated);
     const hours = {}; for (const y of served) { const h = new Date(y.at + 3 * 3600e3).getUTCHours(); const o = (hours[h] = hours[h] || { n: 0, w: 0 }); o.n++; o.w += y.called - y.at; }
-    return J({ admin: me.admin, br, branches: brs, qt: await kvGet(env, `x:grow:qt:${co}:${br}`), qs: await kvGet(env, `x:grow:qs:${co}:${br}`), open: (P(await kvGet(env, `x:grow:qo:${co}:${br}`), { on: true })).on !== false,
-      list: Q.list.map((y) => ({ id: y.id, n: y.n, at: y.at, called: y.called || 0, desk: y.desk || '', skip: !!y.skip, done: y.done || 0, walk: !!y.walk, by: y.by || '' })),
-      stats: { taken: Q.list.length, served: served.length, wait: served.length ? Math.round(served.reduce((a, y) => a + (y.called - y.at), 0) / served.length / 60e3) : 0, service: done.length ? Math.round(done.reduce((a, y) => a + (y.done - y.called), 0) / done.length / 60e3) : 0, hours } });
+    return J({ admin: me.admin, br, branches: brs, svcs, qt: await kvGet(env, `x:grow:qt:${co}:${br}`), qs: await kvGet(env, `x:grow:qs:${co}:${br}`), open: (P(await kvGet(env, `x:grow:qo:${co}:${br}`), { on: true })).on !== false,
+      list: Q.list.map((y) => ({ id: y.id, n: lab(y), s: y.s || '', at: y.at, called: y.called || 0, desk: y.desk || '', skip: !!y.skip, done: y.done || 0, walk: !!y.walk, by: y.by || '', rated: y.rated || 0 })),
+      stats: { taken: Q.list.length, served: served.length, wait: served.length ? Math.round(served.reduce((a, y) => a + (y.called - y.at), 0) / served.length / 60e3) : 0, service: done.length ? Math.round(done.reduce((a, y) => a + (y.done - y.called), 0) / done.length / 60e3) : 0, hours,
+        rate: rated.length ? +(rated.reduce((a, y) => a + y.rated, 0) / rated.length).toFixed(1) : null, rated: rated.length } });
   }
 
   // ---------- 🛠 branch requests ----------
