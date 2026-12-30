@@ -12,10 +12,11 @@ export const kvSet = (env, k, v) => env.DB.prepare('INSERT INTO kv (k, v) VALUES
 export const kvDel = (env, k) => env.DB.prepare('DELETE FROM kv WHERE k=?').bind(k).run();
 export const rid = (n = 10) => { const a = 'abcdefghjkmnpqrstuvwxyz23456789', b = crypto.getRandomValues(new Uint8Array(n)); return [...b].map((x) => a[x % a.length]).join(''); };
 export const kwDay = (ms = Date.now()) => new Date(ms + 3 * 3600e3).toISOString().slice(0, 10);
-export const FEATS = ['rate', 'chat', 'score', 'kb', 'van', 'queue', 'req', 'insp', 'ideas'];
-const PAGE = { rate: 'ratings', chat: 'chat', score: 'score', kb: 'kb', van: 'van', queue: 'queue', req: 'requests', insp: 'visits', ideas: 'ideas' };
-const TSPACE = ['chat', 'score', 'kb', 'requests', 'visits', 'ideas'];
+export const FEATS = ['rate', 'chat', 'score', 'kb', 'van', 'queue', 'req', 'insp', 'ideas', 'oc'];
+const PAGE = { rate: 'ratings', chat: 'chat', score: 'score', kb: 'kb', van: 'van', queue: 'queue', req: 'requests', insp: 'visits', ideas: 'ideas', oc: 'openclose' };
+const TSPACE = ['chat', 'score', 'kb', 'requests', 'visits', 'ideas', 'openclose'];
 import { grow2Api, grow2Public, quizBonus } from './grow2.js';
+import { grow3Api, grow3Public } from './grow3.js';
 
 export async function perm(env, co) { const p = P(await kvGet(env, `x:grow:perm:${co}`), {}); const o = {}; for (const f of FEATS) o[f] = Array.isArray(p[f]) ? p[f] : []; return o; }
 const inP = (L, u) => L.includes('*') || L.includes(u);   // '*' = every staff user, also ones added later
@@ -33,6 +34,7 @@ export async function coName(env, co) { const b = P(await kvGet(env, `co:${co}:b
 export async function limited(env, req, key, max) { const ip = req.headers.get('CF-Connecting-IP') || 'x', h = new Date().toISOString().slice(0, 13), k = `x:rl:g:${key}:${ip}:${h}`; const n = +((await kvGet(env, k)) || 0); if (n >= max) return true; await kvSet(env, k, String(n + 1)); return false; }
 export async function growPublic(req, env, kind, tok, note, push) {
   if (kind === 'qt' || kind === 'qs' || kind === 'qk') return grow2Public(req, env, kind, tok, note, push);
+  if (kind === 'bp') return grow3Public(req, env, kind, tok, note, push);
   if (kind === 'rate') {
     const L = P(await kvGet(env, `x:grow:rtk:${tok}`), null); if (!L) return J({ error: 'This link is not working any more' }, 404);
     const br = (await branches(env, L.co)).find((b) => b.id === L.br);
@@ -91,6 +93,7 @@ export async function growApi(req, env, me, note, push) {
   const b = req.method === 'POST' ? await req.json().catch(() => ({})) : {}, act = b.act || '';
   const need = async (f) => { if (!(await canGrow(env, me, f))) throw Object.assign(new Error('You do not have this page. Ask the admin.'), { st: 403 }); };
   try {
+    if (/^(bpage|oc)$/.test(v) || /^(bp|oc)[A-Z]/.test(act)) return await grow3Api(req, env, me, note, push, url, b);
     if (/^(queue|req|insp|ideas)/.test(v) || /^(q[A-Z]|req|insp|idea|kbQuiz)/.test(act)) return await grow2Api(req, env, me, note, push, url, b);
     // 🔐 who can see each section (admin only)
     if (v === 'perm' || act === 'perm') {

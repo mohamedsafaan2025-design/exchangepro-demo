@@ -12,7 +12,7 @@ const b64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(
 const kvGet = async (env, k) => (await env.DB.prepare('SELECT v FROM kv WHERE k=?').bind(k).first())?.v ?? null;
 const kvPut = (env, k, v) => env.DB.prepare('INSERT INTO kv (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').bind(k, v).run();
 
-async function vapidHeader(env, endpoint) {
+export async function vapidHeader(env, endpoint) {
   const V = JSON.parse((await kvGet(env, 'push:vapid')) || 'null'); if (!V || !V.jwk || !V.pub) return null;
   const key = await crypto.subtle.importKey('jwk', V.jwk, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
   const enc = (o) => b64u(new TextEncoder().encode(JSON.stringify(o)));
