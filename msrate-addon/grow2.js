@@ -52,7 +52,7 @@ export async function grow2Public(req, env, kind, tok, note, push) {
   if (req.method === 'GET') { const Q = await qGet(env, L.co, L.br), id = S(url.searchParams.get('id'), 12), mine = id && Q.list.find((x) => x.id === id); await qAlert(env, L.co, L.br, Q, note, push);
     const o = { co: await coName(env, L.co), br: br ? br.name : '', open: (P(await kvGet(env, `x:grow:qo:${L.co}:${L.br}`), { on: true })).on !== false, svcs, ...qPublic(Q) };
     if (mine) { const same = Q.list.filter((x) => isWait(x) && sOf(x) === sOf(mine)).sort(order), ahead = Math.max(0, same.findIndex((x) => x.id === mine.id)), sv = svcs.find((s) => s.k === sOf(mine));
-      o.mine = { n: lab(mine), s: sOf(mine), moved: !!mine.mv, pri: !!mine.pri, svc: sv ? { en: sv.en, ar: sv.ar } : null, ahead, called: !!mine.called, desk: mine.desk || '', skip: !!mine.skip, done: !!mine.done, rated: mine.rated || 0 }; }
+      o.mine = { n: lab(mine), s: sOf(mine), moved: !!mine.mv, pri: !!mine.pri, svc: sv ? { en: sv.en, ar: sv.ar } : null, ahead, called: !!mine.called, desk: mine.desk || '', skip: !!mine.skip, done: !!mine.done, rated: mine.rated || 0, at: mine.at || 0 }; }
     return J(o); }
   const b = await req.json().catch(() => ({}));
   if (b.act === 'rate') {   // ⭐ the customer rates the service from the ticket page, once per ticket; it goes to the Ratings page with the staff member who served

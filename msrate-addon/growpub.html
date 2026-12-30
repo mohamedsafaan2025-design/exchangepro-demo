@@ -19,6 +19,49 @@
   .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   .go{width:100%;height:52px;border:0;border-radius:14px;background:#0c1d55;color:#fff;font-weight:900;font-size:17px;margin-top:18px;cursor:pointer} .go:disabled{opacity:.5}
   .ok{text-align:center;padding:30px 0} .ok b{font-size:60px;display:block} .ok h2{margin:8px 0} .ok p{color:#64748b;font-weight:700}
+  /* 🎫 the customer's ticket */
+  .c.tkc{background:none;box-shadow:none;padding:0;max-width:420px}
+  .tk{background:transparent;border-radius:26px;overflow:hidden;box-shadow:0 24px 60px rgba(3,10,40,.45),0 0 0 1px rgba(255,255,255,.06);position:relative}
+  .tk-h{display:flex;align-items:center;gap:12px;padding:16px 18px;background:linear-gradient(135deg,#071341 0%,#0c1d55 55%,#16348f 100%);color:#fff;position:relative}
+  .tk-h::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,#f7c21e,#ffe08a,#f7c21e)}
+  .tk-h img{width:44px;height:44px;border-radius:12px;background:#fff;object-fit:contain;padding:4px;flex:none}
+  .tk-h div{flex:1;min-width:0} .tk-h b{display:block;font-size:16px;font-weight:900;letter-spacing:.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .tk-h span{display:block;font-size:12.5px;color:#b9c8ea;font-weight:700}
+  .tk-lg{border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.1);color:#fff;border-radius:999px;padding:5px 11px;font:800 12px Tahoma,Arial,sans-serif;cursor:pointer;flex:none}
+  .tk-b{padding:22px 20px 18px;text-align:center;background:radial-gradient(120% 90% at 50% 0%,#f4f7ff 0%,#fff 70%)}
+  .tk-l{font-size:12px;font-weight:900;letter-spacing:3px;color:#64748b}
+  .tk-n{font-size:96px;font-weight:900;line-height:1;margin:6px 0 10px;color:#0c1d55;letter-spacing:-2px;font-variant-numeric:tabular-nums;direction:ltr}
+  .tk-n.long{font-size:76px}
+  .tk-tags{display:flex;gap:6px;justify-content:center;flex-wrap:wrap} .tk-tag{background:#eef2fb;color:#1d3a9a;border-radius:999px;padding:5px 12px;font-size:13px;font-weight:900} .tk-tag.g{background:#fff6d6;color:#8a5a00}
+  .tk-mv{background:#eef2fb;color:#1d3a9a;border-radius:12px;padding:8px 10px;font-weight:800;font-size:13px;margin-top:12px}
+  .tk-cut{position:relative;height:26px;background:radial-gradient(circle at 0 50%,transparent 13px,#fff 13.5px) left/51% 100% no-repeat,radial-gradient(circle at 100% 50%,transparent 13px,#fff 13.5px) right/51% 100% no-repeat}
+  .tk-cut::before{content:"";position:absolute;left:22px;right:22px;top:12px;border-top:2.5px dashed #d5ddec}
+  .tk-s{padding:6px 18px 18px;background:#fff}
+  .tk-row{display:flex;gap:16px;align-items:center}
+  .ring{position:relative;width:118px;height:118px;flex:none} .ring svg{transform:rotate(-90deg)} .ring .rc{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .ring b{font-size:34px;font-weight:900;color:#0c1d55;line-height:1} .ring span{font-size:11.5px;font-weight:800;color:#64748b;margin-top:3px;text-align:center;line-height:1.25}
+  .tk-info{flex:1;display:grid;gap:9px} .tk-info div{background:#f6f8fd;border-radius:12px;padding:8px 11px} .tk-info span{display:block;font-size:11px;font-weight:800;color:#64748b} .tk-info b{font-size:16px;font-weight:900;color:#13234a}
+  .tk-now{display:flex;gap:5px;flex-wrap:wrap;margin-top:2px} .tk-now bdi{background:#0c1d55;color:#fff;border-radius:8px;padding:2px 8px;font-size:13px;font-weight:900}
+  .steps{display:flex;align-items:flex-start;margin:18px 4px 2px} .steps div{flex:1;text-align:center;position:relative;font-size:11.5px;font-weight:800;color:#94a3b8}
+  .steps div::before{content:"";display:block;width:14px;height:14px;border-radius:50%;background:#e2e8f0;margin:0 auto 6px;position:relative;z-index:1;box-shadow:0 0 0 4px #fff}
+  .steps div:not(:first-child)::after{content:"";position:absolute;top:6px;height:3px;background:#e2e8f0;inset-inline-end:50%;width:100%}
+  .steps div.on{color:#0c1d55} .steps div.on::before{background:#16a34a} .steps div.on::after{background:#16a34a} .steps div.cur::before{background:#f7c21e;box-shadow:0 0 0 4px #fff,0 0 0 7px rgba(247,194,30,.35)}
+  .tk-turn{text-align:center;background:linear-gradient(135deg,#16a34a,#0f8a3c);color:#fff;border-radius:20px;padding:18px 14px} .tk-turn .bell{font-size:38px;display:inline-block;animation:ring 1.2s ease-in-out infinite}
+  .tk-turn b{display:block;font-size:26px;font-weight:900;margin-top:2px} .tk-turn span{display:block;font-weight:800;opacity:.9;margin-top:6px} .tk-turn .desk{display:inline-block;margin-top:8px;background:#fff;color:#0f8a3c;border-radius:14px;padding:6px 22px;font-size:30px;font-weight:900}
+  .tk.turn .tk-n{color:#16a34a} .tk.turn{box-shadow:0 0 0 4px rgba(22,163,74,.55),0 24px 60px rgba(3,10,40,.45);animation:glow 1.6s ease-in-out infinite}
+  .tk-skip{background:#fee2e2;color:#991b1b;border-radius:16px;padding:14px;font-weight:900;text-align:center;line-height:1.6}
+  .tk-f{display:flex;align-items:center;justify-content:center;gap:8px;padding:11px;border-top:1px solid #eef2fb;font-size:11.5px;color:#94a3b8;font-weight:800;background:#fafbff}
+  .live{display:inline-flex;align-items:center;gap:6px;color:#16a34a} .live i{width:8px;height:8px;border-radius:50%;background:#16a34a;animation:pulse 1.4s infinite}
+  .tk-st{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px} .tk-st div{background:#f6f8fd;border-radius:14px;padding:10px 6px} .tk-st b{display:block;font-size:24px;font-weight:900;color:#0c1d55} .tk-st span{font-size:11.5px;color:#64748b;font-weight:800}
+  .tk-t{margin:4px 0 0;font-size:24px;font-weight:900}
+  .svc{display:flex;align-items:center;gap:12px;width:100%;border:1.5px solid #e2e8f0;background:#fff;border-radius:16px;padding:12px 14px;margin-top:10px;cursor:pointer;font-family:inherit;text-align:start;transition:transform .08s,border-color .15s,box-shadow .15s}
+  .svc:hover{border-color:#1d3a9a;box-shadow:0 8px 20px rgba(13,30,90,.12)} .svc:active{transform:scale(.98)} .svc:disabled{opacity:.55}
+  .svc .lt{width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,#0c1d55,#1f47b8);color:#f7c21e;display:grid;place-items:center;font-size:20px;font-weight:900;flex:none}
+  .svc .nm{flex:1} .svc .nm b{display:block;font-size:16px;font-weight:900;color:#13234a} .svc .nm span{font-size:12px;color:#64748b;font-weight:700} .svc .ar{font-size:20px;color:#94a3b8}
+  .tk-out{color:#dbe4f5;text-align:center;font-size:12.5px;font-weight:700;margin:14px 6px 0;line-height:1.7} .tk-btn{width:100%;height:48px;border:1px solid rgba(255,255,255,.25);border-radius:14px;background:rgba(255,255,255,.1);color:#fff;font-weight:900;font-size:15px;margin-top:14px;cursor:pointer;font-family:inherit}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(22,163,74,.6)}70%{box-shadow:0 0 0 8px rgba(22,163,74,0)}100%{box-shadow:0 0 0 0 rgba(22,163,74,0)}}
+  @keyframes ring{0%,100%{transform:rotate(0)}15%{transform:rotate(18deg)}30%{transform:rotate(-16deg)}45%{transform:rotate(10deg)}60%{transform:rotate(-6deg)}}
+  @keyframes glow{0%,100%{box-shadow:0 0 0 4px rgba(22,163,74,.55),0 24px 60px rgba(3,10,40,.45)}50%{box-shadow:0 0 0 9px rgba(22,163,74,.25),0 24px 60px rgba(3,10,40,.45)}}
+  @media (prefers-reduced-motion:reduce){.tk-turn .bell,.tk.turn,.live i{animation:none}}
   .e{background:#fee2e2;color:#991b1b;border-radius:10px;padding:9px 12px;font-weight:800;margin-top:12px;display:none} small{color:#94a3b8;font-weight:700}
 </style>
 </head>
@@ -62,22 +105,36 @@
         $('st').querySelectorAll('button').forEach((x) => (x.onclick = () => { window.__st = +x.dataset.s; draw(); }));
         if ($('go')) $('go').onclick = async () => { $('go').disabled = true; try { await send({ act: 'rate', id: m && localStorage.getItem(SK), s: window.__st, c: ($('cm') || {}).value || '', ph: ($('ph') || {}).value || '' }); window.__rated = 1; draw(); } catch (x) { $('e').textContent = x.message; $('e').style.display = 'block'; $('go').disabled = false; } };
         return; }
+      $('c').className = m && m.done && !m.skip ? 'c' : 'c tkc';
+      const hhmm = (ms) => { const d = new Date(ms + 3 * 3600e3); return `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`; };
+      const head = `<div class="tk-h"><img src="/ms-logo.png" alt="" onerror="this.remove()"><div><b>${esc(D.co)}</b><span>${esc(D.br)}</span></div><button class="tk-lg" id="lg">${AR ? 'English' : 'عربي'}</button></div>`;
+      const nowS = D.now.slice(0, 3).map((x) => `<bdi>${esc(x.n)}${x.desk ? ` · ${esc(x.desk)}` : ''}</bdi>`).join('');
       if (m && !m.done) { const turn = m.called && !m.skip;
         // 🔔 tell the customer: near (2 before) and their turn, also when the page is in the background
         const say = (title, body) => { try { if ('Notification' in window && Notification.permission === 'granted') new Notification(title, { body, tag: 'kx-q', renotify: true }); } catch (x) {} try { navigator.vibrate && navigator.vibrate([300, 150, 300, 150, 600]); } catch (x) {} try { const a = new AudioContext(), o = a.createOscillator(); o.frequency.value = 880; o.connect(a.destination); o.start(); setTimeout(() => o.stop(), 600); } catch (x) {} };
         if (turn && window.__said !== 'turn') { window.__said = 'turn'; say(T('Your turn!', 'جاء دورك!'), m.desk ? T('Desk', 'كاونتر') + ' ' + m.desk : ''); }
         else if (!turn && !m.skip && m.ahead <= 2 && !window.__said) { window.__said = 'near'; say(T('Almost your turn', 'قرب دورك'), m.ahead ? m.ahead + ' ' + T('before you — please come back', 'قبلك — تعال الحين') : T('You are next', 'أنت التالي')); }
         document.title = (turn ? '🔔 ' : '(' + m.ahead + ') ') + T('Your number', 'رقمك') + ' ' + m.n;
-        const canAsk = 'Notification' in window && Notification.permission === 'default';
-        $('c').innerHTML = `${lang()}<div class="sb" style="margin:0">${esc(D.co)} · ${esc(D.br)}</div><div style="text-align:center;margin:10px 0"><div style="font-weight:800;color:#64748b">${T('Your number', 'رقمك')}${m.svc ? ' · ' + esc(svN(m.svc)) : ''}${m.pri ? ' · ⭐' : ''}</div>${m.moved && !turn ? `<div style="background:#eef2fb;color:#1d3a9a;border-radius:12px;padding:8px;font-weight:800;margin:6px 0">↪ ${T('You were moved to', 'تم تحويلك إلى')} ${esc(svN(m.svc) || '')} — ${T('you are at the front', 'أنت في المقدمة')}</div>` : ''}<div style="font-size:88px;font-weight:900;line-height:1.1;color:${turn ? '#16a34a' : '#0c1d55'}">${esc(m.n)}</div>
-          ${turn ? `<div style="background:#dcfce7;color:#166534;border-radius:16px;padding:14px;font-size:22px;font-weight:900">🔔 ${T('Your turn!', 'جاء دورك!')}${m.desk ? `<br>${T('Desk', 'كاونتر')} ${esc(m.desk)}` : ''}</div>` : m.skip ? `<div style="background:#fee2e2;color:#991b1b;border-radius:16px;padding:12px;font-weight:900">${T('We called you and you were not here. Please tell the staff.', 'ناديناك وما كنت موجود. كلّم الموظف لو سمحت.')}</div>`
-          : `<div style="font-size:20px;font-weight:900">${m.ahead ? `${m.ahead} ${T(m.ahead === 1 ? 'person before you' : 'people before you', m.ahead === 1 ? 'شخص قبلك' : 'أشخاص قبلك')}` : T('You are next', 'أنت التالي')}</div>${D.avg && m.ahead ? `<div class="sb">${T('About', 'تقريباً')} ${D.avg * m.ahead} ${T('minutes', 'دقيقة')}</div>` : ''}`}</div>
-          <div class="sb">${T('Now serving', 'الحين')}: <b style="color:#0c1d55">${D.now.slice(0, 3).map((x) => `<bdi>${esc(x.n)}${x.desk ? ` (${T('desk', 'كاونتر')} ${esc(x.desk)})` : ''}</bdi>`).join(' · ') || '—'}</b></div>
-          ${!turn && !m.skip ? (canAsk ? `<button class="go" id="nt" style="background:#eef2fb;color:#1d3a9a">🔔 ${T('Alert me when my turn is near', 'نبّهني لما يقرب دوري')}</button>` : '') + `<p style="text-align:center"><small>${T('You can wait outside. Keep this page open — it alerts you 2 numbers before your turn.', 'تقدر تنتظر برّا. خلّ الصفحة مفتوحة، تنبّهك قبل دورك برقمين.')}</small></p>` : ''}`;
+        document.title = (turn ? '🔔 ' : '(' + m.ahead + ') ') + T('Your number', 'رقمك') + ' ' + m.n;
+        const canAsk = 'Notification' in window && Notification.permission === 'default', a0k = SK + ':a0', a0 = Math.max(+localStorage.getItem(a0k) || 0, m.ahead); localStorage.setItem(a0k, a0);
+        const prog = turn ? 1 : a0 ? Math.min(1, Math.max(0.04, (a0 - m.ahead) / a0)) : 1, R0 = 50, CIR = 2 * Math.PI * R0, near = !turn && !m.skip && m.ahead <= 2;
+        const ring = `<div class="ring"><svg width="118" height="118" viewBox="0 0 118 118"><circle cx="59" cy="59" r="${R0}" fill="none" stroke="#eef2fb" stroke-width="10"/><circle cx="59" cy="59" r="${R0}" fill="none" stroke="${near ? '#f7c21e' : '#1d3a9a'}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${CIR.toFixed(1)}" stroke-dashoffset="${(CIR * (1 - prog)).toFixed(1)}" style="transition:stroke-dashoffset .8s"/></svg><div class="rc">${m.ahead ? `<b>${m.ahead}</b><span>${T(m.ahead === 1 ? 'person<br>before you' : 'people<br>before you', m.ahead === 1 ? 'شخص<br>قبلك' : 'أشخاص<br>قبلك')}</span>` : `<b>✓</b><span>${T('You are<br>next', 'أنت<br>التالي')}</span>`}</div></div>`;
+        const stub = turn ? `<div class="tk-turn"><span class="bell">🔔</span><b>${T('It is your turn!', 'جاء دورك!')}</b>${m.desk ? `<span>${T('Please go to', 'تفضّل إلى')}</span><div class="desk">${T('Desk', 'كاونتر')} ${esc(m.desk)}</div>` : `<span>${T('Please go to the desk', 'تفضّل للكاونتر')}</span>`}</div>`
+          : m.skip ? `<div class="tk-skip">⚠️ ${T('We called your number and you were not here. Please tell the staff and they will serve you.', 'نادينا رقمك وما كنت موجود. كلّم الموظف وبيخدمك.')}</div>`
+          : `<div class="tk-row">${ring}<div class="tk-info"><div><span>${T('Estimated wait', 'الانتظار المتوقع')}</span><b>${D.avg && m.ahead ? T(`~${D.avg * m.ahead} min`, `تقريباً ${D.avg * m.ahead} دقيقة`) : m.ahead ? '—' : T('Any moment', 'أي لحظة')}</b></div>${m.at ? `<div><span>${T('Ticket taken', 'وقت التذكرة')}</span><b dir="ltr">${hhmm(m.at)}</b></div>` : ''}<div><span>${T('Now serving', 'الحين يخدمون')}</span><div class="tk-now">${nowS || '<b>—</b>'}</div></div></div></div>`;
+        const steps = `<div class="steps"><div class="on">${T('Ticket taken', 'أخذت رقمك')}</div><div class="${turn ? 'on' : near ? 'on cur' : ''}">${T('Almost there', 'قرب دورك')}</div><div class="${turn ? 'on cur' : ''}">${T('Your turn', 'دورك')}</div></div>`;
+        $('c').innerHTML = `<div class="tk ${turn ? 'turn' : ''}">${head}<div class="tk-b"><div class="tk-l">${T('YOUR NUMBER', 'رقمك')}</div><div class="tk-n${String(m.n).length > 3 ? ' long' : ''}">${esc(m.n)}</div>
+            <div class="tk-tags">${m.svc ? `<span class="tk-tag">${esc(svN(m.svc))}</span>` : ''}${m.pri ? `<span class="tk-tag g">⭐ ${T('Priority', 'أولوية')}</span>` : ''}</div>
+            ${m.moved && !turn ? `<div class="tk-mv">↪ ${T('You were moved to', 'تم تحويلك إلى')} ${esc(svN(m.svc) || '')} — ${T('you are at the front', 'أنت في المقدمة')}</div>` : ''}</div>
+          <div class="tk-cut"></div><div class="tk-s">${stub}${m.skip ? '' : steps}</div>
+          <div class="tk-f"><span class="live"><i></i>${T('Live', 'مباشر')}</span>· ${T('updates by itself', 'يتحدّث لحاله')}</div></div>
+          ${!turn && !m.skip ? (canAsk ? `<button class="tk-btn" id="nt">🔔 ${T('Alert me when my turn is near', 'نبّهني لما يقرب دوري')}</button>` : '') + `<p class="tk-out">${T('You can wait outside. Keep this page open — it alerts you 2 numbers before your turn.', 'تقدر تنتظر برّا. خلّ الصفحة مفتوحة، تنبّهك قبل دورك برقمين.')}</p>` : ''}`;
         if ($('nt')) $('nt').onclick = () => Notification.requestPermission().then(() => draw());
-      } else { $('c').innerHTML = `${lang()}<h1>🎫 ${T('Take your number', 'خذ رقمك')}</h1><div class="sb">${esc(D.co)} · ${esc(D.br)}</div>
-          <div style="display:flex;gap:10px;justify-content:center;text-align:center;margin:10px 0"><div style="flex:1;background:#f1f5fb;border-radius:14px;padding:12px"><div style="font-size:30px;font-weight:900">${D.waiting}</div><small>${T('waiting', 'ينتظرون')}</small></div><div style="flex:1;background:#f1f5fb;border-radius:14px;padding:12px"><div style="font-size:30px;font-weight:900">${D.avg || '—'}</div><small>${T('min wait', 'دقيقة انتظار')}</small></div></div>
-          ${!D.open ? `<div class="e" style="display:block">${T('Tickets are closed now', 'التذاكر مقفلة الحين')}</div>` : SV.length ? `<label>${T('What do you need?', 'وش تحتاج؟')}</label><div style="display:grid;gap:10px">${SV.map((s) => `<button class="go" style="margin:0" data-svc="${esc(s.k)}">${esc(svN(s))}</button>`).join('')}</div>` : `<button class="go" data-svc="">${T('Take a number', 'خذ رقم')}</button>`}<div class="e" id="e"></div>`;
+      } else { $('c').innerHTML = `<div class="tk">${head}<div class="tk-b"><div class="tk-l">${T('WELCOME', 'أهلاً وسهلاً')}</div><h1 class="tk-t">🎫 ${T('Take your number', 'خذ رقمك')}</h1>
+            <div class="tk-st"><div><b>${D.waiting}</b><span>${T('waiting', 'ينتظرون')}</span></div><div><b>${D.avg || '—'}</b><span>${T('min / person', 'دقيقة للشخص')}</span></div><div><b dir="ltr">${D.now[0] ? esc(D.now[0].n) : '—'}</b><span>${T('now serving', 'الحين')}</span></div></div></div>
+          <div class="tk-cut"></div><div class="tk-s">
+          ${!D.open ? `<div class="tk-skip">${T('Tickets are closed now', 'التذاكر مقفلة الحين')}</div>` : `<div class="tk-l" style="text-align:center;margin-bottom:2px">${SV.length ? T('WHAT DO YOU NEED?', 'وش تحتاج؟') : T('ONE TAP', 'ضغطة وحدة')}</div>${(SV.length ? SV : [{ k: '', en: 'Take a number', ar: 'خذ رقم' }]).map((s) => `<button class="svc" data-svc="${esc(s.k)}"><span class="lt">${esc(s.k || '#')}</span><span class="nm"><b>${esc(T(s.en || s.ar, s.ar || s.en))}</b><span>${esc(T(s.ar || '', s.en || ''))}</span></span><span class="ar">${AR ? '‹' : '›'}</span></button>`).join('')}`}<div class="e" id="e"></div></div>
+          <div class="tk-f"><span class="live"><i></i>${T('Live', 'مباشر')}</span>· ${T('Your place is kept on this phone', 'دورك محفوظ على جوالك')}</div></div>`;
         $('c').querySelectorAll('[data-svc]').forEach((x) => (x.onclick = async () => { $('c').querySelectorAll('[data-svc]').forEach((y) => (y.disabled = true)); try { const r = await send({ svc: x.dataset.svc }); if (r.id) localStorage.setItem(SK, r.id); window.__said = 0; load(); } catch (er) { $('e').textContent = er.message; $('e').style.display = 'block'; $('c').querySelectorAll('[data-svc]').forEach((y) => (y.disabled = false)); } })); }
       clearTimeout(window.__tp); window.__tp = setTimeout(load, 5000);
     } else if (KIND === 'qk') { document.title = '🎫 ' + D.br; document.body.style.padding = '0'; const SV = D.svcs || [], C = ['#1d3a9a', '#b45309', '#047857', '#7c3aed', '#be123c', '#0e7490'];
@@ -91,10 +148,17 @@
         try { const r = await send({ svc: x.dataset.svc }), d = new Date(r.at + 3 * 3600e3), p2 = (n) => String(n).padStart(2, '0'), link = r.follow ? location.origin + r.follow : '';
           let img = ''; try { if (link) { const q = qrcode(0, 'M'); q.addData(link); q.make(); img = q.createDataURL(4, 1); } } catch (er) {}
           // 🖨 the printed ticket: 72mm wide for 80mm receipt printers
-          $('tkt').innerHTML = `<style>@page{size:80mm auto;margin:3mm}</style><div style="width:72mm;font-family:Tahoma,Arial,sans-serif;text-align:center;color:#000"><div style="font-weight:800;font-size:13px">${esc(D.co)}</div><div style="font-size:11px">${esc(D.br)}</div>
-            <div style="font-size:11px;margin-top:6px">رقمك · Your number</div><div style="font-size:54px;font-weight:900;line-height:1.05">${esc(r.n)}</div>${r.svc ? `<div style="font-size:13px;font-weight:800">${esc(r.svc.ar || '')} · ${esc(r.svc.en || '')}</div>` : ''}
-            <div style="font-size:11px;margin-top:4px">${p2(d.getUTCDate())}/${p2(d.getUTCMonth() + 1)}/${String(d.getUTCFullYear()).slice(2)} ${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())} · ${r.ahead} قبلك · before you</div>
-            ${img ? `<img src="${img}" style="width:30mm;height:30mm;margin-top:6px"><div style="font-size:10px">امسح وتابع دورك على جوالك<br>Scan to follow your turn</div>` : ''}<div style="border-top:1px dashed #000;margin-top:6px"></div></div>`;
+          const dd = `${p2(d.getUTCDate())}/${p2(d.getUTCMonth() + 1)}/${String(d.getUTCFullYear()).slice(2)}`, tm = `${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}`, eta = D.avg && r.ahead ? D.avg * r.ahead : 0;
+          $('tkt').innerHTML = `<style>@page{size:80mm auto;margin:2mm} .pt{width:74mm;font-family:Tahoma,Arial,sans-serif;color:#000;text-align:center} .pt *{box-sizing:border-box} .pt .hd{display:flex;align-items:center;justify-content:center;gap:2mm;padding-bottom:2mm;border-bottom:.6mm solid #000}
+              .pt .hd img{width:11mm;height:11mm;object-fit:contain} .pt .hd b{display:block;font-size:13px;font-weight:900} .pt .hd span{display:block;font-size:10.5px} .pt .lb{font-size:10px;letter-spacing:2px;font-weight:700;margin-top:3mm}
+              .pt .nb{border:.8mm solid #000;border-radius:3mm;margin:1.5mm 6mm 0;padding:1mm 0} .pt .nb div{font-size:58px;font-weight:900;line-height:1.05;letter-spacing:-1px} .pt .sv{display:inline-block;background:#000;color:#fff;border-radius:2mm;padding:.6mm 3mm;font-size:12px;font-weight:800;margin-top:2mm}
+              .pt table{width:100%;border-collapse:collapse;margin-top:3mm;font-size:11px} .pt td{border:.3mm solid #000;padding:1.2mm;width:33%} .pt td b{display:block;font-size:14px} .pt .qr{display:flex;align-items:center;gap:3mm;margin-top:3mm;text-align:start;font-size:10.5px;line-height:1.5} .pt .qr img{width:26mm;height:26mm;flex:none}
+              .pt .ft{border-top:.4mm dashed #000;margin-top:3mm;padding-top:2mm;font-size:10px}</style>
+            <div class="pt" dir="ltr"><div class="hd"><img src="/ms-logo.png" alt="" onerror="this.remove()"><div><b>${esc(D.co)}</b><span>${esc(D.br)}</span></div></div>
+              <div class="lb">رقمك · YOUR NUMBER</div><div class="nb"><div>${esc(r.n)}</div></div>${r.svc ? `<div class="sv">${esc(r.svc.ar || '')} · ${esc(r.svc.en || '')}</div>` : ''}
+              <table><tr><td>قبلك · Ahead<b>${r.ahead}</b></td><td>الانتظار · Wait<b>${eta ? '~' + eta + ' min' : '—'}</b></td><td>الوقت · Time<b dir="ltr">${tm}</b></td></tr></table>
+              ${img ? `<div class="qr"><img src="${img}" alt=""><div><b dir="rtl">امسح وتابع دورك على جوالك</b><br>Scan to follow your turn — your phone alerts you before your number.</div></div>` : ''}
+              <div class="ft">${dd} · شكراً لزيارتكم · Thank you for visiting</div></div>`;
           $('c').innerHTML = `<div style="flex:1;display:grid;place-items:center;text-align:center"><div><div style="font-size:3vw;color:#a9bcdc;font-weight:800">رقمك · Your number</div><div style="font-size:18vw;font-weight:900;color:#f7c21e;line-height:1">${esc(r.n)}</div><div style="font-size:2.6vw;font-weight:800">${r.ahead} قبلك · before you</div><div style="font-size:2.2vw;color:#a9bcdc;margin-top:1vw">🖨 خذ التذكرة · Take your ticket</div></div></div>`;
           clearTimeout(window.__tp); setTimeout(() => { try { window.print(); } catch (er) {} }, 300); window.__tp = setTimeout(load, 7000);
         } catch (er) { $('ke').textContent = er.message; $('c').querySelectorAll('[data-svc]').forEach((y) => (y.disabled = false)); } }));
