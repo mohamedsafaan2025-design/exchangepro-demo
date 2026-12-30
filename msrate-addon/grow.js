@@ -4,31 +4,34 @@
 //   🏆 score  staff scorecard and employee of the month (schedule, check-in, ratings)  read only
 //   📚 kb     staff handbook with "I have read it"                                     x:grow:kb:<co>, x:grow:kba:<co>:<id>
 //   🚐 van    mobile van visit requests (public /van/<tok>)                            x:grow:vt:<co> ⇄ x:grow:vtk:<tok>, x:grow:van:<co>
-const P = (s, d) => { try { const v = JSON.parse(s); return v == null ? d : v; } catch (e) { return d; } };
-const S = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').trim().slice(0, n);
-const J = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
-const kvGet = async (env, k) => (await env.DB.prepare('SELECT v FROM kv WHERE k=?').bind(k).first())?.v ?? null;
-const kvSet = (env, k, v) => env.DB.prepare('INSERT INTO kv (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').bind(k, v).run();
-const kvDel = (env, k) => env.DB.prepare('DELETE FROM kv WHERE k=?').bind(k).run();
-const rid = (n = 10) => { const a = 'abcdefghjkmnpqrstuvwxyz23456789', b = crypto.getRandomValues(new Uint8Array(n)); return [...b].map((x) => a[x % a.length]).join(''); };
-const kwDay = (ms = Date.now()) => new Date(ms + 3 * 3600e3).toISOString().slice(0, 10);
-export const FEATS = ['rate', 'chat', 'score', 'kb', 'van'];
-const PAGE = { rate: 'ratings', chat: 'chat', score: 'score', kb: 'kb', van: 'van' };
+export const P = (s, d) => { try { const v = JSON.parse(s); return v == null ? d : v; } catch (e) { return d; } };
+export const S = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').trim().slice(0, n);
+export const J = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
+export const kvGet = async (env, k) => (await env.DB.prepare('SELECT v FROM kv WHERE k=?').bind(k).first())?.v ?? null;
+export const kvSet = (env, k, v) => env.DB.prepare('INSERT INTO kv (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').bind(k, v).run();
+export const kvDel = (env, k) => env.DB.prepare('DELETE FROM kv WHERE k=?').bind(k).run();
+export const rid = (n = 10) => { const a = 'abcdefghjkmnpqrstuvwxyz23456789', b = crypto.getRandomValues(new Uint8Array(n)); return [...b].map((x) => a[x % a.length]).join(''); };
+export const kwDay = (ms = Date.now()) => new Date(ms + 3 * 3600e3).toISOString().slice(0, 10);
+export const FEATS = ['rate', 'chat', 'score', 'kb', 'van', 'queue', 'req', 'insp', 'ideas'];
+const PAGE = { rate: 'ratings', chat: 'chat', score: 'score', kb: 'kb', van: 'van', queue: 'queue', req: 'requests', insp: 'visits', ideas: 'ideas' };
+const TSPACE = ['chat', 'score', 'kb', 'requests', 'visits', 'ideas'];
+import { grow2Api, grow2Public, quizBonus } from './grow2.js';
 
-async function perm(env, co) { const p = P(await kvGet(env, `x:grow:perm:${co}`), {}); const o = {}; for (const f of FEATS) o[f] = Array.isArray(p[f]) ? p[f] : []; return o; }
+export async function perm(env, co) { const p = P(await kvGet(env, `x:grow:perm:${co}`), {}); const o = {}; for (const f of FEATS) o[f] = Array.isArray(p[f]) ? p[f] : []; return o; }
 export async function canGrow(env, me, f) { if (me.admin) return true; return (await perm(env, me.co))[f].includes(me.u); }
 export async function growPages(env, co, me) { if (me.role === 'admin') return Object.values(PAGE); const p = await perm(env, co), L = FEATS.filter((f) => p[f].includes(me.u)).map((f) => PAGE[f]);
-  if ((L.includes('score') || L.includes('kb')) && !L.includes('chat')) L.push('chat');   // the menu has one item for chat, scorecard and handbook
+  if (L.some((x) => TSPACE.includes(x)) && !L.includes('chat')) L.push('chat');   // the menu has one item for the team space tabs
   return L; }
 export async function growHas(env, co, me, page) { if (me.role === 'admin') return true; const p = await perm(env, co), f = growFeat(page); return !!f && p[f].includes(me.u); }
 export const growFeat = (page) => Object.keys(PAGE).find((f) => PAGE[f] === page);
-async function users(env, co) { return P(await kvGet(env, `co:${co}:users`), []).filter((u) => u && u.u && u.active !== false).map((u) => ({ u: u.u, name: u.name || u.u, admin: u.role === 'admin' })); }
-async function branches(env, co) { return P(await kvGet(env, `co:${co}:branches`), []).filter((b) => b && b.id).map((b) => ({ id: String(b.id), name: b.name || b.id })); }
-async function coName(env, co) { const b = P(await kvGet(env, `co:${co}:brand`), {}) || {}; return S(b.name, 60) || 'KIECO Exchange'; }
+export async function users(env, co) { return P(await kvGet(env, `co:${co}:users`), []).filter((u) => u && u.u && u.active !== false).map((u) => ({ u: u.u, name: u.name || u.u, admin: u.role === 'admin' })); }
+export async function branches(env, co) { return P(await kvGet(env, `co:${co}:branches`), []).filter((b) => b && b.id).map((b) => ({ id: String(b.id), name: b.name || b.id })); }
+export async function coName(env, co) { const b = P(await kvGet(env, `co:${co}:brand`), {}) || {}; return S(b.name, 60) || 'KIECO Exchange'; }
 
 // ---------- 🌐 public: rating form and van request ----------
-async function limited(env, req, key, max) { const ip = req.headers.get('CF-Connecting-IP') || 'x', h = new Date().toISOString().slice(0, 13), k = `x:rl:g:${key}:${ip}:${h}`; const n = +((await kvGet(env, k)) || 0); if (n >= max) return true; await kvSet(env, k, String(n + 1)); return false; }
+export async function limited(env, req, key, max) { const ip = req.headers.get('CF-Connecting-IP') || 'x', h = new Date().toISOString().slice(0, 13), k = `x:rl:g:${key}:${ip}:${h}`; const n = +((await kvGet(env, k)) || 0); if (n >= max) return true; await kvSet(env, k, String(n + 1)); return false; }
 export async function growPublic(req, env, kind, tok, note, push) {
+  if (kind === 'qt' || kind === 'qs') return grow2Public(req, env, kind, tok, note, push);
   if (kind === 'rate') {
     const L = P(await kvGet(env, `x:grow:rtk:${tok}`), null); if (!L) return J({ error: 'This link is not working any more' }, 404);
     const br = (await branches(env, L.co)).find((b) => b.id === L.br);
@@ -76,6 +79,7 @@ async function scoreOf(env, co, m) {
     let pts = useAtt ? attP * 50 + onP * 30 + (x.rN ? (rate / 5) * 20 : 14) : (x.rN ? (rate / 5) * 70 : 49) + Math.min(30, x.days * 1.2);
     return { ...x, rate: Math.round(rate * 10) / 10, attP: Math.round(attP * 100), onP: Math.round(onP * 100), pts: Math.round(pts) };
   }).sort((a, b) => b.pts - a.pts || b.rN - a.rN || b.days - a.days);
+  try { await quizBonus(env, co, L); L.sort((a, b2) => b2.pts - a.pts || b2.rN - a.rN || b2.days - a.days); } catch (e) {}
   const best = L.find((x) => x.days >= 8) || L[0] || null;
   return { m, useAtt, list: L, best };
 }
@@ -86,6 +90,7 @@ export async function growApi(req, env, me, note, push) {
   const b = req.method === 'POST' ? await req.json().catch(() => ({})) : {}, act = b.act || '';
   const need = async (f) => { if (!(await canGrow(env, me, f))) throw Object.assign(new Error('You do not have this page. Ask the admin.'), { st: 403 }); };
   try {
+    if (/^(queue|req|insp|ideas)/.test(v) || /^(q[A-Z]|req|insp|idea|kbQuiz)/.test(act)) return await grow2Api(req, env, me, note, push, url, b);
     // 🔐 who can see each section (admin only)
     if (v === 'perm' || act === 'perm') {
       if (!me.admin) return J({ error: 'Admins only' }, 403);
@@ -136,15 +141,18 @@ export async function growApi(req, env, me, note, push) {
       if (/^kb(Save|Del)$/.test(act) && !me.admin) return J({ error: 'Only the admin can write in the handbook' }, 403);
       if (act === 'kbSave') { const t = S(b.t, 140), body = S(b.body, 12000); if (!t || !body) return J({ error: 'Write the title and the text' }, 400);
         let x = A.find((a) => a.id === b.id); if (!x) { x = { id: rid(8), ver: 0 }; A.unshift(x); }
-        Object.assign(x, { t, body, cat: S(b.cat, 40) || 'General', must: !!b.must, ver: (x.ver || 0) + 1, at: Date.now(), by: me.name }); await kvSet(env, k, JSON.stringify(A.slice(0, 400))); }
+        const quiz = (Array.isArray(b.quiz) ? b.quiz : []).slice(0, 10).map((q) => ({ q: S(q.q, 200), a: (Array.isArray(q.a) ? q.a : []).map((o) => S(o, 120)).filter(Boolean).slice(0, 5), c: Math.max(0, +q.c || 0) })).filter((q) => q.q && q.a.length >= 2 && q.c < q.a.length);
+        Object.assign(x, { t, body, cat: S(b.cat, 40) || 'General', must: !!b.must, quiz, ver: (x.ver || 0) + 1, at: Date.now(), by: me.name }); await kvSet(env, k, JSON.stringify(A.slice(0, 400))); }
       if (act === 'kbDel') { A = A.filter((a) => a.id !== b.id); await kvSet(env, k, JSON.stringify(A)); await kvDel(env, `x:grow:kba:${co}:${b.id}`); }
       if (act === 'kbRead') { const x = A.find((a) => a.id === b.id); if (x) { const ak = `x:grow:kba:${co}:${x.id}`, R = P(await kvGet(env, ak), {}); R[me.u] = { v: x.ver, at: Date.now(), n: me.name }; await kvSet(env, ak, JSON.stringify(R)); } }
       const q = S(url.searchParams.get('q'), 60).toLowerCase();
       const { results: AK } = await env.DB.prepare('SELECT k, v FROM kv WHERE k>=? AND k<?').bind(`x:grow:kba:${co}:`, `x:grow:kba:${co}:\uffff`).all();
       const acks = {}; for (const r of AK || []) acks[r.k.split(':').pop()] = P(r.v, {});
       const p = await perm(env, co), readers = (await users(env, co)).filter((u) => !u.admin && p.kb.includes(u.u));
+      const { results: QR } = await env.DB.prepare('SELECT k, v FROM kv WHERE k>=? AND k<?').bind(`x:grow:kbq:${co}:`, `x:grow:kbq:${co}:\uffff`).all(); const qz = {}; for (const r of QR || []) qz[r.k.split(':').pop()] = P(r.v, {});
       return J({ admin: me.admin, list: A.filter((a) => !q || (a.t + ' ' + a.body + ' ' + a.cat).toLowerCase().includes(q)).map((a) => { const R = acks[a.id] || {}, mine = R[me.u];
-        return { ...a, read: !!(mine && mine.v >= a.ver), readers: me.admin ? readers.map((u) => ({ name: u.name, ok: !!(R[u.u] && R[u.u].v >= a.ver) })) : undefined }; }) });
+        const QZ = qz[a.id] || {}, myQ = QZ[me.u];
+        return { ...a, quiz: me.admin ? a.quiz : (a.quiz || []).map((q) => ({ q: q.q, a: q.a })), myQuiz: myQ && myQ.v >= a.ver ? myQ : null, read: !!(mine && mine.v >= a.ver), readers: me.admin ? readers.map((u) => ({ name: u.name, ok: !!(R[u.u] && R[u.u].v >= a.ver), quiz: QZ[u.u] && QZ[u.u].v >= a.ver ? QZ[u.u].score : null })) : undefined }; }) });
     }
     // 🚐 van visits
     if (v === 'van' || /^van/.test(act)) {
@@ -166,7 +174,8 @@ export async function growApi(req, env, me, note, push) {
       if (await canGrow(env, me, 'chat')) { const RD = P(await kvGet(env, `x:grow:chr:${co}:${me.u}`), {}); const { results } = await env.DB.prepare('SELECT k, v FROM kv WHERE k>=? AND k<?').bind(`x:grow:ch:${co}:`, `x:grow:ch:${co}:\uffff`).all(); let n = 0;
         for (const r of results || []) { const room = r.k.slice(`x:grow:ch:${co}:`.length); if (room.startsWith('dm:') && !room.slice(3).split('|').includes(me.u)) continue; n += P(r.v, []).filter((x) => x.at > (RD[room] || 0) && x.u !== me.u).length; } o.chat = n; }
       if (!me.admin && (await canGrow(env, me, 'kb'))) { const A = P(await kvGet(env, `x:grow:kb:${co}`), []).filter((a) => a.must); let n = 0; for (const a of A) { const R = P(await kvGet(env, `x:grow:kba:${co}:${a.id}`), {}); if (!(R[me.u] && R[me.u].v >= a.ver)) n++; } o.kb = n; }
-      if (me.admin) { o.van = P(await kvGet(env, `x:grow:van:${co}`), []).filter((a) => a.st === 'new').length; o.rate = P(await kvGet(env, `x:grow:rv:${co}`), []).filter((r) => r.s <= 2 && !r.done && r.at > Date.now() - 7 * 864e5).length; }
+      if (me.admin) { o.req = P(await kvGet(env, `x:grow:rq:${co}`), []).filter((a) => a.st === 'new').length; o.ideas = P(await kvGet(env, `x:grow:id:${co}`), []).filter((a) => a.st === 'new').length; o.van = P(await kvGet(env, `x:grow:van:${co}`), []).filter((a) => a.st === 'new').length; o.rate = P(await kvGet(env, `x:grow:rv:${co}`), []).filter((r) => r.s <= 2 && !r.done && r.at > Date.now() - 7 * 864e5).length; }
+      o.tspace = (o.chat || 0) + (o.kb || 0) + (o.req || 0) + (o.ideas || 0);   // one number on the Team space menu item
       return J(o);
     }
     return J({ error: 'Unknown' }, 400);

@@ -24,13 +24,13 @@
 <div class="c" id="c">…</div>
 <script>
 (() => {
-  const M = location.pathname.match(/^\/(r|van)\/([a-z2-9]{16})$/), KIND = M && (M[1] === 'r' ? 'rate' : 'van'), TOK = M && M[2];
+  const M = location.pathname.match(/^\/(r|van|t|qs)\/([a-z2-9]{16})$/), KIND = M && ({ r: 'rate', van: 'van', t: 'qt', qs: 'qs' })[M[1]], TOK = M && M[2];
   let AR = (localStorage.getItem('msr-lang') || 'ar') !== 'en';
   const T = (en, ar) => (AR ? ar : en), $ = (id) => document.getElementById(id), esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   let D = null, ST = 0, EMP = '', TAGS = [];
   const fail = (m) => { $('c').innerHTML = `<div class="ok"><b>⚠️</b><h2>${esc(m)}</h2></div>`; };
   const lang = () => `<div class="lg"><button id="lg">${AR ? 'English' : 'عربي'}</button></div>`;
-  const bind = () => { $('lg').onclick = () => { AR = !AR; localStorage.setItem('msr-lang', AR ? 'ar' : 'en'); draw(); }; };
+  const bind = () => { if (!$('lg')) return; $('lg').onclick = () => { AR = !AR; localStorage.setItem('msr-lang', AR ? 'ar' : 'en'); draw(); }; };
   const send = async (body) => { const r = await fetch(`/api/x/gpub/${KIND}/${TOK}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); const j = await r.json().catch(() => ({})); if (!r.ok && r.status !== 429) throw new Error(j.error || 'Error'); return j; };
   function draw() {
     document.documentElement.dir = AR ? 'rtl' : 'ltr'; document.documentElement.lang = AR ? 'ar' : 'en';
@@ -48,6 +48,29 @@
       if ($('tg')) $('tg').onclick = (e) => { const b = e.target.closest('[data-t]'); if (!b) return; const x = b.dataset.t; TAGS = TAGS.includes(x) ? TAGS.filter((y) => y !== x) : TAGS.concat(x); b.classList.toggle('on'); };
       if ($('go')) $('go').onclick = async () => { $('go').disabled = true; try { await send({ s: ST, tags: TAGS, e: $('em') ? $('em').value : '', c: $('cm').value, ph: $('ph') ? $('ph').value : '' });
           $('c').innerHTML = `<div class="ok"><b>${ST >= 4 ? '💛' : '🙏'}</b><h2>${T('Thank you!', 'شكراً لك!')}</h2><p>${ST >= 4 ? T('We are happy to serve you.', 'سعداء بخدمتك.') : T('Sorry for this. Our team will look at it.', 'نعتذر عن هذا، وفريقنا بيتابع الموضوع.')}</p></div>`; } catch (x) { $('e').textContent = x.message; $('e').style.display = 'block'; $('go').disabled = false; } };
+    } else if (KIND === 'qt') { document.title = T('Your number', 'رقمك') + ' · ' + D.co; const m = D.mine;
+      if (m && !m.done) { const turn = m.called && !m.skip;
+        $('c').innerHTML = `${lang()}<div class="sb" style="margin:0">${esc(D.co)} · ${esc(D.br)}</div><div style="text-align:center;margin:10px 0"><div style="font-weight:800;color:#64748b">${T('Your number', 'رقمك')}</div><div style="font-size:96px;font-weight:900;line-height:1.1;color:${turn ? '#16a34a' : '#0c1d55'}">${m.n}</div>
+          ${turn ? `<div style="background:#dcfce7;color:#166534;border-radius:16px;padding:14px;font-size:22px;font-weight:900">🔔 ${T('Your turn!', 'جاء دورك!')}${m.desk ? `<br>${T('Desk', 'كاونتر')} ${esc(m.desk)}` : ''}</div>` : m.skip ? `<div style="background:#fee2e2;color:#991b1b;border-radius:16px;padding:12px;font-weight:900">${T('We called you and you were not here. Please tell the staff.', 'ناديناك وما كنت موجود. كلّم الموظف لو سمحت.')}</div>`
+          : `<div style="font-size:20px;font-weight:900">${m.ahead ? `${m.ahead} ${T(m.ahead === 1 ? 'person before you' : 'people before you', m.ahead === 1 ? 'شخص قبلك' : 'أشخاص قبلك')}` : T('You are next', 'أنت التالي')}</div>${D.avg && m.ahead ? `<div class="sb">${T('About', 'تقريباً')} ${D.avg * m.ahead} ${T('minutes', 'دقيقة')}</div>` : ''}`}</div>
+          <div class="sb">${T('Now serving', 'الحين')}: <b style="color:#0c1d55">${D.now.slice(0, 3).map((x) => `<bdi>${x.n}${x.desk ? ` (${T('desk', 'كاونتر')} ${esc(x.desk)})` : ''}</bdi>`).join(' · ') || '—'}</b></div><p style="text-align:center"><small>${T('Keep this page open. It updates by itself.', 'خلّ الصفحة مفتوحة، تتحدّث لحالها.')}</small></p>`;
+        if (turn && !window.__buzz) { window.__buzz = 1; try { navigator.vibrate && navigator.vibrate([300, 150, 300, 150, 600]); } catch (x) {} try { const a = new AudioContext(), o = a.createOscillator(); o.frequency.value = 880; o.connect(a.destination); o.start(); setTimeout(() => o.stop(), 600); } catch (x) {} }
+      } else { $('c').innerHTML = `${lang()}<h1>🎫 ${T('Take your number', 'خذ رقمك')}</h1><div class="sb">${esc(D.co)} · ${esc(D.br)}</div>
+          <div style="display:flex;gap:10px;justify-content:center;text-align:center;margin:10px 0"><div style="flex:1;background:#f1f5fb;border-radius:14px;padding:12px"><div style="font-size:30px;font-weight:900">${D.waiting}</div><small>${T('waiting', 'ينتظرون')}</small></div><div style="flex:1;background:#f1f5fb;border-radius:14px;padding:12px"><div style="font-size:30px;font-weight:900">${D.avg || '—'}</div><small>${T('min wait', 'دقيقة انتظار')}</small></div></div>
+          ${D.open ? `<button class="go" id="go">${T('Take a number', 'خذ رقم')}</button>` : `<div class="e" style="display:block">${T('Tickets are closed now', 'التذاكر مقفلة الحين')}</div>`}<div class="e" id="e"></div>`;
+        if ($('go')) $('go').onclick = async () => { $('go').disabled = true; try { const r = await send({}); if (r.id) localStorage.setItem(SK, r.id); load(); } catch (x) { $('e').textContent = x.message; $('e').style.display = 'block'; $('go').disabled = false; } }; }
+      clearTimeout(window.__tp); window.__tp = setTimeout(load, 5000);
+    } else if (KIND === 'qs') { document.title = D.br + ' · ' + D.co; document.body.style.padding = '0';
+      const top = D.now[0];
+      $('c').outerHTML = `<div id="c" style="position:fixed;inset:0;background:#08143d;color:#fff;display:grid;grid-template-columns:2fr 1fr;font-family:Tahoma,Arial,sans-serif">
+        <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;border-inline-end:2px solid #1d3a9a"><div style="font-size:3.2vw;font-weight:800;color:#a9bcdc">الرقم الحالي · Now serving</div><div style="font-size:22vw;font-weight:900;line-height:1;color:#f7c21e">${top ? top.n : '—'}</div>${top && top.desk ? `<div style="font-size:5vw;font-weight:900">كاونتر ${esc(top.desk)} · Desk ${esc(top.desk)}</div>` : ''}</div>
+        <div style="display:flex;flex-direction:column;padding:3vw 2vw"><div style="font-size:2vw;font-weight:900;color:#a9bcdc">${esc(D.br)}</div><div id="ck" style="font-size:4vw;font-weight:900"></div><div style="margin-top:2vw;font-size:1.8vw;color:#a9bcdc;font-weight:800">قبل · Before</div>
+          ${D.now.slice(1, 5).map((x) => `<div style="font-size:4vw;font-weight:900;border-bottom:1px solid #1d3a9a;padding:.6vw 0">${x.n} <span style="font-size:2vw;color:#a9bcdc">→ ${esc(x.desk)}</span></div>`).join('')}
+          <div style="margin-top:auto;font-size:2vw;font-weight:800">⏳ ${D.waiting} ينتظرون · waiting</div>${window.__snd ? '' : `<button id="snd" style="margin-top:1vw;border:0;border-radius:10px;padding:.8vw;font-weight:900;cursor:pointer">🔊 شغّل الصوت · Sound on</button>`}</div></div>`;
+      const ck = () => { const d = new Date(Date.now() + 3 * 3600e3); if ($('ck')) $('ck').textContent = String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0'); }; ck();
+      if ($('snd')) $('snd').onclick = () => { window.__snd = new AudioContext(); $('snd').remove(); };
+      const key = top ? top.n + '|' + top.desk : ''; if (window.__last != null && key && key !== window.__last && window.__snd) { try { const a = window.__snd; [0, 0.35].forEach((t0, i) => { const o = a.createOscillator(); o.frequency.value = i ? 660 : 880; o.connect(a.destination); o.start(a.currentTime + t0); o.stop(a.currentTime + t0 + 0.3); }); } catch (x) {} }
+      window.__last = key; clearTimeout(window.__tp); window.__tp = setTimeout(load, 3000); return;
     } else { document.title = T('Book the mobile van', 'احجز الفان المتنقل') + ' · ' + D.co;
       $('c').innerHTML = `${lang()}<h1>🚐 ${T('Book a van visit', 'احجز زيارة الفان')}</h1><div class="sb">${esc(D.co)} · ${T('We come to your company to exchange and send money', 'نجيك لشركتك للصرافة والتحويل')}</div>
         <label>${T('Name', 'الاسم')} *</label><input id="nm" maxlength="80"><label>${T('Company (optional)', 'الشركة (اختياري)')}</label><input id="cp" maxlength="100">
@@ -63,7 +86,10 @@
     bind();
   }
   if (!M) return fail('Link not found');
-  fetch(`/api/x/gpub/${KIND}/${TOK}`).then((r) => r.json().then((j) => (r.ok ? j : Promise.reject(new Error(j.error || 'Error'))))).then((j) => { D = j; draw(); }).catch((e) => fail(e.message));
+  const SK = 'kx-t-' + TOK + '-' + new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10);
+  function load() { const id = KIND === 'qt' ? localStorage.getItem(SK) || '' : '';
+    fetch(`/api/x/gpub/${KIND}/${TOK}${id ? '?id=' + id : ''}`, { cache: 'no-store' }).then((r) => r.json().then((j) => (r.ok ? j : Promise.reject(new Error(j.error || 'Error'))))).then((j) => { D = j; draw(); }).catch((e) => { if (D) { clearTimeout(window.__tp); window.__tp = setTimeout(load, 8000); } else fail(e.message); }); }
+  load();
 })();
 </script>
 </body>
