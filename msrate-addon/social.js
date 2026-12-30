@@ -155,6 +155,15 @@ async function nextOf(env, j) {
   if (!n.live) { const ttl = Math.ceil((w - Date.now()) / 1000) + 2 * 86400; for (const m of [...n.items, ...(n.sItems || [])]) await keepMedia(env, m, ttl); }
   return n;
 }
+// 📅 occasions in Kuwait (Hijri ones are the expected dates: they can move a day with the moon sighting)
+export const OCC = [
+  ['newyear', '01-01', 'New Year', 'رأس السنة الميلادية'], ['national', '02-25', 'Kuwait National Day', 'العيد الوطني'], ['liberation', '02-26', 'Liberation Day', 'يوم التحرير'],
+  ['isra27', '2027-01-05', 'Isra and Miraj', 'الإسراء والمعراج'], ['ramadan27', '2027-02-08', 'Ramadan', 'رمضان'], ['fitr27', '2027-03-10', 'Eid al-Fitr', 'عيد الفطر'], ['adha27', '2027-05-16', 'Eid al-Adha', 'عيد الأضحى'],
+  ['hijri27', '2027-06-06', 'Islamic New Year', 'رأس السنة الهجرية'], ['mawlid27', '2027-08-15', 'Prophet’s Birthday', 'المولد النبوي'], ['isra28', '2027-12-25', 'Isra and Miraj', 'الإسراء والمعراج'],
+  ['ramadan28', '2028-01-28', 'Ramadan', 'رمضان'], ['fitr28', '2028-02-26', 'Eid al-Fitr', 'عيد الفطر'], ['adha28', '2028-05-05', 'Eid al-Adha', 'عيد الأضحى'], ['hijri28', '2028-05-25', 'Islamic New Year', 'رأس السنة الهجرية'], ['mawlid28', '2028-08-03', 'Prophet’s Birthday', 'المولد النبوي']];
+export function occNext(now = Date.now(), days = 45) { const today = kwDay(now), y = +today.slice(0, 4), L = [];
+  for (const [id, d, en, ar] of OCC) { const ds = d.length === 5 ? [`${y}-${d}`, `${y + 1}-${d}`] : [d]; for (const x of ds) { const n = Math.round((Date.parse(x) - Date.parse(today)) / 864e5); if (n >= 0 && n <= days) L.push({ id: id + (d.length === 5 ? x.slice(0, 4) : ''), d: x, en, ar, n, moon: d.length !== 5 }); } }
+  return L.sort((a, b) => a.n - b.n); }
 const tplOf = async (env, co) => P(await kvGet(env, `x:soc:tpl:${co}`), []);
 const okMedia = (m) => m && /^[a-z2-9]{24}$/.test(m.id || '') && ['image', 'video'].includes(m.kind) && ['jpg', 'mp4', 'mov'].includes(m.ext);
 const cleanMedia = (m) => ({ id: m.id, ct: m.ct, kind: m.kind, ext: m.ext, size: +m.size || 0, w: +m.w || 0, h: +m.h || 0 });
@@ -178,12 +187,13 @@ export async function socialApi(req, env, me, url, push) {
       const lg = P(await kvGet(env, `co:${co}:social:log`), []), last = lg.length ? lg[lg.length - 1].at : null;
       return J({ imgs: (r.results || []).map((x) => x.v).filter((v) => /^data:image\/(jpeg|png);base64,/.test(v || '')), at: last });
     }
+    if (url.searchParams.get('logo') === '1') { const s = P(await kvGet(env, `co:${co}:posts:state`), {}); return J({ logo: /^data:image\/(png|jpeg|webp|svg\+xml);base64,/.test(s.logo || '') ? s.logo : '' }); }
     if (url.searchParams.get('week') === '1') return J(await weekOf(env, co, +url.searchParams.get('end') || Date.now()));
     const jobs = (await jobsOf(env, co)).slice(-300).reverse();
     const m = P(await kvGet(env, `co:${co}:social:cfg`), {}), tpls = await tplOf(env, co);
     const rateTpl = [m.capAr, m.capEn].filter(Boolean).join('\n\n') + (m.tags ? '\n\n' + m.tags : '');
     return J({ cfg: { page: !!cfg.page, ig: !!cfg.ig, pageName: cfg.pageName, igName: cfg.igName, hasTok: !!cfg.tok, on: cfg.on, fbOn: cfg.fbOn, igOn: cfg.igOn, onBy: cfg.by || '', onAt: cfg.at || null },
-      me: me.u, jobs, tpls: rateTpl.trim() ? [{ id: 'rates', name: 'Rate posts', txt: rateTpl.trim(), fixed: 1 }, ...tpls] : tpls, admin: !!me.admin, now: Date.now() });
+      me: me.u, occ: occNext(), jobs, tpls: rateTpl.trim() ? [{ id: 'rates', name: 'Rate posts', txt: rateTpl.trim(), fixed: 1 }, ...tpls] : tpls, admin: !!me.admin, now: Date.now() });
   }
   if (url.searchParams.get('up') === '1') {
     // ⬆ the file itself (raw body); the page sends pictures already turned into JPEG
@@ -192,7 +202,7 @@ export async function socialApi(req, env, me, url, push) {
     if (!ok[ct]) return J({ error: 'Use a JPG picture or an MP4 / MOV video' }, 400);
     const n = +(req.headers.get('Content-Length') || 0); if (n > MAX) return J({ error: 'The file is over 25 MB' }, 413);
     const buf = await req.arrayBuffer(); if (!buf.byteLength) return J({ error: 'Empty file' }, 400); if (buf.byteLength > MAX) return J({ error: 'The file is over 25 MB' }, 413);
-    const id = rid(), when = Math.max(Date.now(), +url.searchParams.get('when') || 0), ttl = url.searchParams.get('keep') === '1' ? 30 * 86400 : Math.min(30 * 86400, Math.max(2 * 86400, Math.ceil((when - Date.now()) / 1000) + 2 * 86400));
+    const id = rid(), when = Math.max(Date.now(), +url.searchParams.get('when') || 0), ttl = 30 * 86400;   // 📚 kept 30 days: the library can post them again
     await env.MSRATE.put('sm:' + id, buf, { expirationTtl: ttl, metadata: { ct } });
     return J({ ok: true, media: { id, ct, kind: ct.startsWith('video') ? 'video' : 'image', ext: ok[ct], size: buf.byteLength }, url: `${url.origin}/sm/${id}.${ok[ct]}` });
   }
@@ -305,6 +315,9 @@ export async function socialTick(env, push) {
     const cfg = await cfgOf(env, co); if (!cfg.tok) continue;
     // 📊 once an hour: refresh the numbers of the posts of the last 14 days
     const sk = `x:soc:stat:${co}`; if (now - (+(await kvGet(env, sk)) || 0) > 3600e3) { await kvPut(env, sk, String(now)); const L1 = await jobsOf(env, co); if (await statsRun(env, co, cfg, L1)) await jobsSave(env, co, L1); }
+    // 📅 3 days before an occasion, 9:00 Kuwait: a reminder to prepare the post
+    { const kt = new Date(now + 3 * 3600e3); if (kt.getUTCHours() >= 9 && push && push.note) for (const o of occNext(now, 3)) { if (o.n !== 3) continue; const ok = `x:soc:occ:${co}:${o.id}`; if (await kvGet(env, ok)) continue; await kvPut(env, ok, '1');
+      try { await push.note(env, co, { t: `📅 ${o.en} in 3 days`, b: `${o.d.slice(8)}/${o.d.slice(5, 7)} · prepare the post${o.moon ? ' (the date can move a day with the moon)' : ''}`, k: 'social', href: 'social.html?occ=' + o.id }); } catch (e) {} } }
     // 📊 Sunday 9:00 Kuwait: the weekly report is ready
     { const kt = new Date(now + 3 * 3600e3), wk = `x:soc:wkn:${co}`; if (kt.getUTCDay() === 0 && kt.getUTCHours() >= 9 && (await kvGet(env, wk)) !== kwDay(now) && push && push.note) { await kvPut(env, wk, kwDay(now));
       const W = await weekOf(env, co, now); if (W.now.posts || W.now.stories) { try { await push.note(env, co, { t: '📊 Social weekly report ready', b: `${W.now.posts} posts · ❤ ${W.now.l} · 💬 ${W.now.c}`, k: 'social', href: 'social.html?week=1' }); } catch (e) {} } } }
