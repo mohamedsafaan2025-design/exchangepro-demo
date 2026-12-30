@@ -16,8 +16,10 @@ const DEF_SVC = [{ k: 'T', en: 'Transfer', ar: 'حوالة' }, { k: 'E', en: 'Ex
 export const svcGet = async (env, co) => { const v = P(await kvGet(env, `x:grow:qsv:${co}`), null); return Array.isArray(v) ? v : DEF_SVC; };
 const lab = (t) => (t.s || '') + t.n;
 const isWait = (x) => !x.called && !x.skip;
-function newTicket(Q, s, walk) { Q.lastBy = Q.lastBy || {}; const n = s ? (Q.lastBy[s] || 0) + 1 : (Q.last || 0) + 1; if (s) Q.lastBy[s] = n; else Q.last = n;
-  const t = { id: rid(10), n, s: s || '', at: Date.now() }; if (walk) t.walk = 1; Q.list.push(t); return t; }
+const sOf = (x) => x.sv || x.s || '';                                       // the service a ticket waits for now (moved tickets keep their label)
+const order = (a, b) => (b.pri ? 1 : 0) - (a.pri ? 1 : 0) || a.at - b.at;   // ⭐ priority first, then who came first
+function newTicket(Q, s, walk, pri) { Q.lastBy = Q.lastBy || {}; const n = s ? (Q.lastBy[s] || 0) + 1 : (Q.last || 0) + 1; if (s) Q.lastBy[s] = n; else Q.last = n;
+  const t = { id: rid(10), n, s: s || '', at: Date.now() }; if (walk) t.walk = 1; if (walk === 2) t.kiosk = 1; if (pri) t.pri = 1; Q.list.push(t); return t; }
 function qPublic(Q) { const wait = Q.list.filter(isWait), called = Q.list.filter((x) => x.called).sort((a, b) => b.called - a.called);
   const served = Q.list.filter((x) => x.called), avg = served.length ? Math.round(served.reduce((a, x) => a + (x.called - x.at), 0) / served.length / 60e3) : 0;
   return { waiting: wait.length, now: called.slice(0, 5).map((x) => ({ n: lab(x), desk: x.desk || '', c: x.called })), avg }; }
@@ -32,6 +34,16 @@ async function tickerRates(env, co) { const rl = P(await kvGet(env, `co:${co}:ra
   return o.slice(0, 30); }
 const empOf = async (env, co, name) => { if (!name) return ''; const r = await env.DB.prepare('SELECT id FROM stf_emp WHERE co=? AND act=1 AND lower(trim(name))=lower(trim(?)) LIMIT 1').bind(co, name).first().catch(() => null); return r ? String(r.id) : ''; };
 export async function grow2Public(req, env, kind, tok, note, push) {
+  if (kind === 'qk') {   // 🖥 the ticket kiosk at the door (a tablet): big service buttons, prints a ticket with a QR to follow on the phone
+    const L = P(await kvGet(env, `x:grow:qkk:${tok}`), null); if (!L) return J({ error: 'This link is not working any more' }, 404);
+    const br = (await branches(env, L.co)).find((b) => b.id === L.br), svcs = await svcGet(env, L.co), open = (P(await kvGet(env, `x:grow:qo:${L.co}:${L.br}`), { on: true })).on !== false, qt = await kvGet(env, `x:grow:qt:${L.co}:${L.br}`);
+    if (req.method === 'GET') return J({ co: await coName(env, L.co), br: br ? br.name : '', open, svcs, ...qPublic(await qGet(env, L.co, L.br)) });
+    if (!open) return J({ error: 'Tickets are closed now' }, 400);
+    if (await limited(env, req, 'qk', 120)) return J({ error: 'Too many tickets. Please ask the staff.' }, 429);
+    const b = await req.json().catch(() => ({})), s = svcs.length ? (svcs.find((x) => x.k === b.svc) || {}).k : ''; if (svcs.length && !s) return J({ error: 'Choose the service' }, 400);
+    const Q = await qGet(env, L.co, L.br), t = newTicket(Q, s, 2); await kvSet(env, qKey(L.co, L.br), JSON.stringify(Q));
+    const sv = svcs.find((x) => x.k === s), ahead = Q.list.filter((x) => isWait(x) && sOf(x) === s && x.id !== t.id).length;
+    return J({ ok: true, n: lab(t), id: t.id, at: t.at, svc: sv ? { en: sv.en, ar: sv.ar } : null, ahead, follow: qt ? `/t/${qt}?id=${t.id}` : '' }); }
   if (kind === 'qs') { const L = P(await kvGet(env, `x:grow:qsk:${tok}`), null); if (!L) return J({ error: 'This link is not working any more' }, 404);
     const br = (await branches(env, L.co)).find((b) => b.id === L.br), Q = await qGet(env, L.co, L.br); await qAlert(env, L.co, L.br, Q, note, push);
     return J({ co: await coName(env, L.co), br: br ? br.name : '', ...qPublic(Q), rates: await tickerRates(env, L.co) }); }
@@ -39,8 +51,8 @@ export async function grow2Public(req, env, kind, tok, note, push) {
   const br = (await branches(env, L.co)).find((b) => b.id === L.br), k = qKey(L.co, L.br), url = new URL(req.url), svcs = await svcGet(env, L.co);
   if (req.method === 'GET') { const Q = await qGet(env, L.co, L.br), id = S(url.searchParams.get('id'), 12), mine = id && Q.list.find((x) => x.id === id); await qAlert(env, L.co, L.br, Q, note, push);
     const o = { co: await coName(env, L.co), br: br ? br.name : '', open: (P(await kvGet(env, `x:grow:qo:${L.co}:${L.br}`), { on: true })).on !== false, svcs, ...qPublic(Q) };
-    if (mine) { const ahead = Q.list.filter((x) => isWait(x) && (x.s || '') === (mine.s || '') && x.at < mine.at).length, sv = svcs.find((s) => s.k === mine.s);
-      o.mine = { n: lab(mine), s: mine.s || '', svc: sv ? { en: sv.en, ar: sv.ar } : null, ahead, called: !!mine.called, desk: mine.desk || '', skip: !!mine.skip, done: !!mine.done, rated: mine.rated || 0 }; }
+    if (mine) { const same = Q.list.filter((x) => isWait(x) && sOf(x) === sOf(mine)).sort(order), ahead = Math.max(0, same.findIndex((x) => x.id === mine.id)), sv = svcs.find((s) => s.k === sOf(mine));
+      o.mine = { n: lab(mine), s: sOf(mine), moved: !!mine.mv, pri: !!mine.pri, svc: sv ? { en: sv.en, ar: sv.ar } : null, ahead, called: !!mine.called, desk: mine.desk || '', skip: !!mine.skip, done: !!mine.done, rated: mine.rated || 0 }; }
     return J(o); }
   const b = await req.json().catch(() => ({}));
   if (b.act === 'rate') {   // ⭐ the customer rates the service from the ticket page, once per ticket; it goes to the Ratings page with the staff member who served
@@ -88,26 +100,46 @@ export async function grow2Api(req, env, me, note, push, url, b) {
         for (const y of sv) { const kk = y.byU || y.by || '?', o = (staff[kk] = staff[kk] || { name: y.by || kk, br: new Set(), n: 0, svc: 0, svcN: 0, w: 0, r: 0, rN: 0 }); o.n++; o.br.add(x.name); o.w += y.called - y.at;
           if (y.done) { o.svc += y.done - y.called; o.svcN++; } if (y.rated) { o.r += y.rated; o.rN++; } } }
       return J({ branches: out, staff: Object.values(staff).map((o) => ({ name: o.name, br: [...o.br].join(', '), n: o.n, svc: o.svcN ? Math.round(o.svc / o.svcN / 60e3 * 10) / 10 : null, wait: Math.round(o.w / o.n / 60e3), rate: o.rN ? +(o.r / o.rN).toFixed(1) : null, rN: o.rN })).sort((a, c) => c.n - a.n) }); }
+    if (url.searchParams.get('rep')) {   // 📊 rush report: tickets by weekday × hour, waits, and how many desks each hour needs to keep the wait under 10 min (admin)
+      if (!me.admin) return J({ error: 'Admins only' }, 403); const days = Math.min(90, Math.max(7, +url.searchParams.get('days') || 30)), rb = S(url.searchParams.get('rb'), 40), from = kwDay(Date.now() - (days - 1) * 864e5);
+      const { results } = await env.DB.prepare("SELECT k, v FROM kv WHERE k LIKE ?").bind(`x:grow:q:${co}:%`).all();
+      const heat = Array.from({ length: 7 }, () => Array(24).fill(0)), dayCount = Array(7).fill(0), seen = new Set(), H = Array.from({ length: 24 }, () => ({ n: 0, w: 0, wN: 0, sv: 0, svN: 0, desks: 0, dk: 0 })), byBr = {}, bySv = {}, byDay = {};
+      for (const r of results || []) { const m = /^x:grow:q:[^:]+:(.+):(\d{4}-\d{2}-\d{2})$/.exec(r.k); if (!m || m[2] < from || (rb && m[1] !== rb)) continue; const Q = P(r.v, null); if (!Q || !Q.list) continue;
+        const dow = new Date(m[2] + 'T12:00:00Z').getUTCDay(); if (!seen.has(m[2])) { seen.add(m[2]); dayCount[dow]++; } const bo = (byBr[m[1]] = byBr[m[1]] || { n: 0, w: 0, wN: 0 }), dy = (byDay[m[2]] = byDay[m[2]] || { n: 0, w: 0, wN: 0 }), hd = {};
+        for (const x of Q.list) { const h = new Date(x.at + 3 * 3600e3).getUTCHours(); heat[dow][h]++; H[h].n++; bo.n++; dy.n++; const sk = x.s || '-'; bySv[sk] = (bySv[sk] || 0) + 1;
+          if (x.called) { const w = x.called - x.at; H[h].w += w; H[h].wN++; bo.w += w; bo.wN++; dy.w += w; dy.wN++; if (x.desk) { const ch = new Date(x.called + 3 * 3600e3).getUTCHours(); (hd[ch] = hd[ch] || new Set()).add(x.desk); } }
+          if (x.done && x.called) { H[h].sv += x.done - x.called; H[h].svN++; } }
+        for (const [h, s] of Object.entries(hd)) { H[h].desks += s.size; H[h].dk++; } }
+      const nDays = seen.size, svAll = H.reduce((a, o) => a + o.sv, 0), svN = H.reduce((a, o) => a + o.svN, 0), svcMin = svN ? svAll / svN / 60e3 : 5;
+      const hours = H.map((o, h) => { const perDay = nDays ? o.n / nDays : 0, peakDay = Math.max(0, ...heat.map((row, d) => (dayCount[d] ? row[h] / dayCount[d] : 0))), sMin = o.svN ? o.sv / o.svN / 60e3 : svcMin;
+        return { h, n: o.n, perDay: +perDay.toFixed(1), peak: +peakDay.toFixed(1), wait: o.wN ? Math.round(o.w / o.wN / 60e3) : null, service: +sMin.toFixed(1), desksUsed: o.dk ? +(o.desks / o.dk).toFixed(1) : null, need: peakDay ? Math.max(1, Math.ceil((peakDay * sMin) / 60 / 0.8)) : 0 }; }).filter((o) => o.n);
+      return J({ days, from, nDays, svcMin: +svcMin.toFixed(1), svcs, dayCount, heat, hours, branches: Object.entries(byBr).map(([id, o]) => ({ id, name: brN(id), n: o.n, perDay: nDays ? +(o.n / nDays).toFixed(1) : 0, wait: o.wN ? Math.round(o.w / o.wN / 60e3) : null })).sort((a, c) => c.n - a.n),
+        bySvc: bySv, byDay: Object.entries(byDay).sort().map(([d, o]) => ({ d, n: o.n, wait: o.wN ? Math.round(o.w / o.wN / 60e3) : null })), allBranches: brs }); }
     const br = S(b.br || url.searchParams.get('br') || (brs[0] || {}).id, 40); if (!brs.some((x) => x.id === br)) return J({ error: 'Branch not found' }, 400);
     const k = qKey(co, br); let Q = await qGet(env, co, br), ch = false;
     const mk = async (pre, renew) => { const old = await kvGet(env, `x:grow:${pre}:${co}:${br}`); if (old && !renew) return; if (old) await kvDel(env, `x:grow:${pre}k:${old}`); const t = rid(16); await kvSet(env, `x:grow:${pre}k:${t}`, JSON.stringify({ co, br })); await kvSet(env, `x:grow:${pre}:${co}:${br}`, t); };
-    if (act === 'qLink') { if (!me.admin) return J({ error: 'Admins only' }, 403); await mk('qt', !!b.renew); await mk('qs', !!b.renew); }
+    if (act === 'qLink') { if (!me.admin) return J({ error: 'Admins only' }, 403); await mk('qt', !!b.renew); await mk('qs', !!b.renew); await mk('qk', !!b.renew); }
+    if (act === 'qKiosk') { if (!me.admin) return J({ error: 'Admins only' }, 403); await mk('qk', false); }
     if (act === 'qOpen') await kvSet(env, `x:grow:qo:${co}:${br}`, JSON.stringify({ on: !!b.on }));
     const desk = S(b.desk, 10), mySv = Array.isArray(b.svcs) && b.svcs.length ? b.svcs.map((x) => S(x, 1)) : null;   // services this desk serves (null = all)
-    if (act === 'qNext') { const t = Q.list.filter((x) => isWait(x) && (!mySv || !svcs.length || mySv.includes(x.s || ''))).sort((a, c) => a.at - c.at)[0]; for (const x of Q.list) if (x.called && !x.done && x.desk === desk) { x.done = Date.now(); }
+    if (act === 'qNext') { const ok = (x) => isWait(x) && (!x.toDesk || x.toDesk === desk) && (x.toDesk === desk || !mySv || !svcs.length || mySv.includes(sOf(x))), t = Q.list.filter(ok).sort((a, c) => (c.toDesk === desk ? 1 : 0) - (a.toDesk === desk ? 1 : 0) || order(a, c))[0]; for (const x of Q.list) if (x.called && !x.done && x.desk === desk) { x.done = Date.now(); }
       if (t) { t.called = Date.now(); t.desk = desk; t.by = me.name; t.byU = me.u; } ch = true; }
-    if (act === 'qWalk') { const s = svcs.length ? (svcs.find((x) => x.k === b.svc) || svcs[0]).k : ''; newTicket(Q, s, true); ch = true; }   // a ticket for a customer without a phone
+    if (act === 'qWalk') { const s = svcs.length ? (svcs.find((x) => x.k === b.svc) || svcs[0]).k : ''; newTicket(Q, s, true, !!b.pri); ch = true; }   // a ticket for a customer without a phone
     const x = Q.list.find((y) => y.id === b.id);
     if (act === 'qAgain' && x) { x.called = Date.now(); x.desk = desk || x.desk; ch = true; }
     if (act === 'qSkip' && x) { x.skip = Date.now(); x.called = x.called || 0; ch = true; }
     if (act === 'qBack' && x) { delete x.skip; ch = true; }
     if (act === 'qDone' && x) { x.done = Date.now(); ch = true; }
+    if (act === 'qPri' && x) { if (x.pri) delete x.pri; else x.pri = 1; ch = true; }   // ⭐ priority on/off for a waiting ticket
+    if (act === 'qMove' && x) {   // ↪ send the customer to another service or desk; they keep their number and go to the front
+      const to = svcs.length ? (svcs.find((s) => s.k === b.to) || {}).k || sOf(x) : ''; const td = S(b.toDesk, 10);
+      x.mv = { from: sOf(x), desk: x.desk || '', by: me.name, at: Date.now() }; x.sv = to; x.pri = 1; delete x.called; delete x.done; delete x.skip; delete x.rated; x.desk = ''; if (td) x.toDesk = td; else delete x.toDesk; ch = true; }
     if (act === 'qReset') { if (!me.admin) return J({ error: 'Admins only' }, 403); Q = { last: 0, lastBy: {}, list: [] }; ch = true; }
     if (ch) await kvSet(env, k, JSON.stringify(Q)); else await qAlert(env, co, br, Q, note, push);
     const served = Q.list.filter((y) => y.called), done = Q.list.filter((y) => y.done && y.called), rated = Q.list.filter((y) => y.rated);
     const hours = {}; for (const y of served) { const h = new Date(y.at + 3 * 3600e3).getUTCHours(); const o = (hours[h] = hours[h] || { n: 0, w: 0 }); o.n++; o.w += y.called - y.at; }
-    return J({ admin: me.admin, br, branches: brs, svcs, qt: await kvGet(env, `x:grow:qt:${co}:${br}`), qs: await kvGet(env, `x:grow:qs:${co}:${br}`), open: (P(await kvGet(env, `x:grow:qo:${co}:${br}`), { on: true })).on !== false,
-      list: Q.list.map((y) => ({ id: y.id, n: lab(y), s: y.s || '', at: y.at, called: y.called || 0, desk: y.desk || '', skip: !!y.skip, done: y.done || 0, walk: !!y.walk, by: y.by || '', rated: y.rated || 0 })),
+    return J({ admin: me.admin, br, branches: brs, svcs, qt: await kvGet(env, `x:grow:qt:${co}:${br}`), qs: await kvGet(env, `x:grow:qs:${co}:${br}`), qk: await kvGet(env, `x:grow:qk:${co}:${br}`), open: (P(await kvGet(env, `x:grow:qo:${co}:${br}`), { on: true })).on !== false,
+      list: Q.list.map((y) => ({ id: y.id, n: lab(y), s: sOf(y), pri: !!y.pri, mv: y.mv ? y.mv.from || '' : null, toDesk: y.toDesk || '', kiosk: !!y.kiosk, at: y.at, called: y.called || 0, desk: y.desk || '', skip: !!y.skip, done: y.done || 0, walk: !!y.walk, by: y.by || '', rated: y.rated || 0 })),
       stats: { taken: Q.list.length, served: served.length, wait: served.length ? Math.round(served.reduce((a, y) => a + (y.called - y.at), 0) / served.length / 60e3) : 0, service: done.length ? Math.round(done.reduce((a, y) => a + (y.done - y.called), 0) / done.length / 60e3) : 0, hours,
         rate: rated.length ? +(rated.reduce((a, y) => a + y.rated, 0) / rated.length).toFixed(1) : null, rated: rated.length } });
   }

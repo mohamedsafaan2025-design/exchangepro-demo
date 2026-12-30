@@ -32,7 +32,7 @@ export async function coName(env, co) { const b = P(await kvGet(env, `co:${co}:b
 // ---------- 🌐 public: rating form and van request ----------
 export async function limited(env, req, key, max) { const ip = req.headers.get('CF-Connecting-IP') || 'x', h = new Date().toISOString().slice(0, 13), k = `x:rl:g:${key}:${ip}:${h}`; const n = +((await kvGet(env, k)) || 0); if (n >= max) return true; await kvSet(env, k, String(n + 1)); return false; }
 export async function growPublic(req, env, kind, tok, note, push) {
-  if (kind === 'qt' || kind === 'qs') return grow2Public(req, env, kind, tok, note, push);
+  if (kind === 'qt' || kind === 'qs' || kind === 'qk') return grow2Public(req, env, kind, tok, note, push);
   if (kind === 'rate') {
     const L = P(await kvGet(env, `x:grow:rtk:${tok}`), null); if (!L) return J({ error: 'This link is not working any more' }, 404);
     const br = (await branches(env, L.co)).find((b) => b.id === L.br);

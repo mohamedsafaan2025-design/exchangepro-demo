@@ -5,7 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <title>…</title>
+<script src="/qrlib.js"></script>
 <style>
+  @media print{body{background:#fff!important;padding:0!important;margin:0} #c,.noprint{display:none!important} #tkt{display:block!important}} #tkt{display:none}
   *{box-sizing:border-box} body{margin:0;font-family:Tahoma,Arial,sans-serif;background:linear-gradient(160deg,#0c1d55,#1d3a9a);min-height:100vh;color:#13234a;display:flex;justify-content:center;padding:22px 14px}
   .c{background:#fff;border-radius:22px;max-width:440px;width:100%;padding:24px 20px;box-shadow:0 18px 50px rgba(0,0,0,.3);align-self:flex-start}
   h1{margin:0;font-size:22px;text-align:center} .sb{text-align:center;color:#64748b;font-weight:700;margin:4px 0 18px;font-size:14px}
@@ -24,7 +26,7 @@
 <div class="c" id="c">…</div>
 <script>
 (() => {
-  const M = location.pathname.match(/^\/(r|van|t|qs)\/([a-z2-9]{16})$/), KIND = M && ({ r: 'rate', van: 'van', t: 'qt', qs: 'qs' })[M[1]], TOK = M && M[2];
+  const M = location.pathname.match(/^\/(r|van|t|qs|k)\/([a-z2-9]{16})$/), KIND = M && ({ r: 'rate', van: 'van', t: 'qt', qs: 'qs', k: 'qk' })[M[1]], TOK = M && M[2];
   let AR = (localStorage.getItem('msr-lang') || 'ar') !== 'en';
   const T = (en, ar) => (AR ? ar : en), $ = (id) => document.getElementById(id), esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   let D = null, ST = 0, EMP = '', TAGS = [];
@@ -67,7 +69,7 @@
         else if (!turn && !m.skip && m.ahead <= 2 && !window.__said) { window.__said = 'near'; say(T('Almost your turn', 'قرب دورك'), m.ahead ? m.ahead + ' ' + T('before you — please come back', 'قبلك — تعال الحين') : T('You are next', 'أنت التالي')); }
         document.title = (turn ? '🔔 ' : '(' + m.ahead + ') ') + T('Your number', 'رقمك') + ' ' + m.n;
         const canAsk = 'Notification' in window && Notification.permission === 'default';
-        $('c').innerHTML = `${lang()}<div class="sb" style="margin:0">${esc(D.co)} · ${esc(D.br)}</div><div style="text-align:center;margin:10px 0"><div style="font-weight:800;color:#64748b">${T('Your number', 'رقمك')}${m.svc ? ' · ' + esc(svN(m.svc)) : ''}</div><div style="font-size:88px;font-weight:900;line-height:1.1;color:${turn ? '#16a34a' : '#0c1d55'}">${esc(m.n)}</div>
+        $('c').innerHTML = `${lang()}<div class="sb" style="margin:0">${esc(D.co)} · ${esc(D.br)}</div><div style="text-align:center;margin:10px 0"><div style="font-weight:800;color:#64748b">${T('Your number', 'رقمك')}${m.svc ? ' · ' + esc(svN(m.svc)) : ''}${m.pri ? ' · ⭐' : ''}</div>${m.moved && !turn ? `<div style="background:#eef2fb;color:#1d3a9a;border-radius:12px;padding:8px;font-weight:800;margin:6px 0">↪ ${T('You were moved to', 'تم تحويلك إلى')} ${esc(svN(m.svc) || '')} — ${T('you are at the front', 'أنت في المقدمة')}</div>` : ''}<div style="font-size:88px;font-weight:900;line-height:1.1;color:${turn ? '#16a34a' : '#0c1d55'}">${esc(m.n)}</div>
           ${turn ? `<div style="background:#dcfce7;color:#166534;border-radius:16px;padding:14px;font-size:22px;font-weight:900">🔔 ${T('Your turn!', 'جاء دورك!')}${m.desk ? `<br>${T('Desk', 'كاونتر')} ${esc(m.desk)}` : ''}</div>` : m.skip ? `<div style="background:#fee2e2;color:#991b1b;border-radius:16px;padding:12px;font-weight:900">${T('We called you and you were not here. Please tell the staff.', 'ناديناك وما كنت موجود. كلّم الموظف لو سمحت.')}</div>`
           : `<div style="font-size:20px;font-weight:900">${m.ahead ? `${m.ahead} ${T(m.ahead === 1 ? 'person before you' : 'people before you', m.ahead === 1 ? 'شخص قبلك' : 'أشخاص قبلك')}` : T('You are next', 'أنت التالي')}</div>${D.avg && m.ahead ? `<div class="sb">${T('About', 'تقريباً')} ${D.avg * m.ahead} ${T('minutes', 'دقيقة')}</div>` : ''}`}</div>
           <div class="sb">${T('Now serving', 'الحين')}: <b style="color:#0c1d55">${D.now.slice(0, 3).map((x) => `<bdi>${esc(x.n)}${x.desk ? ` (${T('desk', 'كاونتر')} ${esc(x.desk)})` : ''}</bdi>`).join(' · ') || '—'}</b></div>
@@ -78,6 +80,25 @@
           ${!D.open ? `<div class="e" style="display:block">${T('Tickets are closed now', 'التذاكر مقفلة الحين')}</div>` : SV.length ? `<label>${T('What do you need?', 'وش تحتاج؟')}</label><div style="display:grid;gap:10px">${SV.map((s) => `<button class="go" style="margin:0" data-svc="${esc(s.k)}">${esc(svN(s))}</button>`).join('')}</div>` : `<button class="go" data-svc="">${T('Take a number', 'خذ رقم')}</button>`}<div class="e" id="e"></div>`;
         $('c').querySelectorAll('[data-svc]').forEach((x) => (x.onclick = async () => { $('c').querySelectorAll('[data-svc]').forEach((y) => (y.disabled = true)); try { const r = await send({ svc: x.dataset.svc }); if (r.id) localStorage.setItem(SK, r.id); window.__said = 0; load(); } catch (er) { $('e').textContent = er.message; $('e').style.display = 'block'; $('c').querySelectorAll('[data-svc]').forEach((y) => (y.disabled = false)); } })); }
       clearTimeout(window.__tp); window.__tp = setTimeout(load, 5000);
+    } else if (KIND === 'qk') { document.title = '🎫 ' + D.br; document.body.style.padding = '0'; const SV = D.svcs || [], C = ['#1d3a9a', '#b45309', '#047857', '#7c3aed', '#be123c', '#0e7490'];
+      const svB = (s) => `<span style="display:block;font-size:4.2vw">${esc(s.ar || s.en)}</span><span style="display:block;font-size:2.4vw;opacity:.85">${esc(s.en || s.ar)}</span>`;
+      if (!$('tkt')) document.body.insertAdjacentHTML('beforeend', '<div id="tkt"></div>');
+      $('c').outerHTML = `<div id="c" class="noprint" style="position:fixed;inset:0;background:#08143d;color:#fff;display:flex;flex-direction:column;font-family:Tahoma,Arial,sans-serif;padding:3vw;gap:2vw">
+        <div style="text-align:center"><div style="font-size:2.4vw;color:#a9bcdc;font-weight:800">${esc(D.co)} · ${esc(D.br)}</div><div style="font-size:4.6vw;font-weight:900">خذ رقمك · Take your number</div><div style="font-size:2vw;color:#a9bcdc;font-weight:800">⏳ ${D.waiting} ينتظرون · waiting</div></div>
+        ${!D.open ? `<div style="flex:1;display:grid;place-items:center;font-size:4vw;font-weight:900;color:#fca5a5">التذاكر مقفلة الحين · Tickets are closed</div>` : `<div style="flex:1;display:grid;grid-template-columns:repeat(${SV.length > 3 ? 2 : 1},1fr);gap:2vw">${(SV.length ? SV : [{ k: '', ar: 'خذ رقم', en: 'Take a number' }]).map((s, i) => `<button data-svc="${esc(s.k)}" style="border:0;border-radius:2.2vw;background:${C[i % C.length]};color:#fff;font-weight:900;cursor:pointer;font-family:inherit">${svB(s)}</button>`).join('')}</div>`}
+        <div id="ke" style="text-align:center;color:#fca5a5;font-weight:800;font-size:2vw"></div></div>`;
+      $('c').querySelectorAll('[data-svc]').forEach((x) => (x.onclick = async () => { $('c').querySelectorAll('[data-svc]').forEach((y) => (y.disabled = true));
+        try { const r = await send({ svc: x.dataset.svc }), d = new Date(r.at + 3 * 3600e3), p2 = (n) => String(n).padStart(2, '0'), link = r.follow ? location.origin + r.follow : '';
+          let img = ''; try { if (link) { const q = qrcode(0, 'M'); q.addData(link); q.make(); img = q.createDataURL(4, 1); } } catch (er) {}
+          // 🖨 the printed ticket: 72mm wide for 80mm receipt printers
+          $('tkt').innerHTML = `<style>@page{size:80mm auto;margin:3mm}</style><div style="width:72mm;font-family:Tahoma,Arial,sans-serif;text-align:center;color:#000"><div style="font-weight:800;font-size:13px">${esc(D.co)}</div><div style="font-size:11px">${esc(D.br)}</div>
+            <div style="font-size:11px;margin-top:6px">رقمك · Your number</div><div style="font-size:54px;font-weight:900;line-height:1.05">${esc(r.n)}</div>${r.svc ? `<div style="font-size:13px;font-weight:800">${esc(r.svc.ar || '')} · ${esc(r.svc.en || '')}</div>` : ''}
+            <div style="font-size:11px;margin-top:4px">${p2(d.getUTCDate())}/${p2(d.getUTCMonth() + 1)}/${String(d.getUTCFullYear()).slice(2)} ${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())} · ${r.ahead} قبلك · before you</div>
+            ${img ? `<img src="${img}" style="width:30mm;height:30mm;margin-top:6px"><div style="font-size:10px">امسح وتابع دورك على جوالك<br>Scan to follow your turn</div>` : ''}<div style="border-top:1px dashed #000;margin-top:6px"></div></div>`;
+          $('c').innerHTML = `<div style="flex:1;display:grid;place-items:center;text-align:center"><div><div style="font-size:3vw;color:#a9bcdc;font-weight:800">رقمك · Your number</div><div style="font-size:18vw;font-weight:900;color:#f7c21e;line-height:1">${esc(r.n)}</div><div style="font-size:2.6vw;font-weight:800">${r.ahead} قبلك · before you</div><div style="font-size:2.2vw;color:#a9bcdc;margin-top:1vw">🖨 خذ التذكرة · Take your ticket</div></div></div>`;
+          clearTimeout(window.__tp); setTimeout(() => { try { window.print(); } catch (er) {} }, 300); window.__tp = setTimeout(load, 7000);
+        } catch (er) { $('ke').textContent = er.message; $('c').querySelectorAll('[data-svc]').forEach((y) => (y.disabled = false)); } }));
+      clearTimeout(window.__tp); window.__tp = setTimeout(load, 20000); return;
     } else if (KIND === 'qs') { document.title = D.br + ' · ' + D.co; document.body.style.padding = '0';
       const top = D.now[0], R = D.rates || [];
       const rt = (r) => r.u === 'k1000' ? `1000 ${esc(r.c)} = <b>${esc(r.v)}</b> KWD` : `1 KWD = <b>${esc(r.v)}</b> ${esc(r.c)}`;
@@ -114,6 +135,7 @@
   }
   if (!M) return fail('Link not found');
   const SK = 'kx-t-' + TOK + '-' + new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10);
+  { const pid = new URLSearchParams(location.search).get('id'); if (KIND === 'qt' && pid && /^[a-z0-9]{6,12}$/i.test(pid)) { localStorage.setItem(SK, pid); history.replaceState(null, '', location.pathname); } }   // printed ticket QR carries the ticket id
   function load() { const id = KIND === 'qt' ? localStorage.getItem(SK) || '' : '';
     fetch(`/api/x/gpub/${KIND}/${TOK}${id ? '?id=' + id : ''}`, { cache: 'no-store' }).then((r) => r.json().then((j) => (r.ok ? j : Promise.reject(new Error(j.error || 'Error'))))).then((j) => { D = j; draw(); }).catch((e) => { if (D) { clearTimeout(window.__tp); window.__tp = setTimeout(load, 8000); } else fail(e.message); }); }
   load();
