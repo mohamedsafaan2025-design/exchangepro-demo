@@ -534,7 +534,7 @@
     c.querySelectorAll('button, input, .seg, #fl, #anh, .noprint').forEach((x) => x.remove());
     const html = `<!DOCTYPE html><html lang="${AR ? 'ar' : 'en'}" dir="${AR ? 'rtl' : 'ltr'}"><head><meta charset="utf-8"><title>${esc(title)}</title><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet"><style>${css}
       *{-webkit-print-color-adjust:exact;print-color-adjust:exact} body{background:#fff} main{max-width:none;padding:0} .card{box-shadow:none;padding:0;margin:0} .wrap{max-height:none;overflow:visible;border:0} td{white-space:normal;max-width:none} tr{page-break-inside:avoid} h3{page-break-after:avoid} @page{size:A4;margin:12mm}</style></head>
-      <body><main><div class="hero"><div class="eyebrow">${T('FINANCE · REPORT', 'المالية · تقرير')}</div><h1>${esc(title)}</h1><p class="sub">${T('Printed', 'طُبع')} ${fD(Date.now())}${FILES.length ? ' · ' + T('Files: ', 'الملفات: ') + esc(FILES.map((f) => f.n).join(', ')) : ''}${flt ? ' · ' + T('Filtered: ', 'مفلتر: ') + esc(flt) : ''}</p></div>${c.innerHTML}</main></body></html>`;
+      <body><${'main'}><div class="hero"><div class="eyebrow">${T('FINANCE · REPORT', 'المالية · تقرير')}</div><h1>${esc(title)}</h1><p class="sub">${T('Printed', 'طُبع')} ${fD(Date.now())}${FILES.length ? ' · ' + T('Files: ', 'الملفات: ') + esc(FILES.map((f) => f.n).join(', ')) : ''}${flt ? ' · ' + T('Filtered: ', 'مفلتر: ') + esc(flt) : ''}</p></div>${c.innerHTML}</main></body></html>`;
     window.__lastReport = html; const fr = document.createElement('iframe'); fr.style.cssText = 'position:fixed;width:0;height:0;border:0;right:0;bottom:0'; document.body.appendChild(fr);
     const d = fr.contentDocument; d.open(); d.write(html); d.close(); setTimeout(() => { try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (e) {} setTimeout(() => fr.remove(), 60000); }, 700); }
 
@@ -586,5 +586,6 @@
   }
 })();
 </script>
+<script>if (window.parent === window) { const s = document.createElement('script'); s.src = '/ms.js'; document.body.appendChild(s); }</script>
 </body>
 </html>
