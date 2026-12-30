@@ -211,7 +211,7 @@ async function unusual(env, co, who, kind, n) {
 }
 let PUSH = null; export const setPush = (f) => { PUSH = f; };
 // 🔗 public links (company registration, quotes, ratings, schedule links): many wrong links from one address → that address waits an hour
-export const PUBLIC = /^\/(api\/x\/(creg|crate|creg-logo|sched|sched-card|sched-brand|sched-logo)\/|api\/corprating$|cr\/|c\/|q\/|s\/|sched\/|me\/|me-card\.jpg$)/;
+export const PUBLIC = /^\/(api\/x\/(creg|crate|creg-logo|sched-mb|sched|sched-card|sched-brand|sched-logo)\/|api\/corprating$|cr\/|c\/|q\/|s\/|sched\/|me\/|me-card\.jpg$)/;
 export async function pubGate(env, req) { const ip = S(req.headers.get('CF-Connecting-IP'), 45); if (!ip) return null; const x = P(await kvGet(env, `x:pbl:${ip}`), null);
   return x && x.until > Date.now() ? new Response(JSON.stringify({ error: 'Too many wrong links. Try again later. · روابط غلط كثير، جرّب بعدين.' }), { status: 429, headers: { 'Content-Type': 'application/json', 'Retry-After': '3600' } }) : null; }
 export async function pubMiss(env, req, path) {

@@ -216,12 +216,12 @@ async function phoneGate(env, req, L, recKey, failKey, phone) {
   await env.DB.batch([env.DB.prepare('DELETE FROM kv WHERE k=?').bind(failKey), kvSet(env, recKey, JSON.stringify({ ...L, dev, at: Date.now() }))]);
   L.dev = dev; return null;
 }
-export async function personalApi(env, req, url, tok) {
+export async function personalApi(env, req, url, tok, pass) {
   const L = await plinkRec(env, tok);
   if (!L) return json({ error: 'This link is not valid any more. Ask the office for the new one.' }, 404);
   const who = await env.DB.prepare('SELECT id, name, br, act, phone FROM stf_emp WHERE co=? AND id=?').bind(L.co, L.e).first();
   if (!who || !who.act || !who.br) return json({ error: 'This link is not valid any more. Ask the office for the new one.' }, 404);
-  { const g = await phoneGate(env, req, L, `x:sched:pt:${tok}`, `x:sched:fail:p:${tok}`, who.phone); if (g) return g; }
+  if (!pass) { const g = await phoneGate(env, req, L, `x:sched:pt:${tok}`, `x:sched:fail:p:${tok}`, who.phone); if (g) return g; }
   const brs = await branches(env, L.co), b = brs.find((x) => x.id === who.br);
   if (!b) return json({ error: 'Branch not found.' }, 404);
   if (url.searchParams.get('bal') === '1') return balApi(env, req, L.co, b.id, who.name);
@@ -629,6 +629,15 @@ async function elinkMap(env, co, ids) {
   return have;
 }
 async function elinkRec(env, tok) { if (!/^[A-Za-z0-9]{22}$/.test(tok || '')) return null; try { const j = JSON.parse((await kvGet(env, `x:sched:et:${tok}`)) || 'null'); return j && j.co && j.e ? j : null; } catch (e) { return null; } }
+// ✏ the branch in charge edits their branch schedule from their own employee link (/me/<tok>/branch): same phone check as the link
+export async function meBranchApi(env, req, url, etok) {
+  const L = await elinkRec(env, etok); if (!L) return json({ error: 'This link is not valid any more. Ask the office for the new one.', lock: 1 }, 404);
+  const who = await env.DB.prepare('SELECT phone, act FROM stf_emp WHERE co=? AND id=?').bind(L.co, L.e).first();
+  if (!who || !who.act) return json({ error: 'This link is not valid any more. Ask the office for the new one.', lock: 1 }, 404);
+  { const g = await phoneGate(env, req, L, `x:sched:et:${etok}`, `x:sched:fail:e:${etok}`, who.phone); if (g) return g; }
+  const pt = await kvGet(env, `x:sched:pl:${L.co}:${L.e}`); if (!/^[A-Za-z0-9]{20}$/.test(pt)) return json({ error: 'Only the branch in charge can edit the branch schedule.', lock: 1 }, 403);
+  return personalApi(env, req, url, pt, true);
+}
 // 🏢 the branch name shown in the WhatsApp preview of an employee's own link (only the branch, never the name)
 export async function meBranch(env, tok) {
   try { const L = await elinkRec(env, tok); if (!L) return '';
@@ -686,7 +695,7 @@ export async function myApi(env, req, url, tok) {
     days.push({ d, holiday: hol[d] || '', leave: l ? l.k : '', row: r ? { s: r.s || '', t: r.t || '', s2: r.s2 || '', t2: r.t2 || '', off: r.off ? 1 : 0, n: r.n || '' } : null, at: r && r.br && r.br !== who.br ? bn[r.br] || '' : '' });
   }
   let brand = {}; try { brand = JSON.parse((await kvGet(env, `co:${L.co}:brand`)) || '{}') || {}; } catch (e) {}
-  return json({ name: who.name, code: who.code || '', job: who.job || '', branch: bn[who.br] || '', today, days, wod: Number.isInteger(p.wod) ? p.wod : null, co: String(brand.name || '').slice(0, 60), bal, plans, mates, mrows, reqs, swaps, me_id: L.e, att: await attGet(env, L.co, today, L.e), anns: await annFor(env, L.co, L.e, who.br), edit: await (async () => { const pt = await kvGet(env, `x:sched:pl:${L.co}:${L.e}`); return /^[A-Za-z0-9]{20}$/.test(pt) ? `/s/${pt}` : ''; })() });   // ✏ a branch in charge also gets a button to their branch schedule link
+  return json({ name: who.name, code: who.code || '', job: who.job || '', branch: bn[who.br] || '', today, days, wod: Number.isInteger(p.wod) ? p.wod : null, co: String(brand.name || '').slice(0, 60), bal, plans, mates, mrows, reqs, swaps, me_id: L.e, att: await attGet(env, L.co, today, L.e), anns: await annFor(env, L.co, L.e, who.br), edit: await (async () => { const pt = await kvGet(env, `x:sched:pl:${L.co}:${L.e}`); return /^[A-Za-z0-9]{20}$/.test(pt) ? `/me/${tok}/branch` : ''; })() });   // ✏ a branch in charge also gets a button to their branch schedule link
 }
 
 // 🟢 each day's state for one branch (lo … hi): ok = everyone set, part = some, none = nobody yet (staff on leave do not count)

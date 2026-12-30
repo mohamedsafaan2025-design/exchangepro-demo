@@ -324,8 +324,9 @@
 (function () {
   const tok = location.pathname.split('/').filter(Boolean)[1] || '';
   // 👤 a 20-character token is one branch in charge's own link: their branch only, tied to this phone
-  const PERS = tok.length === 20;
-  const API = (PERS ? '/api/x/sched-p/' : '/api/x/sched/') + tok;
+  const ME = /^\/me\//.test(location.pathname);   // ✏ opened from the branch in charge's own employee link
+  const PERS = tok.length === 20 || ME;
+  const API = (ME ? '/api/x/sched-mb/' : PERS ? '/api/x/sched-p/' : '/api/x/sched/') + tok;
   let DEV = localStorage.getItem('kx-sched-dev') || '';
   if (!/^[A-Za-z0-9]{24}$/.test(DEV)) { const a = new Uint8Array(24); crypto.getRandomValues(a); DEV = [...a].map((b) => 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789'[b % 57]).join(''); localStorage.setItem('kx-sched-dev', DEV); }
   let AR = (localStorage.getItem('kx-sched-lang') || '') === 'ar';
@@ -397,7 +398,7 @@
   }
   // 🏷 this company's logo and name instead of MS
   let BRAND = null;
-  fetch('/api/x/sched-brand/' + tok).then((r) => (r.ok ? r.json() : null)).then((b) => {
+  if (!ME) fetch('/api/x/sched-brand/' + tok).then((r) => (r.ok ? r.json() : null)).then((b) => {
     if (!b) return; BRAND = b;
     if (b.logo) { $('coLogo').src = b.logo; const f = document.querySelector('link[rel~="icon"]') || document.head.appendChild(Object.assign(document.createElement('link'), { rel: 'icon' })); f.href = b.logo; }
     if (b.name) { document.title = `${b.name} — Daily schedule`; const eb = document.querySelector('.eb'); eb.removeAttribute('data-t'); eb.textContent = b.name; }
