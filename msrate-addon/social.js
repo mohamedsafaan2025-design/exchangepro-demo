@@ -205,6 +205,42 @@ async function watchComments(env, co, cfg, push) {
   await kvPut(env, nk, [...N, ...fresh].slice(-100));
   if (push && push.note) { try { await push.note(env, co, { t: `💬 ${fresh.length} new comment${fresh.length > 1 ? 's' : ''} on Facebook / Instagram`, b: fresh.slice(0, 3).map((c) => `${c.who}: ${c.txt.slice(0, 50)}`).join(' · '), k: 'social', href: 'social.html?cm=1' }); } catch (e) {} }
 }
+// ♻ nothing went out for 7 days and nothing is coming in the next day: post an evergreen one again (once a day at most, after 10:00 Kuwait)
+async function evergreen(env, co, cfg) {
+  const now = Date.now(), kt = new Date(now + 3 * 3600e3), dk = `x:soc:evd:${co}`; if (kt.getUTCHours() < 10 || (await kvGet(env, dk)) === kwDay(now)) return;
+  const L = await jobsOf(env, co), E = L.filter((j) => j.ever && !j.everOf); if (!E.length) return;
+  const last = L.reduce((a, j) => Math.max(a, ['ok', 'part'].includes(j.st) ? j.done || j.when || j.at : 0), 0), soon = L.some((j) => ['sched', 'work', 'review'].includes(j.st) && (!j.when || j.when < now + 864e5));
+  await kvPut(env, dk, kwDay(now)); if (now - last < 7 * 864e5 || soon) return;
+  const pick = E.sort((a, b) => (a.lastEver || 0) - (b.lastEver || 0))[0]; pick.lastEver = now;
+  for (const m of [...(pick.items || [pick.media]), ...(pick.sItems || [])]) await keepMedia(env, m, 400 * 86400);
+  const tk = Object.keys(pick.t), n = { id: rid(10), at: now, by: 'System', byU: '', when: null, everOf: pick.id, items: pick.items, media: pick.media, ...(pick.sItems ? { sItems: pick.sItems } : {}), cap: pick.cap, ...(pick.capFb ? { capFb: pick.capFb } : {}), ...(pick.capIg ? { capIg: pick.capIg } : {}), fc: pick.fc || '',
+    t: Object.fromEntries(tk.map((k) => [k, { st: 'wait' }])), st: 'work', ok: { by: '♻ Evergreen', at: now } };
+  L.push(n); await jobsSave(env, co, L); await logAct(env, co, null, 'Evergreen posted again', (pick.cap || '').slice(0, 80));
+}
+// 🔗 the public link page (Instagram bio): /bio, and today's rate picture at /bio/rates.jpg
+export async function socialBio(env, url) {
+  const co = '1001', bio = P(await kvGet(env, `x:soc:bio:${co}`), null), H = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=120' };
+  if (url.pathname === '/bio/rates.jpg') {
+    if (!bio || !bio.on || !bio.rates) return new Response('Not found', { status: 404 });
+    const r = await env.DB.prepare("SELECT v FROM kv WHERE k LIKE 'soc:img:%' ORDER BY rowid DESC LIMIT 2").all().catch(() => ({ results: [] }));
+    let best = null; for (const x of r.results || []) { const m = /^data:image\/jpeg;base64,(.+)$/.exec(x.v || ''); if (!m) continue; const u8 = b64u8(m[1]), sz = jpegSize(u8) || { w: 1, h: 1 }; if (!best || sz.w / sz.h > best.r) best = { u8, r: sz.w / sz.h }; }
+    return best ? new Response(best.u8, { headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=300' } }) : new Response('Not found', { status: 404 });
+  }
+  if (!bio || !bio.on) return new Response('<!doctype html><meta charset="utf-8"><title>—</title><p style="font-family:sans-serif;text-align:center;margin-top:20vh">This page is not open.</p>', { status: 404, headers: H });
+  const e = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const m = P(await kvGet(env, `co:${co}:social:cfg`), {}), name = bio.title || m.pageName || 'KIECO';
+  const btn = (u, t, cl = '') => `<a class="b ${cl}" href="${e(u)}" target="_blank" rel="noopener">${e(t)}</a>`;
+  const html = `<!doctype html><html lang="ar"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${e(name)}</title><meta name="robots" content="noindex">
+<style>*{box-sizing:border-box}body{margin:0;min-height:100vh;font-family:Cairo,Tahoma,Arial,sans-serif;background:linear-gradient(160deg,#0c1d55,#1d3a9a);color:#fff;display:flex;justify-content:center;padding:34px 16px}
+.w{width:100%;max-width:440px;text-align:center}.lg{width:86px;height:86px;border-radius:24px;background:#fff;display:grid;place-items:center;margin:0 auto 12px;overflow:hidden}.lg img{width:78%}h1{margin:0;font-size:24px}p{margin:6px 0 20px;opacity:.85;font-size:14px;line-height:1.6}
+.b{display:block;background:#fff;color:#0c1d55;text-decoration:none;font-weight:800;border-radius:16px;padding:15px 12px;margin:10px 0;font-size:15.5px;box-shadow:0 8px 22px rgba(0,0,0,.18)}.b.wa{background:#25d366;color:#fff}.b:active{transform:scale(.98)}
+.rt{margin:18px 0 6px;border-radius:18px;overflow:hidden;box-shadow:0 10px 28px rgba(0,0,0,.3)}.rt img{width:100%;display:block}small{display:block;margin-top:22px;opacity:.55;font-size:11.5px}</style></head>
+<body><div class="w"><div class="lg"><img src="/ms-logo.png" alt=""></div><h1>${e(name)}</h1>${bio.sub ? `<p>${e(bio.sub)}</p>` : '<p></p>'}
+${bio.wa ? btn(`https://wa.me/${bio.wa}`, '💬 WhatsApp', 'wa') : ''}${(bio.links || []).map((l) => btn(l.u, l.t)).join('')}
+${bio.rates ? `<div class="rt"><img src="/bio/rates.jpg" alt="Today's rates" loading="lazy" onerror="this.parentNode.remove()"></div>` : ''}
+${m.pageName || m.igName ? `<small>${m.page ? `<a style="color:#fff" href="https://www.facebook.com/${e(String(m.page).replace(/\D/g, ''))}" target="_blank" rel="noopener">Facebook</a>` : ''}${m.page && m.igName ? ' · ' : ''}${m.igName ? `<a style="color:#fff" href="https://www.instagram.com/${e(m.igName)}/" target="_blank" rel="noopener">Instagram</a>` : ''}</small>` : ''}</div></body></html>`;
+  return new Response(html, { headers: { ...H, 'Content-Security-Policy': "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'" } });
+}
 const tplOf = async (env, co) => P(await kvGet(env, `x:soc:tpl:${co}`), []);
 const okMedia = (m) => m && /^[a-z2-9]{24}$/.test(m.id || '') && ['image', 'video'].includes(m.kind) && ['jpg', 'mp4', 'mov'].includes(m.ext);
 const cleanMedia = (m) => ({ id: m.id, ct: m.ct, kind: m.kind, ext: m.ext, size: +m.size || 0, w: +m.w || 0, h: +m.h || 0 });
@@ -235,7 +271,7 @@ export async function socialApi(req, env, me, url, push) {
     const m = P(await kvGet(env, `co:${co}:social:cfg`), {}), tpls = await tplOf(env, co);
     const rateTpl = [m.capAr, m.capEn].filter(Boolean).join('\n\n') + (m.tags ? '\n\n' + m.tags : '');
     return J({ cfg: { page: !!cfg.page, ig: !!cfg.ig, pageName: cfg.pageName, igName: cfg.igName, hasTok: !!cfg.tok, on: cfg.on, fbOn: cfg.fbOn, igOn: cfg.igOn, onBy: cfg.by || '', onAt: cfg.at || null },
-      me: me.u, cnew: me.admin ? P(await kvGet(env, `x:soc:cnew:${co}`), []) : [], slots: (await ownOf(env, co)).slots || [], occ: occNext(), qrs: P(await kvGet(env, `x:soc:qr:${co}`), []), auto: (await ownOf(env, co)).auto || null, curs: me.admin ? Object.keys(await retailRates(env, co)) : [], jobs, tpls: rateTpl.trim() ? [{ id: 'rates', name: 'Rate posts', txt: rateTpl.trim(), fixed: 1 }, ...tpls] : tpls, admin: !!me.admin, now: Date.now() });
+      me: me.u, tags: P(await kvGet(env, `x:soc:tags:${co}`), []), bio: P(await kvGet(env, `x:soc:bio:${co}`), null), cnew: me.admin ? P(await kvGet(env, `x:soc:cnew:${co}`), []) : [], slots: (await ownOf(env, co)).slots || [], occ: occNext(), qrs: P(await kvGet(env, `x:soc:qr:${co}`), []), auto: (await ownOf(env, co)).auto || null, curs: me.admin ? Object.keys(await retailRates(env, co)) : [], jobs, tpls: rateTpl.trim() ? [{ id: 'rates', name: 'Rate posts', txt: rateTpl.trim(), fixed: 1 }, ...tpls] : tpls, admin: !!me.admin, now: Date.now() });
   }
   if (url.searchParams.get('up') === '1') {
     // ⬆ the file itself (raw body); the page sends pictures already turned into JPEG
@@ -353,6 +389,34 @@ export async function socialApi(req, env, me, url, push) {
     for (const k of TG) if (j.t[k] && j.t[k].st === 'err') j.t[k] = { st: 'wait' };
     await runJob(env, co, j, cfg, url.origin); await jobsSave(env, co, L); await logAct(env, co, me, 'Tried again', (j.cap || '').slice(0, 80)); return J({ ok: true, job: j });
   }
+  if (b.act === 'tagSave' || b.act === 'tagDel') {   // #️⃣ hashtag sets
+    const k = `x:soc:tags:${co}`, L = P(await kvGet(env, k), []);
+    if (b.act === 'tagDel') { const L2 = L.filter((x) => x.id !== b.id); await kvPut(env, k, L2); return J({ ok: true, tags: L2 }); }
+    const name = String(b.name || '').trim().slice(0, 30), txt = String(b.txt || '').match(/#[\p{L}\p{N}_]+/gu); if (!name || !txt) return J({ error: 'Write a name and the hashtags' }, 400);
+    L.push({ id: rid(8), name, txt: [...new Set(txt)].slice(0, 30).join(' ') }); await kvPut(env, k, L.slice(-30)); return J({ ok: true, tags: L });
+  }
+  if (b.act === 'note') {   // 🗒 team notes on a post
+    const L = await jobsOf(env, co), j = L.find((x) => x.id === b.id); if (!j) return J({ error: 'Not found' }, 404);
+    if (!me.admin && j.byU !== me.u) return J({ error: 'Only the admin or the writer' }, 403);
+    const txt = String(b.txt || '').trim().slice(0, 400); if (!txt) return J({ error: 'Write the note' }, 400);
+    (j.notes = j.notes || []).push({ by: me.name || me.u, byU: me.u, at: Date.now(), txt }); j.notes = j.notes.slice(-30); await jobsSave(env, co, L);
+    if (!me.admin && push && push.note) { try { await push.note(env, co, { t: `🗒 ${me.name || me.u}: note on a social post`, b: txt.slice(0, 120), k: 'social', href: 'social.html' }); } catch (e) {} }
+    return J({ ok: true, job: j });
+  }
+  if (b.act === 'ever') {   // ♻ an evergreen post: posted again when the queue is empty for a week
+    if (!me.admin) return J({ error: 'Only the admin' }, 403);
+    const L = await jobsOf(env, co), j = L.find((x) => x.id === b.id); if (!j) return J({ error: 'Not found' }, 404);
+    j.ever = !!b.on; if (j.ever) for (const m of [...(j.items || [j.media]), ...(j.sItems || [])]) await keepMedia(env, m, 400 * 86400);   // the files stay while it is evergreen
+    await jobsSave(env, co, L); await logAct(env, co, me, j.ever ? 'Marked evergreen' : 'Unmarked evergreen', (j.cap || '').slice(0, 80)); return J({ ok: true, job: j });
+  }
+  if (b.act === 'bioSave') {   // 🔗 the public link page for the Instagram bio
+    if (!me.admin) return J({ error: 'Only the admin' }, 403);
+    const okU = (u) => /^(https:\/\/|tel:\+?[\d ]{5,20}$)/i.test(u);
+    const links = (Array.isArray(b.links) ? b.links : []).map((l) => ({ t: String(l.t || '').trim().slice(0, 40), u: String(l.u || '').trim().slice(0, 300) })).filter((l) => l.t && okU(l.u)).slice(0, 12);
+    const wa = String(b.wa || '').replace(/\D/g, '').slice(0, 15);
+    const bio = { on: !!b.on, title: String(b.title || '').slice(0, 60), sub: String(b.sub || '').slice(0, 140), wa, rates: !!b.rates, links, by: me.name || me.u, at: Date.now() };
+    await kvPut(env, `x:soc:bio:${co}`, bio); await logAct(env, co, me, `Link page ${bio.on ? 'ON' : 'OFF'}`); return J({ ok: true, bio });
+  }
   if (b.act === 'cdone') {   // ✓ a new comment that needs no answer
     if (!me.admin) return J({ error: 'Only the admin' }, 403);
     const nk = `x:soc:cnew:${co}`, N = P(await kvGet(env, nk), []), keep = b.all ? [] : N.filter((c) => c.cid !== b.cid); await kvPut(env, nk, keep); return J({ ok: true, cnew: keep });
@@ -391,7 +455,7 @@ export async function socialTick(env, push) {
     // 📊 Sunday 9:00 Kuwait: the weekly report is ready
     { const kt = new Date(now + 3 * 3600e3), wk = `x:soc:wkn:${co}`; if (kt.getUTCDay() === 0 && kt.getUTCHours() >= 9 && (await kvGet(env, wk)) !== kwDay(now) && push && push.note) { await kvPut(env, wk, kwDay(now));
       const W = await weekOf(env, co, now); if (W.now.posts || W.now.stories) { try { await push.note(env, co, { t: '📊 Social weekly report ready', b: `${W.now.posts} posts · ❤ ${W.now.l} · 💬 ${W.now.c}`, k: 'social', href: 'social.html?week=1' }); } catch (e) {} } } }
-    if (cfg.on) { try { await autoRates(env, co, cfg, push); } catch (e) {} }
+    if (cfg.on) { try { await autoRates(env, co, cfg, push); } catch (e) {} try { await evergreen(env, co, cfg); } catch (e) {} }
     { const ck = `x:soc:cwt:${co}`; if (now - (+(await kvGet(env, ck)) || 0) > 15 * 60e3) { await kvPut(env, ck, String(now)); try { await watchComments(env, co, cfg, push); } catch (e) {} } }
     if (!due.length || !cfg.on) continue;
     const born = [];

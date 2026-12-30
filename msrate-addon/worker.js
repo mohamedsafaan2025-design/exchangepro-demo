@@ -40,7 +40,7 @@ import CORP_DESK from './corpdesk.html';
 import REMIT_PAGE from './remit.html';
 import { remitApi, remitTick } from './remit.js';
 import SOCIAL_PAGE from './social.html';
-import { socialApi, socialTick, socialMedia, canSocial } from './social.js';
+import { socialApi, socialTick, socialMedia, canSocial, socialBio } from './social.js';
 import { corpDeskApi, corpDeskTick, corpRatePage, corpRateApi } from './corpdesk.js';
 import LIB_PDF from './vendor/pdf-lib.min.userscript';
 import LIB_H2C from './vendor/html2canvas.min.userscript';
@@ -533,6 +533,7 @@ const MAIN = {
       const cg = url.pathname.match(/^\/c\/([A-Za-z0-9]{24})\/?$/), cga = url.pathname.match(/^\/api\/x\/creg\/([A-Za-z0-9]{24})$/);
       if (cg) return new Response(env.DB ? await cregPage(env, cg[1], CORP_REG, url.origin) : CORP_REG, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer', 'X-Robots-Tag': 'noindex' } });
       // 📣 Social: the uploaded file, public so Facebook / Instagram can fetch it (random name, gone two days after publishing)
+      if ((url.pathname === '/bio' || url.pathname === '/bio/rates.jpg') && req.method === 'GET' && env.DB) return await socialBio(env, url);
       { const sm = url.pathname.match(/^\/sm\/([a-z2-9]{24})\.(jpg|mp4|mov)$/); if (sm && req.method === 'GET') return await socialMedia(env, sm[1]); }
       // 🔗 a company's own rate page (/q/<token>, no sign-in): today's rates at its price, ask for a quote, answer a quote
       const crg = url.pathname.match(/^\/cr\/([A-Za-z0-9]{16,40})\/?$/);
