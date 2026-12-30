@@ -67,6 +67,8 @@
   .atgo{border:0;border-radius:14px;padding:14px 40px;font:inherit;font-weight:900;font-size:17px;color:#fff;background:#16a34a;cursor:pointer} .atgo.out{background:#dc2626} .atgo:disabled{opacity:.6}
   .atr{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:start;font-weight:800;font-size:14px;margin-top:6px} .atp{border-radius:8px;padding:2px 8px;font-size:12px;font-weight:900} .atp.g{background:#dcfce7;color:#166534} .atp.y{background:#fef3c7;color:#92400e} .atp.r{background:#fee2e2;color:#b91c1c}
   [hidden]{display:none!important}
+  .edb{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:10px;height:46px;border-radius:14px;background:#facc15;color:#0b2a5b;font-weight:900;font-size:15px;text-decoration:none}
+  .edb[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -82,7 +84,7 @@
     <section class="card" id="attC" hidden></section>
     <section class="card" id="remC" hidden></section>
     <section class="card"><div class="sum" id="sum"></div></section>
-    <section class="card" id="balC" hidden><div class="bal" id="bal"></div><div id="plans"></div><div class="acts"><button class="ab a1" type="button" data-ask="off">＋ <span data-t="Ask for Off">Ask for Off</span></button><button class="ab a2" type="button" data-ask="annual">＋ <span data-t="Ask for leave">Ask for leave</span></button><button class="ab a2" type="button" data-ask="swap">🔁 <span data-t="Swap a shift">Swap a shift</span></button></div></section>
+    <section class="card" id="balC" hidden><div class="bal" id="bal"></div><div id="plans"></div><div class="acts"><button class="ab a1" type="button" data-ask="off">＋ <span data-t="Ask for Off">Ask for Off</span></button><button class="ab a2" type="button" data-ask="annual">＋ <span data-t="Ask for leave">Ask for leave</span></button><button class="ab a2" type="button" data-ask="swap">🔁 <span data-t="Swap a shift">Swap a shift</span></button></div><a class="edb" id="edb" hidden>✏ <span data-t="Edit the branch schedule">Edit the branch schedule</span></a></section>
     <section class="card" id="rqC" hidden><b class="ct" data-t="My requests">My requests</b><div id="rq"></div></section>
     <div id="list"></div>
     <p class="muted" style="text-align:center;margin-top:16px" data-t="foot">Hours set by your branch. Ask your branch in-charge for any change.</p>
@@ -97,7 +99,7 @@
     'Too many wrong numbers. Ask the office for a new link.': 'أرقام غلط كثير. اطلب لينك جديد من المكتب.',
     'Your WhatsApp number is not on file yet. Ask the office to add it, then open the link again.': 'رقمك مو مسجل عندنا. اطلب من المكتب يضيفه وافتح اللينك مرة ثانية.',
     'This link is not valid any more. Ask the office for the new one.': 'هذا اللينك ما عاد يشتغل. اطلب الجديد من المكتب.' };
-  Object.assign(T, { 'Ask for Off': 'اطلب Off', 'Ask for leave': 'اطلب إجازة', 'Swap a shift': 'بدّل شفت', 'My requests': 'طلباتي', Off: 'Off', 'Annual leave': 'إجازة سنوية', From: 'من', To: 'إلى', 'Note (optional)': 'ملاحظة (اختياري)', Send: 'إرسال', Cancel: 'إلغاء', Type: 'النوع',
+  Object.assign(T, { 'Edit the branch schedule': 'عدّل دوام الفرع', 'Ask for Off': 'اطلب Off', 'Ask for leave': 'اطلب إجازة', 'Swap a shift': 'بدّل شفت', 'My requests': 'طلباتي', Off: 'Off', 'Annual leave': 'إجازة سنوية', From: 'من', To: 'إلى', 'Note (optional)': 'ملاحظة (اختياري)', Send: 'إرسال', Cancel: 'إلغاء', Type: 'النوع',
     'Off (from pending)': 'Off (من المعلقة)', days: 'يوم', day: 'يوم', 'left after': 'يبقى بعدها', 'Waiting for your branch in-charge': 'ينتظر مسؤول الفرع', 'Branch in-charge agreed': 'مسؤول الفرع وافق', 'Waiting for the office': 'ينتظر المكتب', Approved: 'معتمد', Refused: 'مرفوض', Cancelled: 'ملغي',
     'Cancel request': 'إلغاء الطلب', 'Sent': 'انرسل', 'Day': 'اليوم', With: 'مع', Me: 'أنا', 'You take': 'تاخذ', 'You give': 'تعطي', 'wants to swap with you': 'يبي يبدّل معك', Agree: 'موافق', No: 'لا', 'Waiting for': 'ينتظر', 'Waiting for the branch in-charge': 'ينتظر مسؤول الفرع',
     'Done: the schedule was changed': 'تم: الجدول تعدّل', 'The hours changed, so it was cancelled': 'الدوام تغيّر، فانلغى', 'Pick a day with hours set': 'اختر يوم فيه دوام محدد', 'Not set': 'ما تحدد', 'Write the date like 28/12/26': 'اكتب التاريخ كذا 28/12/26', 'The end is before the start': 'النهاية قبل البداية',
@@ -157,7 +159,7 @@
     drawAnn(); drawAtt(); drawRem();
     // 🧮 my balance and approved leave
     if (D.bal) { const n2 = (v) => String(Math.round((+v || 0) * 100) / 100), dmy = (d) => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(2, 4)}`;
-      $('balC').hidden = false;
+      $('balC').hidden = false; if (D.edit) { $('edb').href = D.edit; $('edb').hidden = false; }
       $('bal').innerHTML = (D.bal.mo != null ? `<div class="p" style="background:#e8f7ee;color:#15803d">🗓 ${n2(D.bal.mo)}/${D.bal.moN || 4}<small>${t('Off left this month')}</small></div>` : '') + `<div class="x">⏱ ${n2(D.bal.hrs)}${AR ? ' س' : 'h'}<small>${t('Extra hours')}</small></div><div class="p">⏳ ${n2(D.bal.wo)}<small>${t('Pending off days')}</small></div><div class="a">🌴 ${n2(D.bal.annual)}<small>${t('Annual leave left')}</small></div>`;
       $('plans').innerHTML = (D.plans || []).map(([a, b]) => `<div class="lvb">🌴 ${t('Approved leave')}: ${dmy(a)} → ${dmy(b)}</div>`).join(''); }
     drawReqs();

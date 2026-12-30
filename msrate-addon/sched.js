@@ -686,7 +686,7 @@ export async function myApi(env, req, url, tok) {
     days.push({ d, holiday: hol[d] || '', leave: l ? l.k : '', row: r ? { s: r.s || '', t: r.t || '', s2: r.s2 || '', t2: r.t2 || '', off: r.off ? 1 : 0, n: r.n || '' } : null, at: r && r.br && r.br !== who.br ? bn[r.br] || '' : '' });
   }
   let brand = {}; try { brand = JSON.parse((await kvGet(env, `co:${L.co}:brand`)) || '{}') || {}; } catch (e) {}
-  return json({ name: who.name, code: who.code || '', job: who.job || '', branch: bn[who.br] || '', today, days, wod: Number.isInteger(p.wod) ? p.wod : null, co: String(brand.name || '').slice(0, 60), bal, plans, mates, mrows, reqs, swaps, me_id: L.e, att: await attGet(env, L.co, today, L.e), anns: await annFor(env, L.co, L.e, who.br) });
+  return json({ name: who.name, code: who.code || '', job: who.job || '', branch: bn[who.br] || '', today, days, wod: Number.isInteger(p.wod) ? p.wod : null, co: String(brand.name || '').slice(0, 60), bal, plans, mates, mrows, reqs, swaps, me_id: L.e, att: await attGet(env, L.co, today, L.e), anns: await annFor(env, L.co, L.e, who.br), edit: await (async () => { const pt = await kvGet(env, `x:sched:pl:${L.co}:${L.e}`); return /^[A-Za-z0-9]{20}$/.test(pt) ? `/s/${pt}` : ''; })() });   // ✏ a branch in charge also gets a button to their branch schedule link
 }
 
 // 🟢 each day's state for one branch (lo … hi): ok = everyone set, part = some, none = nobody yet (staff on leave do not count)
