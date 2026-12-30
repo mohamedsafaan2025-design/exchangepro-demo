@@ -8,6 +8,7 @@
 // D1 sys_act (co, at, by, path, act, info)   who changed what (writes only; ids, never values)
 import { load, market, rowsOf } from './corp.js';
 const kvGet = async (env, k) => (await env.DB.prepare('SELECT v FROM kv WHERE k=?').bind(k).first())?.v ?? null;
+import { binPut } from './tools.js';
 const kvPut = (env, k, v) => env.DB.prepare('INSERT INTO kv (k, v) VALUES (?, ?) ON CONFLICT (k) DO UPDATE SET v=excluded.v').bind(k, typeof v === 'string' ? v : JSON.stringify(v)).run();
 const J = (d, s = 200) => new Response(JSON.stringify(d), { status: s, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
 const P = (s, d) => { try { return JSON.parse(s) ?? d; } catch (e) { return d; } };
@@ -308,7 +309,7 @@ export async function sysApi(req, env, me, url, corpSee) {
       if (x.to === me.u) await noteAdmins(env, co, { t: '✅ Task done', b: `${x.t} — ${x.doneBy}${x.doneNote ? ': ' + x.doneNote : ''}`, k: 'task', href: '#tasks' }); return J({ ok: true }); }
     if (!me.admin) return J({ error: 'Admins only' }, 403);
     if (b.act === 'reopen') { x.st = 'open'; delete x.doneAt; delete x.rem; await kvPut(env, k, T); return J({ ok: true }); }
-    if (b.act === 'del') { await kvPut(env, k, T.filter((y) => y !== x)); return J({ ok: true }); }
+    if (b.act === 'del') { await binPut(env, co, me, 'task', `Task: ${x.t}`, { lists: [{ k, item: x }] }); await kvPut(env, k, T.filter((y) => y !== x)); return J({ ok: true }); }
     return J({ error: 'Unknown action' }, 400);
   }
   // 💱 price alerts (corporate cost / sell / buy)

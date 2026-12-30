@@ -8,6 +8,7 @@
 const P = (s, d) => { try { return s ? JSON.parse(s) : d; } catch (e) { return d; } };
 const J = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 const kvGet = async (env, k) => (await env.DB.prepare('SELECT v FROM kv WHERE k = ?').bind(k).first())?.v ?? null;
+import { binPut } from './tools.js';
 const kvPut = (env, k, v) => env.DB.prepare('INSERT INTO kv (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v').bind(k, typeof v === 'string' ? v : JSON.stringify(v)).run();
 const G = 'https://graph.facebook.com/v21.0';
 const MAX = 25 * 1024 * 1024;
@@ -372,7 +373,7 @@ export async function socialApi(req, env, me, url, push) {
   }
   if (b.act === 'tplSave' || b.act === 'tplDel') {
     const L = await tplOf(env, co);
-    if (b.act === 'tplDel') { await kvPut(env, `x:soc:tpl:${co}`, L.filter((x) => x.id !== b.id)); await logAct(env, co, me, 'Deleted a template'); return J({ ok: true }); }
+    if (b.act === 'tplDel') { const it = L.find((x) => x.id === b.id); if (it) await binPut(env, co, me, 'social', `Social template ${String(it.name || '').slice(0, 60)}`, { lists: [{ k: `x:soc:tpl:${co}`, item: it }] }); await kvPut(env, `x:soc:tpl:${co}`, L.filter((x) => x.id !== b.id)); await logAct(env, co, me, 'Deleted a template'); return J({ ok: true }); }
     const name = String(b.name || '').trim().slice(0, 40), txt = String(b.txt || '').slice(0, 2200); if (!name || !txt.trim()) return J({ error: 'Write a name and the text' }, 400);
     const x = L.find((y) => y.id === b.id); if (x) Object.assign(x, { name, txt }); else L.push({ id: rid(8), name, txt, by: me.name || me.u });
     await kvPut(env, `x:soc:tpl:${co}`, L.slice(-40)); return J({ ok: true, tpls: L });
@@ -391,7 +392,7 @@ export async function socialApi(req, env, me, url, push) {
   }
   if (b.act === 'tagSave' || b.act === 'tagDel') {   // #️⃣ hashtag sets
     const k = `x:soc:tags:${co}`, L = P(await kvGet(env, k), []);
-    if (b.act === 'tagDel') { const L2 = L.filter((x) => x.id !== b.id); await kvPut(env, k, L2); return J({ ok: true, tags: L2 }); }
+    if (b.act === 'tagDel') { const it = L.find((x) => x.id === b.id); if (it) await binPut(env, co, me, 'social', `Hashtag set ${it.name}`, { lists: [{ k, item: it }] }); const L2 = L.filter((x) => x.id !== b.id); await kvPut(env, k, L2); return J({ ok: true, tags: L2 }); }
     const name = String(b.name || '').trim().slice(0, 30), txt = String(b.txt || '').match(/#[\p{L}\p{N}_]+/gu); if (!name || !txt) return J({ error: 'Write a name and the hashtags' }, 400);
     L.push({ id: rid(8), name, txt: [...new Set(txt)].slice(0, 30).join(' ') }); await kvPut(env, k, L.slice(-30)); return J({ ok: true, tags: L });
   }

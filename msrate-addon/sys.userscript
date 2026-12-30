@@ -29,7 +29,7 @@
 
   // ---------- 🔍 search everything ----------
   let box = null, sel = 0, HITS = [], tq = 0;
-  const KIND = { page: ['📄', 'Page', 'صفحة'], company: ['🏢', 'Company', 'شركة'], quote: ['🧾', 'Quote', 'عرض سعر'], staff: ['👤', 'Staff', 'موظف'] };
+  const KIND = { page: ['📄', 'Page', 'صفحة'], company: ['🏢', 'Company', 'شركة'], quote: ['🧾', 'Quote', 'عرض سعر'], staff: ['👤', 'Staff', 'موظف'], recent: ['🕘', 'Recent', 'آخر الصفحات'] };
   function pages(q) {
     const seen = new Set(), out = [];
     document.querySelectorAll('a.sd-i[href]').forEach((a) => { const h = a.getAttribute('href'), t = (a.getAttribute('title') || a.textContent || '').trim(); if (!h || seen.has(h)) return; seen.add(h); if (t.toLowerCase().includes(q)) out.push({ k: 'page', t, s: '', href: h }); });
@@ -42,12 +42,12 @@
       document.body.appendChild(box);
       const inp = box.querySelector('input');
       box.addEventListener('click', (e) => { if (e.target === box) closeSearch(); const a = e.target.closest('[data-i]'); if (a) go(+a.dataset.i); });
-      inp.addEventListener('input', () => { clearTimeout(tq); const q = inp.value.trim().toLowerCase(); HITS = q ? pages(q) : []; sel = 0; draw(); if (q.length >= 2) tq = setTimeout(async () => { const j = await api('search?q=' + encodeURIComponent(q)); if (j && inp.value.trim().toLowerCase() === q) { HITS = pages(q).concat(j.hits || []); draw(); } }, 250); });
+      inp.addEventListener('input', () => { clearTimeout(tq); const q = inp.value.trim().toLowerCase(); HITS = q ? pages(q) : recent(); sel = 0; draw(); if (q.length >= 2) tq = setTimeout(async () => { const j = await api('search?q=' + encodeURIComponent(q)); if (j && inp.value.trim().toLowerCase() === q) { HITS = pages(q).concat(j.hits || []); draw(); } }, 250); });
       inp.addEventListener('keydown', (e) => { if (e.key === 'ArrowDown') { sel = Math.min(HITS.length - 1, sel + 1); draw(); e.preventDefault(); } else if (e.key === 'ArrowUp') { sel = Math.max(0, sel - 1); draw(); e.preventDefault(); } else if (e.key === 'Enter') { go(sel); e.preventDefault(); } else if (e.key === 'Escape') closeSearch(); });
     }
     box.querySelector('input').placeholder = T('Search pages, companies, staff, quote No.…', 'ابحث عن صفحة، شركة، موظف، رقم عرض…');
     box.querySelector('.kxsr-f').textContent = T('↑ ↓ to move · Enter to open · Esc to close', '↑ ↓ للتنقل · Enter للفتح · Esc للإغلاق');
-    box.dir = AR() ? 'rtl' : 'ltr'; box.hidden = false; HITS = []; draw(); const i = box.querySelector('input'); i.value = ''; i.focus();
+    box.dir = AR() ? 'rtl' : 'ltr'; box.hidden = false; HITS = recent().filter((x) => x.href !== location.pathname + location.search); draw(); const i = box.querySelector('input'); i.value = ''; i.focus();
   }
   const closeSearch = () => { if (box) box.hidden = true; };
   function draw() {
@@ -57,6 +57,10 @@
     const on = l.querySelector('.on'); if (on) on.scrollIntoView({ block: 'nearest' });
   }
   const go = (i) => { const h = HITS[i]; if (h) location.href = h.href; };
+  // 🕘 the last pages opened, shown when the search is empty
+  const RK = 'kx-recent', recent = () => { try { return JSON.parse(localStorage.getItem(RK) || '[]'); } catch (e) { return []; } };
+  function remember() { const h = location.pathname + location.search; if (h === '/' || /^\/(me|s|sched|c|q|cr|bio)\//.test(h)) return;
+    const ti = (document.title || '').replace(/\s*[—|-]\s*MS Rate.*$/i, '').trim() || h; const L = recent().filter((x) => x.href !== h); L.unshift({ k: 'recent', t: ti.slice(0, 60), href: h }); localStorage.setItem(RK, JSON.stringify(L.slice(0, 8))); }
   // ⌨ "?" shows the shortcuts
   addEventListener('keydown', (e) => {
     const typing = /^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || '') || (e.target && e.target.isContentEditable);
@@ -139,8 +143,31 @@
     if (left <= 60e3 && !warn) { warn = document.createElement('div'); warn.className = 'kxnet'; warn.dataset.w = '1'; warn.textContent = '🔒 ' + T('No activity — signing out in a minute. Move the mouse or tap to stay.', 'ما فيه حركة — بيطلعك من السيستم بعد دقيقة. حرّك الماوس أو المس الشاشة عشان تبقى.'); document.body.appendChild(warn); }
   }
 
+  // ---------- 🐞 report a problem (every page) ----------
+  function bugBtn() { if (document.querySelector('.kxbug') || !document.body) return; const b = document.createElement('button'); b.type = 'button'; b.className = 'kxbug'; b.title = T('Report a problem', 'بلّغ عن مشكلة'); b.textContent = '🐞'; b.onclick = bugDlg; document.body.appendChild(b); }
+  function bugDlg() { const w = document.createElement('div'); w.className = 'kxnt'; w.dir = AR() ? 'rtl' : 'ltr';
+    w.innerHTML = `<div class="kxnt-c"><div class="kxnt-h">🐞 ${T('Report a problem', 'بلّغ عن مشكلة')}</div><div style="padding:14px 18px"><div class="kxbsub">${T('What happened? The page and time are sent with it.', 'وش صار؟ الصفحة والوقت ينرسلون معه.')}</div><textarea class="kxbta" maxlength="800" placeholder="${T('e.g. The save button does nothing on this page', 'مثلاً: زر الحفظ ما يسوي شي في هالصفحة')}"></textarea><div class="kxbb"><button type="button" data-x>${T('Cancel', 'إلغاء')}</button><button type="button" class="go">${T('Send', 'أرسل')}</button></div></div></div>`;
+    document.body.appendChild(w); const ta = w.querySelector('textarea'); ta.focus();
+    w.addEventListener('click', async (e) => { if (e.target === w || e.target.hasAttribute('data-x')) return w.remove(); if (!e.target.classList.contains('go')) return; const v = ta.value.trim(); if (v.length < 3) return ta.focus(); e.target.disabled = true;
+      const r = await of0('/api/x/tools', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ act: 'bug', txt: v, page: location.pathname + location.search, title: (document.title || '').replace(/\s*[—|-]\s*MS Rate.*$/i, ''), scr: innerWidth + 'x' + innerHeight }) }).catch(() => null);
+      w.querySelector('.kxnt-c').innerHTML = `<div class="kxnt-h">${r && r.ok ? '✓ ' + T('Sent — thank you', 'انرسل — شكراً') : '⚠ ' + T('Could not send. Try again.', 'ما انرسل. جرّب مرة ثانية.')}</div>`; setTimeout(() => w.remove(), 1800); }); }
+  // ---------- ⬇ Excel for any table: hover a table to see the button ----------
+  let xb = null, xt = null;
+  function tblX() { if (!xb) { xb = document.createElement('button'); xb.type = 'button'; xb.className = 'kxxl'; xb.textContent = '⬇ Excel'; xb.hidden = true; document.body.appendChild(xb);
+      xb.onclick = () => { if (!xt) return; const cell = (c) => { let s = (c.innerText || '').replace(/\s+/g, ' ').trim(); if (/^[=+\-@]/.test(s) && !/^-?[\d.,]+$/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
+        const rows = [...xt.rows].filter((r) => r.offsetParent !== null).map((r) => [...r.cells].map(cell).join(',')), blob = new Blob(['\ufeff' + rows.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = ((document.title || 'table').replace(/\s*[—|-]\s*MS Rate.*$/i, '').replace(/[^\w\u0600-\u06FF -]/g, '').trim() || 'table') + ' ' + new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10) + '.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
+      document.addEventListener('mouseover', (e) => { if (e.target === xb) return; const tb = e.target.closest && e.target.closest('table'); if (tb && tb.rows.length >= 3 && !tb.closest('.kxnt,.kxsr')) { xt = tb; const r = tb.getBoundingClientRect(); xb.style.top = Math.max(4, r.top - 30) + 'px'; xb.style.left = Math.max(4, r.right - 92) + 'px'; xb.hidden = false; } else if (!tb) { xb.hidden = true; } }, { passive: true });
+      addEventListener('scroll', () => { if (xb) xb.hidden = true; }, { passive: true, capture: true }); } }
+  // ---------- ✨ what's new: once after each update ----------
+  const NEWV = '2026-12-30b', NEW = [['🗑', 'Recycle bin: deleted Finance reports, companies, templates and tasks can be brought back for 30 days', 'سلة المحذوفات: تقارير الحوالات والشركات والقوالب والمهام المحذوفة ترجع خلال 30 يوم'], ['🌙', 'End of day report for the admin at 10 PM, with WhatsApp sharing', 'تقرير آخر اليوم للأدمن الساعة 10 الليل، مع إرسال واتساب'], ['🐞', 'Report a problem from the 🐞 button on any page', 'بلّغ عن مشكلة من زر 🐞 في أي صفحة'], ['🕘', 'Ctrl+K now shows your last pages', 'Ctrl+K يعرض آخر الصفحات اللي فتحتها'], ['⬇', 'Put the mouse on any table to download it to Excel', 'حط الماوس على أي جدول ونزّله Excel'], ['🩺', 'System health: incidents log, uptime, speed and data size', 'صحة السيستم: سجل الأعطال، نسبة التشغيل، السرعة وحجم البيانات']];
+  function whatsNew() { if (localStorage.getItem('kx-newv') === NEWV) return; if (!localStorage.getItem('kx-recent')) { localStorage.setItem('kx-newv', NEWV); return; }   // a first visit: nothing is new yet
+    const w = document.createElement('div'); w.className = 'kxnt'; w.dir = AR() ? 'rtl' : 'ltr';
+    w.innerHTML = `<div class="kxnt-c"><div class="kxnt-h">✨ ${T("What's new", 'وش الجديد')}</div>${NEW.map(([i, en, ar]) => `<div class="kxrow"><div><b>${i} ${esc(T(en, ar))}</b></div></div>`).join('')}<div class="kxbb" style="padding:12px 18px"><button type="button" class="go" data-x>${T('Got it', 'تمام')}</button></div></div>`;
+    document.body.appendChild(w); w.addEventListener('click', (e) => { if (e.target === w || e.target.hasAttribute('data-x')) { localStorage.setItem('kx-newv', NEWV); w.remove(); } }); }
+
   let q = 0;
-  const tick = () => { q = 0; bells(); };
+  const tick = () => { q = 0; bells(); bugBtn(); };
   const go0 = async () => {
     const css = document.createElement('style');
     css.textContent = `.kxnet{position:fixed;top:0;left:0;right:0;z-index:99999;background:#dc2626;color:#fff;font:800 14px Cairo,Tahoma,sans-serif;text-align:center;padding:8px 12px}.kxnet[data-ok]{background:#16a34a}.kxnet[data-w]{background:#f59e0b;color:#1a1a1a}
@@ -161,6 +188,10 @@
     .kxb{display:flex;gap:5px;flex:none}.kxb button{background:#eef2fb;color:#1d3a9a;padding:0 10px}.kxb button[data-do=tdone]{background:#16a34a;color:#fff}.kxnow{display:flex;gap:6px;flex-wrap:wrap;padding:8px 18px;font-size:12px;color:#475569}.kxnow span{background:#f1f5f9;border-radius:7px;padding:2px 8px}
     kbd{background:#f1f5f9;border:1px solid #cbd5e1;border-bottom-width:2px;border-radius:5px;padding:0 6px;font:800 12px Cairo,Tahoma,sans-serif}
     .kxnt-c a{display:block;padding:10px 18px;border-bottom:1px solid #f1f4fa;text-decoration:none;color:inherit}.kxnt-c a:hover{background:#f6f8fd}.kxnt-c a.new{background:#fff8e1}.kxnt-c a b{font-size:14px}.kxnt-c a small{float:inline-end;color:#64748b;font-weight:700;font-size:11.5px}.kxnt-c a span{display:block;color:#475569;font-size:12.5px;font-weight:600;margin-top:2px}`;
+    css.textContent += `.kxbug{position:fixed;bottom:16px;inset-inline-start:16px;z-index:9990;width:38px;height:38px;border-radius:50%;border:0;background:rgba(11,31,92,.72);color:#fff;font-size:17px;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.25);opacity:.55;transition:opacity .2s}.kxbug:hover{opacity:1}@media (max-width:800px){.kxbug{bottom:84px;width:34px;height:34px;font-size:15px}}
+    .kxbsub{font-size:13px;color:#64748b;font-weight:700;margin-bottom:8px}.kxbta{width:100%;min-height:110px;border:1.5px solid #d5ddec;border-radius:11px;padding:10px 12px;font:700 14px Cairo,Tahoma,sans-serif;color:#13234a;resize:vertical;box-sizing:border-box}
+    .kxbb{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}.kxbb button{height:38px;border-radius:10px;border:0;padding:0 16px;font:800 14px Cairo,Tahoma,sans-serif;background:#eef2fb;color:#1d3a9a;cursor:pointer}.kxbb .go{background:#0c1d55;color:#fff}
+    .kxxl{position:fixed;z-index:9989;height:26px;border-radius:8px;border:0;background:#16a34a;color:#fff;font:800 12px Cairo,Tahoma,sans-serif;padding:0 10px;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.2)}.kxxl[hidden]{display:none}`;
     document.head.appendChild(css);
     if (!navigator.onLine) netBar();
     const j = await api('cfg'); if (!j) return; CFG = j;
@@ -169,7 +200,7 @@
     // 🔑 weak password: a bar until it is changed (checked again at the next sign-in)
     if (CFG.weak && !sessionStorage.getItem('kx-weak')) { const w = document.createElement('div'); w.className = 'kxnet'; w.dataset.w = '1'; w.style.cursor = 'pointer';
       w.textContent = '🔑 ' + T('Your password is weak. Please change it from your profile (🔒 Change password). Tap to hide.', 'كلمة مرورك ضعيفة. غيّرها من ملفك الشخصي (🔒 تغيير كلمة المرور). اضغط عشان تخفيه.'); w.onclick = () => { sessionStorage.setItem('kx-weak', '1'); w.remove(); }; document.body.appendChild(w); }
-    tick();
+    tick(); remember(); tblX(); whatsNew();
     new MutationObserver(() => { if (!q) { q = 1; requestAnimationFrame(tick); } }).observe(document.body, { childList: true, subtree: true });
     if (CFG.idle) { ['mousemove', 'keydown', 'touchstart', 'scroll', 'click'].forEach((ev) => addEventListener(ev, touch, { passive: true })); touch(); setInterval(idleCheck, 15e3); }
     setInterval(async () => { const k = await api('cfg'); if (k) { if (k.out) { CFG = k; return outNow(); } CFG.unread = k.unread; CFG.tasks = k.tasks; bells(); } }, 120e3);

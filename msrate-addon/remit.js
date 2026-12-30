@@ -6,6 +6,7 @@ const P = (s, d) => { try { return s ? JSON.parse(s) : d; } catch (e) { return d
 const J = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 const kvGet = async (env, k) => (await env.DB.prepare('SELECT v FROM kv WHERE k = ?').bind(k).first())?.v ?? null;
 const kvPut = (env, k, v) => env.DB.prepare('INSERT INTO kv (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v').bind(k, typeof v === 'string' ? v : JSON.stringify(v)).run();
+import { binPut } from './tools.js';
 const kvDel = (env, k) => env.DB.prepare('DELETE FROM kv WHERE k = ?').bind(k).run();
 const DAY = /^\d{4}-\d{2}-\d{2}$/, MON = /^\d{4}-\d{2}$/;
 const kwDay = (ms = Date.now()) => new Date(ms + 3 * 3600e3).toISOString().slice(0, 10);
@@ -230,6 +231,7 @@ export async function remitApi(req, env, me, url, hooks = {}) {
   }
   if (b.act === 'delp') {
     const id = String(b.id || ''); if (!PID.test(id)) return J({ error: 'Bad period' }, 400); const ids = P(await kvGet(env, `x:rem:pidx:${co}`), []);
+    { const v = P(await kvGet(env, `x:rem:per:${co}:${id}`), null); await binPut(env, co, me, 'finance', `Finance period ${v ? String(v.from).split('-').reverse().map((x, i) => (i === 2 ? x.slice(2) : x)).join('/') + ' – ' + String(v.to).split('-').reverse().map((x, i) => (i === 2 ? x.slice(2) : x)).join('/') : id}`, { keys: [`x:rem:per:${co}:${id}`, `x:rem:ai:${co}:p:${id}:ar`, `x:rem:ai:${co}:p:${id}:en`], lists: [{ k: `x:rem:pidx:${co}`, item: id }] }); }
     await kvDel(env, `x:rem:per:${co}:${id}`); await kvDel(env, `x:rem:ai:${co}:p:${id}:ar`); await kvDel(env, `x:rem:ai:${co}:p:${id}:en`); await kvPut(env, `x:rem:pidx:${co}`, ids.filter((x) => x !== id)); return J({ ok: true });
   }
   if (b.act === 'targets') {
@@ -243,6 +245,7 @@ export async function remitApi(req, env, me, url, hooks = {}) {
   }
   if (b.act === 'del') {
     const d = String(b.d || ''); if (!DAY.test(d)) return J({ error: 'Bad date' }, 400);
+    await binPut(env, co, me, 'finance', `Finance day report ${String(d).split('-').reverse().map((x, i) => (i === 2 ? x.slice(2) : x)).join('/')}`, { keys: [`x:rem:${co}:${d}`, `x:rem:ai:${co}:${d}:ar`, `x:rem:ai:${co}:${d}:en`], lists: [{ k: `x:rem:idx:${co}`, item: d }] });
     await kvDel(env, `x:rem:${co}:${d}`); await kvDel(env, `x:rem:ai:${co}:${d}:ar`); await kvDel(env, `x:rem:ai:${co}:${d}:en`); await kvPut(env, `x:rem:idx:${co}`, idx.filter((x) => x !== d)); return J({ ok: true });
   }
   return J({ error: 'Unknown' }, 400);

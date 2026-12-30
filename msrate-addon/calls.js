@@ -3,6 +3,7 @@
 // the staff add by hand. Missed calls wait for a call back; a later outgoing call or WhatsApp answer to the same number
 // closes them by itself. Only numbers, times and the call result are kept — never what was said.
 const kvGet = async (env, k) => (await env.DB.prepare('SELECT v FROM kv WHERE k=?').bind(k).first())?.v ?? null;
+import { binPut } from './tools.js';
 const kvSet = (env, k, v) => env.DB.prepare('INSERT INTO kv (k, v) VALUES (?, ?) ON CONFLICT (k) DO UPDATE SET v=excluded.v').bind(k, typeof v === 'string' ? v : JSON.stringify(v)).run();
 const J = (d, s = 200) => new Response(JSON.stringify(d), { status: s, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
 const pj = (s, d) => { try { const v = JSON.parse(s); return v == null ? d : v; } catch (e) { return d; } };
@@ -188,7 +189,9 @@ export async function callsApi(req, env, me, url) {
     await kvSet(env, `x:cc:calls:${co}`, C); return J({ ok: true }); }
   if (b.act === 'msg') { const ids = String(b.ids || '').split(',').filter(Boolean).slice(0, 50); if (ids.length) await env.DB.batch(ids.map((id) => env.DB.prepare(`UPDATE cc_calls SET msg=? WHERE co=? AND id=?`).bind(now, co, id))); return J({ ok: true }); }
   if (b.act === 'note') { await env.DB.prepare(`UPDATE cc_calls SET note=? WHERE co=? AND id=?`).bind(S(b.note, 300), co, String(b.id || '')).run(); return J({ ok: true }); }
-  if (b.act === 'del') { if (!me.admin) return J({ error: 'Only the admin' }, 403); await env.DB.prepare(`DELETE FROM cc_calls WHERE co=? AND id=? AND (src='manual' OR test=1)`).bind(co, String(b.id || '')).run(); return J({ ok: true }); }
+  if (b.act === 'del') { if (!me.admin) return J({ error: 'Only the admin' }, 403);
+    { const row = await env.DB.prepare(`SELECT * FROM cc_calls WHERE co=? AND id=? AND (src='manual' OR test=1)`).bind(co, String(b.id || '')).first(); if (row) await binPut(env, co, me, 'call', `Call ${row.num || ''} ${new Date(row.at + 3 * 3600e3).toISOString().slice(0, 16).replace('T', ' ')}`, { rows: [{ t: 'cc_calls', row }] }); }
+    await env.DB.prepare(`DELETE FROM cc_calls WHERE co=? AND id=? AND (src='manual' OR test=1)`).bind(co, String(b.id || '')).run(); return J({ ok: true }); }
   if (b.act === 'hook') { if (!me.admin) return J({ error: 'Only the admin' }, 403); const cfg = pj(await kvGet(env, `x:cc:calls:${co}`), {});
     if (b.off) delete cfg.key; else cfg.key = rid(28); await kvSet(env, `x:cc:calls:${co}`, cfg); return J({ ok: true, hook: cfg.key ? `${url.origin}/api/x/calls/hook/${co}/${cfg.key}` : '' }); }
   if (b.act === 'test') { if (!me.admin) return J({ error: 'Only the admin' }, 403); const r = await add(env, co, { src: 'phone', dir: 'in', num: '+965 0000 0000', st: 'new', at: now, note: 'Test call', test: 1 }); return J({ ok: true, ...r }); }

@@ -12,6 +12,7 @@ import { corpRights, corpLog } from './corp.js';
 
 const kvGet = async (env, k) => (await env.DB.prepare('SELECT v FROM kv WHERE k=?').bind(k).first())?.v ?? null;
 const kvPut = (env, k, v) => env.DB.prepare('INSERT INTO kv (k, v) VALUES (?, ?) ON CONFLICT (k) DO UPDATE SET v=excluded.v').bind(k, typeof v === 'string' ? v : JSON.stringify(v)).run();
+import { binPut } from './tools.js';
 const kvDel = (env, k) => env.DB.prepare('DELETE FROM kv WHERE k=?').bind(k).run();
 const J = (d, s = 200) => new Response(JSON.stringify(d), { status: s, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
 const P = (s, d) => { try { return JSON.parse(s) ?? d; } catch (e) { return d; } };
@@ -253,7 +254,10 @@ export async function corpRegApi(req, env, me, url) {
   if (b.act === 'margin') { if (!(c.cost || c.edit)) return J({ error: 'Only who may change corporate prices' }, 403);
     const d = Math.max(-20, Math.min(20, Math.round((+b.d || 0) * 10) / 10)), k = `x:corp:cm:${co}`, M = P(await kvGet(env, k), {});
     const d0 = (M[r.id] || {}).d || 0; if (d) M[r.id] = { d, at: now, by: who }; else delete M[r.id]; await kvPut(env, k, M); r.cm = d || 0; if (d0 !== d) await corpLog(env, co, who, [`${S((r.info || {}).en, 80) || r.id}: special price ${d0} → ${d} fils`]); return done(d ? `special price: ${d} fils` : 'special price removed'); }
-  if (b.act === 'del') { if (!me.admin) return J({ error: 'Only the admin deletes' }, 403); for (const d of Object.values(r.docs || {})) for (const f of d.files || []) await delFiles(env, r.id, f); if (r.tok) await kvDel(env, `x:corp:regt:${r.tok}`); await kvDel(env, `x:corp:reg:${co}:${r.id}`); await kvPut(env, `x:corp:regs:${co}`, P(await kvGet(env, `x:corp:regs:${co}`), []).filter((x) => x.id !== r.id)); return J({ ok: true }); }
+  if (b.act === 'del') { if (!me.admin) return J({ error: 'Only the admin deletes' }, 403);
+    { const fk = []; for (const d of Object.values(r.docs || {})) for (const f of d.files || []) for (let n = 0; n < (f.parts || 0); n++) fk.push(`x:corp:regf:${r.id}:${f.fid}:${n}`);
+      const it = P(await kvGet(env, `x:corp:regs:${co}`), []).find((x) => x.id === r.id); await binPut(env, co, me, 'company', `Company ${S((r.info || {}).en, 80) || r.id}`, { keys: [`x:corp:reg:${co}:${r.id}`, ...(r.tok ? [`x:corp:regt:${r.tok}`] : []), ...fk], lists: it ? [{ k: `x:corp:regs:${co}`, item: it }] : [] }); }
+    for (const d of Object.values(r.docs || {})) for (const f of d.files || []) await delFiles(env, r.id, f); if (r.tok) await kvDel(env, `x:corp:regt:${r.tok}`); await kvDel(env, `x:corp:reg:${co}:${r.id}`); await kvPut(env, `x:corp:regs:${co}`, P(await kvGet(env, `x:corp:regs:${co}`), []).filter((x) => x.id !== r.id)); return J({ ok: true }); }
   return J({ error: 'Unknown action' }, 400);
 }
 

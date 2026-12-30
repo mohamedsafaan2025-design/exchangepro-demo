@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bin & reports — MS Rate</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Cairo,Tahoma,sans-serif;color:#13234a}
+  main{max-width:1000px;margin:0 auto;padding:26px 22px 60px}
+  .eyebrow{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:800;letter-spacing:2px;color:#a9bcdc}
+  .eyebrow::before{content:"";width:22px;height:3px;border-radius:2px;background:#f7c21e}
+  h1{font-size:28px;font-weight:800;margin:6px 0 4px} .sub{font-size:14px;margin:0 0 16px}
+  .seg{display:inline-flex;background:rgba(255,255,255,.1);border-radius:13px;padding:4px;gap:4px;margin-bottom:14px;flex-wrap:wrap}
+  .seg button{border:0;border-radius:10px;padding:8px 16px;font:inherit;font-weight:800;font-size:14px;background:transparent;color:#dbe5ff;cursor:pointer}
+  .seg button.on{background:#fff;color:#0c1d55} .seg b{background:#dc2626;color:#fff;border-radius:999px;font-size:11px;padding:0 6px;margin-inline-start:4px}
+  .card{background:#fff;border-radius:16px;box-shadow:0 10px 30px rgba(5,20,60,.22);padding:16px 18px;color:#13234a}
+  .row{display:flex;gap:12px;align-items:center;padding:11px 4px;border-bottom:1px solid #f1f4fa} .row:last-child{border-bottom:0}
+  .ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:19px;background:#eef2fb;flex:none}
+  .tx{flex:1;min-width:0} .tx b{display:block;font-size:14.5px} .tx small{color:#64748b;font-weight:700;font-size:12px} .tx p{margin:4px 0 0;font-size:13.5px;font-weight:700;color:#334155;white-space:pre-wrap;word-break:break-word}
+  .btn{height:34px;border-radius:9px;border:0;font:inherit;font-weight:800;font-size:13px;padding:0 13px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;background:#eef2fb;color:#1d3a9a;text-decoration:none;white-space:nowrap}
+  .btn.g{background:#16a34a;color:#fff} .btn.r{background:#fee2e2;color:#b91c1c} .btn.w{background:#25d366;color:#fff}
+  .none{color:#64748b;font-weight:700;padding:14px 4px;font-size:14px}
+  .note{color:#e6edff;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:12px 16px;font-size:13px;font-weight:700;margin-top:14px;line-height:1.7}
+  .done{opacity:.55} .tag{border-radius:999px;padding:2px 9px;font-size:11.5px;font-weight:900;background:#fef3c7;color:#92400e} .tag.ok{background:#dcfce7;color:#166534}
+  .eh{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px} .eh input{height:34px;border:1.5px solid #d5ddec;border-radius:9px;padding:0 10px;font:inherit;font-weight:700;width:110px;text-align:center} .eh .sp{flex:1}
+  .kp{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+  .k{background:#f8fafc;border-radius:13px;padding:12px 14px} .k h4{margin:0 0 4px;font-size:13px;color:#64748b;font-weight:800} .k b{font-size:20px;font-weight:900;display:block} .k span{font-size:12.5px;color:#475569;font-weight:700}
+  .k.bad{background:#fef2f2} .k.bad b{color:#b91c1c}
+  .tg{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:800;color:#475569;cursor:pointer} .tg input{width:18px;height:18px;accent-color:#16a34a}
+  .err{background:#fee2e2;color:#991b1b;border-radius:12px;padding:10px 14px;font-weight:800;margin-bottom:12px}
+  @media (max-width:700px){main{padding:18px 12px 100px}h1{font-size:23px}.row{flex-wrap:wrap}}
+</style>
+</head>
+<body>
+<main>
+  <div class="eyebrow" data-t="OVERVIEW · ADMIN">OVERVIEW · ADMIN</div><h1 data-t="Bin, problems & day report">Bin, problems & day report</h1><p class="sub" data-t="subTxt">Bring back what was deleted, see problems your team reported, and the report of the day.</p>
+  <div class="seg" id="seg"><button data-v="bin">🗑 <span data-t="Recycle bin">Recycle bin</span></button><button data-v="bugs">🐞 <span data-t="Problems">Problems</span><b id="bn" hidden></b></button><button data-v="eod">🌙 <span data-t="End of day">End of day</span></button></div>
+  <div id="err"></div>
+  <div class="card" id="app"><div class="none">…</div></div>
+  <div class="note" id="nt"></div>
+</main>
+<script>
+(() => {
+  const AR = (localStorage.getItem('msr-lang') || '') === 'ar'; if (AR) document.documentElement.dir = 'rtl';
+  const TR = { 'OVERVIEW · ADMIN': 'نظرة عامة · الأدمن', 'Bin, problems & day report': 'السلة والمشاكل وتقرير اليوم', subTxt: 'رجّع اللي انحذف، شوف المشاكل اللي بلّغ عنها فريقك، وتقرير اليوم.', 'Recycle bin': 'سلة المحذوفات', Problems: 'المشاكل', 'End of day': 'تقرير اليوم',
+    Restore: 'رجّعه', 'Delete for good': 'احذفه نهائي', 'Deleted by': 'حذفه', 'Nothing in the bin': 'السلة فاضية', binNote: 'اللي ينحذف من المالية (تقارير الحوالات)، الشركات، قوالب وهاشتاقات السوشيال، المهام، والمكالمات اليدوية يبقى هنا 30 يوم. الحذف من أقسام السيستم الأساسي ما يجي هنا.', 'Restore this?': 'ترجّعه؟', 'Delete it for good? It cannot come back.': 'تحذفه نهائي؟ ما يرجع بعدها.', 'Restored ✓': 'رجع ✓', 'files were too big and were not kept': 'الملفات كانت كبيرة وما انحفظت',
+    'No problems reported': 'ما فيه مشاكل', Solved: 'انحلت', 'Mark solved': 'انحلت ✓', Open: 'مفتوحة', Reopen: 'افتحها', bugNote: 'أي موظف يقدر يبلّغ عن مشكلة من زر 🐞 أسفل أي صفحة، ويوصلك تنبيه على طول.', on: 'في', 'Open page': 'افتح الصفحة',
+    'Send on WhatsApp': 'أرسل واتساب', Copy: 'انسخ', 'Copied ✓': 'انتسخ ✓', 'Send to my phone at 10 PM': 'أرسله لجوالي الساعة 10 الليل', eodNote: 'التقرير ينحسب كل يوم الساعة 10 الليل ويوصلك تنبيه. تقدر تشوف أي يوم قبل (60 يوم).', Activity: 'النشاط', actions: 'عملية', people: 'شخص', 'Rate list': 'Rate list', Changed: 'تغيّر', 'Not changed': 'ما تغيّر', by: 'من',
+    Social: 'السوشيال', posted: 'نزل', failed: 'فشل', waiting: 'ينتظر موافقة', Finance: 'المالية', 'Not entered': 'ما انحط', branches: 'فرع', income: 'الدخل', Corporate: 'الشركات', quotes: 'عرض سعر', accepted: 'انقبل', Calls: 'المكالمات', missed: 'فايتة', 'Staff requests': 'طلبات الموظفين', new: 'جديد', 'waiting for you': 'تنتظرك', Health: 'صحة السيستم', 'Still stopped': 'لسا واقف', incidents: 'عطل', 'All good': 'كله تمام', Security: 'الحماية', deletes: 'حذف', 'wrong passwords': 'كلمة مرور غلط', 'new devices': 'جهاز جديد', downloads: 'تنزيل', 'Bin & problems': 'السلة والمشاكل', 'in the bin': 'في السلة', 'problems open': 'مشكلة مفتوحة', today: 'اليوم', 'live (not saved yet)': 'مباشر (لسا ما انحفظ)', 'saved at 10 PM': 'انحفظ الساعة 10 الليل' };
+  const t = (k) => (AR ? TR[k] || k : k === 'subTxt' ? 'Bring back what was deleted, see problems your team reported, and the report of the day.' : k === 'binNote' ? 'What is deleted from Finance (remittance reports), Corporate companies, Social templates and hashtag sets, tasks and manual calls stays here for 30 days. Deletes in the base system parts do not come here.' : k === 'bugNote' ? 'Anyone can report a problem from the 🐞 button at the bottom of any page; you get an alert straight away.' : k === 'eodNote' ? 'The report is made every day at 10 PM and you get an alert. You can look at any day before (60 days).' : k);
+  document.querySelectorAll('[data-t]').forEach((e) => (e.textContent = t(e.dataset.t)));
+  const $ = (id) => document.getElementById(id), esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const fT = (ms) => { const d = new Date(ms + 3 * 3600e3), p = (n) => String(n).padStart(2, '0'); return `${p(d.getUTCDate())}/${p(d.getUTCMonth() + 1)}/${String(d.getUTCFullYear()).slice(2)} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`; };
+  const dm = (d) => { const [y, m, x] = d.split('-'); return `${x}/${m}/${y.slice(2)}`; }, iso = (s) => { const m = /^(\d{2})\/(\d{2})\/(\d{2})$/.exec(s.trim()); return m ? `20${m[3]}-${m[2]}-${m[1]}` : ''; };
+  const kwToday = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10);
+  const api = async (q, b) => { const r = await fetch('/api/x/tools' + (q || ''), b ? { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) } : { credentials: 'same-origin', cache: 'no-store' }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || r.status); return j; };
+  const IC = { finance: '💵', company: '🏢', social: '📣', call: '🎧', task: '✅' };
+  let V = new URLSearchParams(location.search).get('v') || 'bin', D = kwToday();
+  if (!['bin', 'bugs', 'eod'].includes(V)) V = 'bin';
+  const kb = (n) => (n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB');
+  async function load() {
+    document.querySelectorAll('#seg button').forEach((b) => b.classList.toggle('on', b.dataset.v === V)); $('err').innerHTML = '';
+    $('nt').textContent = (V === 'bin' ? '🗑 ' : V === 'bugs' ? '🐞 ' : '🌙 ') + t(V === 'bin' ? 'binNote' : V === 'bugs' ? 'bugNote' : 'eodNote');
+    try {
+      if (V === 'bin') { const j = await api('?v=bin');
+        $('app').innerHTML = j.list.length ? j.list.map((x) => `<div class="row"><div class="ic">${IC[x.kind] || '🗂'}</div><div class="tx"><b>${esc(x.title)}</b><small>${t('Deleted by')} ${esc(x.by)} · ${fT(x.at)} · ${kb(x.size || 0)}${x.part ? ' · ⚠ ' + t('files were too big and were not kept') : ''}</small></div><button class="btn g" data-rs="${x.id}">↩ ${t('Restore')}</button><button class="btn r" data-pg="${x.id}">✕</button></div>`).join('') : `<div class="none">✓ ${t('Nothing in the bin')}</div>`; }
+      if (V === 'bugs') { const j = await api('?v=bugs'), open = j.list.filter((x) => !x.done).length; $('bn').hidden = !open; $('bn').textContent = open;
+        $('app').innerHTML = j.list.length ? j.list.map((x) => `<div class="row ${x.done ? 'done' : ''}"><div class="ic">🐞</div><div class="tx"><b>${esc(x.by)} <span class="tag ${x.done ? 'ok' : ''}">${x.done ? t('Solved') : t('Open')}</span></b><small>${fT(x.at)} · ${t('on')} ${esc(x.title || x.page)}${x.scr ? ' · ' + esc(x.scr) : ''}</small><p>${esc(x.txt)}</p></div>${x.page ? `<a class="btn" href="${esc(x.page)}">↗ ${t('Open page')}</a>` : ''}<button class="btn ${x.done ? '' : 'g'}" data-bd="${x.id}" data-on="${x.done ? 0 : 1}">${x.done ? t('Reopen') : t('Mark solved')}</button></div>`).join('') : `<div class="none">✓ ${t('No problems reported')}</div>`; }
+      if (V === 'eod') { const j = await api('?v=eod&d=' + D), r = j.r;
+        const K = (ic, h, big, small, bad) => `<div class="k ${bad ? 'bad' : ''}"><h4>${ic} ${t(h)}</h4><b>${big}</b><span>${small || ''}</span></div>`, f3 = (x) => Number(x).toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+        const s = r.sec, sx = [s.del && `${s.del} ${t('deletes')}`, s.fail && `${s.fail} ${t('wrong passwords')}`, s.newdev && `${s.newdev} ${t('new devices')}`, s.dl && `${s.dl} ${t('downloads')}`].filter(Boolean);
+        $('app').innerHTML = `<div class="eh"><button class="btn" id="pv">‹</button><input id="dd" value="${dm(D)}" maxlength="8" inputmode="numeric"><button class="btn" id="nx" ${D >= kwToday() ? 'disabled' : ''}>›</button><small style="color:#64748b;font-weight:700">${j.saved ? t('saved at 10 PM') : t('live (not saved yet)')}</small><span class="sp"></span>
+          <a class="btn w" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(j.text)}">💬 ${t('Send on WhatsApp')}</a><button class="btn" id="cp">📋 ${t('Copy')}</button></div>
+          <div class="kp">${r.act ? K('👥', 'Activity', `${r.act.n} ${t('actions')}`, `${r.act.people} ${t('people')}${r.act.areas.length ? ' · ' + r.act.areas.slice(0, 3).map(([a, n]) => `${t(a)} ${n}`).join(', ') : ''}`) : ''}
+          ${K('💱', 'Rate list', r.rates.changed ? t('Changed') : t('Not changed'), r.rates.at ? `${fT(r.rates.at)}${r.rates.by ? ' · ' + t('by') + ' ' + esc(r.rates.by) : ''}` : '', !r.rates.changed)}
+          ${K('📣', 'Social', `${r.social.posted} ${t('posted')}`, [r.social.failed && `${r.social.failed} ${t('failed')}`, r.social.wait && `${r.social.wait} ${t('waiting')}`].filter(Boolean).join(' · '), r.social.failed)}
+          ${K('💵', 'Finance', r.fin.in ? `${f3(r.fin.inc)} KWD` : t('Not entered'), `${dm(r.fin.d)}${r.fin.in ? ` · ${r.fin.br} ${t('branches')} · ${Number(r.fin.tr).toLocaleString('en-US')} tx` : ''}`, !r.fin.in)}
+          ${K('🏢', 'Corporate', `${r.corp.quotes} ${t('quotes')}`, `${r.corp.accepted} ${t('accepted')}`)}
+          ${r.calls ? K('🎧', 'Calls', r.calls.n, r.calls.missed ? `${r.calls.missed} ${t('missed')}` : '', r.calls.missed > 3) : ''}
+          ${K('🗓', 'Staff requests', `${r.staff.waiting} ${t('waiting for you')}`, `${r.staff.newToday} ${t('new')} ${t('today')}`, r.staff.waiting)}
+          ${K('🩺', 'Health', r.health.open.length ? t('Still stopped') : r.health.inc ? `${r.health.inc} ${t('incidents')}` : t('All good'), r.health.open.map((x) => ({ wa: 'WhatsApp', comps: AR ? 'أسعار المنافسين' : 'Competitor rates', meta: 'Facebook & Instagram', errors: AR ? 'الأخطاء' : 'Errors', timer: AR ? 'المؤقت' : 'Timer', backup: AR ? 'النسخة الاحتياطية' : 'Backup', social: AR ? 'السوشيال' : 'Social', speed: AR ? 'السرعة' : 'Speed' }[x] || x)).join(', '), r.health.open.length)}
+          ${K('🛡', 'Security', sx.length ? sx[0] : t('All good'), sx.slice(1).join(' · '), s.fail >= 5)}
+          ${K('🗑', 'Bin & problems', `${r.bin} ${t('in the bin')}`, `${r.bugsOpen} ${t('problems open')}`, r.bugsOpen)}</div>
+          <label class="tg" style="margin-top:14px"><input type="checkbox" id="eon" ${j.cfg.on !== false ? 'checked' : ''}> 🔔 ${t('Send to my phone at 10 PM')}</label>`;
+        $('pv').onclick = () => { D = new Date(Date.parse(D) - 864e5).toISOString().slice(0, 10); load(); };
+        $('nx').onclick = () => { D = new Date(Date.parse(D) + 864e5).toISOString().slice(0, 10); load(); };
+        $('dd').onchange = () => { const x = iso($('dd').value); if (x && x <= kwToday()) { D = x; load(); } };
+        $('cp').onclick = async () => { try { await navigator.clipboard.writeText(j.text); $('cp').textContent = t('Copied ✓'); } catch (e) {} };
+        $('eon').onchange = async () => { try { await api('', { act: 'eodcfg', on: $('eon').checked }); } catch (e) { alert(e.message); } }; }
+    } catch (e) { $('app').innerHTML = ''; $('err').innerHTML = `<div class="err">${esc(e.message)}</div>`; }
+  }
+  document.addEventListener('click', async (e) => {
+    const sb = e.target.closest('#seg button'); if (sb) { V = sb.dataset.v; history.replaceState(null, '', '?v=' + V); return load(); }
+    const rs = e.target.closest('[data-rs]'), pg = e.target.closest('[data-pg]'), bd = e.target.closest('[data-bd]');
+    try {
+      if (rs) { if (!confirm(t('Restore this?'))) return; await api('', { act: 'restore', id: rs.dataset.rs }); alert(t('Restored ✓')); load(); }
+      if (pg) { if (!confirm(t('Delete it for good? It cannot come back.'))) return; await api('', { act: 'purge', id: pg.dataset.pg }); load(); }
+      if (bd) { await api('', { act: 'bugdone', id: bd.dataset.bd, done: bd.dataset.on === '1' }); load(); }
+    } catch (x) { alert(x.message); }
+  });
+  load();
+  api('?v=bugs').then((j) => { const n = j.list.filter((x) => !x.done).length; $('bn').hidden = !n; $('bn').textContent = n; }).catch(() => {});
+})();
+</script>
+<script src="/ms.js"></script>
+</body>
+</html>
