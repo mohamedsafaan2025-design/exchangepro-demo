@@ -17,7 +17,10 @@ const PAGE = { rate: 'ratings', chat: 'chat', score: 'score', kb: 'kb', van: 'va
 
 async function perm(env, co) { const p = P(await kvGet(env, `x:grow:perm:${co}`), {}); const o = {}; for (const f of FEATS) o[f] = Array.isArray(p[f]) ? p[f] : []; return o; }
 export async function canGrow(env, me, f) { if (me.admin) return true; return (await perm(env, me.co))[f].includes(me.u); }
-export async function growPages(env, co, me) { if (me.role === 'admin') return Object.values(PAGE); const p = await perm(env, co); return FEATS.filter((f) => p[f].includes(me.u)).map((f) => PAGE[f]); }
+export async function growPages(env, co, me) { if (me.role === 'admin') return Object.values(PAGE); const p = await perm(env, co), L = FEATS.filter((f) => p[f].includes(me.u)).map((f) => PAGE[f]);
+  if ((L.includes('score') || L.includes('kb')) && !L.includes('chat')) L.push('chat');   // the menu has one item for chat, scorecard and handbook
+  return L; }
+export async function growHas(env, co, me, page) { if (me.role === 'admin') return true; const p = await perm(env, co), f = growFeat(page); return !!f && p[f].includes(me.u); }
 export const growFeat = (page) => Object.keys(PAGE).find((f) => PAGE[f] === page);
 async function users(env, co) { return P(await kvGet(env, `co:${co}:users`), []).filter((u) => u && u.u && u.active !== false).map((u) => ({ u: u.u, name: u.name || u.u, admin: u.role === 'admin' })); }
 async function branches(env, co) { return P(await kvGet(env, `co:${co}:branches`), []).filter((b) => b && b.id).map((b) => ({ id: String(b.id), name: b.name || b.id })); }
