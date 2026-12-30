@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kuwait — MS Rate</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Cairo,Tahoma,sans-serif;color:#13234a}
+  main{max-width:1180px;margin:0 auto;padding:26px 22px 60px}
+  .eyebrow{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:800;letter-spacing:2px;color:#a9bcdc}
+  .eyebrow::before{content:"";width:22px;height:3px;border-radius:2px;background:#f7c21e}
+  .hd{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:16px} .hd .sp{flex:1}
+  h1{font-size:28px;font-weight:800;margin:6px 0 4px;color:#fff} .sub{font-size:14px;margin:0;color:#dbe4f5}
+  .live{display:inline-flex;align-items:center;gap:8px;border:1.5px solid #3a5bb5;border-radius:999px;padding:8px 16px;color:#fff;font-weight:800;font-size:13.5px;background:rgba(255,255,255,.04)}
+  .live i{width:9px;height:9px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 4px rgba(34,197,94,.2)} .live.old i{background:#f59e0b;box-shadow:0 0 0 4px rgba(245,158,11,.2)}
+  .kp{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:12px;margin-bottom:14px}
+  .k{background:#fff;border-radius:14px;padding:12px 14px;box-shadow:0 8px 22px rgba(5,20,60,.18)} .k h4{margin:0;font-size:12px;color:#64748b;font-weight:800;letter-spacing:.5px} .k b{font-size:25px;font-weight:900;display:block;margin-top:2px} .k span{font-size:12.5px;color:#64748b;font-weight:700}
+  .card{background:#fff;border-radius:16px;box-shadow:0 10px 30px rgba(5,20,60,.22);padding:16px 18px;margin-bottom:14px}
+  .card h2{margin:0 0 10px;font-size:16px;font-weight:900;display:flex;align-items:center;gap:8px;flex-wrap:wrap} .card h2 .sp{flex:1}
+  .card h2 small{font-size:12px;color:#64748b;font-weight:700}
+  table{width:100%;border-collapse:collapse;font-size:14px} th{font-size:11.5px;color:#fff;background:#0c1d55;font-weight:800;text-align:start;padding:10px 8px;letter-spacing:.5px;white-space:nowrap} th:first-child{border-start-start-radius:10px} th:last-child{border-start-end-radius:10px}
+  td{padding:10px 8px;border-bottom:1px solid #eef2fb;font-weight:700;white-space:nowrap} tr:hover td{background:#f8fafc} td.n,th.n{text-align:end;font-variant-numeric:tabular-nums}
+  .cc b{display:block;font-size:15px} .cc small{color:#64748b;font-weight:700;font-size:12px}
+  .up{color:#16a34a} .dn{color:#dc2626} .mu{color:#94a3b8}
+  .pill{border-radius:999px;padding:3px 10px;font-size:12px;font-weight:900;display:inline-block} .pill.g{background:#dcfce7;color:#166534} .pill.y{background:#fef3c7;color:#92400e} .pill.r{background:#fee2e2;color:#b91c1c}
+  .tag{font-size:10.5px;font-weight:900;border-radius:6px;padding:1px 6px;background:#eef2fb;color:#1d3a9a;margin-inline-start:6px;vertical-align:middle} .tag.l{background:#dcfce7;color:#166534}
+  input,select{height:38px;border:1.5px solid #d5ddec;border-radius:10px;padding:0 12px;font:700 14px Cairo,Tahoma,sans-serif;color:#13234a;background:#fff}
+  .cv{display:flex;gap:10px;flex-wrap:wrap;align-items:center} .cv .eq{font-size:22px;font-weight:900} .cv .res{font-size:24px;font-weight:900;color:#0c1d55}
+  .btn{height:36px;border-radius:10px;border:0;font:inherit;font-weight:800;font-size:13.5px;padding:0 14px;cursor:pointer;background:#eef2fb;color:#1d3a9a}
+  .note{font-size:12.5px;color:#64748b;font-weight:700;margin:8px 2px 0}
+  .err{background:#fee2e2;color:#991b1b;border-radius:12px;padding:10px 14px;font-weight:800;margin-bottom:12px}
+  .wrap{overflow-x:auto}
+  @media (max-width:700px){main{padding:18px 12px 60px} h1{font-size:23px} .kp{grid-template-columns:1fr 1fr;gap:8px} .k b{font-size:20px}}
+</style>
+</head>
+<body>
+<main>
+  <div class="eyebrow" id="eb">MARKET</div>
+  <div class="hd"><div><h1 id="h1"></h1><p class="sub" id="sub"></p></div><div class="sp"></div><div class="live" id="live"><i></i><span></span></div></div>
+  <div id="err"></div>
+  <div class="kp" id="kp"></div>
+  <div class="card"><h2 id="h2a"></h2><div class="wrap"><table id="ours"></table></div><p class="note" id="nt1"></p></div>
+  <div class="card"><h2 id="h2c"></h2><div class="cv" id="cv"></div></div>
+  <div class="card"><h2><span id="h2b"></span><span class="sp"></span><input id="q" style="width:220px"></h2><div class="wrap"><table id="all"></table></div></div>
+</main>
+<script>
+(() => {
+  const AR = (localStorage.getItem('msr-lang') || '') === 'ar'; if (AR) document.documentElement.dir = 'rtl';
+  const T = (en, ar) => (AR ? ar : en), $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const fx = (v, d) => (v == null ? '—' : Number(v).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }));
+  const dp = (v) => (v >= 1000 ? 2 : v >= 100 ? 3 : 4);
+  const chg = (v) => (v == null ? '<span class="mu">—</span>' : `<span class="${v > 0 ? 'up' : v < 0 ? 'dn' : 'mu'}">${v > 0 ? '▲' : v < 0 ? '▼' : '•'} ${fx(Math.abs(v), 2)}%</span>`);
+  const mp = (m) => (m == null ? '—' : `<span class="pill ${m < 0.5 ? 'r' : m < 1.5 ? 'y' : 'g'}">${m >= 0 ? '' : '−'}${fx(Math.abs(m), 2)}%</span>`);
+  const dt = (iso) => { if (!iso) return '—'; const d = new Date(Date.parse(iso) + 3 * 3600e3), p = (n) => String(n).padStart(2, '0'); return `${p(d.getUTCDate())}/${p(d.getUTCMonth() + 1)}/${String(d.getUTCFullYear()).slice(2)} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`; };
+  $('eb').textContent = T('MARKET', 'السوق'); $('h1').textContent = T('Kuwait · Interbank rates', 'الكويت · أسعار الإنتربنك');
+  $('sub').textContent = T('Live interbank rate of every currency against the Kuwaiti dinar, next to our rate list and the Central Bank. Updates every 30 seconds.', 'سعر الإنتربنك المباشر لكل عملة مقابل الدينار الكويتي، جنب أسعارنا في الـ Rate list والبنك المركزي. يتحدّث كل 30 ثانية.');
+  $('h2a').innerHTML = '🇰🇼 ' + T('Our currencies vs interbank', 'عملاتنا مقابل الإنتربنك'); $('h2b').textContent = '🌐 ' + T('All currencies against the dinar', 'كل العملات مقابل الدينار'); $('h2c').textContent = '🔁 ' + T('Converter at interbank', 'تحويل بسعر الإنتربنك');
+  $('q').placeholder = T('Search currency…', 'ابحث عن عملة…');
+  $('nt1').textContent = T('Margin = how far our rate list is from interbank, in our favour. Red under 0.5% (or a loss), yellow under 1.5%. For fils-per-unit currencies (USD, AED, JOD, EGP…) our selling price is compared; for units-per-dinar currencies (INR, PHP…) the rate we give.', 'الهامش = كم سعرنا في الـ Rate list بعيد عن الإنتربنك لصالحنا. أحمر تحت 0.5% (أو خسارة)، أصفر تحت 1.5%. العملات اللي بالفلس للوحدة (USD، AED، JOD، EGP…) نقارن سعر بيعنا، والعملات اللي بالوحدات لكل دينار (INR، PHP…) نقارن السعر اللي نعطيه.');
+  let D = null, cvC = 'USD', cvA = 100, Q = '';
+  const unitTxt = (u) => (u === 'k1000' ? T('fils / unit', 'فلس / وحدة') : T('per 1 KWD', 'لكل 1 دينار'));
+  function draw() {
+    const age = D.at ? Math.round((Date.now() - Date.parse(D.at)) / 1000) : null, L = $('live');
+    L.className = 'live' + (age == null || age > 600 ? ' old' : ''); L.querySelector('span').textContent = age == null ? T('No market data', 'ما فيه بيانات') : age < 90 ? T(`Live · updated ${age}s ago`, `مباشر · قبل ${age} ثانية`) : T(`Updated ${dt(D.at)}`, `آخر تحديث ${dt(D.at)}`);
+    const u = D.usdKwd, uc = u.pc ? ((u.p - u.pc) / u.pc) * 100 : null, ours = D.rows.filter((r) => r.ours), ms = ours.filter((r) => r.margin != null), avg = ms.length ? ms.reduce((s, r) => s + r.margin, 0) / ms.length : null, low = ms.slice().sort((a, b) => a.margin - b.margin)[0];
+    $('kp').innerHTML = `<div class="k"><h4>USD / KWD · ${T('INTERBANK', 'إنتربنك')}</h4><b>${fx(u.p, 5)}</b><span>${chg(uc)} · ${u.lo ? fx(u.lo, 4) + ' – ' + fx(u.hi, 4) : ''}</span></div>
+      <div class="k"><h4>KWD / USD</h4><b>${fx(1 / u.p, 4)}</b><span>${T('1 dinar in dollars', '1 دينار بالدولار')}</span></div>
+      <div class="k"><h4>${T('AVERAGE MARGIN', 'متوسط الهامش')}</h4><b>${avg == null ? '—' : fx(avg, 2) + '%'}</b><span>${ms.length} ${T('currencies in our list', 'عملة في قائمتنا')}</span></div>
+      <div class="k"><h4>${T('LOWEST MARGIN', 'أقل هامش')}</h4><b class="${low && low.margin < 0.5 ? 'dn' : ''}">${low ? esc(low.c) + ' ' + fx(low.margin, 2) + '%' : '—'}</b><span>${low && low.margin < 0 ? '⚠ ' + T('below interbank', 'أقل من الإنتربنك') : T('rate list', 'الـ Rate list') + ' ' + dt(D.rlAt)}</span></div>`;
+    $('ours').innerHTML = `<tr><th>${T('CURRENCY', 'العملة')}</th><th class="n">${T('1 KWD =', '1 دينار =')}</th><th class="n">${T('FILS / UNIT', 'فلس / وحدة')}</th><th class="n">${T('CHANGE', 'التغيّر')}</th><th class="n">${T('CBK', 'المركزي')}</th><th class="n">${T('OUR RATE', 'سعرنا')}</th><th class="n">${T('INTERBANK (SAME UNIT)', 'الإنتربنك (نفس الوحدة)')}</th><th class="n">${T('MARGIN', 'الهامش')}</th></tr>` +
+      (ours.map((r) => `<tr><td class="cc"><b>${esc(r.c)}${r.live ? `<span class="tag l">${T('LIVE', 'مباشر')}</span>` : ''}</b><small>${esc(r.name)}</small></td><td class="n">${fx(r.fc, dp(r.fc))}</td><td class="n">${fx(r.fils, 3)}</td><td class="n">${chg(r.chg)}</td><td class="n">${r.cbk ? fx(r.cbk, 3) : '—'}</td>
+        <td class="n">${fx(r.ours.v, r.ours.unit === 'k1000' ? 3 : dp(r.ours.v))}<br><small class="mu">${unitTxt(r.ours.unit)}${r.ours.agent ? ' · ' + esc(r.ours.agent) : ''}</small></td><td class="n">${fx(r.ib, r.ours.unit === 'k1000' ? 3 : dp(r.ib))}</td><td class="n">${mp(r.margin)}</td></tr>`).join('') || `<tr><td colspan="8" class="mu">${T('No currencies in the rate list yet', 'ما فيه عملات في الـ Rate list')}</td></tr>`);
+    const list = D.rows.filter((r) => !Q || r.c.includes(Q.toUpperCase()) || (r.name || '').toLowerCase().includes(Q.toLowerCase()));
+    $('all').innerHTML = `<tr><th>${T('CURRENCY', 'العملة')}</th><th class="n">${T('1 KWD =', '1 دينار =')}</th><th class="n">${T('1 UNIT = (FILS)', 'الوحدة = (فلس)')}</th><th class="n">${T('CHANGE', 'التغيّر')}</th><th class="n">${T('CBK (FILS)', 'المركزي (فلس)')}</th><th class="n">${T('VS CBK', 'الفرق عن المركزي')}</th></tr>` +
+      list.slice(0, Q ? 400 : 60).map((r) => { const d = r.cbk ? ((r.fils - r.cbk) / r.cbk) * 100 : null; return `<tr><td class="cc"><b>${esc(r.c)}${r.live ? `<span class="tag l">${T('LIVE', 'مباشر')}</span>` : ''}</b><small>${esc(r.name)}</small></td><td class="n">${fx(r.fc, dp(r.fc))}</td><td class="n">${fx(r.fils, r.fils < 1 ? 5 : 3)}</td><td class="n">${chg(r.chg)}</td><td class="n">${r.cbk ? fx(r.cbk, 3) : '—'}</td><td class="n">${d == null ? '—' : `<span class="${Math.abs(d) > 1 ? 'dn' : 'mu'}">${d > 0 ? '+' : ''}${fx(d, 2)}%</span>`}</td></tr>`; }).join('') +
+      (!Q && list.length > 60 ? `<tr><td colspan="6" class="mu">${T(`+ ${list.length - 60} more — search to find them`, `+ ${list.length - 60} عملة ثانية — ابحث عنها`)}</td></tr>` : '');
+    if (!$('cvA')) { $('cv').innerHTML = `<input id="cvA" type="number" min="0" step="any" value="${cvA}" style="width:140px"><b>KWD</b><span class="eq">=</span><span class="res" id="cvR"></span><select id="cvC">${D.rows.map((r) => `<option ${r.c === cvC ? 'selected' : ''}>${esc(r.c)}</option>`).join('')}</select><span class="mu" id="cvB" style="font-weight:800"></span>`;
+      $('cvA').oninput = () => { cvA = +$('cvA').value || 0; conv(); }; $('cvC').onchange = () => { cvC = $('cvC').value; conv(); }; }
+    conv();
+  }
+  function conv() { const r = D.rows.find((x) => x.c === cvC); if (!r) return; $('cvR').textContent = fx(cvA * r.fc, 2) + ' ' + r.c; $('cvB').textContent = `1 ${r.c} = ${fx(r.fils, r.fils < 1 ? 5 : 3)} ${T('fils', 'فلس')}`; }
+  $('q').oninput = () => { Q = $('q').value.trim(); if (D) draw(); };
+  async function load() {
+    try { const r = await fetch('/api/x/kwmkt', { cache: 'no-store' }), j = await r.json(); if (r.status === 401) { location.href = '/?next=kuwait.html'; return; } if (!r.ok) throw new Error(j.error || 'Error'); D = j; $('err').innerHTML = ''; draw(); }
+    catch (e) { $('err').innerHTML = `<div class="err">${esc(e.message)}</div>`; }
+    setTimeout(load, 30000);
+  }
+  setInterval(() => { if (D) { const age = D.at ? Math.round((Date.now() - Date.parse(D.at)) / 1000) : null; if (age != null && age < 90) $('live').querySelector('span').textContent = T(`Live · updated ${age}s ago`, `مباشر · قبل ${age} ثانية`); } }, 1000);
+  load();
+})();
+</script>
+</body>
+</html>

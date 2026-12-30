@@ -56,9 +56,11 @@ import SYS_JS from './sys.userscript';
 import SYSLOG_PAGE from './syslog.html';
 import TOOLS_PAGE from './tools.html';
 import GROW_PAGE from './grow.html';
+import KUWAIT_PAGE from './kuwait.html';
 import GROWPUB_PAGE from './growpub.html';
 import QRLIB from './qrlib.userscript';
 import { growApi, growPublic, growPages, growHas } from './grow.js';
+import { kwmktApi } from './kwmkt.js';
 import { toolsApi, toolsTick } from './tools.js';
 import { sysApi, sysLog, sysTick, sysLogin, loginGate, loginAfter, noteDownload, noteAdmins, dayCount as secDayCount, setPush, PUBLIC, pubGate, pubMiss } from './sys.js';
 import { wacApi, wacHook, wacTakes, wacSend } from './wac.js';
@@ -104,7 +106,7 @@ const PATCHES = [
   ["{ id: 'costrate', href: 'costrate.html', en: 'Cost rate', short: 'Cost rate'", "{ id: 'costrate', href: 'costrate.html', also: ['cost.html'], en: 'Cost', short: 'Cost'"],
   ["{ id: 'ratelist', href: 'ratelist.html', en: 'Internal rate list', short: 'Rate list'", "{ id: 'ratelist', href: 'ratelist.html', also: ['smart.html'], en: 'Rate list', short: 'Rate list'"],
   ["{ id: 'competitors', href: 'competitors.html', en: 'Competitors rate', short: 'Competitors'", "{ id: 'competitors', href: 'competitors.html', also: ['ratehist.html'], en: 'Competitors', short: 'Competitors'"],
-  ["{ id: 'world', href: 'world.html', en: 'World Markets', short: 'World'", "{ id: 'world', href: 'world.html', also: ['cbk.html', 'egypt.html'], en: 'Markets', short: 'Markets'"],
+  ["{ id: 'world', href: 'world.html', en: 'World Markets', short: 'World'", "{ id: 'world', href: 'world.html', also: ['kuwait.html', 'cbk.html', 'egypt.html'], en: 'Markets', short: 'Markets'"],
   ["{ id: 'customers', href: 'customers.html', en: 'Customer Care', short: 'Customers'", "{ id: 'customers', href: 'customers.html', en: 'Chats', short: 'Chats'"],
   ["['Customers', ['customers', 'ccdash', 'ccsetup']]", "['Customers', ['customers', 'ccdesk', 'ccperf', 'ratings', 'queue']]"],
   ["'Competitors rate': 'أسعار المنافسين',", "'Competitors rate': 'أسعار المنافسين', 'Customer Care desk': 'مكتب خدمة العملاء', 'Desk': 'المكتب', 'Corporate': 'الشركات', 'Corporate Cost Rate': 'تكلفة أسعار الشركات', 'Corp. cost': 'تكلفة الشركات', 'Corporate Internal List': 'قائمة أسعار الشركات', 'Corp. list': 'قائمة الشركات', 'Corporate Rate Post': 'صور أسعار الشركات', 'Corp. posts': 'صور الشركات', 'Corporate Registration': 'تسجيل الشركات', 'Corp. register': 'تسجيل الشركات', 'Rate history': 'سجل الأسعار', 'Customer care performance': 'أداء خدمة العملاء', 'Customer care team': 'فريق خدمة العملاء', 'Calls': 'المكالمات', 'Customer follow-up': 'متابعة العملاء', 'Follow-up': 'المتابعة', 'CC team': 'فريق العملاء', 'CC performance': 'أداء خدمة العملاء', 'System health': 'صحة السيستم', 'Health': 'صحة السيستم',"],
@@ -160,7 +162,7 @@ const CCDESK_TABS = [['ccdesk', 'ccdesk.html', '🧰', 'Desk', 'المكتب', '
 const CCSET_TAB = ['ccsetup', 'ccsetup.html', '⚙', 'Setup', 'الإعداد', 'Setup', 'الإعداد'];
 const CCPERF_TABS = [['ccdash', 'ccdash.html', '📊', 'Dashboard', 'لوحة الأرقام', 'Dashboard', 'الأرقام'], ['ccperf', 'ccperf.html', '📈', 'Performance', 'الأداء', 'Performance', 'الأداء'], ['ccteam', 'ccteam.html', '👥', 'Team', 'الفريق', 'Team', 'الفريق']];
 const MKT_COMP_TABS = [['competitors', 'competitors.html', '🏷', "Today's rates", 'أسعار اليوم', 'Today', 'اليوم', 'competitors'], ['ratehist', 'ratehist.html', '🕘', 'Rate history', 'سجل الأسعار', 'History', 'السجل', 'competitors']];
-const MKT_TABS = [['world', 'world.html', '🌍', 'World', 'العالم', 'World', 'العالم', 'competitors'], ['cbk', 'cbk.html', '🏛', 'Central Bank', 'البنك المركزي', 'CBK', 'المركزي', 'cbk'], ['egypt', 'egypt.html', '🇪🇬', 'Egypt', 'مصر', 'Egypt', 'مصر', 'competitors']];
+const MKT_TABS = [['world', 'world.html', '🌍', 'World', 'العالم', 'World', 'العالم', 'competitors'], ['kuwait', 'kuwait.html', '🇰🇼', 'Kuwait', 'الكويت', 'Kuwait', 'الكويت', 'competitors'], ['cbk', 'cbk.html', '🏛', 'Central Bank', 'البنك المركزي', 'CBK', 'المركزي', 'cbk'], ['egypt', 'egypt.html', '🇪🇬', 'Egypt', 'مصر', 'Egypt', 'مصر', 'competitors']];
 const COST_TABS = [['costrate', 'costrate.html', '💰', 'Cost rate', 'سعر التكلفة', 'Cost', 'التكلفة', 'costrate'], ['cost', 'cost.html', '🧮', 'Calculator', 'الحاسبة', 'Calculator', 'الحاسبة', 'cost']];
 const RL_TABS = [['ratelist', 'ratelist.html', '📋', 'Rate list', 'قائمة الأسعار', 'Rate list', 'الأسعار', 'ratelist'], ['smart', 'smart.html', '✨', 'Smart Pricing', 'التسعير الذكي', 'Smart', 'الذكي', 'ratelist']];
 const CORP_TABS = [['corpcost', 'corpcost.html', '💰', 'Cost rate', 'سعر التكلفة', 'Cost', 'التكلفة', 'cost'], ['corplist', 'corplist.html', '📋', 'Internal list', 'القائمة الداخلية', 'List', 'القائمة', 'see'], ['corpposts', 'corpposts.html', '🖼', 'Rate post & quotes', 'المنشور وعروض الأسعار', 'Post', 'المنشور', 'post'], ['corpdesk', 'corpdesk.html', '📊', 'Desk', 'المكتب', 'Desk', 'المكتب', 'see']];
@@ -466,6 +468,13 @@ const MAIN = {
         if (!env.DB) return Response.redirect(url.origin + '/', 302); const gme = { role: me.admin ? 'admin' : me.role, u: me.u }, gall = []; for (const x of ['ratings', 'chat', 'score', 'kb', 'van', 'queue', 'requests', 'visits', 'ideas']) if (await growHas(env, me.co, gme, x)) gall.push(x);
         if (!gall.includes(gpg[1])) { const TSP = ['chat', 'score', 'kb', 'requests', 'visits', 'ideas'], alt = TSP.includes(gpg[1]) && TSP.find((x) => gall.includes(x)); return Response.redirect(url.origin + '/' + (alt ? alt + '.html' : ''), 302); }
         return await htmlPage(req, ['chat', 'score', 'kb', 'requests', 'visits', 'ideas'].includes(gpg[1]) ? withTabs(GROW_PAGE, gpg[1], { ...me, pages: [...(me.pages || []), ...gall] }, 'tspace') : GROW_PAGE); } }
+      // 🇰🇼 Markets › Kuwait: interbank rate of every currency against the dinar (same people who see the World page)
+      if (/^\/kuwait(\.html)?$/.test(path) && req.method === 'GET') { const me = await whoAmI(req); if (!me) return Response.redirect(url.origin + '/?next=kuwait.html', 302);
+        if (!me.admin && !(me.pages || []).includes('competitors')) return Response.redirect(url.origin + '/', 302);
+        return await htmlPage(req, withTabs(KUWAIT_PAGE, 'kuwait', me, 'mkt')); }
+      if (path === '/api/x/kwmkt') { const me = await whoAmI(req); if (!me) return json({ error: 'Sign in again' }, 401); if (!env.DB) return json({ error: 'No database' }, 500);
+        if (!me.admin && !(me.pages || []).includes('competitors')) return json({ error: 'Not allowed' }, 403);
+        return await kwmktApi(req, env, me, () => fetch(UP_ORIGIN + '/api/world', { headers: { Cookie: req.headers.get('Cookie') || '', Accept: 'application/json' } })); }
       if (path === '/api/x/grow') { const me = await whoAmI(req); if (!me) return json({ error: 'Sign in again' }, 401); if (!env.DB) return json({ error: 'No database' }, 500);
         if (req.method === 'POST') { const o = req.headers.get('Origin'); if (o && o !== url.origin) return json({ error: 'Bad origin' }, 403); }
         return await growApi(req, env, me, noteAdmins, (co) => pushAdmins(env, co, 'high')); }
