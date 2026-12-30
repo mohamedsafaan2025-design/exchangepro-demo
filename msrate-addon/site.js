@@ -142,13 +142,14 @@ export async function ccApi(req, env, me, url) {
 const ago = (t) => (t ? Date.now() - t : Infinity);
 async function checks(env, co) {
   const now = Date.now(), hk = new Date(now + KW).getUTCHours(), day = hk >= 7 && hk < 23;
-  const [tick, srv, rl, bot, queue, meta, subs, bk, desk, lastIn, lastOut, errs] = await Promise.all([
+  const [tick, srv, rl, bot, queue, meta, subs, bk, desk, lastIn, lastOut, errs, socJ, socC, remY, remT] = await Promise.all([
     kvGet(env, 'tick:last'), kvGet(env, 'srv'), kvGet(env, `co:${co}:ratelist`), kvGet(env, `co:${co}:wa:bot`), kvGet(env, `co:${co}:wa:queue`),
     env.DB.prepare(`SELECT v FROM ibx_state WHERE co=? AND k='meta'`).bind(co).first().then((r) => r && r.v).catch(() => null),
     kvGet(env, `co:${co}:push:subs`), kvGet(env, `co:${co}:bk:last`), kvGet(env, `x:desk:am:${co}`),
     env.DB.prepare(`SELECT MAX(at) t FROM ibx_msg WHERE co=? AND dir='in' AND cid NOT LIKE '%@g.us'`).bind(co).first().then((r) => r && r.t).catch(() => null),
     env.DB.prepare(`SELECT MAX(at) t FROM ibx_msg WHERE co=? AND dir='out'`).bind(co).first().then((r) => r && r.t).catch(() => null),
     env.DB.prepare(`SELECT at, w, n FROM errlog WHERE co=? OR co IS NULL OR co='' ORDER BY id DESC LIMIT 8`).bind(co).all().then((r) => r.results).catch(() => []),
+    kvGet(env, `x:soc:jobs:${co}`), kvGet(env, `x:soc:cfg:${co}`), kvGet(env, `x:rem:${co}:${kwDay(now - DAY)}`), kvGet(env, `x:rem:${co}:${kwDay(now)}`),
   ]);
   const out = [];
   const t = +tick || 0;
@@ -161,7 +162,8 @@ async function checks(env, co) {
   const r = pj(rl, {}), rAt = Date.parse(r.at || '') || 0;
   out.push({ id: 'ratelist', st: ago(rAt) > 30 * HOUR ? 'warn' : 'ok', at: rAt || null, by: r.by || '' });
   const w = pj(bot, {}), q = pj(queue, []);
-  out.push({ id: 'wa', st: w.state === 'ready' ? 'ok' : 'bad', state: String(w.state || 'unknown').slice(0, 30), at: Date.parse(w.at || '') || null, queue: Array.isArray(q) ? q.length : 0, alert: true });
+  const qa = Array.isArray(q) ? q.map((x) => Date.parse((x && x.at) || '') || 0).filter(Boolean) : [];
+  out.push({ id: 'wa', st: w.state === 'ready' ? 'ok' : 'bad', state: String(w.state || 'unknown').slice(0, 30), at: Date.parse(w.at || '') || null, queue: Array.isArray(q) ? q.length : 0, qOld: qa.length ? Math.min(...qa) : null, alert: true });
   out.push({ id: 'chats', st: day && ago(lastIn) > 12 * HOUR ? 'warn' : 'ok', at: lastIn || null, out: lastOut || null });
   const m = pj(meta, {}), mErr = m.err && typeof m.err === 'object' ? Object.keys(m.err).length : 0;
   out.push({ id: 'meta', st: !m.at ? 'warn' : mErr ? 'bad' : ago(m.at) > 60 * 60e3 ? 'warn' : 'ok', at: m.at || null, page: String(m.page || '').slice(0, 60), ig: String(m.ig || '').slice(0, 40), err: mErr, alert: true });
@@ -171,14 +173,29 @@ async function checks(env, co) {
   out.push({ id: 'backup', st: bk === kwDay(now) || (bk === yest && hk < 10) ? 'ok' : 'bad', day: bk || null });
   const e24 = (errs || []).filter((e) => ago(Date.parse(e.at)) < DAY), e1 = (errs || []).filter((e) => ago(Date.parse(e.at)) < HOUR).reduce((x, e) => x + (+e.n || 1), 0);
   out.push({ id: 'errors', st: e1 >= 20 ? 'bad' : e24.length ? 'warn' : 'ok', n24: e24.reduce((x, e) => x + (+e.n || 1), 0), last: (errs || []).slice(0, 5).map((e) => ({ at: e.at, w: String(e.w || '').slice(0, 140), n: +e.n || 1 })), alert: true });
+  // 📣 Social: posts that failed in the last 24 h, posts waiting for approval, open or closed
+  const sj = pj(socJ, []), sc = pj(socC, {}), sF = sj.filter((j) => ['err', 'part'].includes(j.st) && ago(j.at) < DAY).length, sW = sj.filter((j) => j.st === 'review').length, sS = sj.filter((j) => j.st === 'sched').length;
+  const sLast = sj.reduce((a, j) => Math.max(a, ['ok', 'part'].includes(j.st) ? (j.when || j.at) : 0), 0);
+  out.push({ id: 'social', st: sF ? 'bad' : sc.on === false && sS ? 'warn' : sW ? 'warn' : 'ok', fail: sF, wait: sW, sched: sS, closed: sc.on === false, at: sLast || null });
+  // 💵 Finance: yesterday's branch report entered (checked after 11:00)
+  out.push({ id: 'remit', st: remY || remT ? 'ok' : hk >= 11 ? 'warn' : 'ok', yest: !!remY, today: !!remT, d: kwDay(now - DAY) });
   return out;
 }
 
 export async function healthApi(req, env, me) {
+  if (req.method === 'POST') {
+    if (!me.admin) return J({ error: 'Admins only' }, 403);
+    const b = await req.json().catch(() => ({}));
+    if (b.act === 'clearq') {   // 🧹 messages waiting more than a day: they would go out late, so the admin can drop them
+      const q = pj(await kvGet(env, `co:${me.co}:wa:queue`), []), keep = (Array.isArray(q) ? q : []).filter((x) => ago(Date.parse((x && x.at) || '') || 0) < DAY);
+      await kvSet(env, `co:${me.co}:wa:queue`, JSON.stringify(keep)); return J({ ok: true, removed: (Array.isArray(q) ? q.length : 0) - keep.length });
+    }
+    return J({ error: 'Unknown action' }, 400);
+  }
   if (!me.admin) return J({ error: 'Admins only' }, 403);
   const [list, al] = await Promise.all([checks(env, me.co), kvGet(env, `x:health:${me.co}`)]);
   const a = pj(al, {});
-  return J({ at: Date.now(), checks: list, since: a.since || {}, sent: a.last || null });
+  return J({ at: Date.now(), checks: list, since: a.since || {}, sent: a.last || null, hist: pj(await kvGet(env, `x:health:hist:${me.co}`), {}) });
 }
 
 // on the minute timer (at most every 5 minutes): a part that has been down 15 minutes sends the admins one phone alert
@@ -191,6 +208,9 @@ export async function healthTick(env, push) {
   for (const row of results || []) {
     const co = row.k.split(':')[1]; if (!/^\w{1,20}$/.test(co)) continue;
     const list = await checks(env, co), st = pj(await kvGet(env, `x:health:${co}`), {});
+    // 📈 7 days of history: for each part, how many checks were ok / to check / stopped each day
+    { const hk = `x:health:hist:${co}`, H = pj(await kvGet(env, hk), {}), d = kwDay(now); for (const c of list) { const x = ((H[c.id] = H[c.id] || {})[d] = H[c.id][d] || [0, 0, 0]); x[{ ok: 0, warn: 1, bad: 2 }[c.st] ?? 1]++;
+        for (const k of Object.keys(H[c.id])) if (k < kwDay(now - 7 * DAY)) delete H[c.id][k]; } await kvSet(env, hk, JSON.stringify(H)); }
     st.since = st.since || {}; st.sent = st.sent || {};
     const bad = [];
     for (const c of list) {

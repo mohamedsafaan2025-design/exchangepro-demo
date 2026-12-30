@@ -115,9 +115,17 @@
   // ---------- buttons in the menu top ----------
   function bells() {
     const top = document.querySelector('.sd-top'); if (!top) return;
-    let w = document.querySelector('.kxtop'); if (!w) { w = document.createElement('span'); w.className = 'kxtop'; document.body.appendChild(w);
+    // in the site's own top bar, before its search: same size and look (not a second bell or magnifier)
+    const bar = document.querySelector('.kx-top'), anchor = bar && (bar.querySelector('.kx-srch') || bar.querySelector('.kx-lng') || bar.querySelector('.kx-user'));
+    let w = document.querySelector('.kxtop');
+    if (!w) { w = document.createElement('span'); w.className = 'kxtop';
       w.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; e.preventDefault(); if (b.dataset.k === 's') openSearch(); else openBell(); }); }
-    const html = `<button type="button" data-k="s" title="${T('Search everything (Ctrl+K)', 'ابحث في كل السيستم (Ctrl+K)')}">🔍</button>` + (() => { const n = (+CFG.unread || 0) + (+CFG.tasks || 0); return `<button type="button" data-k="n" title="${T('Alerts, tasks and price alerts', 'التنبيهات والمهام وتنبيه السعر')}">🔔${n ? `<b>${n > 99 ? '99+' : n}</b>` : ''}</button>`; })();
+    if (anchor) { if (w.nextSibling !== anchor || w.parentNode !== anchor.parentNode) anchor.parentNode.insertBefore(w, anchor); w.classList.add('inbar'); }
+    else if (w.parentNode !== document.body) { document.body.appendChild(w); w.classList.remove('inbar'); }
+    const n = (+CFG.unread || 0) + (+CFG.tasks || 0);
+    const IS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 17.5h7M17.5 14v7"/></svg>';
+    const IT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>';
+    const html = `<button type="button" class="kx-bell" data-k="s" title="${T('Search everything (Ctrl+K)', 'ابحث في كل السيستم (Ctrl+K)')}">${IS}</button><button type="button" class="kx-bell" data-k="n" title="${T('Alerts, tasks and price alerts', 'التنبيهات والمهام وتنبيه السعر')}">${IT}${n ? `<b>${n > 99 ? '99+' : n}</b>` : ''}</button>`;
     if (w.innerHTML !== html) w.innerHTML = html;
   }
 
@@ -137,6 +145,8 @@
     const css = document.createElement('style');
     css.textContent = `.kxnet{position:fixed;top:0;left:0;right:0;z-index:99999;background:#dc2626;color:#fff;font:800 14px Cairo,Tahoma,sans-serif;text-align:center;padding:8px 12px}.kxnet[data-ok]{background:#16a34a}.kxnet[data-w]{background:#f59e0b;color:#1a1a1a}
     .kxtop{position:fixed;top:14px;right:18px;z-index:9995;display:inline-flex;gap:8px;direction:ltr}@media (max-width:800px){.kxtop{top:10px;right:10px}}.kxtop button{position:relative;width:40px;height:40px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(11,31,92,.85);color:#fff;cursor:pointer;font-size:17px;line-height:1;box-shadow:0 6px 18px rgba(0,0,0,.25);backdrop-filter:blur(6px)}.kxtop button:hover{background:rgba(29,58,154,.95)}
+    .kxtop.inbar{position:static;display:inline-flex;gap:inherit;align-items:center;margin:0}.kxtop.inbar button{width:38px;height:38px;border-radius:11px;border:0;background:rgba(255,255,255,.08);box-shadow:none;backdrop-filter:none;display:grid;place-items:center}.kxtop.inbar button:hover{background:rgba(255,255,255,.16)}
+    .kxtop svg{width:19px;height:19px}.kxtop:not(.inbar) button{display:grid;place-items:center}@media (max-width:480px){.kxtop.inbar button{width:34px;height:34px;border-radius:10px}.kxtop.inbar svg{width:17px;height:17px}}
     .kxtop b{position:absolute;top:-4px;inset-inline-end:-4px;background:#dc2626;color:#fff;border-radius:999px;font:900 10px Cairo,Tahoma,sans-serif;padding:0 5px;line-height:16px}
     .kxsr,.kxnt{position:fixed;inset:0;z-index:99998;background:rgba(5,12,40,.55);display:flex;justify-content:center;align-items:flex-start;padding-top:10vh;font-family:Cairo,Tahoma,sans-serif}.kxsr[hidden],.kxnt[hidden]{display:none}
     .kxsr-c,.kxnt-c{width:min(620px,94vw);background:#fff;color:#13234a;border-radius:16px;box-shadow:0 30px 80px rgba(0,0,0,.45);overflow:hidden}

@@ -41,6 +41,12 @@
   @keyframes sh{to{background-position:-200% 0}}
   @media (max-width:800px){.list{grid-template-columns:1fr}}
   @media (max-width:700px){main{padding:18px 12px 100px}h1{font-size:23px}.sum{flex-wrap:wrap}.sum .r{margin-inline-start:0;width:100%}}
+  .fx{margin-top:8px;background:#fff8e1;border:1px solid #fde68a;color:#7a5a00;border-radius:10px;padding:7px 10px;font-size:12.5px;font-weight:700;line-height:1.5}
+  .it.bad .fx{background:#fef2f2;border-color:#fecaca;color:#991b1b}
+  .hs{display:flex;gap:3px;align-items:center;margin-top:9px} .hs i{width:18px;height:7px;border-radius:4px;background:#e2e8f0} .hs i.ok{background:#22c55e} .hs i.warn{background:#f59e0b} .hs i.bad{background:#ef4444} .hs small{margin-inline-start:6px;color:#94a3b8;font-size:10.5px;font-weight:700}
+  .bd{min-width:0;flex:1} .bd h3 a{color:inherit;text-decoration:none} .bd h3 a:hover{text-decoration:underline}
+  .mini{border:0;background:#fee2e2;color:#991b1b;border-radius:7px;padding:2px 8px;font:inherit;font-size:11.5px;font-weight:800;cursor:pointer;margin-inline-start:6px}
+  .cnt3{display:flex;gap:8px;margin:-4px 0 12px;flex-wrap:wrap} .cnt3 span{background:#fff;border-radius:999px;padding:5px 12px;font-size:12.5px;font-weight:800;color:#13234a;box-shadow:0 2px 8px rgba(5,20,60,.12)}
 </style>
 </head>
 <body>
@@ -56,14 +62,16 @@
   const T = { 'OVERVIEW · ADMIN': 'نظرة عامة · الأدمن', 'System health': 'صحة السيستم', subTxt: 'كل جزء من السيستم: شغال ولا واقف', 'Everything is working': 'كل شي شغال', 'needs a look': 'يحتاج نظرة', 'stopped': 'واقف',
     'Checked': 'آخر فحص', Refresh: 'تحديث', OK: 'شغال', Check: 'شيك', Stopped: 'واقف', ago: 'قبل', now: 'الحين', min: 'د', h: 'س', d: 'يوم', never: 'أبد',
     timer: 'المؤقت (كل دقيقة)', timerOk: 'يشتغل كل دقيقة: يقرأ الأسعار ويرسل التنبيهات.', timerBad: 'المؤقت واقف: الأسعار والتنبيهات ما تتحدث.',
-    comps: 'أسعار المنافسين', compsTxt: 'آخر قراءة', ratelist: 'Rate list', rlTxt: 'آخر تعديل', by: 'من', wa: 'واتساب (إرسال الأسعار للقروبات)', waReady: 'متصل', queue: 'رسالة تنتظر الإرسال',
+    comps: 'أسعار المنافسين', compsTxt: 'آخر قراءة', ratelist: 'Rate list', rlTxt: 'آخر تعديل', by: 'من', wa: 'واتساب (إرسال الأسعار للقروبات)', social: 'السوشيال (فيسبوك وإنستغرام)', remit: 'تقرير الحوالات اليومي', waOff: 'البوت مقفول', oldest: 'أقدم وحدة', 'Clear old': 'امسح القديم', clearAsk: 'تمسح الرسائل اللي لها أكثر من يوم وما انرسلت؟', 'failed today': 'منشور فشل اليوم', 'Social is closed': 'السوشيال مقفول', 'Last post': 'آخر منشور', 'No posts yet': 'ما فيه منشورات بعد', scheduled: 'مجدول', 'waiting approval': 'ينتظر الموافقة', remYes: 'تقرير أمس انضاف', remNo: 'تقرير أمس ما انضاف', '7 days': '7 أيام', 'no data': 'ما فيه بيانات', OK: 'شغال', Check: 'راجع', Stopped: 'واقف',
+    fixWa: 'افتح برنامج بوت الواتساب على الكمبيوتر وخلّه مفتوح. إذا طلب QR امسحه من جوال الواتساب.', fixComps: 'موقع المنافس ما رد. السيستم يعيد المحاولة كل نص ساعة لحاله.', fixTimer: 'المؤقت واقف: افتح السيستم مرة، وإذا استمر كلّمني.', fixBackup: 'النسخة الاحتياطية تنسوى كل ليلة. إذا استمرت كلّمني.', fixMeta: 'رابط فيسبوك/إنستغرام فيه مشكلة: افتح صفحة الرسائل وشوف الرسالة.', fixPush: 'فعّل التنبيهات من الجوال: الإعدادات ← التنبيهات.', fixChats: 'ما وصلت رسائل من العملاء من فترة: تأكد إن الواتساب والفيس شغالين.', fixRl: 'Rate list ما تعدّلت من أكثر من يوم.', fixErr: 'فيه أخطاء كثيرة آخر ساعة: كلّمني.', fixSocF: 'فيه منشور فشل: افتح السوشيال واضغط «أعد المحاولة».', fixSocC: 'فيه منشورات مجدولة والسوشيال مقفول: افتحه عشان تنزل.', fixSocW: 'فيه منشور ينتظر موافقتك في صفحة السوشيال.', fixRem: 'ادخل تقرير فروع أمس في صفحة الحوالات.', waReady: 'متصل', queue: 'رسالة تنتظر الإرسال',
     chats: 'محادثات العملاء', lastIn: 'آخر رسالة وصلت', lastOut: 'آخر رد', meta: 'فيسبوك وإنستقرام', metaErr: 'فيه خطأ في الربط', push: 'إشعارات الجوال', phones: 'جوال مفعّل',
     morning: 'تنبيه الصبح انرسل', backup: 'النسخة الاحتياطية', bkTxt: 'آخر نسخة', errors: 'الأخطاء', e24: 'خطأ في آخر 24 ساعة', noErr: 'ما فيه أخطاء في آخر 24 ساعة',
     alertNote: 'لو جزء وقف أكثر من 15 دقيقة (أسعار المنافسين، فيسبوك وإنستقرام، أو أخطاء كثيرة)، يوصل جوال الأدمن تنبيه واحد، ومرة كل 6 ساعات بالكثير. الواتس والنسخ الاحتياطية السيستم الأساسي ينبّه عليها من قبل.',
     'Last alert sent': 'آخر تنبيه انرسل', 'Could not load': 'ما قدرنا نحمّل', since: 'من', 'not read': 'ما انقرت', today: 'اليوم', yesterday: 'أمس' };
   const t = (k) => (AR ? T[k] || k : EN[k] || k);
   const EN = { timer: 'Minute timer', timerOk: 'Runs every minute: reads rates and sends alerts.', timerBad: 'The timer stopped: rates and alerts are not updating.', comps: 'Competitor rates', compsTxt: 'Last read',
-    ratelist: 'Rate list', rlTxt: 'Last change', wa: 'WhatsApp (rate posts to groups)', waReady: 'Connected', queue: 'messages waiting to send', chats: 'Customer chats', lastIn: 'Last message in', lastOut: 'Last answer',
+    ratelist: 'Rate list', rlTxt: 'Last change', wa: 'WhatsApp (rate posts to groups)', social: 'Social (Facebook & Instagram)', remit: 'Daily remittance report', waOff: 'The bot is closed', oldest: 'oldest', clearAsk: 'Remove the messages waiting more than a day?', remYes: 'Yesterday’s report is in', remNo: 'Yesterday’s report is not in',
+    fixWa: 'Open the WhatsApp bot program on the computer and keep it open. If it asks for a QR, scan it from the WhatsApp phone.', fixComps: 'The competitor site did not answer. The system tries again every half hour.', fixTimer: 'The timer stopped: open the system once; if it stays, tell me.', fixBackup: 'The backup runs every night. If it stays, tell me.', fixMeta: 'The Facebook/Instagram link has a problem: open Messages and read the error.', fixPush: 'Turn on alerts on a phone: Settings → Notifications.', fixChats: 'No customer messages for a while: check WhatsApp and Facebook are on.', fixRl: 'The rate list was not changed for over a day.', fixErr: 'Many errors in the last hour: tell me.', fixSocF: 'A post failed: open Social and press Retry.', fixSocC: 'Posts are scheduled but Social is closed: open it so they go out.', fixSocW: 'A post is waiting for your approval in Social.', fixRem: 'Enter yesterday’s branch report in Remittances.', waReady: 'Connected', queue: 'messages waiting to send', chats: 'Customer chats', lastIn: 'Last message in', lastOut: 'Last answer',
     meta: 'Facebook & Instagram', metaErr: 'The link has an error', push: 'Phone notifications', phones: 'phones turned on', morning: 'Morning alert sent', backup: 'Backup', bkTxt: 'Last backup', errors: 'Errors',
     e24: 'errors in the last 24 hours', noErr: 'No errors in the last 24 hours', alertNote: 'If a part stops for more than 15 minutes (competitor rates, Facebook & Instagram, or many errors), the admin\u2019s phone gets one alert, at most once every 6 hours. WhatsApp and backups are already alerted by the base system.' };
   const $ = (id) => document.getElementById(id);
@@ -75,7 +83,19 @@
   const fT = (ms) => { const d = new Date(ms + 3 * 3600e3); return `${String(d.getUTCDate()).padStart(2, '0')}/${String(d.getUTCMonth() + 1).padStart(2, '0')}/${String(d.getUTCFullYear()).slice(2)} ${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`; };
   const dmy = (d) => { const [y, m, dd] = String(d).split('-'); return `${dd}/${m}/${String(y).slice(2)}`; };
   const CN = { MULLA: 'Al Mulla', MUZAINI: 'Al Muzaini', KBE: 'KBE', NADA: 'Al Nada', AMAN: 'Aman' };
-  const IC = { timer: '⏱', comps: '📊', ratelist: '📋', wa: '🟢', chats: '💬', meta: '📘', push: '🔔', backup: '💾', errors: '⚠️' };
+  const IC = { timer: '⏱', comps: '📊', ratelist: '📋', wa: '💚', chats: '💬', meta: '📘', push: '📲', backup: '💾', errors: '⚠️', social: '📣', remit: '💵' };
+  const ICB = { wa: '📵', timer: '⏸', backup: '🗄', social: '📣' };
+  const HREF = { social: '/social.html', remit: '/remit.html', ratelist: '/ratelist.html', chats: '/customers.html', meta: '/customers.html' };
+  // what to do when a part is not OK
+  function fix(c) { if (c.st === 'ok') return '';
+    const F = { wa: 'fixWa', comps: 'fixComps', timer: 'fixTimer', backup: 'fixBackup', meta: 'fixMeta', push: 'fixPush', chats: 'fixChats', ratelist: 'fixRl', errors: 'fixErr', social: c.fail ? 'fixSocF' : c.closed ? 'fixSocC' : 'fixSocW', remit: 'fixRem' }[c.id];
+    return F ? `<div class="fx">💡 ${t(F)}</div>` : ''; }
+  // the last 7 days: green ok, yellow to check, red stopped
+  function hist(H, id) { const d0 = Date.now() + 3 * 3600e3, cells = [];
+    for (let i = 6; i >= 0; i--) { const d = new Date(d0 - i * 864e5).toISOString().slice(0, 10), x = (H[id] || {})[d]; let cl = 'nd', tt = dmy(d) + ' · ' + t('no data');
+      if (x) { const n = x[0] + x[1] + x[2], pc = Math.round((x[0] / n) * 100); cl = x[2] / n > 0.2 ? 'bad' : x[1] + x[2] ? 'warn' : 'ok'; tt = `${dmy(d)} · ${pc}% OK`; }
+      cells.push(`<i class="${cl}" title="${tt}"></i>`); }
+    return `<div class="hs">${cells.join('')}<small>${t('7 days')}</small></div>`; }
   const LB = { ok: 'OK', warn: 'Check', bad: 'Stopped' };
 
   async function load() {
@@ -91,7 +111,9 @@
       case 'timer': return `<p>${t(c.st === 'ok' ? 'timerOk' : 'timerBad')}</p><div class="sm">${ago(c.at)}</div>`;
       case 'comps': return `<p>${t('compsTxt')}: ${ago(c.at)}</p><div class="cps">${c.comps.map((x) => `<span class="cp ${x.ok ? '' : 'no'}" title="${esc(x.why)}">${x.ok ? '✓' : '✕'} ${esc(CN[x.id] || x.id)}</span>`).join('')}</div>${c.comps.filter((x) => !x.ok).map((x) => `<div class="sm">${esc(CN[x.id] || x.id)}: ${esc(x.why)}</div>`).join('')}`;
       case 'ratelist': return `<p>${t('rlTxt')}: ${ago(c.at)}${c.by ? ` · ${t('by')} ${esc(c.by)}` : ''}</p>${c.at ? `<div class="sm">${fT(c.at)}</div>` : ''}`;
-      case 'wa': return `<p>${c.state === 'ready' ? t('waReady') : esc(c.state)}${c.at ? ` · ${t('since')} ${fT(c.at)}` : ''}</p>${c.queue ? `<div class="sm">${c.queue} ${t('queue')}</div>` : ''}`;
+      case 'wa': return `<p>${c.state === 'ready' ? t('waReady') : t(c.state === 'off' ? 'waOff' : c.state)}${c.at ? ` · ${t('since')} ${fT(c.at)}` : ''}</p>${c.queue ? `<div class="sm">${c.queue} ${t('queue')}${c.qOld ? ` · ${t('oldest')} ${fT(c.qOld)}` : ''}${c.qOld && Date.now() - c.qOld > 864e5 ? ` <button class="mini" id="clq">🧹 ${t('Clear old')}</button>` : ''}</div>` : ''}`;
+      case 'social': return `<p>${c.fail ? `${c.fail} ${t('failed today')}` : c.closed ? t('Social is closed') : c.at ? `${t('Last post')}: ${ago(c.at)}` : t('No posts yet')}</p><div class="sm">${c.sched ? `🗓 ${c.sched} ${t('scheduled')}` : ''}${c.sched && c.wait ? ' · ' : ''}${c.wait ? `⏳ ${c.wait} ${t('waiting approval')}` : ''}</div>`;
+      case 'remit': return `<p>${c.yest ? '✓ ' + t('remYes') : t('remNo')} (${dmy(c.d)})</p>`;
       case 'chats': return `<p>${t('lastIn')}: ${ago(c.at)}</p><div class="sm">${t('lastOut')}: ${ago(c.out)}</div>`;
       case 'meta': return `<p>${c.err ? t('metaErr') : `${esc(c.page)}${c.ig ? ' · @' + esc(c.ig) : ''}`}</p><div class="sm">${ago(c.at)}</div>`;
       case 'push': return `<p>${c.n} ${t('phones')}</p>${c.morning ? `<div class="sm">☀️ ${t('morning')} ${fT(Date.parse(c.morning))}</div>` : ''}`;
@@ -107,9 +129,11 @@
     $('app').innerHTML = `
       <div class="sum ${s}"><div class="big" style="background:var(--bg)">${bad ? '🔴' : warn ? '🟡' : '🟢'}</div><div><b>${head}</b><span>${t('Checked')}: ${fT(j.at)}</span></div>
         <div class="r">${j.sent ? `<span style="font-size:12px;color:#64748b;font-weight:700">${t('Last alert sent')}: ${fT(Date.parse(j.sent.at))}</span>` : ''}<button class="btn" id="rf">↻ ${t('Refresh')}</button></div></div>
-      <div class="list">${j.checks.sort((a, b) => ({ bad: 0, warn: 1, ok: 2 }[a.st] - { bad: 0, warn: 1, ok: 2 }[b.st])).map((c) => `<div class="it ${c.st}"><div class="ic">${IC[c.id] || '•'}</div><div><h3>${t(c.id)}</h3>${body(c)}</div><span class="st ${c.st}">${t(LB[c.st])}</span></div>`).join('')}</div>
+      <div class="cnt3"><span class="ok">🟢 ${j.checks.filter((c) => c.st === 'ok').length} ${t('OK')}</span><span class="warn">🟡 ${warn} ${t('Check')}</span><span class="bad">🔴 ${bad} ${t('Stopped')}</span></div>
+      <div class="list">${j.checks.sort((a, b) => ({ bad: 0, warn: 1, ok: 2 }[a.st] - { bad: 0, warn: 1, ok: 2 }[b.st])).map((c) => `<div class="it ${c.st}"><div class="ic">${(c.st === 'bad' && ICB[c.id]) || IC[c.id] || '•'}</div><div class="bd"><h3>${HREF[c.id] ? `<a href="${HREF[c.id]}">${t(c.id)} ↗</a>` : t(c.id)}</h3>${body(c)}${fix(c)}${hist(j.hist || {}, c.id)}</div><span class="st ${c.st}">${t(LB[c.st])}</span></div>`).join('')}</div>
       <div class="note">🔔 ${t('alertNote')}</div>`;
     $('rf').onclick = load;
+    if ($('clq')) $('clq').onclick = async () => { if (!confirm(t('clearAsk'))) return; try { const r = await fetch('/api/x/health', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ act: 'clearq' }) }); const x = await r.json(); if (!r.ok) throw new Error(x.error); load(); } catch (e) { alert(e.message); } };
   }
   load();
   setInterval(() => { if (!document.hidden) load(); }, 60000);

@@ -485,6 +485,7 @@ const MAIN = {
       if (path === '/api/x/rates' || path === '/api/x/cc' || path === '/api/x/health') {
         const me = await whoAmI(req); if (!me) return json({ error: 'Sign in again' }, 401);
         if (!env.DB) return json({ error: 'Database not linked' }, 500);
+        if (req.method === 'POST' && path === '/api/x/health') { const o = req.headers.get('Origin'); if (o && o !== url.origin) return json({ error: 'Bad origin' }, 403); }
         return path === '/api/x/rates' ? await ratesApi(req, env, me, url) : path === '/api/x/cc' ? await ccApi(req, env, me, url) : await healthApi(req, env, me);
       }
       if (path === '/admindesk' || path === '/admindesk.html') {
