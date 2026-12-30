@@ -97,12 +97,12 @@
     if (file.size > 40 * 1024 * 1024) return alert(T('The file is over 40 MB.', 'الملف أكبر من 40 ميغا.'));
     busy(T('Reading the PDF…', 'جاري قراءة الملف…'));
     try { pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdfjs/pdf.worker.min.js';
-      const doc = await pdfjsLib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise, pages = pagesOf($('pg').value, doc.numPages); let lines = [], chars = 0;
+      const doc = await pdfjsLib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise, pages = pagesOf($('pg').value, doc.numPages); const PL = []; let chars = 0;
       for (const n of pages) { busy(T(`Reading page ${n} of ${doc.numPages}…`, `جاري قراءة صفحة ${n} من ${doc.numPages}…`)); const pg = await doc.getPage(n), tc = await pg.getTextContent();
         const items = tc.items.filter((i) => i.str && i.str.trim()).map((i) => ({ s: i.str, x: i.transform[4], y: i.transform[5], w: i.width || i.str.length * Math.abs(i.transform[0]) * 0.5, h: Math.abs(i.transform[3]) || Math.abs(i.transform[0]) || 10, rtl: i.dir === 'rtl' || /[\u0600-\u06ff]/.test(i.str) }));
-        chars += items.reduce((a, i) => a + i.s.length, 0); lines = lines.concat(toLines(items)); }
+        chars += items.reduce((a, i) => a + i.s.length, 0); PL.push(toLines(items)); }
       if (chars < 20) throw new Error(T('No text found in this PDF. It looks like a scanned image.', 'ما لقيت نص في الملف. يبدو إنه صورة ممسوحة.'));
-      RAW = toTable(lines); NAME = file.name.replace(/\.pdf$/i, ''); ID = ''; setTable(RAW); }
+      RAW = toTable(PL); NAME = file.name.replace(/\.pdf$/i, ''); ID = ''; setTable(RAW); }
     catch (e) { alert(e.message || String(e)); } busy('');
   }
   // group items into lines, and close items into cells
@@ -114,19 +114,33 @@
       const join = (ps) => { const rtl = ps.filter((p) => p.rtl).length > ps.length / 2; let s = ''; ps.forEach((p, i) => { if (i) { const g = p.x - (ps[i - 1].x + ps[i - 1].w); if (g > p.h * 0.15) s += rtl ? '\u0001' : ' '; } s += rtl ? '\u0002' + p.s : p.s; });
         if (rtl) s = s.split('\u0001').reverse().map((w) => w.split('\u0002').filter(Boolean).reverse().join('')).join(' ');   // words right to left, glyphs right to left
         return s.normalize('NFKC').replace(/\s+/g, ' ').trim(); };
-      return cells.map((c) => ({ x0: c.x0, x1: c.x1, s: join(c.parts) })); }).filter((l) => l.length);
+      const arr = cells.map((c) => ({ x0: c.x0, x1: c.x1, s: join(c.parts) })); arr.y = l.y; arr.h = l.h; return arr; }).filter((l) => l.length);
   }
-  // columns = vertical white gaps shared by the table lines
-  function toTable(lines) {
-    const multi = lines.filter((l) => l.length >= 2); if (!multi.length) return lines.map((l) => [l.map((c) => c.s).join(' ')]);
+  // table lines = 3+ cells with a number or a date. Page header/footer text around them is dropped, the column titles just above
+  // the first table line of the first page become the header (titles written on 2–3 lines are joined).
+  const isTab = (l) => l.length >= 3 && l.some((c) => num(c.s) != null || dt(c.s) != null);
+  function toTable(pages) {
+    let head = [], body = [], loose = [];
+    pages.forEach((L) => { const ix = L.map((l, i) => (isTab(l) ? i : -1)).filter((i) => i >= 0);
+      if (ix.length < 3) { loose = loose.concat(L); return; }
+      // the biggest group of table lines (at most 3 other lines between two of them) = the table; a From/To line above it is left out
+      const runs = []; let cur = [ix[0]]; for (let k = 1; k < ix.length; k++) { if (ix[k] - ix[k - 1] <= 4) cur.push(ix[k]); else { runs.push(cur); cur = [ix[k]]; } } runs.push(cur);
+      const run = runs.sort((a, b) => b.length - a.length)[0], f = run[0], la = run[run.length - 1];
+      const gaps = run.slice(1).map((v, k) => Math.abs(L[run[k]].y - L[v].y)).sort((a, b) => a - b), step = gaps.length ? gaps[Math.floor(gaps.length / 2)] : L[f].h * 2.5;
+      if (!head.length) { const hl = []; for (let i = f - 1, below = L[f].y; i >= 0 && hl.length < 4; i--) { const l = L[i]; if (Math.abs(l.y - below) > step * 1.05 || l.length < 2 || l.some((c) => num(c.s) != null && !/^(19|20)\d{2}$/.test(norm(c.s)))) break; hl.unshift(l); below = l.y; } head = hl; }
+      body = body.concat(L.slice(f, la + 1)); });
+    if (!body.length) { body = loose; head = []; }
+    const multi = body.filter(isTab).length >= 3 ? body.filter(isTab) : body.filter((l) => l.length >= 2); if (!multi.length) return body.map((l) => [l.map((c) => c.s).join(' ')]);
     const lo = Math.min(...multi.flatMap((l) => l.map((c) => c.x0))), hi = Math.max(...multi.flatMap((l) => l.map((c) => c.x1))), W = Math.ceil(hi - lo) + 2, cov = new Uint16Array(W);
     for (const l of multi) for (const c of l) for (let x = Math.floor(c.x0 - lo); x < Math.ceil(c.x1 - lo); x++) if (x >= 0 && x < W) cov[x]++;
-    const lim = Math.max(0, Math.floor(multi.length * 0.04)), cuts = []; let st = -1;
-    for (let x = 0; x < W; x++) { if (cov[x] <= lim) { if (st < 0) st = x; } else if (st >= 0) { if (x - st >= 4 && st > 0) cuts.push(lo + (st + x) / 2); st = -1; } }
+    const lim = Math.max(0, Math.floor(multi.length * 0.08)), cuts = []; let st = -1;
+    for (let x = 0; x < W; x++) { if (cov[x] <= lim) { if (st < 0) st = x; } else if (st >= 0) { if (x - st >= 3 && st > 0) cuts.push(lo + (st + x) / 2); st = -1; } }
     const colOf = (c) => { const m = (c.x0 + c.x1) / 2; let i = 0; while (i < cuts.length && m > cuts[i]) i++; return i; }, N = cuts.length + 1;
-    let rows = lines.map((l) => { const r = Array(N).fill(''); for (const c of l) { const i = colOf(c); r[i] = r[i] ? r[i] + ' ' + c.s : c.s; } return r; });
+    const put = (l) => { const r = Array(N).fill(''); for (const c of l) { const i = colOf(c); r[i] = r[i] ? r[i] + ' ' + c.s : c.s; } return r; };
+    let rows = body.map(put); const H = Array(N).fill(''); for (const l of head) put(l).forEach((s, i) => { if (s) H[i] = H[i] ? H[i] + ' ' + s : s; });
+    if (H.filter(Boolean).length >= 2) rows.unshift(H);
     const used = [...Array(N).keys()].filter((i) => rows.filter((r) => r[i]).length >= Math.max(1, rows.length * 0.02)); rows = rows.map((r) => used.map((i) => r[i]));
-    if (AR || rows.flat().filter((s) => /[\u0600-\u06ff]/.test(s)).length > rows.flat().filter(Boolean).length * 0.3) rows = rows.map((r) => r.slice().reverse());   // Arabic tables read right to left
+    if (rows.flat().filter((s) => /[\u0600-\u06ff]/.test(s)).length > rows.flat().filter(Boolean).length * 0.3) rows = rows.map((r) => r.slice().reverse());   // Arabic tables read right to left
     return rows.filter((r) => r.some(Boolean));
   }
   const guessType = (i) => { const v = ROWS.map((r) => r[i]).filter((s) => s && s.trim()); if (!v.length) return 'text'; const nd = v.filter((s) => dt(s) != null).length, nn = v.filter((s) => num(s) != null).length; return nd >= v.length * 0.6 ? 'date' : nn >= v.length * 0.6 ? 'num' : 'text'; };
@@ -135,9 +149,21 @@
     if (head) { HEAD = head.slice(); TYPES = types.slice(); }
     else { const hi = ROWS.findIndex((r) => r.filter(Boolean).length >= Math.max(2, N * 0.6) && r.filter((s) => s && ((num(s) == null && dt(s) == null) || /^(19|20)\d{2}$/.test(norm(s)))).length >= r.filter(Boolean).length * 0.8);
       if (hi >= 0 && hi < 15) { HEAD = ROWS[hi].map((s, i) => s || T('Column ', 'عمود ') + (i + 1)); ROWS = ROWS.slice(hi + 1).filter((r) => r.join('|') !== ROWS[hi].join('|')); } else HEAD = [...Array(N)].map((_, i) => T('Column ', 'عمود ') + (i + 1));
-      TYPES = HEAD.map((_, i) => guessType(i)); }
+      TYPES = HEAD.map((_, i) => guessType(i)); autoClean(); }
     drawEd(); analyse();
   }
+
+  // statements: lines without a date that carry only text belong to the transaction above (long descriptions);
+  // lines after the last dated line (totals, balance box, footer) leave the data — a Totals line is kept aside to check the sums
+  let CLEAN = null, TOTALS = null;
+  function autoClean() { CLEAN = null; TOTALS = null; if (autoClean.off) return; const di = TYPES.indexOf('date'); if (di < 0) return;
+    let lastD = -1; ROWS.forEach((r, i) => { if (dt(r[di]) != null) lastD = i; }); if (lastD < 0) return; const o = []; let j = 0, cut = 0;
+    ROWS.forEach((r, i) => { const has = dt(r[di]) != null, txt = r.filter(Boolean).every((c) => num(c) == null && dt(c) == null);
+      if (i > lastD) { if (r.some((c) => /^(totals?|grand total|المجموع|الإجمالي|إجمالي)$/i.test(norm(c)))) TOTALS = r.slice(); cut++; return; }
+      if (!has && txt && o.length && r.some(Boolean)) { const p = o[o.length - 1]; r.forEach((c, k) => { if (c) p[k] = p[k] ? p[k] + ' ' + c : c; }); j++; return; }
+      if (!has && r.some((c) => /^(totals?|grand total|المجموع|الإجمالي|إجمالي)$/i.test(norm(c)))) { TOTALS = r.slice(); cut++; return; }
+      o.push(r.slice()); });
+    if (j || cut) { ROWS = o; CLEAN = { j, cut }; } }
 
   // ---------- 2) fix the table ----------
   function drawEd() {
@@ -147,6 +173,7 @@
       <div class="row" style="margin-bottom:8px"><button class="btn s" id="t1">⬆ ${T('First row is the header', 'أول سطر هو العناوين')}</button><button class="btn s" id="t2">✂ ${T('Remove repeated headers', 'احذف العناوين المكررة')}</button><button class="btn s" id="t3">🔢 ${T('Keep rows with numbers', 'خلّ السطور اللي فيها أرقام')}</button><button class="btn s" id="t4">🔗 ${T('Join broken lines', 'اجمع السطور المقطوعة')}</button><button class="btn s" id="t5">↺ ${T('Start again', 'من جديد')}</button></div>
       <div class="wrap"><table><tr class="colh"><th></th>${HEAD.map((h, i) => `<th><div style="display:flex;gap:4px;align-items:center"><input data-h="${i}" value="${esc(h)}"><button class="x" data-dc="${i}" title="${T('Delete column', 'احذف العمود')}">✕</button>${i < HEAD.length - 1 ? `<button class="x" style="color:#1d3a9a" data-mc="${i}" title="${T('Join with next column', 'ادمجه مع اللي بعده')}">⇄</button>` : ''}</div><select data-t="${i}"><option value="text"${TYPES[i] === 'text' ? ' selected' : ''}>${T('Text', 'نص')}</option><option value="num"${TYPES[i] === 'num' ? ' selected' : ''}>${T('Number', 'رقم')}</option><option value="date"${TYPES[i] === 'date' ? ' selected' : ''}>${T('Date', 'تاريخ')}</option></select></th>`).join('')}</tr>
         ${show.map((r, ri) => `<tr><td><button class="x" data-dr="${ri}">✕</button></td>${r.map((c, i) => `<td class="${TYPES[i] === 'num' ? 'n' : ''}${TYPES[i] === 'num' && c && num(c) == null ? ' dn' : ''}" title="${esc(c)}">${esc(c)}</td>`).join('')}</tr>`).join('')}</table></div>
+      ${CLEAN ? `<p class="note">✓ ${CLEAN.j ? T(`${CLEAN.j} description lines joined to their row.`, `${CLEAN.j} سطر وصف انضمّ لسطره.`) + ' ' : ''}${CLEAN.cut ? T(`${CLEAN.cut} lines after the table (totals, balance box) left out.`, `${CLEAN.cut} سطر بعد الجدول (المجاميع، مربع الرصيد) انشال.`) : ''} <a href="#" id="t6">${T('Undo', 'تراجع')}</a></p>` : ''}
       ${ROWS.length > 400 ? `<p class="note">${T(`Showing the first 400 of ${ROWS.length} rows. Excel and the analysis use all of them.`, `يعرض أول 400 من ${ROWS.length} سطر. الـ Excel والتحليل ياخذون الكل.`)}</p>` : ''}<p class="note">${T('Red numbers = a value in a number column that is not a number. Fix the column type or delete the row.', 'الأحمر = قيمة في عمود أرقام وهي مو رقم. عدّل نوع العمود أو احذف السطر.')}</p>`;
     const redo = () => { drawEd(); analyse(); };
     ed.querySelectorAll('[data-h]').forEach((x) => (x.onchange = () => { HEAD[+x.dataset.h] = x.value.trim() || HEAD[+x.dataset.h]; analyse(); }));
@@ -162,6 +189,7 @@
     $('t4').onclick = () => { const key = TYPES.findIndex((t) => t === 'date') >= 0 ? TYPES.findIndex((t) => t === 'date') : TYPES.findIndex((t) => t === 'num'); if (key < 0) return; const o = [];
       for (const r of ROWS) { const p = o[o.length - 1]; if (p && !r[key] && r.filter(Boolean).length && r.every((c, i) => !c || TYPES[i] === 'text')) r.forEach((c, i) => { if (c) p[i] = (p[i] ? p[i] + ' ' : '') + c; }); else o.push(r.slice()); } ROWS = o; redo(); };
     $('t5').onclick = () => setTable(RAW);
+    if ($('t6')) $('t6').onclick = (e) => { e.preventDefault(); autoClean.off = 1; setTable(RAW); autoClean.off = 0; };
     $('xl').onclick = () => xlsx(); $('sav').onclick = save;
   }
 
@@ -175,7 +203,7 @@
     const labels = TYPES[0] === 'text' ? ROWS.map((r) => r[0] || '').join(' ') : ''; if (TYPES[0] === 'text' && nums >= 1 && /revenue|sales|profit|assets|liabilit|equity|إيراد|ربح|أصول|اصول|خصوم|مطلوبات|حقوق/i.test(labels)) return 'fin';
     if (TYPES.includes('text') && nums >= 1) return 'branch'; return 'any';
   }
-  let SUM = '', LAST = null;
+  let SUM = '', XL = [];   // XL = analysis sections for the Excel file: { t: title, h: [headers], f: [col formats: s|n|i|p|d], r: [rows] }
   function analyse() {
     const an = $('an'); if (!ROWS.length) { an.hidden = true; return; } an.hidden = false; const k = KIND === 'auto' ? detect() : KIND;
     const tabs = [['auto', T('Auto', 'تلقائي')], ['bank', T('Bank statement', 'كشف حساب')], ['fin', T('Financial statements', 'قوائم مالية')], ['branch', T('Branches & currencies', 'فروع وعملات')], ['any', T('Any table', 'أي جدول')]];
@@ -204,7 +232,14 @@
     const grp = {}; for (const x of tx.filter((x) => x.o)) { const key = (x.t || '—').replace(/\d{3,}/g, '').replace(/\s+/g, ' ').trim().slice(0, 40) || '—'; grp[key] = (grp[key] || 0) + x.o; } const topG = Object.entries(grp).map(([n, v]) => ({ n, v, s: v / (OUT || 1) })).sort((a, b) => b.v - a.v).slice(0, 10);
     const first = tx.length ? Math.min(...tx.map((x) => x.d)) : null, last = tx.length ? Math.max(...tx.map((x) => x.d)) : null;
     SUM = `Bank statement ${first ? fDt(first) + ' to ' + fDt(last) : ''}. ${tx.length} transactions. Money in ${fx(IN)}, money out ${fx(OUT)}, net ${fx(IN - OUT)}.${bal.length ? ` Opening balance ${fx(bal[0].b)}, closing balance ${fx(bal[bal.length - 1].b)}, lowest ${fx(Math.min(...bal.map((x) => x.b)))}.` : ''}\nBy month (in / out): ${months.map((m) => `${m.m}: ${fx(m.i, 0)} / ${fx(m.o, 0)}`).join('; ')}\nBiggest payments: ${topO.slice(0, 6).map((x) => `${fDt(x.d)} ${x.t.slice(0, 40)} ${fx(x.o, 0)}`).join('; ')}\nMain spending groups: ${topG.slice(0, 6).map((x) => `${x.n} ${fx(x.v, 0)}`).join('; ')}`;
-    return `<div class="kp">${kpi(T('MONEY IN', 'الداخل'), fx(IN), tx.filter((x) => x.i).length + ' ' + T('credits', 'إيداع'), 'up')}${kpi(T('MONEY OUT', 'الطالع'), fx(OUT), tx.filter((x) => x.o).length + ' ' + T('debits', 'سحب'), 'dn')}${kpi(T('NET', 'الصافي'), fx(IN - OUT), first ? fDt(first) + ' – ' + fDt(last) : '', IN - OUT >= 0 ? 'up' : 'dn')}${bal.length ? kpi(T('CLOSING BALANCE', 'الرصيد الأخير'), fx(bal[bal.length - 1].b), T('lowest ', 'أقل رصيد ') + fx(Math.min(...bal.map((x) => x.b)))) : ''}</div>
+    let chk = ''; if (TOTALS) { const tD = dr >= 0 ? num(TOTALS[dr]) : null, tC = cr >= 0 ? num(TOTALS[cr]) : null, ok = (a, b) => a == null || Math.abs(Math.abs(a) - b) < 0.01;
+      chk = `<p class="note" style="font-size:13.5px;color:${ok(tD, OUT) && ok(tC, IN) ? '#166534' : '#b91c1c'}">${ok(tD, OUT) && ok(tC, IN) ? '✅ ' + T('The totals in the PDF match the transactions', 'مجاميع الـ PDF مطابقة للحركات') : '⚠️ ' + T('The totals in the PDF do not match — check the table', 'مجاميع الـ PDF مو مطابقة — راجع الجدول')}: ${T('debit', 'مدين')} ${fx(tD)} / ${fx(OUT)} · ${T('credit', 'دائن')} ${fx(tC)} / ${fx(IN)}</p>`; }
+    XL = [{ t: T('Summary', 'الملخص'), h: [T('Item', 'البند'), T('Value', 'القيمة')], f: ['s', 'n'], r: [[T('Money in', 'الداخل'), IN], [T('Money out', 'الطالع'), OUT], [T('Net', 'الصافي'), IN - OUT], [T('Transactions', 'عدد الحركات'), tx.length], ...(bal.length ? [[T('Opening balance', 'الرصيد الأول'), bal[0].b], [T('Closing balance', 'الرصيد الأخير'), bal[bal.length - 1].b], [T('Lowest balance', 'أقل رصيد'), Math.min(...bal.map((x) => x.b))]] : [])] },
+      { t: T('By month', 'بالشهر'), h: [T('Month', 'الشهر'), T('In', 'داخل'), T('Out', 'طالع'), T('Net', 'الصافي'), T('Moves', 'الحركات')], f: ['s', 'n', 'n', 'n', 'i'], r: months.map((m) => [m.m, m.i, m.o, m.i - m.o, m.n]) },
+      { t: T('Where the money went', 'وين راحت الفلوس'), h: [T('Group', 'المجموعة'), T('Amount', 'المبلغ'), T('Share', 'النسبة')], f: ['s', 'n', 'p'], r: topG.map((x) => [x.n, x.v, x.s]) },
+      { t: T('Biggest payments', 'أكبر المدفوعات'), h: [T('Date', 'التاريخ'), T('Description', 'الوصف'), T('Amount', 'المبلغ')], f: ['d', 's', 'n'], r: topO.map((x) => [x.d, x.t, x.o]) },
+      { t: T('Biggest deposits', 'أكبر الإيداعات'), h: [T('Date', 'التاريخ'), T('Description', 'الوصف'), T('Amount', 'المبلغ')], f: ['d', 's', 'n'], r: topI.map((x) => [x.d, x.t, x.i]) }];
+    return `${chk}<div class="kp">${kpi(T('MONEY IN', 'الداخل'), fx(IN), tx.filter((x) => x.i).length + ' ' + T('credits', 'إيداع'), 'up')}${kpi(T('MONEY OUT', 'الطالع'), fx(OUT), tx.filter((x) => x.o).length + ' ' + T('debits', 'سحب'), 'dn')}${kpi(T('NET', 'الصافي'), fx(IN - OUT), first ? fDt(first) + ' – ' + fDt(last) : '', IN - OUT >= 0 ? 'up' : 'dn')}${bal.length ? kpi(T('CLOSING BALANCE', 'الرصيد الأخير'), fx(bal[bal.length - 1].b), T('lowest ', 'أقل رصيد ') + fx(Math.min(...bal.map((x) => x.b)))) : ''}</div>
       ${bal.length > 1 ? `<h3 style="margin:6px 0">📈 ${T('Balance', 'الرصيد')}</h3>${line(bal.map((x, i) => ({ x: x.d + i, y: x.b })))}` : ''}
       <h3 style="margin:10px 0 6px">🗓 ${T('By month', 'بالشهر')}</h3><table><tr><th>${T('Month', 'الشهر')}</th><th class="n">${T('In', 'داخل')}</th><th class="n">${T('Out', 'طالع')}</th><th class="n">${T('Net', 'الصافي')}</th><th class="n">${T('Moves', 'الحركات')}</th></tr>${months.map((m) => `<tr><td>${m.m}</td><td class="n up">${fx(m.i)}</td><td class="n dn">${fx(m.o)}</td><td class="n ${m.i - m.o >= 0 ? 'up' : 'dn'}">${fx(m.i - m.o)}</td><td class="n">${m.n}</td></tr>`).join('')}</table>
       <div class="grid2" style="margin-top:12px"><div><h3 style="margin:0 0 6px">💸 ${T('Where the money went', 'وين راحت الفلوس')}</h3>${bars(topG)}</div><div><h3 style="margin:0 0 6px">🔝 ${T('Biggest payments', 'أكبر المدفوعات')}</h3><table>${topO.map((x) => `<tr><td>${fDt(x.d)}</td><td title="${esc(x.t)}">${esc(x.t.slice(0, 40))}</td><td class="n dn">${fx(x.o)}</td></tr>`).join('')}</table>
@@ -224,6 +259,9 @@
     const ch = (a, b) => (a != null && b ? (a - b) / Math.abs(b) : null), two = nc.length >= 2;
     const lines = ROWS.filter((r) => r[li] && nc.some((i) => num(r[i]) != null)).map((r) => ({ n: r[li], v: nc.map((i) => num(r[i])) }));
     SUM = `Financial statements, periods: ${nc.map((i) => HEAD[i]).join(', ')}.\nKey lines: ${FIN.filter(([k]) => val[k]).map(([k, , n]) => `${n}: ${val[k].map((v) => fx(v, 0)).join(' / ')}`).join('; ')}\nRatios: ${RN.map(([k, n, p]) => `${n}: ${ratios.map((r) => (p ? pc(r[k]) : fx(r[k], 2))).join(' / ')}`).join('; ')}\nBiggest changes: ${two ? lines.map((l) => ({ n: l.n, c: ch(l.v[0], l.v[1]) })).filter((x) => x.c != null && isFinite(x.c)).sort((a, b) => Math.abs(b.c) - Math.abs(a.c)).slice(0, 8).map((x) => `${x.n} ${pc(x.c)}`).join('; ') : ''}`;
+    const PH = nc.map((i) => HEAD[i]);
+    XL = [{ t: T('Financial ratios', 'النسب المالية'), h: [T('Ratio', 'النسبة'), ...PH], f: ['s', ...nc.map(() => 'n')], r: RN.map(([k, n, p]) => [n, ...ratios.map((r) => (r[k] == null ? '' : p ? { p: r[k] } : Math.round(r[k] * 100) / 100))]) },
+      { t: T('All lines', 'كل البنود'), h: [T('Line', 'البند'), ...PH, ...(two ? [T('Change', 'التغيّر')] : [])], f: ['s', ...nc.map(() => 'n'), ...(two ? ['p'] : [])], r: lines.map((l) => [l.n, ...l.v.map((v) => (v == null ? '' : v)), ...(two ? [ch(l.v[0], l.v[1]) ?? ''] : [])]) }];
     return `<div class="kp">${FIN.filter(([k]) => ['rev', 'np', 'ta', 'eq'].includes(k) && val[k]).map(([k, , n]) => kpi(n.toUpperCase(), fx(val[k][0], 0), two && val[k][1] != null ? `${HEAD[nc[1]]}: ${fx(val[k][1], 0)} · <span class="${ch(val[k][0], val[k][1]) >= 0 ? 'up' : 'dn'}">${pc(ch(val[k][0], val[k][1]))}</span>` : HEAD[nc[0]])).join('')}</div>
       ${RN.length ? `<h3 style="margin:6px 0">📐 ${T('Financial ratios', 'النسب المالية')}</h3><table><tr><th>${T('Ratio', 'النسبة')}</th>${nc.map((i) => `<th class="n">${esc(HEAD[i])}</th>`).join('')}</tr>${RN.map(([k, n, p]) => `<tr><td>${n}</td>${ratios.map((r) => `<td class="n">${p ? pc(r[k]) : fx(r[k], 2)}</td>`).join('')}</tr>`).join('')}</table>` : `<p class="note">${T('I could not find the main lines (revenue, net profit, total assets…). Check the line names column.', 'ما لقيت البنود الرئيسية (الإيرادات، صافي الربح، إجمالي الأصول…). تأكد من عمود أسماء البنود.')}</p>`}
       <h3 style="margin:12px 0 6px">📋 ${T('All lines', 'كل البنود')}${two ? ' · ' + T('change', 'التغيّر') : ''}</h3><div class="wrap" style="max-height:420px"><table><tr><th>${T('Line', 'البند')}</th>${nc.map((i) => `<th class="n">${esc(HEAD[i])}</th>`).join('')}${two ? `<th class="n">${T('Change', 'التغيّر')}</th>` : ''}</tr>${lines.map((l) => { const c = two ? ch(l.v[0], l.v[1]) : null; return `<tr><td>${esc(l.n)}</td>${l.v.map((v) => `<td class="n">${fx(v, 0)}</td>`).join('')}${two ? `<td class="n ${c > 0 ? 'up' : c < 0 ? 'dn' : 'mu'}">${pc(c)}</td>` : ''}</tr>`; }).join('')}</table></div>
@@ -241,6 +279,9 @@
     let mon = []; if (di >= 0) { const m = {}; for (const r of ROWS) { const d = dt(r[di]), v = num(r[G.v]); if (d == null || v == null) continue; const key = ym(d); (m[key] = m[key] || { m: key, t: d, v: 0, n: 0 }).v += v; m[key].n++; } mon = Object.values(m).sort((a, b) => a.t - b.t); }
     const top = grp[0], low = grp[grp.length - 1], vd = stats.find((s) => s.i === G.v).d;
     SUM = `${k === 'branch' ? 'Branch / currency report' : 'Table'} "${NAME}". ${ROWS.length} rows. Value column: ${HEAD[G.v]}${G.g >= 0 ? `, grouped by ${HEAD[G.g]}` : ''}.\nColumn totals: ${stats.map((s) => `${HEAD[s.i]} sum ${fx(s.s, 0)} avg ${fx(s.avg, 2)}`).join('; ')}\n${grp.length ? `By ${HEAD[G.g]} (${grp.length}): ${grp.slice(0, 15).map((x) => `${x.n} ${fx(x.v, 0)} (${pc(x.s)})`).join('; ')}` : ''}${mon.length ? `\nBy month: ${mon.map((m) => `${m.m} ${fx(m.v, 0)}`).join('; ')}` : ''}`;
+    XL = [{ t: T('Number columns', 'أعمدة الأرقام'), h: [T('Column', 'العمود'), T('Total', 'المجموع'), T('Average', 'المتوسط'), T('Lowest', 'الأقل'), T('Highest', 'الأعلى'), T('Count', 'العدد')], f: ['s', 'n', 'n', 'n', 'n', 'i'], r: stats.map((s) => [HEAD[s.i], s.s, s.avg ?? '', s.mn ?? '', s.mx ?? '', s.n]) },
+      ...(grp.length ? [{ t: T('Ranking by ', 'الترتيب حسب ') + HEAD[G.g] + ' · ' + HEAD[G.v], h: [HEAD[G.g], HEAD[G.v], T('Share', 'النسبة')], f: ['s', vd ? 'n' : 'i', 'p'], r: grp.map((x) => [x.n, x.v, x.s ?? '']) }] : []),
+      ...(mon.length ? [{ t: T('By month', 'بالشهر') + ' · ' + HEAD[G.v], h: [T('Month', 'الشهر'), HEAD[G.v], T('Rows', 'السطور')], f: ['s', vd ? 'n' : 'i', 'i'], r: mon.map((m) => [m.m, m.v, m.n]) }] : [])];
     return `<div class="row" style="margin-bottom:10px">${tc.length ? `<span class="note" style="margin:0">${T('Group by', 'جمّع حسب')}</span><select class="inp" data-g>${tc.map((i) => `<option value="${i}"${i === G.g ? ' selected' : ''}>${esc(HEAD[i])}</option>`).join('')}</select>` : ''}<span class="note" style="margin:0">${T('Value', 'القيمة')}</span><select class="inp" data-v>${nc.map((i) => `<option value="${i}"${i === G.v ? ' selected' : ''}>${esc(HEAD[i])}</option>`).join('')}</select></div>
       <div class="kp">${kpi(T('TOTAL', 'المجموع') + ' · ' + esc(HEAD[G.v]), fx(stats.find((s) => s.i === G.v).s, vd), stats.find((s) => s.i === G.v).n + ' ' + T('values', 'قيمة'))}${grp.length ? kpi(T('GROUPS', 'المجموعات'), grp.length, esc(HEAD[G.g])) + kpi(T('HIGHEST', 'الأعلى'), esc(top.n), fx(top.v) + ' · ' + pc(top.s), 'up') + kpi(T('LOWEST', 'الأقل'), esc(low.n), fx(low.v) + ' · ' + pc(low.s), 'dn') : ''}</div>
       ${grp.length ? `<h3 style="margin:6px 0">🏆 ${T('Ranking by', 'الترتيب حسب')} ${esc(HEAD[G.g])}</h3>${bars(grp.slice(0, 25), vd)}${grp.length > 25 ? `<p class="note">+${grp.length - 25}</p>` : ''}` : ''}
@@ -259,16 +300,33 @@
     return new Blob([...parts, ...cen, new Uint8Array(e.buffer)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }); }
   const xe = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '');
   const cref = (i) => { let s = ''; i++; while (i) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; };
-  const sheet = (rows, rtl) => `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"${rtl ? ' rightToLeft="1"' : ''}><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetData>${rows.map((r, ri) => `<row r="${ri + 1}">${r.map((v, ci) => (v == null || v === '' ? '' : typeof v === 'number' ? `<c r="${cref(ci)}${ri + 1}"${ri === 0 ? ' s="1"' : ''}><v>${v}</v></c>` : `<c r="${cref(ci)}${ri + 1}" t="inlineStr"${ri === 0 ? ' s="1"' : ''}><is><t xml:space="preserve">${xe(v)}</t></is></c>`)).join('')}</row>`).join('')}</sheetData></worksheet>`;
+  // cells: { v, s } — s = style: 0 text, 1 header, 2 number 0.000, 3 whole number, 4 percent, 5 date, 6 title
+  const XS = (ms) => ms / 864e5 + 25569;   // Excel date number
+  function sheet(rows, o) { const W = [];
+    const cx = (c, ri, ci) => { if (c == null || c.v === '' || c.v == null) return ''; const r = `${cref(ci)}${ri + 1}`; const len = c.s === 5 ? 9 : c.s >= 2 && c.s <= 4 ? fx(c.v, c.s === 2 ? 3 : 0).length + 2 : String(c.v).length; if (c.s !== 6) W[ci] = Math.max(W[ci] || 0, Math.min(55, len + 2));
+      return typeof c.v === 'number' ? `<c r="${r}" s="${c.s || 0}"><v>${c.v}</v></c>` : `<c r="${r}" s="${c.s || 0}" t="inlineStr"><is><t xml:space="preserve">${xe(c.v)}</t></is></c>`; };
+    const body = rows.map((r, ri) => `<row r="${ri + 1}">${r.map((c, ci) => cx(c, ri, ci)).join('')}</row>`).join(''), nc = Math.max(1, ...rows.map((r) => r.length));
+    const cols = `<cols>${[...Array(nc)].map((_, i) => `<col min="${i + 1}" max="${i + 1}" width="${Math.max(9, W[i] || 9)}" customWidth="1"/>`).join('')}</cols>`;
+    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><dimension ref="A1:${cref(nc - 1)}${Math.max(1, rows.length)}"/><sheetViews><sheetView workbookViewId="0"${o.rtl ? ' rightToLeft="1"' : ''}>${o.freeze ? '<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A2" sqref="A2"/>' : ''}</sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/>${cols}<sheetData>${body}</sheetData>${o.filter && rows.length > 1 ? `<autoFilter ref="A1:${cref(nc - 1)}${rows.length}"/>` : ''}<pageMargins left="0.5" right="0.5" top="0.75" bottom="0.75" header="0.3" footer="0.3"/></worksheet>`; }
+  const STYLES = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="3"><numFmt numFmtId="164" formatCode="#,##0.000"/><numFmt numFmtId="165" formatCode="dd/mm/yy"/><numFmt numFmtId="166" formatCode="0.0%"/></numFmts>'
+    + '<fonts count="3"><font><sz val="11"/><color theme="1"/><name val="Calibri"/><family val="2"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/><family val="2"/></font><font><b/><sz val="13"/><color rgb="FF0C1D55"/><name val="Calibri"/><family val="2"/></font></fonts>'
+    + '<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF0C1D55"/><bgColor indexed="64"/></patternFill></fill></fills>'
+    + '<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left/><right/><top/><bottom style="thin"><color rgb="FFD5DDEC"/></bottom><diagonal/></border></borders>'
+    + '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
+    + '<cellXfs count="7"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="3" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="166" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs>'
+    + '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles><dxfs count="0"/><tableStyles count="0" defaultTableStyle="TableStyleMedium2" defaultPivotStyle="PivotStyleLight16"/></styleSheet>';
   function xlsx() {
-    const data = [HEAD, ...ROWS.map((r) => r.map((c, i) => (TYPES[i] === 'num' ? num(c) ?? c : TYPES[i] === 'date' && dt(c) != null ? fDt(dt(c)) : c)))];
-    const anl = [[T('Analysis', 'التحليل'), NAME], ...SUM.split('\n').map((l) => [l])], rtl = AR;
-    const files = [['[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'],
-      ['_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
-      ['xl/workbook.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Data" sheetId="1" r:id="rId1"/><sheet name="Analysis" sheetId="2" r:id="rId2"/></sheets></workbook>`],
+    const fmt = TYPES.map((ty, i) => (ty === 'num' ? (ROWS.every((r) => { const v = num(r[i]); return v == null || Number.isInteger(v); }) ? 3 : 2) : ty === 'date' ? 5 : 0));
+    const data = [HEAD.map((h) => ({ v: h, s: 1 })), ...ROWS.map((r) => r.map((c, i) => { if (TYPES[i] === 'num') { const v = num(c); return v != null ? { v, s: fmt[i] } : { v: c, s: 0 }; } if (TYPES[i] === 'date') { const d = dt(c); return d != null ? { v: XS(d), s: 5 } : { v: c, s: 0 }; } return { v: c, s: 0 }; }))];
+    const SF = { s: 0, n: 2, i: 3, p: 4, d: 5 }, an = [[{ v: (NAME || 'PDF') + ' · ' + T('analysis', 'التحليل'), s: 6 }]];
+    for (const sec of XL) { if (!sec.r.length) continue; an.push([], [{ v: sec.t, s: 6 }], sec.h.map((h) => ({ v: h, s: 1 })));
+      for (const r of sec.r) an.push(r.map((v, i) => { const f = sec.f[i] || 's'; if (v && typeof v === 'object' && 'p' in v) return { v: v.p, s: 4 }; if (v === '' || v == null) return null; if (f === 'd') return { v: XS(v), s: 5 }; return typeof v === 'number' ? { v, s: SF[f] ?? 2 } : { v, s: 0 }; })); }
+    const files = [['[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/></Types>'],
+      ['_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/extended-properties" Target="docProps/app.xml"/></Relationships>'],
+      ['docProps/app.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties"><Application>Microsoft Excel</Application></Properties>'],
+      ['xl/workbook.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><bookViews><workbookView xWindow="0" yWindow="0" windowWidth="16000" windowHeight="9000"/></bookViews><sheets><sheet name="${T('Data', 'البيانات')}" sheetId="1" r:id="rId1"/><sheet name="${T('Analysis', 'التحليل')}" sheetId="2" r:id="rId2"/></sheets>${data.length > 1 ? `<definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">'${T('Data', 'البيانات')}'!$A$1:$${cref(HEAD.length - 1)}$${data.length}</definedName></definedNames>` : ''}</workbook>`],
       ['xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
-      ['xl/styles.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="2"><xf/><xf fontId="1" applyFont="1"/></cellXfs></styleSheet>'],
-      ['xl/worksheets/sheet1.xml', sheet(data, rtl)], ['xl/worksheets/sheet2.xml', sheet(anl, rtl)]];
+      ['xl/styles.xml', STYLES], ['xl/worksheets/sheet1.xml', sheet(data, { rtl: AR, freeze: true, filter: true })], ['xl/worksheets/sheet2.xml', sheet(an, { rtl: AR })]];
     const a = document.createElement('a'); a.href = URL.createObjectURL(zip(files)); a.download = (NAME || 'pdf').replace(/[\\/:*?"<>|]/g, '_') + '.xlsx'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
   }
 
