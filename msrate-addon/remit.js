@@ -49,16 +49,16 @@ function notesOf(rows0, prev0, hist0) {
 
 // 🤖 Cloudflare Workers AI (the site's free AI binding): try each model in turn
 const VISION = ['@cf/meta/llama-4-scout-17b-16e-instruct', '@cf/mistralai/mistral-small-3.1-24b-instruct', '@cf/google/gemma-3-12b-it'];
-const TEXT = ['@cf/meta/llama-4-scout-17b-16e-instruct', '@cf/meta/llama-3.3-70b-instruct-fp8-fast', '@cf/mistralai/mistral-small-3.1-24b-instruct'];
+export const TEXT = ['@cf/meta/llama-4-scout-17b-16e-instruct', '@cf/meta/llama-3.3-70b-instruct-fp8-fast', '@cf/mistralai/mistral-small-3.1-24b-instruct'];
 const outText = (r) => { const x = r && (r.response ?? r.result?.response ?? r.choices?.[0]?.message?.content); return typeof x === 'string' ? x : x ? JSON.stringify(x) : ''; };
-async function aiRun(env, models, input) {
+export async function aiRun(env, models, input) {
   if (!env.AI || !env.AI.run) throw new Error('AI is not available on this site (no Workers AI binding)');
   const errs = []; for (const m of models) { try { const r = await env.AI.run(m, input); const s = outText(r).trim(); if (s) return { text: s, model: m }; errs.push(m.split('/').pop() + ': empty'); } catch (e) { errs.push(m.split('/').pop() + ': ' + String(e && e.message || e).slice(0, 120)); } }
   throw new Error('AI failed — ' + errs.join(' · '));
 }
 const jsonIn = (s) => { const a = s.indexOf('{'), b = s.lastIndexOf('}'); if (a < 0 || b < a) return null; try { return JSON.parse(s.slice(a, b + 1)); } catch (e) { return null; } };
 // a daily cap, so the free AI allowance is not used up by mistake
-async function aiQuota(env, co) { const k = `x:rem:aiq:${co}:${kwDay()}`, n = +(await kvGet(env, k)) || 0; if (n >= 80) return false; await kvPut(env, k, String(n + 1)); return true; }
+export async function aiQuota(env, co) { const k = `x:rem:aiq:${co}:${kwDay()}`, n = +(await kvGet(env, k)) || 0; if (n >= 80) return false; await kvPut(env, k, String(n + 1)); return true; }
 const csvOf = (d, rows) => rows.map((r) => [d, r.n, r.tr, Math.round(r.lcy), r3(r.comm), r3(r.exv), r3(r.inc)].join(',')).join('\n');
 
 // 🎯 targets per month (income per branch); a month with none uses the latest earlier month's

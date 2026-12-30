@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PDF to Excel — MS Rate</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Cairo,Tahoma,sans-serif;color:#13234a}
+  main{max-width:1180px;margin:0 auto;padding:26px 22px 60px}
+  .hero{background:linear-gradient(135deg,#0a1a4f 0%,#16348f 60%,#1f47b8 100%);border-radius:20px;padding:18px 20px;margin-bottom:14px;box-shadow:0 14px 34px rgba(5,20,60,.28);color:#fff}
+  .eyebrow{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:800;letter-spacing:2px;color:#a9bcdc}
+  .eyebrow::before{content:"";width:22px;height:3px;border-radius:2px;background:#f7c21e}
+  h1{font-size:27px;font-weight:800;margin:6px 0 4px} .sub{font-size:14px;margin:0;color:#dbe4f5}
+  .card{background:#fff;border-radius:16px;box-shadow:0 10px 30px rgba(5,20,60,.22);padding:16px 18px;margin-bottom:14px}
+  .card h2{margin:0 0 10px;font-size:16px;font-weight:900;display:flex;align-items:center;gap:8px;flex-wrap:wrap} .sp{flex:1}
+  .btn{height:36px;border-radius:10px;border:0;font:inherit;font-weight:800;font-size:13.5px;padding:0 14px;cursor:pointer;background:#eef2fb;color:#1d3a9a;display:inline-flex;align-items:center;gap:6px;text-decoration:none}
+  .btn.p{background:#0c1d55;color:#fff} .btn.y{background:#f7c21e;color:#13234a} .btn.s{height:30px;font-size:12.5px;padding:0 10px} .btn.r{background:#fee2e2;color:#b91c1c} .btn.on{background:#16a34a;color:#fff} .btn:disabled{opacity:.5;cursor:default}
+  .drop{display:block;border:2.5px dashed #b9c7e6;border-radius:16px;padding:28px;text-align:center;cursor:pointer;background:#f8faff} .drop.over{border-color:#1d3a9a;background:#eef2ff}
+  .drop b{font-size:18px;display:block} .drop small{color:#64748b;font-weight:700}
+  table{width:100%;border-collapse:collapse;font-size:13px} th{font-size:11.5px;color:#fff;background:#0c1d55;font-weight:800;text-align:start;padding:8px 6px;white-space:nowrap}
+  td{padding:6px;border-bottom:1px solid #eef2fb;font-weight:700;white-space:nowrap;max-width:280px;overflow:hidden;text-overflow:ellipsis} td.n,th.n{text-align:end;font-variant-numeric:tabular-nums} tr.hd td{background:#fef9c3}
+  .wrap{overflow:auto;max-height:520px;border:1px solid #eef2fb;border-radius:10px}
+  .colh input{width:120px;height:28px;border:1px solid #c9d4ea;border-radius:7px;padding:0 6px;font:800 12px Cairo,Tahoma,sans-serif;color:#13234a}
+  .colh select{height:26px;border:1px solid #c9d4ea;border-radius:7px;font:700 11.5px Cairo,Tahoma,sans-serif;margin-top:3px}
+  .colh th{background:#eef2fb;color:#13234a;vertical-align:top}
+  .x{border:0;background:none;color:#dc2626;font-weight:900;cursor:pointer;font-size:14px}
+  .kp{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin-bottom:12px}
+  .k{background:#f8faff;border:1px solid #e6ebf5;border-radius:14px;padding:10px 12px} .k h4{margin:0;font-size:11.5px;color:#64748b;font-weight:800} .k b{font-size:21px;font-weight:900;display:block} .k span{font-size:12px;color:#64748b;font-weight:700}
+  .up{color:#16a34a} .dn{color:#dc2626} .mu{color:#94a3b8}
+  .seg{display:inline-flex;background:#eef2fb;border-radius:12px;padding:3px;gap:3px;flex-wrap:wrap} .seg button{border:0;background:none;font:inherit;font-weight:800;font-size:13px;padding:6px 12px;border-radius:9px;cursor:pointer;color:#1d3a9a} .seg button.on{background:#0c1d55;color:#fff}
+  select.inp,input.inp{height:36px;border:1.5px solid #d5ddec;border-radius:10px;padding:0 10px;font:700 13.5px Cairo,Tahoma,sans-serif;color:#13234a;background:#fff}
+  .note{font-size:12.5px;color:#64748b;font-weight:700;margin:8px 2px 0}
+  .ai{background:#f5f3ff;border:1px solid #ddd6fe;border-radius:14px;padding:12px 14px;white-space:pre-wrap;font-weight:700;font-size:14px;line-height:1.7}
+  .bar{display:flex;align-items:center;gap:8px} .bar i{display:block;height:10px;border-radius:0 4px 4px 0;background:#2f5bd3}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px} @media (max-width:800px){.grid2{grid-template-columns:1fr} main{padding:18px 12px 60px}}
+  .busy{position:fixed;inset:0;background:rgba(5,15,45,.45);display:flex;align-items:center;justify-content:center;z-index:50;color:#fff;font-weight:900;font-size:18px}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <div class="hero"><div class="eyebrow" id="eb">FINANCE</div><h1 id="h1"></h1><p class="sub" id="sub"></p></div>
+  <div class="card" id="up"></div>
+  <div class="card" id="ed" hidden></div>
+  <div class="card" id="an" hidden></div>
+  <div class="card" id="sv"></div>
+</main>
+<div class="busy" id="busy" hidden></div>
+<script src="/pdfjs/pdf.min.js"></script>
+<script>
+(() => {
+  const AR = (localStorage.getItem('msr-lang') || '') === 'ar'; if (AR) document.documentElement.dir = 'rtl';
+  const T = (en, ar) => (AR ? ar : en), $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const p2 = (n) => String(n).padStart(2, '0'), fD = (ms) => { const d = new Date(ms + 3 * 3600e3); return `${p2(d.getUTCDate())}/${p2(d.getUTCMonth() + 1)}/${String(d.getUTCFullYear()).slice(2)}`; };
+  const fx = (v, d = 3) => (v == null || !isFinite(v) ? '—' : Number(v).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }));
+  const pc = (v) => (v == null || !isFinite(v) ? '—' : (v * 100).toFixed(1) + '%');
+  const api = async (q, b) => { const r = await fetch('/api/x/finpdf' + (q || ''), b ? { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) } : { credentials: 'same-origin', cache: 'no-store' }); const j = await r.json().catch(() => ({})); if (r.status === 401) { location.href = '/?next=finpdf.html'; throw new Error('Sign in'); } if (!r.ok) throw new Error(j.error || 'Error'); return j; };
+  const busy = (m) => { $('busy').hidden = !m; $('busy').textContent = m || ''; };
+  $('eb').textContent = T('FINANCE', 'المالية'); $('h1').textContent = T('PDF to Excel · analysis', 'PDF إلى Excel · تحليل مالي');
+  $('sub').textContent = T('Upload a PDF (bank statement, financial statements, branch report or any table). The file is read on your device, you fix the table, download Excel and see the analysis.', 'ارفع ملف PDF (كشف حساب، قوائم مالية، تقرير فروع، أو أي جدول). الملف ينقرأ على جهازك، تعدّل الجدول، تنزّل Excel وتشوف التحليل.');
+
+  // ---------- numbers & dates ----------
+  const AD = { '٠': '0', '١': '1', '٢': '2', '٣': '3', '٤': '4', '٥': '5', '٦': '6', '٧': '7', '٨': '8', '٩': '9', '٫': '.', '٬': ',', '۰': '0', '۱': '1', '۲': '2', '۳': '3', '۴': '4', '۵': '5', '۶': '6', '۷': '7', '۸': '8', '۹': '9' };
+  const norm = (s) => String(s == null ? '' : s).replace(/[٠-٩۰-۹٫٬]/g, (c) => AD[c]).trim();
+  function num(s) { let t = norm(s); if (!t) return null; let neg = false;
+    if (/^\(.*\)$/.test(t)) { neg = true; t = t.slice(1, -1); } if (/-$/.test(t)) { neg = true; t = t.slice(0, -1); } if (/\s*(DR|Dr|مدين)$/.test(t)) { neg = true; t = t.replace(/\s*(DR|Dr|مدين)$/, ''); } t = t.replace(/\s*(CR|Cr|دائن)$/, '');
+    t = t.replace(/^(KWD|KD|USD|د\.ك|دك|\$)\s*/i, '').replace(/\s*(KWD|KD|USD|د\.ك|دك)$/i, '');
+    if (/^-/.test(t)) { neg = !neg; t = t.slice(1); } t = t.replace(/\s/g, '');
+    if (!/^\d{1,3}(,\d{3})*(\.\d+)?$|^\d+(\.\d+)?$|^\.\d+$/.test(t)) return null; const v = parseFloat(t.replace(/,/g, '')); return isFinite(v) ? (neg ? -v : v) : null; }
+  const MON = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12, يناير: 1, فبراير: 2, مارس: 3, أبريل: 4, ابريل: 4, مايو: 5, يونيو: 6, يوليو: 7, أغسطس: 8, اغسطس: 8, سبتمبر: 9, أكتوبر: 10, اكتوبر: 10, نوفمبر: 11, ديسمبر: 12 };
+  function dt(s) { const t = norm(s); let m, y, mo, d;
+    if ((m = t.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})$/))) { d = +m[1]; mo = +m[2]; y = +m[3]; }
+    else if ((m = t.match(/^(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})$/))) { y = +m[1]; mo = +m[2]; d = +m[3]; }
+    else if ((m = t.match(/^(\d{1,2})[\s\-\/]([A-Za-z\u0600-\u06ff]{3,9})[\s\-\/,]*(\d{2,4})$/))) { d = +m[1]; mo = MON[m[2].toLowerCase().slice(0, 3)] || MON[m[2]]; y = +m[3]; }
+    else return null; if (y < 100) y += 2000; if (!mo || mo > 12 || !d || d > 31 || y < 1990 || y > 2100) return null; return Date.UTC(y, mo - 1, d); }
+  const fDt = (ms) => { const d = new Date(ms); return `${p2(d.getUTCDate())}/${p2(d.getUTCMonth() + 1)}/${String(d.getUTCFullYear()).slice(2)}`; }, ym = (ms) => { const d = new Date(ms); return `${p2(d.getUTCMonth() + 1)}/${String(d.getUTCFullYear()).slice(2)}`; };
+
+  // ---------- state ----------
+  let NAME = '', ID = '', HEAD = [], TYPES = [], ROWS = [], RAW = [], KIND = 'auto', AION = localStorage.getItem('kx-fp-ai') === '1', SAVED = [];
+
+  // ---------- 1) read the PDF ----------
+  function drawUp() {
+    $('up').innerHTML = `<h2>📄 ${T('1 · Upload the PDF', '1 · ارفع ملف PDF')}</h2>
+      <label class="drop" id="dz"><input type="file" id="fi" accept="application/pdf,.pdf" hidden><b>⬆ ${T('Choose or drop a PDF here', 'اختر الملف أو اسحبه هنا')}</b><small>${T('Works with PDFs that have text (made by a system or bank). A scanned photo has no text to read.', 'يشتغل مع ملفات PDF اللي فيها نص (من سيستم أو بنك). الصورة الممسوحة ما فيها نص ينقرأ.')}</small></label>
+      <div class="row" style="margin-top:10px"><span class="note" style="margin:0">${T('Pages', 'الصفحات')}</span><input class="inp" id="pg" placeholder="${T('all  (e.g. 1-3, 5)', 'الكل  (مثلاً 1-3، 5)')}" style="width:170px"></div>`;
+    const dz = $('dz'); ['dragover', 'dragenter'].forEach((e) => dz.addEventListener(e, (x) => { x.preventDefault(); dz.classList.add('over'); })); ['dragleave', 'drop'].forEach((e) => dz.addEventListener(e, () => dz.classList.remove('over')));
+    dz.addEventListener('drop', (e) => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) readPdf(f); }); $('fi').onchange = () => { const f = $('fi').files[0]; if (f) readPdf(f); };
+  }
+  const pagesOf = (s, n) => { s = norm(s); if (!s) return [...Array(n)].map((_, i) => i + 1); const o = new Set(); for (const part of s.split(/[,،\s]+/)) { const m = part.match(/^(\d+)(?:-(\d+))?$/); if (!m) continue; for (let i = +m[1]; i <= Math.min(n, +(m[2] || m[1])); i++) if (i >= 1) o.add(i); } return [...o].sort((a, b) => a - b); };
+  async function readPdf(file) {
+    if (!window.pdfjsLib) return alert(T('The PDF reader did not load. Refresh the page.', 'قارئ PDF ما اشتغل. حدّث الصفحة.'));
+    if (file.size > 40 * 1024 * 1024) return alert(T('The file is over 40 MB.', 'الملف أكبر من 40 ميغا.'));
+    busy(T('Reading the PDF…', 'جاري قراءة الملف…'));
+    try { pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdfjs/pdf.worker.min.js';
+      const doc = await pdfjsLib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise, pages = pagesOf($('pg').value, doc.numPages); let lines = [], chars = 0;
+      for (const n of pages) { busy(T(`Reading page ${n} of ${doc.numPages}…`, `جاري قراءة صفحة ${n} من ${doc.numPages}…`)); const pg = await doc.getPage(n), tc = await pg.getTextContent();
+        const items = tc.items.filter((i) => i.str && i.str.trim()).map((i) => ({ s: i.str, x: i.transform[4], y: i.transform[5], w: i.width || i.str.length * Math.abs(i.transform[0]) * 0.5, h: Math.abs(i.transform[3]) || Math.abs(i.transform[0]) || 10, rtl: i.dir === 'rtl' || /[\u0600-\u06ff]/.test(i.str) }));
+        chars += items.reduce((a, i) => a + i.s.length, 0); lines = lines.concat(toLines(items)); }
+      if (chars < 20) throw new Error(T('No text found in this PDF. It looks like a scanned image.', 'ما لقيت نص في الملف. يبدو إنه صورة ممسوحة.'));
+      RAW = toTable(lines); NAME = file.name.replace(/\.pdf$/i, ''); ID = ''; setTable(RAW); }
+    catch (e) { alert(e.message || String(e)); } busy('');
+  }
+  // group items into lines, and close items into cells
+  function toLines(items) {
+    items.sort((a, b) => b.y - a.y || a.x - b.x); const L = [];
+    for (const it of items) { const l = L.find((x) => Math.abs(x.y - it.y) <= Math.max(2, Math.min(x.h, it.h) * 0.45)); if (l) { l.items.push(it); l.h = Math.max(l.h, it.h); } else L.push({ y: it.y, h: it.h, items: [it] }); }
+    return L.map((l) => { const its = l.items.sort((a, b) => a.x - b.x), cells = [];
+      for (const it of its) { const c = cells[cells.length - 1]; if (c && it.x - (c.x1) < Math.max(3, it.h * 0.3)) { c.parts.push(it); c.x1 = Math.max(c.x1, it.x + it.w); } else cells.push({ x0: it.x, x1: it.x + it.w, parts: [it] }); }
+      const join = (ps) => { const rtl = ps.filter((p) => p.rtl).length > ps.length / 2; let s = ''; ps.forEach((p, i) => { if (i) { const g = p.x - (ps[i - 1].x + ps[i - 1].w); if (g > p.h * 0.15) s += rtl ? '\u0001' : ' '; } s += rtl ? '\u0002' + p.s : p.s; });
+        if (rtl) s = s.split('\u0001').reverse().map((w) => w.split('\u0002').filter(Boolean).reverse().join('')).join(' ');   // words right to left, glyphs right to left
+        return s.normalize('NFKC').replace(/\s+/g, ' ').trim(); };
+      return cells.map((c) => ({ x0: c.x0, x1: c.x1, s: join(c.parts) })); }).filter((l) => l.length);
+  }
+  // columns = vertical white gaps shared by the table lines
+  function toTable(lines) {
+    const multi = lines.filter((l) => l.length >= 2); if (!multi.length) return lines.map((l) => [l.map((c) => c.s).join(' ')]);
+    const lo = Math.min(...multi.flatMap((l) => l.map((c) => c.x0))), hi = Math.max(...multi.flatMap((l) => l.map((c) => c.x1))), W = Math.ceil(hi - lo) + 2, cov = new Uint16Array(W);
+    for (const l of multi) for (const c of l) for (let x = Math.floor(c.x0 - lo); x < Math.ceil(c.x1 - lo); x++) if (x >= 0 && x < W) cov[x]++;
+    const lim = Math.max(0, Math.floor(multi.length * 0.04)), cuts = []; let st = -1;
+    for (let x = 0; x < W; x++) { if (cov[x] <= lim) { if (st < 0) st = x; } else if (st >= 0) { if (x - st >= 4 && st > 0) cuts.push(lo + (st + x) / 2); st = -1; } }
+    const colOf = (c) => { const m = (c.x0 + c.x1) / 2; let i = 0; while (i < cuts.length && m > cuts[i]) i++; return i; }, N = cuts.length + 1;
+    let rows = lines.map((l) => { const r = Array(N).fill(''); for (const c of l) { const i = colOf(c); r[i] = r[i] ? r[i] + ' ' + c.s : c.s; } return r; });
+    const used = [...Array(N).keys()].filter((i) => rows.filter((r) => r[i]).length >= Math.max(1, rows.length * 0.02)); rows = rows.map((r) => used.map((i) => r[i]));
+    if (AR || rows.flat().filter((s) => /[\u0600-\u06ff]/.test(s)).length > rows.flat().filter(Boolean).length * 0.3) rows = rows.map((r) => r.slice().reverse());   // Arabic tables read right to left
+    return rows.filter((r) => r.some(Boolean));
+  }
+  const guessType = (i) => { const v = ROWS.map((r) => r[i]).filter((s) => s && s.trim()); if (!v.length) return 'text'; const nd = v.filter((s) => dt(s) != null).length, nn = v.filter((s) => num(s) != null).length; return nd >= v.length * 0.6 ? 'date' : nn >= v.length * 0.6 ? 'num' : 'text'; };
+  function setTable(rows, head, types) {
+    ROWS = rows.map((r) => r.slice()); const N = Math.max(...ROWS.map((r) => r.length), 1); ROWS = ROWS.map((r) => [...r, ...Array(N - r.length).fill('')]);
+    if (head) { HEAD = head.slice(); TYPES = types.slice(); }
+    else { const hi = ROWS.findIndex((r) => r.filter(Boolean).length >= Math.max(2, N * 0.6) && r.filter((s) => s && ((num(s) == null && dt(s) == null) || /^(19|20)\d{2}$/.test(norm(s)))).length >= r.filter(Boolean).length * 0.8);
+      if (hi >= 0 && hi < 15) { HEAD = ROWS[hi].map((s, i) => s || T('Column ', 'عمود ') + (i + 1)); ROWS = ROWS.slice(hi + 1).filter((r) => r.join('|') !== ROWS[hi].join('|')); } else HEAD = [...Array(N)].map((_, i) => T('Column ', 'عمود ') + (i + 1));
+      TYPES = HEAD.map((_, i) => guessType(i)); }
+    drawEd(); analyse();
+  }
+
+  // ---------- 2) fix the table ----------
+  function drawEd() {
+    const ed = $('ed'); ed.hidden = false; const show = ROWS.slice(0, 400);
+    ed.innerHTML = `<h2>🧹 ${T('2 · Fix the table', '2 · رتّب الجدول')} <small class="mu">${ROWS.length} ${T('rows', 'سطر')} · ${HEAD.length} ${T('columns', 'عمود')}</small><span class="sp"></span>
+        <input class="inp" id="nm" value="${esc(NAME)}" style="width:200px" placeholder="${T('Name', 'الاسم')}"><button class="btn y" id="xl">⬇ Excel</button><button class="btn p" id="sav">💾 ${T('Save', 'حفظ')}</button></h2>
+      <div class="row" style="margin-bottom:8px"><button class="btn s" id="t1">⬆ ${T('First row is the header', 'أول سطر هو العناوين')}</button><button class="btn s" id="t2">✂ ${T('Remove repeated headers', 'احذف العناوين المكررة')}</button><button class="btn s" id="t3">🔢 ${T('Keep rows with numbers', 'خلّ السطور اللي فيها أرقام')}</button><button class="btn s" id="t4">🔗 ${T('Join broken lines', 'اجمع السطور المقطوعة')}</button><button class="btn s" id="t5">↺ ${T('Start again', 'من جديد')}</button></div>
+      <div class="wrap"><table><tr class="colh"><th></th>${HEAD.map((h, i) => `<th><div style="display:flex;gap:4px;align-items:center"><input data-h="${i}" value="${esc(h)}"><button class="x" data-dc="${i}" title="${T('Delete column', 'احذف العمود')}">✕</button>${i < HEAD.length - 1 ? `<button class="x" style="color:#1d3a9a" data-mc="${i}" title="${T('Join with next column', 'ادمجه مع اللي بعده')}">⇄</button>` : ''}</div><select data-t="${i}"><option value="text"${TYPES[i] === 'text' ? ' selected' : ''}>${T('Text', 'نص')}</option><option value="num"${TYPES[i] === 'num' ? ' selected' : ''}>${T('Number', 'رقم')}</option><option value="date"${TYPES[i] === 'date' ? ' selected' : ''}>${T('Date', 'تاريخ')}</option></select></th>`).join('')}</tr>
+        ${show.map((r, ri) => `<tr><td><button class="x" data-dr="${ri}">✕</button></td>${r.map((c, i) => `<td class="${TYPES[i] === 'num' ? 'n' : ''}${TYPES[i] === 'num' && c && num(c) == null ? ' dn' : ''}" title="${esc(c)}">${esc(c)}</td>`).join('')}</tr>`).join('')}</table></div>
+      ${ROWS.length > 400 ? `<p class="note">${T(`Showing the first 400 of ${ROWS.length} rows. Excel and the analysis use all of them.`, `يعرض أول 400 من ${ROWS.length} سطر. الـ Excel والتحليل ياخذون الكل.`)}</p>` : ''}<p class="note">${T('Red numbers = a value in a number column that is not a number. Fix the column type or delete the row.', 'الأحمر = قيمة في عمود أرقام وهي مو رقم. عدّل نوع العمود أو احذف السطر.')}</p>`;
+    const redo = () => { drawEd(); analyse(); };
+    ed.querySelectorAll('[data-h]').forEach((x) => (x.onchange = () => { HEAD[+x.dataset.h] = x.value.trim() || HEAD[+x.dataset.h]; analyse(); }));
+    ed.querySelectorAll('[data-t]').forEach((x) => (x.onchange = () => { TYPES[+x.dataset.t] = x.value; redo(); }));
+    ed.onclick = (e) => { const t = e.target.closest('[data-dc],[data-mc],[data-dr]'); if (!t) return;
+      if (t.dataset.dc != null) { const i = +t.dataset.dc; HEAD.splice(i, 1); TYPES.splice(i, 1); ROWS.forEach((r) => r.splice(i, 1)); }
+      if (t.dataset.mc != null) { const i = +t.dataset.mc; HEAD.splice(i, 2, [HEAD[i], HEAD[i + 1]].filter(Boolean).join(' ')); ROWS.forEach((r) => r.splice(i, 2, [r[i], r[i + 1]].filter(Boolean).join(' '))); TYPES.splice(i, 2, 'text'); TYPES[i] = guessType(i); }
+      if (t.dataset.dr != null) ROWS.splice(+t.dataset.dr, 1); redo(); };
+    $('nm').onchange = () => (NAME = $('nm').value.trim());
+    $('t1').onclick = () => { if (!ROWS.length) return; HEAD = ROWS[0].map((s, i) => s || T('Column ', 'عمود ') + (i + 1)); ROWS = ROWS.slice(1); TYPES = HEAD.map((_, i) => guessType(i)); redo(); };
+    $('t2').onclick = () => { const h = HEAD.join('|').toLowerCase(); ROWS = ROWS.filter((r) => r.join('|').toLowerCase() !== h && !(r.filter(Boolean).length >= 2 && r.every((c, i) => !c || c.toLowerCase() === (HEAD[i] || '').toLowerCase()))); redo(); };
+    $('t3').onclick = () => { const nc = TYPES.map((t, i) => (t === 'num' ? i : -1)).filter((i) => i >= 0); if (!nc.length) return alert(T('Set at least one column to Number first.', 'خلّ عمود واحد على الأقل نوعه رقم.')); ROWS = ROWS.filter((r) => nc.some((i) => num(r[i]) != null)); redo(); };
+    $('t4').onclick = () => { const key = TYPES.findIndex((t) => t === 'date') >= 0 ? TYPES.findIndex((t) => t === 'date') : TYPES.findIndex((t) => t === 'num'); if (key < 0) return; const o = [];
+      for (const r of ROWS) { const p = o[o.length - 1]; if (p && !r[key] && r.filter(Boolean).length && r.every((c, i) => !c || TYPES[i] === 'text')) r.forEach((c, i) => { if (c) p[i] = (p[i] ? p[i] + ' ' : '') + c; }); else o.push(r.slice()); } ROWS = o; redo(); };
+    $('t5').onclick = () => setTable(RAW);
+    $('xl').onclick = () => xlsx(); $('sav').onclick = save;
+  }
+
+  // ---------- 3) analysis ----------
+  const col = (i, f) => ROWS.map((r) => f(r[i]));
+  const find = (re, type) => HEAD.findIndex((h, i) => (!type || TYPES[i] === type) && re.test(h));
+  function detect() {
+    const di = TYPES.indexOf('date'), nums = TYPES.filter((t) => t === 'num').length;
+    const hasDrCr = find(/debit|withdraw|مدين|سحب|مسحوب/i, 'num') >= 0 && find(/credit|deposit|دائن|إيداع|ايداع|مودع/i, 'num') >= 0, hasBal = find(/balance|رصيد/i, 'num') >= 0;
+    if (di >= 0 && (hasDrCr || hasBal)) return 'bank';
+    const labels = TYPES[0] === 'text' ? ROWS.map((r) => r[0] || '').join(' ') : ''; if (TYPES[0] === 'text' && nums >= 1 && /revenue|sales|profit|assets|liabilit|equity|إيراد|ربح|أصول|اصول|خصوم|مطلوبات|حقوق/i.test(labels)) return 'fin';
+    if (TYPES.includes('text') && nums >= 1) return 'branch'; return 'any';
+  }
+  let SUM = '', LAST = null;
+  function analyse() {
+    const an = $('an'); if (!ROWS.length) { an.hidden = true; return; } an.hidden = false; const k = KIND === 'auto' ? detect() : KIND;
+    const tabs = [['auto', T('Auto', 'تلقائي')], ['bank', T('Bank statement', 'كشف حساب')], ['fin', T('Financial statements', 'قوائم مالية')], ['branch', T('Branches & currencies', 'فروع وعملات')], ['any', T('Any table', 'أي جدول')]];
+    const body = k === 'bank' ? aBank() : k === 'fin' ? aFin() : aGroup(k);
+    an.innerHTML = `<h2>📊 ${T('3 · Analysis', '3 · التحليل')}<span class="sp"></span><div class="seg">${tabs.map(([id, n]) => `<button data-k="${id}" class="${KIND === id ? 'on' : ''}">${n}${id === 'auto' && KIND === 'auto' ? ' · ' + tabs.find((x) => x[0] === k)[1] : ''}</button>`).join('')}</div></h2>${body}
+      <div style="margin-top:12px;border-top:1px solid #eef2fb;padding-top:12px"><div class="row"><b>🤖 ${T('AI analysis', 'تحليل بالذكاء الاصطناعي')}</b><button class="btn s ${AION ? 'on' : ''}" id="aio">${AION ? 'ON' : 'OFF'}</button>${AION ? `<button class="btn s p" id="aigo">${T('Analyse', 'حلّل')}</button>` : `<span class="note" style="margin:0">${T('Turn it on when you want it (it takes some seconds).', 'شغّله وقت ما تبيه (ياخذ كم ثانية).')}</span>`}</div><div id="aiout" style="margin-top:8px"></div></div>`;
+    an.querySelectorAll('[data-k]').forEach((b) => (b.onclick = () => { KIND = b.dataset.k; analyse(); }));
+    an.querySelectorAll('[data-g],[data-v]').forEach((s) => (s.onchange = () => { if (s.dataset.g != null) G.g = +s.value; else G.v = +s.value; analyse(); }));
+    $('aio').onclick = () => { AION = !AION; localStorage.setItem('kx-fp-ai', AION ? '1' : '0'); analyse(); };
+    if ($('aigo')) $('aigo').onclick = async () => { $('aigo').disabled = true; $('aiout').innerHTML = `<div class="note">${T('Thinking…', 'جاري التحليل…')}</div>`;
+      try { const r = await api('', { act: 'ai', kind: k, lang: AR ? 'ar' : 'en', summary: SUM }); $('aiout').innerHTML = `<div class="ai">${esc(r.text)}</div>`; } catch (e) { $('aiout').innerHTML = `<div class="note dn">${esc(e.message)}</div>`; } $('aigo').disabled = false; };
+  }
+  const kpi = (h, b, s, c) => `<div class="k"><h4>${h}</h4><b class="${c || ''}">${b}</b>${s ? `<span>${s}</span>` : ''}</div>`;
+  const bars = (L, f = 3) => { const mx = Math.max(...L.map((x) => Math.abs(x.v)), 1e-9); return `<table>${L.map((x) => `<tr><td style="width:34%">${esc(x.n)}</td><td><div class="bar"><i style="width:${Math.max(2, (Math.abs(x.v) / mx) * 100)}%;${x.v < 0 ? 'background:#dc2626' : ''}"></i></div></td><td class="n" style="width:120px">${fx(x.v, f)}</td>${x.s != null ? `<td class="n mu" style="width:64px">${pc(x.s)}</td>` : ''}</tr>`).join('')}</table>`; };
+  function line(pts) { if (pts.length < 2) return ''; const W = 760, H = 180, xs = pts.map((p) => p.x), ys = pts.map((p) => p.y), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), X = (x) => 40 + ((x - x0) / (x1 - x0 || 1)) * (W - 50), Y = (y) => H - 22 - ((y - y0) / (y1 - y0 || 1)) * (H - 40);
+    return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto"><line x1="40" x2="${W - 10}" y1="${H - 22}" y2="${H - 22}" stroke="#e2e8f0"/><polyline fill="none" stroke="#2f5bd3" stroke-width="2" points="${pts.map((p) => X(p.x).toFixed(1) + ',' + Y(p.y).toFixed(1)).join(' ')}"/><text x="40" y="${H - 6}" font-size="11" fill="#64748b">${fDt(x0)}</text><text x="${W - 10}" y="${H - 6}" font-size="11" fill="#64748b" text-anchor="end">${fDt(x1)}</text><text x="4" y="${Y(y1) + 4}" font-size="11" fill="#64748b">${fx(y1, 0)}</text><text x="4" y="${Y(y0) + 4}" font-size="11" fill="#64748b">${fx(y0, 0)}</text></svg>`; }
+
+  function aBank() {
+    const di = TYPES.indexOf('date'), dr = find(/debit|withdraw|مدين|سحب|مسحوب/i, 'num'), cr = find(/credit|deposit|دائن|إيداع|ايداع|مودع/i, 'num'), bi = find(/balance|رصيد/i, 'num'), am = dr < 0 && cr < 0 ? find(/amount|مبلغ|قيمة/i, 'num') : -1;
+    const de = HEAD.findIndex((h, i) => TYPES[i] === 'text' && /desc|detail|narr|particular|البيان|الوصف|التفاصيل|بيان/i.test(h)), di2 = de >= 0 ? de : TYPES.indexOf('text');
+    if (di < 0 || (dr < 0 && cr < 0 && am < 0 && bi < 0)) return `<p class="note">${T('For a bank statement I need a Date column and Debit/Credit (or Amount) columns. Rename the columns above or pick another type.', 'لكشف الحساب أحتاج عمود تاريخ وأعمدة مدين/دائن (أو مبلغ). غيّر أسماء الأعمدة فوق أو اختر نوع ثاني.')}</p>`;
+    const tx = ROWS.map((r) => { const d = dt(r[di]); let o = dr >= 0 ? Math.abs(num(r[dr]) || 0) : 0, i = cr >= 0 ? Math.abs(num(r[cr]) || 0) : 0; if (am >= 0) { const a = num(r[am]) || 0; if (a < 0) o = -a; else i = a; } return { d, o, i, b: bi >= 0 ? num(r[bi]) : null, t: di2 >= 0 ? r[di2] || '' : '' }; }).filter((x) => x.d != null && (x.o || x.i || x.b != null));
+    const IN = tx.reduce((a, x) => a + x.i, 0), OUT = tx.reduce((a, x) => a + x.o, 0), bal = tx.filter((x) => x.b != null), M = {};
+    for (const x of tx) { const m = ym(x.d), o = (M[m] = M[m] || { m, t: x.d, i: 0, o: 0, n: 0 }); o.i += x.i; o.o += x.o; o.n++; }
+    const months = Object.values(M).sort((a, b) => a.t - b.t), topO = tx.filter((x) => x.o).sort((a, b) => b.o - a.o).slice(0, 10), topI = tx.filter((x) => x.i).sort((a, b) => b.i - a.i).slice(0, 10);
+    const grp = {}; for (const x of tx.filter((x) => x.o)) { const key = (x.t || '—').replace(/\d{3,}/g, '').replace(/\s+/g, ' ').trim().slice(0, 40) || '—'; grp[key] = (grp[key] || 0) + x.o; } const topG = Object.entries(grp).map(([n, v]) => ({ n, v, s: v / (OUT || 1) })).sort((a, b) => b.v - a.v).slice(0, 10);
+    const first = tx.length ? Math.min(...tx.map((x) => x.d)) : null, last = tx.length ? Math.max(...tx.map((x) => x.d)) : null;
+    SUM = `Bank statement ${first ? fDt(first) + ' to ' + fDt(last) : ''}. ${tx.length} transactions. Money in ${fx(IN)}, money out ${fx(OUT)}, net ${fx(IN - OUT)}.${bal.length ? ` Opening balance ${fx(bal[0].b)}, closing balance ${fx(bal[bal.length - 1].b)}, lowest ${fx(Math.min(...bal.map((x) => x.b)))}.` : ''}\nBy month (in / out): ${months.map((m) => `${m.m}: ${fx(m.i, 0)} / ${fx(m.o, 0)}`).join('; ')}\nBiggest payments: ${topO.slice(0, 6).map((x) => `${fDt(x.d)} ${x.t.slice(0, 40)} ${fx(x.o, 0)}`).join('; ')}\nMain spending groups: ${topG.slice(0, 6).map((x) => `${x.n} ${fx(x.v, 0)}`).join('; ')}`;
+    return `<div class="kp">${kpi(T('MONEY IN', 'الداخل'), fx(IN), tx.filter((x) => x.i).length + ' ' + T('credits', 'إيداع'), 'up')}${kpi(T('MONEY OUT', 'الطالع'), fx(OUT), tx.filter((x) => x.o).length + ' ' + T('debits', 'سحب'), 'dn')}${kpi(T('NET', 'الصافي'), fx(IN - OUT), first ? fDt(first) + ' – ' + fDt(last) : '', IN - OUT >= 0 ? 'up' : 'dn')}${bal.length ? kpi(T('CLOSING BALANCE', 'الرصيد الأخير'), fx(bal[bal.length - 1].b), T('lowest ', 'أقل رصيد ') + fx(Math.min(...bal.map((x) => x.b)))) : ''}</div>
+      ${bal.length > 1 ? `<h3 style="margin:6px 0">📈 ${T('Balance', 'الرصيد')}</h3>${line(bal.map((x, i) => ({ x: x.d + i, y: x.b })))}` : ''}
+      <h3 style="margin:10px 0 6px">🗓 ${T('By month', 'بالشهر')}</h3><table><tr><th>${T('Month', 'الشهر')}</th><th class="n">${T('In', 'داخل')}</th><th class="n">${T('Out', 'طالع')}</th><th class="n">${T('Net', 'الصافي')}</th><th class="n">${T('Moves', 'الحركات')}</th></tr>${months.map((m) => `<tr><td>${m.m}</td><td class="n up">${fx(m.i)}</td><td class="n dn">${fx(m.o)}</td><td class="n ${m.i - m.o >= 0 ? 'up' : 'dn'}">${fx(m.i - m.o)}</td><td class="n">${m.n}</td></tr>`).join('')}</table>
+      <div class="grid2" style="margin-top:12px"><div><h3 style="margin:0 0 6px">💸 ${T('Where the money went', 'وين راحت الفلوس')}</h3>${bars(topG)}</div><div><h3 style="margin:0 0 6px">🔝 ${T('Biggest payments', 'أكبر المدفوعات')}</h3><table>${topO.map((x) => `<tr><td>${fDt(x.d)}</td><td title="${esc(x.t)}">${esc(x.t.slice(0, 40))}</td><td class="n dn">${fx(x.o)}</td></tr>`).join('')}</table>
+        <h3 style="margin:10px 0 6px">💰 ${T('Biggest deposits', 'أكبر الإيداعات')}</h3><table>${topI.map((x) => `<tr><td>${fDt(x.d)}</td><td title="${esc(x.t)}">${esc(x.t.slice(0, 40))}</td><td class="n up">${fx(x.i)}</td></tr>`).join('')}</table></div></div>`;
+  }
+
+  const FIN = [['rev', /^(total\s+)?(revenue|revenues|sales|net sales|income from operations|operating income|إجمالي الإيرادات|الإيرادات|إيرادات|المبيعات|صافي المبيعات)/i, T('Revenue', 'الإيرادات')], ['cogs', /cost of (sales|revenue|goods)|تكلفة (المبيعات|الإيرادات)/i, T('Cost of sales', 'تكلفة المبيعات')], ['gp', /gross profit|مجمل الربح|إجمالي الربح/i, T('Gross profit', 'مجمل الربح')], ['opex', /(total\s+)?(operating|general and administrative) expenses|المصاريف (التشغيلية|العمومية)|مصاريف تشغيلية/i, T('Operating expenses', 'المصاريف التشغيلية')], ['np', /net (profit|income)|profit for the (year|period)|صافي (الربح|الدخل)|ربح (السنة|الفترة)/i, T('Net profit', 'صافي الربح')],
+    ['ca', /total current assets|مجموع الموجودات المتداولة|إجمالي الأصول المتداولة|مجموع الأصول المتداولة/i, T('Current assets', 'الأصول المتداولة')], ['ta', /^total assets|مجموع الموجودات$|إجمالي الأصول|مجموع الأصول|إجمالي الموجودات/i, T('Total assets', 'إجمالي الأصول')], ['cl', /total current liabilities|مجموع المطلوبات المتداولة|إجمالي الخصوم المتداولة|مجموع الخصوم المتداولة/i, T('Current liabilities', 'الخصوم المتداولة')], ['tl', /^total liabilities$|^total liabilities\b(?!.*equity)|إجمالي (المطلوبات|الخصوم)$|مجموع (المطلوبات|الخصوم)$/i, T('Total liabilities', 'إجمالي الخصوم')], ['eq', /^total (shareholders'?|stockholders'?)?\s*equity|إجمالي حقوق (الملكية|المساهمين)|مجموع حقوق (الملكية|المساهمين)/i, T('Equity', 'حقوق الملكية')], ['cash', /^cash and (cash equivalents|bank balances)|النقد وما في حكمه|نقد وأرصدة/i, T('Cash', 'النقد')]];
+  function aFin() {
+    const li = TYPES.indexOf('text'), nc = TYPES.map((t, i) => (t === 'num' ? i : -1)).filter((i) => i >= 0);
+    if (li < 0 || !nc.length) return `<p class="note">${T('For financial statements I need a text column with the line names and number columns for each year or period.', 'للقوائم المالية أحتاج عمود نص فيه أسماء البنود وأعمدة أرقام لكل سنة أو فترة.')}</p>`;
+    const val = {}; for (const [k, re] of FIN) { const r = ROWS.find((r) => re.test(norm(r[li]))); if (r) val[k] = nc.map((i) => num(r[i])); }
+    const g = (k, j) => (val[k] ? val[k][j] : null), dv = (a, b) => (a != null && b ? a / b : null);
+    const ratios = nc.map((_, j) => { const rev = g('rev', j), gp = g('gp', j) ?? (rev != null && g('cogs', j) != null ? rev - Math.abs(g('cogs', j)) : null), tl = g('tl', j) ?? (g('ta', j) != null && g('eq', j) != null ? g('ta', j) - g('eq', j) : null);
+      return { gm: dv(gp, rev), nm: dv(g('np', j), rev), om: dv(g('opex', j) != null ? Math.abs(g('opex', j)) : null, rev), cr: dv(g('ca', j), g('cl', j)), de: dv(tl, g('eq', j)), roa: dv(g('np', j), g('ta', j)), roe: dv(g('np', j), g('eq', j)) }; });
+    const RN = [['gm', T('Gross margin', 'هامش مجمل الربح'), 1], ['nm', T('Net margin', 'هامش صافي الربح'), 1], ['om', T('Expenses / revenue', 'المصاريف / الإيرادات'), 1], ['cr', T('Current ratio (liquidity)', 'نسبة التداول (السيولة)'), 0], ['de', T('Debt to equity', 'الديون / حقوق الملكية'), 0], ['roa', T('Return on assets', 'العائد على الأصول'), 1], ['roe', T('Return on equity', 'العائد على حقوق الملكية'), 1]].filter(([k]) => ratios.some((r) => r[k] != null));
+    const ch = (a, b) => (a != null && b ? (a - b) / Math.abs(b) : null), two = nc.length >= 2;
+    const lines = ROWS.filter((r) => r[li] && nc.some((i) => num(r[i]) != null)).map((r) => ({ n: r[li], v: nc.map((i) => num(r[i])) }));
+    SUM = `Financial statements, periods: ${nc.map((i) => HEAD[i]).join(', ')}.\nKey lines: ${FIN.filter(([k]) => val[k]).map(([k, , n]) => `${n}: ${val[k].map((v) => fx(v, 0)).join(' / ')}`).join('; ')}\nRatios: ${RN.map(([k, n, p]) => `${n}: ${ratios.map((r) => (p ? pc(r[k]) : fx(r[k], 2))).join(' / ')}`).join('; ')}\nBiggest changes: ${two ? lines.map((l) => ({ n: l.n, c: ch(l.v[0], l.v[1]) })).filter((x) => x.c != null && isFinite(x.c)).sort((a, b) => Math.abs(b.c) - Math.abs(a.c)).slice(0, 8).map((x) => `${x.n} ${pc(x.c)}`).join('; ') : ''}`;
+    return `<div class="kp">${FIN.filter(([k]) => ['rev', 'np', 'ta', 'eq'].includes(k) && val[k]).map(([k, , n]) => kpi(n.toUpperCase(), fx(val[k][0], 0), two && val[k][1] != null ? `${HEAD[nc[1]]}: ${fx(val[k][1], 0)} · <span class="${ch(val[k][0], val[k][1]) >= 0 ? 'up' : 'dn'}">${pc(ch(val[k][0], val[k][1]))}</span>` : HEAD[nc[0]])).join('')}</div>
+      ${RN.length ? `<h3 style="margin:6px 0">📐 ${T('Financial ratios', 'النسب المالية')}</h3><table><tr><th>${T('Ratio', 'النسبة')}</th>${nc.map((i) => `<th class="n">${esc(HEAD[i])}</th>`).join('')}</tr>${RN.map(([k, n, p]) => `<tr><td>${n}</td>${ratios.map((r) => `<td class="n">${p ? pc(r[k]) : fx(r[k], 2)}</td>`).join('')}</tr>`).join('')}</table>` : `<p class="note">${T('I could not find the main lines (revenue, net profit, total assets…). Check the line names column.', 'ما لقيت البنود الرئيسية (الإيرادات، صافي الربح، إجمالي الأصول…). تأكد من عمود أسماء البنود.')}</p>`}
+      <h3 style="margin:12px 0 6px">📋 ${T('All lines', 'كل البنود')}${two ? ' · ' + T('change', 'التغيّر') : ''}</h3><div class="wrap" style="max-height:420px"><table><tr><th>${T('Line', 'البند')}</th>${nc.map((i) => `<th class="n">${esc(HEAD[i])}</th>`).join('')}${two ? `<th class="n">${T('Change', 'التغيّر')}</th>` : ''}</tr>${lines.map((l) => { const c = two ? ch(l.v[0], l.v[1]) : null; return `<tr><td>${esc(l.n)}</td>${l.v.map((v) => `<td class="n">${fx(v, 0)}</td>`).join('')}${two ? `<td class="n ${c > 0 ? 'up' : c < 0 ? 'dn' : 'mu'}">${pc(c)}</td>` : ''}</tr>`; }).join('')}</table></div>
+      <p class="note">${T('The first number column is taken as the latest period, the second as the one before.', 'أول عمود أرقام يعتبر الفترة الأحدث، والثاني الفترة اللي قبلها.')}</p>`;
+  }
+
+  const G = { g: -1, v: -1 };
+  function aGroup(k) {
+    const tc = TYPES.map((t, i) => (t === 'text' ? i : -1)).filter((i) => i >= 0), nc = TYPES.map((t, i) => (t === 'num' ? i : -1)).filter((i) => i >= 0), di = TYPES.indexOf('date');
+    if (!nc.length) return `<p class="note">${T('Set at least one column to Number to see the analysis.', 'خلّ عمود واحد على الأقل نوعه رقم عشان يطلع التحليل.')}</p>`;
+    const pref = (re) => tc.find((i) => re.test(HEAD[i]));
+    if (!tc.includes(G.g)) G.g = (k === 'branch' ? pref(/branch|فرع|الفرع/i) ?? pref(/currenc|عملة|العملة/i) : undefined) ?? tc[0] ?? -1; if (!nc.includes(G.v)) G.v = nc.find((i) => /total|amount|net|income|profit|مبلغ|إجمالي|صافي|ربح|دخل/i.test(HEAD[i])) ?? nc[nc.length - 1];
+    const stats = nc.map((i) => { const v = col(i, num).filter((x) => x != null); const s = v.reduce((a, x) => a + x, 0); return { i, d: v.every((x) => Number.isInteger(x)) ? 0 : 3, n: v.length, s, avg: v.length ? s / v.length : null, mn: v.length ? Math.min(...v) : null, mx: v.length ? Math.max(...v) : null }; });
+    let grp = []; if (G.g >= 0) { const m = {}; for (const r of ROWS) { const key = (r[G.g] || '').trim(), v = num(r[G.v]); if (!key || v == null || /^(total|grand total|المجموع|الإجمالي|إجمالي)$/i.test(key)) continue; m[key] = (m[key] || 0) + v; } const tot = Object.values(m).reduce((a, x) => a + x, 0); grp = Object.entries(m).map(([n, v]) => ({ n, v, s: tot ? v / tot : null })).sort((a, b) => b.v - a.v); }
+    let mon = []; if (di >= 0) { const m = {}; for (const r of ROWS) { const d = dt(r[di]), v = num(r[G.v]); if (d == null || v == null) continue; const key = ym(d); (m[key] = m[key] || { m: key, t: d, v: 0, n: 0 }).v += v; m[key].n++; } mon = Object.values(m).sort((a, b) => a.t - b.t); }
+    const top = grp[0], low = grp[grp.length - 1], vd = stats.find((s) => s.i === G.v).d;
+    SUM = `${k === 'branch' ? 'Branch / currency report' : 'Table'} "${NAME}". ${ROWS.length} rows. Value column: ${HEAD[G.v]}${G.g >= 0 ? `, grouped by ${HEAD[G.g]}` : ''}.\nColumn totals: ${stats.map((s) => `${HEAD[s.i]} sum ${fx(s.s, 0)} avg ${fx(s.avg, 2)}`).join('; ')}\n${grp.length ? `By ${HEAD[G.g]} (${grp.length}): ${grp.slice(0, 15).map((x) => `${x.n} ${fx(x.v, 0)} (${pc(x.s)})`).join('; ')}` : ''}${mon.length ? `\nBy month: ${mon.map((m) => `${m.m} ${fx(m.v, 0)}`).join('; ')}` : ''}`;
+    return `<div class="row" style="margin-bottom:10px">${tc.length ? `<span class="note" style="margin:0">${T('Group by', 'جمّع حسب')}</span><select class="inp" data-g>${tc.map((i) => `<option value="${i}"${i === G.g ? ' selected' : ''}>${esc(HEAD[i])}</option>`).join('')}</select>` : ''}<span class="note" style="margin:0">${T('Value', 'القيمة')}</span><select class="inp" data-v>${nc.map((i) => `<option value="${i}"${i === G.v ? ' selected' : ''}>${esc(HEAD[i])}</option>`).join('')}</select></div>
+      <div class="kp">${kpi(T('TOTAL', 'المجموع') + ' · ' + esc(HEAD[G.v]), fx(stats.find((s) => s.i === G.v).s, vd), stats.find((s) => s.i === G.v).n + ' ' + T('values', 'قيمة'))}${grp.length ? kpi(T('GROUPS', 'المجموعات'), grp.length, esc(HEAD[G.g])) + kpi(T('HIGHEST', 'الأعلى'), esc(top.n), fx(top.v) + ' · ' + pc(top.s), 'up') + kpi(T('LOWEST', 'الأقل'), esc(low.n), fx(low.v) + ' · ' + pc(low.s), 'dn') : ''}</div>
+      ${grp.length ? `<h3 style="margin:6px 0">🏆 ${T('Ranking by', 'الترتيب حسب')} ${esc(HEAD[G.g])}</h3>${bars(grp.slice(0, 25), vd)}${grp.length > 25 ? `<p class="note">+${grp.length - 25}</p>` : ''}` : ''}
+      ${mon.length > 1 ? `<h3 style="margin:12px 0 6px">🗓 ${T('By month', 'بالشهر')}</h3>${bars(mon.map((m) => ({ n: m.m, v: m.v })))}` : ''}
+      <h3 style="margin:12px 0 6px">🔢 ${T('Number columns', 'أعمدة الأرقام')}</h3><table><tr><th>${T('Column', 'العمود')}</th><th class="n">${T('Total', 'المجموع')}</th><th class="n">${T('Average', 'المتوسط')}</th><th class="n">${T('Lowest', 'الأقل')}</th><th class="n">${T('Highest', 'الأعلى')}</th><th class="n">${T('Count', 'العدد')}</th></tr>${stats.map((s) => `<tr><td>${esc(HEAD[s.i])}</td><td class="n">${fx(s.s, s.d)}</td><td class="n">${fx(s.avg, s.d ? 3 : 1)}</td><td class="n">${fx(s.mn, s.d)}</td><td class="n">${fx(s.mx, s.d)}</td><td class="n">${s.n}</td></tr>`).join('')}</table>`;
+  }
+
+  // ---------- Excel (.xlsx built here: Data sheet + Analysis sheet) ----------
+  const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return (b) => { let c = 0xffffffff; for (let i = 0; i < b.length; i++) c = t[(c ^ b[i]) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; }; })();
+  function zip(files) { const enc = new TextEncoder(), parts = [], cen = []; let off = 0;
+    for (const [name, txt] of files) { const nb = enc.encode(name), db = enc.encode(txt), crc = CRC(db), h = new DataView(new ArrayBuffer(30));
+      h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint32(14, crc, true); h.setUint32(18, db.length, true); h.setUint32(22, db.length, true); h.setUint16(26, nb.length, true);
+      parts.push(new Uint8Array(h.buffer), nb, db); const c = new DataView(new ArrayBuffer(46)); c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint32(16, crc, true); c.setUint32(20, db.length, true); c.setUint32(24, db.length, true); c.setUint16(28, nb.length, true); c.setUint32(42, off, true);
+      cen.push(new Uint8Array(c.buffer), nb); off += 30 + nb.length + db.length; }
+    const cs = cen.reduce((a, x) => a + x.length, 0), e = new DataView(new ArrayBuffer(22)); e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, cs, true); e.setUint32(16, off, true);
+    return new Blob([...parts, ...cen, new Uint8Array(e.buffer)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }); }
+  const xe = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '');
+  const cref = (i) => { let s = ''; i++; while (i) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; };
+  const sheet = (rows, rtl) => `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"${rtl ? ' rightToLeft="1"' : ''}><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetData>${rows.map((r, ri) => `<row r="${ri + 1}">${r.map((v, ci) => (v == null || v === '' ? '' : typeof v === 'number' ? `<c r="${cref(ci)}${ri + 1}"${ri === 0 ? ' s="1"' : ''}><v>${v}</v></c>` : `<c r="${cref(ci)}${ri + 1}" t="inlineStr"${ri === 0 ? ' s="1"' : ''}><is><t xml:space="preserve">${xe(v)}</t></is></c>`)).join('')}</row>`).join('')}</sheetData></worksheet>`;
+  function xlsx() {
+    const data = [HEAD, ...ROWS.map((r) => r.map((c, i) => (TYPES[i] === 'num' ? num(c) ?? c : TYPES[i] === 'date' && dt(c) != null ? fDt(dt(c)) : c)))];
+    const anl = [[T('Analysis', 'التحليل'), NAME], ...SUM.split('\n').map((l) => [l])], rtl = AR;
+    const files = [['[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'],
+      ['_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+      ['xl/workbook.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Data" sheetId="1" r:id="rId1"/><sheet name="Analysis" sheetId="2" r:id="rId2"/></sheets></workbook>`],
+      ['xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
+      ['xl/styles.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="2"><xf/><xf fontId="1" applyFont="1"/></cellXfs></styleSheet>'],
+      ['xl/worksheets/sheet1.xml', sheet(data, rtl)], ['xl/worksheets/sheet2.xml', sheet(anl, rtl)]];
+    const a = document.createElement('a'); a.href = URL.createObjectURL(zip(files)); a.download = (NAME || 'pdf').replace(/[\\/:*?"<>|]/g, '_') + '.xlsx'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+  }
+
+  // ---------- save & saved list ----------
+  async function save() { NAME = $('nm').value.trim() || NAME; try { busy(T('Saving…', 'جاري الحفظ…')); const r = await api('', { act: 'save', id: ID, name: NAME, kind: KIND === 'auto' ? detect() : KIND, head: HEAD, types: TYPES, rows: ROWS }); ID = r.id; await loadSaved(); } catch (e) { alert(e.message); } busy(''); }
+  const KN = { bank: T('Bank statement', 'كشف حساب'), fin: T('Financial statements', 'قوائم مالية'), branch: T('Branches & currencies', 'فروع وعملات'), any: T('Any table', 'أي جدول') };
+  async function loadSaved() { try { SAVED = (await api('')).list; } catch (e) { SAVED = []; }
+    $('sv').innerHTML = `<h2>🗂 ${T('Saved files', 'الملفات المحفوظة')}</h2>${SAVED.length ? `<table><tr><th>${T('Name', 'الاسم')}</th><th>${T('Type', 'النوع')}</th><th class="n">${T('Rows', 'السطور')}</th><th>${T('Saved', 'الحفظ')}</th><th></th></tr>${SAVED.map((x) => `<tr><td><b>${esc(x.name)}</b></td><td>${KN[x.kind] || ''}</td><td class="n">${x.rows}</td><td>${fD(x.at)} · ${esc(x.by)}</td><td style="text-align:end"><button class="btn s" data-op="${x.id}">${T('Open', 'افتح')}</button> <button class="btn s r" data-del="${x.id}">✕</button></td></tr>`).join('')}</table>` : `<div class="note">${T('Nothing saved yet', 'لسا ما فيه ملفات محفوظة')}</div>`}`;
+    $('sv').onclick = async (e) => { const t = e.target.closest('[data-op],[data-del]'); if (!t) return;
+      if (t.dataset.op) { busy('…'); try { const d = await api('?id=' + t.dataset.op); NAME = d.name; ID = d.id; KIND = d.kind || 'auto'; RAW = [d.head, ...d.rows]; setTable(d.rows, d.head, d.types); window.scrollTo({ top: $('ed').offsetTop - 10, behavior: 'smooth' }); } catch (x) { alert(x.message); } busy(''); }
+      if (t.dataset.del && confirm(T('Delete this file?', 'تحذف الملف؟'))) { await api('', { act: 'del', id: t.dataset.del }); if (ID === t.dataset.del) ID = ''; loadSaved(); } }; }
+  drawUp(); loadSaved();
+})();
+</script>
+</body>
+</html>

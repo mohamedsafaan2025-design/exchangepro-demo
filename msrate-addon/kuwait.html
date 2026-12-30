@@ -33,16 +33,19 @@
   .note{font-size:12.5px;color:#64748b;font-weight:700;margin:8px 2px 0}
   .err{background:#fee2e2;color:#991b1b;border-radius:12px;padding:10px 14px;font-weight:800;margin-bottom:12px}
   .wrap{overflow-x:auto}
+  .hero{background:linear-gradient(135deg,#0a1a4f 0%,#16348f 60%,#1f47b8 100%);border-radius:20px;padding:18px 20px 16px;margin-bottom:14px;box-shadow:0 14px 34px rgba(5,20,60,.28)}
+  .hero .kp{margin:4px 0 0} .hero .k{background:rgba(255,255,255,.97)}
+  table.ours td:first-child{width:28%} .mb{display:inline-flex;align-items:center;gap:8px} .mb i{display:inline-block;height:6px;border-radius:3px;background:#e2e8f0;width:70px;position:relative;overflow:hidden} .mb i s{position:absolute;inset-inline-start:0;top:0;bottom:0;border-radius:3px}
   @media (max-width:700px){main{padding:18px 12px 60px} h1{font-size:23px} .kp{grid-template-columns:1fr 1fr;gap:8px} .k b{font-size:20px}}
 </style>
 </head>
 <body>
 <main>
-  <div class="eyebrow" id="eb">MARKET</div>
+  <div class="hero"><div class="eyebrow" id="eb">MARKET</div>
   <div class="hd"><div><h1 id="h1"></h1><p class="sub" id="sub"></p></div><div class="sp"></div><div class="live" id="live"><i></i><span></span></div></div>
+  <div class="kp" id="kp"></div></div>
   <div id="err"></div>
-  <div class="kp" id="kp"></div>
-  <div class="card"><h2 id="h2a"></h2><div class="wrap"><table id="ours"></table></div><p class="note" id="nt1"></p></div>
+  <div class="card"><h2 id="h2a"></h2><div class="wrap"><table id="ours" class="ours"></table></div><p class="note" id="nt1"></p></div>
   <div class="card"><h2 id="h2c"></h2><div class="cv" id="cv"></div></div>
   <div class="card"><h2><span id="h2b"></span><span class="sp"></span><input id="q" style="width:220px"></h2><div class="wrap"><table id="all"></table></div></div>
 </main>
@@ -54,7 +57,7 @@
   const fx = (v, d) => (v == null ? '—' : Number(v).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }));
   const dp = (v) => (v >= 1000 ? 2 : v >= 100 ? 3 : 4);
   const chg = (v) => (v == null ? '<span class="mu">—</span>' : `<span class="${v > 0 ? 'up' : v < 0 ? 'dn' : 'mu'}">${v > 0 ? '▲' : v < 0 ? '▼' : '•'} ${fx(Math.abs(v), 2)}%</span>`);
-  const mp = (m) => (m == null ? '—' : `<span class="pill ${m < 0.5 ? 'r' : m < 1.5 ? 'y' : 'g'}">${m >= 0 ? '' : '−'}${fx(Math.abs(m), 2)}%</span>`);
+  const mp = (m) => (m == null ? '—' : `<span class="mb"><i><s style="width:${Math.max(4, Math.min(100, (m / 4) * 100))}%;background:${m < 0.5 ? '#dc2626' : m < 1.5 ? '#d97706' : '#16a34a'}"></s></i><span class="pill ${m < 0.5 ? 'r' : m < 1.5 ? 'y' : 'g'}">${m >= 0 ? '' : '−'}${fx(Math.abs(m), 2)}%</span></span>`);
   const dt = (iso) => { if (!iso) return '—'; const d = new Date(Date.parse(iso) + 3 * 3600e3), p = (n) => String(n).padStart(2, '0'); return `${p(d.getUTCDate())}/${p(d.getUTCMonth() + 1)}/${String(d.getUTCFullYear()).slice(2)} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`; };
   $('eb').textContent = T('MARKET', 'السوق'); $('h1').textContent = T('Kuwait · Interbank rates', 'الكويت · أسعار الإنتربنك');
   $('sub').textContent = T('Live interbank rate of every currency against the Kuwaiti dinar, next to our rate list and the Central Bank. Updates every 30 seconds.', 'سعر الإنتربنك المباشر لكل عملة مقابل الدينار الكويتي، جنب أسعارنا في الـ Rate list والبنك المركزي. يتحدّث كل 30 ثانية.');
