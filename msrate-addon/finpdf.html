@@ -38,6 +38,10 @@
   .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
   .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px} @media (max-width:800px){.grid2{grid-template-columns:1fr} main{padding:18px 12px 60px}}
   .busy{position:fixed;inset:0;background:rgba(5,15,45,.45);display:flex;align-items:center;justify-content:center;z-index:50;color:#fff;font-weight:900;font-size:18px}
+  tr.bad td{background:#fee2e2!important} td.cat{cursor:pointer;color:#1d3a9a} td.cat:hover{text-decoration:underline}
+  .fl{display:flex;gap:6px;flex-wrap:wrap;align-items:center;background:#f8faff;border:1px solid #e6ebf5;border-radius:12px;padding:8px 10px;margin-bottom:12px} .fl .inp{height:32px;font-size:13px}
+  .al{border-radius:12px;padding:10px 12px;margin:0 0 8px;font-weight:700;font-size:13.5px} .al.ok{background:#f0fdf4;color:#166534;border:1px solid #bbf7d0} .al.w{background:#fff7ed;color:#9a3412;border:1px solid #fed7aa} .al table{margin-top:6px;background:#fff;border-radius:8px}
+  .chip{display:inline-flex;align-items:center;gap:6px;background:#eef2fb;border-radius:999px;padding:3px 10px;font-size:12.5px;font-weight:800;margin:2px}
   [hidden]{display:none!important}
 </style>
 </head>
@@ -46,7 +50,8 @@
   <div class="hero"><div class="eyebrow" id="eb">FINANCE</div><h1 id="h1"></h1><p class="sub" id="sub"></p></div>
   <div class="card" id="up"></div>
   <div class="card" id="ed" hidden></div>
-  <div class="card" id="an" hidden></div>
+  <div class="card" id="an" hidden><div id="anh"></div><div id="fl"></div><div id="anb"></div></div>
+  <div class="card" id="cmp" hidden></div>
   <div class="card" id="sv"></div>
 </main>
 <div class="busy" id="busy" hidden></div>
@@ -81,30 +86,68 @@
   const fDt = (ms) => { const d = new Date(ms); return `${p2(d.getUTCDate())}/${p2(d.getUTCMonth() + 1)}/${String(d.getUTCFullYear()).slice(2)}`; }, ym = (ms) => { const d = new Date(ms); return `${p2(d.getUTCMonth() + 1)}/${String(d.getUTCFullYear()).slice(2)}`; };
 
   // ---------- state ----------
+  let FILES = [], F = { q: '', d1: null, d2: null, min: null, max: null, cat: '' }, FLAG = new Set(), CK = new Set(), CMP = null, RULO = false;
   let NAME = '', ID = '', HEAD = [], TYPES = [], ROWS = [], RAW = [], KIND = 'auto', AION = localStorage.getItem('kx-fp-ai') === '1', SAVED = [];
 
   // ---------- 1) read the PDF ----------
   function drawUp() {
     $('up').innerHTML = `<h2>📄 ${T('1 · Upload the PDF', '1 · ارفع ملف PDF')}</h2>
-      <label class="drop" id="dz"><input type="file" id="fi" accept="application/pdf,.pdf" hidden><b>⬆ ${T('Choose or drop a PDF here', 'اختر الملف أو اسحبه هنا')}</b><small>${T('Works with PDFs that have text (made by a system or bank). A scanned photo has no text to read.', 'يشتغل مع ملفات PDF اللي فيها نص (من سيستم أو بنك). الصورة الممسوحة ما فيها نص ينقرأ.')}</small></label>
+      <label class="drop" id="dz"><input type="file" id="fi" accept="application/pdf,.pdf" multiple hidden><b>⬆ ${T('Choose or drop one or more PDFs here', 'اختر ملف أو أكثر أو اسحبهم هنا')}</b><small style="display:block">${T('Several files (e.g. one per month or per bank) are joined into one table.', 'أكثر من ملف (مثلاً كل شهر أو كل بنك) ينضمّون في جدول واحد.')}</small><small>${T('Works with PDFs that have text (made by a system or bank). A scanned photo has no text to read.', 'يشتغل مع ملفات PDF اللي فيها نص (من سيستم أو بنك). الصورة الممسوحة ما فيها نص ينقرأ.')}</small></label>
       <div class="row" style="margin-top:10px"><span class="note" style="margin:0">${T('Pages', 'الصفحات')}</span><input class="inp" id="pg" placeholder="${T('all  (e.g. 1-3, 5)', 'الكل  (مثلاً 1-3، 5)')}" style="width:170px"></div>`;
     const dz = $('dz'); ['dragover', 'dragenter'].forEach((e) => dz.addEventListener(e, (x) => { x.preventDefault(); dz.classList.add('over'); })); ['dragleave', 'drop'].forEach((e) => dz.addEventListener(e, () => dz.classList.remove('over')));
-    dz.addEventListener('drop', (e) => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) readPdf(f); }); $('fi').onchange = () => { const f = $('fi').files[0]; if (f) readPdf(f); };
+    dz.addEventListener('drop', (e) => { e.preventDefault(); readFiles([...e.dataTransfer.files]); }); $('fi').onchange = () => { readFiles([...$('fi').files]); $('fi').value = ''; };
   }
   const pagesOf = (s, n) => { s = norm(s); if (!s) return [...Array(n)].map((_, i) => i + 1); const o = new Set(); for (const part of s.split(/[,،\s]+/)) { const m = part.match(/^(\d+)(?:-(\d+))?$/); if (!m) continue; for (let i = +m[1]; i <= Math.min(n, +(m[2] || m[1])); i++) if (i >= 1) o.add(i); } return [...o].sort((a, b) => a - b); };
-  async function readPdf(file) {
+  async function pdfTable(file, k, n) {
+    const doc = await pdfjsLib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise, pages = pagesOf($('pg').value, doc.numPages); const PL = []; let chars = 0;
+    for (const p of pages) { busy((n > 1 ? `${k + 1}/${n} · ` : '') + T(`Reading page ${p} of ${doc.numPages}…`, `جاري قراءة صفحة ${p} من ${doc.numPages}…`)); const pg = await doc.getPage(p), tc = await pg.getTextContent();
+      const items = tc.items.filter((i) => i.str && i.str.trim()).map((i) => ({ s: i.str, x: i.transform[4], y: i.transform[5], w: i.width || i.str.length * Math.abs(i.transform[0]) * 0.5, h: Math.abs(i.transform[3]) || Math.abs(i.transform[0]) || 10, rtl: i.dir === 'rtl' || /[\u0600-\u06ff]/.test(i.str) }));
+      chars += items.reduce((a, i) => a + i.s.length, 0); PL.push(toLines(items)); }
+    if (chars < 20) throw new Error((n > 1 ? file.name + ': ' : '') + T('No text found in this PDF. It looks like a scanned image.', 'ما لقيت نص في الملف. يبدو إنه صورة ممسوحة.'));
+    return toTable(PL);
+  }
+  async function readFiles(files) {
+    files = files.filter((f) => /\.pdf$/i.test(f.name) || f.type === 'application/pdf'); if (!files.length) return;
     if (!window.pdfjsLib) return alert(T('The PDF reader did not load. Refresh the page.', 'قارئ PDF ما اشتغل. حدّث الصفحة.'));
-    if (file.size > 40 * 1024 * 1024) return alert(T('The file is over 40 MB.', 'الملف أكبر من 40 ميغا.'));
+    if (files.length > 24) return alert(T('Up to 24 files at a time.', 'بحد أقصى 24 ملف مرة وحدة.'));
+    const big = files.find((f) => f.size > 40 * 1024 * 1024); if (big) return alert(big.name + ': ' + T('the file is over 40 MB.', 'الملف أكبر من 40 ميغا.'));
     busy(T('Reading the PDF…', 'جاري قراءة الملف…'));
-    try { pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdfjs/pdf.worker.min.js';
-      const doc = await pdfjsLib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise, pages = pagesOf($('pg').value, doc.numPages); const PL = []; let chars = 0;
-      for (const n of pages) { busy(T(`Reading page ${n} of ${doc.numPages}…`, `جاري قراءة صفحة ${n} من ${doc.numPages}…`)); const pg = await doc.getPage(n), tc = await pg.getTextContent();
-        const items = tc.items.filter((i) => i.str && i.str.trim()).map((i) => ({ s: i.str, x: i.transform[4], y: i.transform[5], w: i.width || i.str.length * Math.abs(i.transform[0]) * 0.5, h: Math.abs(i.transform[3]) || Math.abs(i.transform[0]) || 10, rtl: i.dir === 'rtl' || /[\u0600-\u06ff]/.test(i.str) }));
-        chars += items.reduce((a, i) => a + i.s.length, 0); PL.push(toLines(items)); }
-      if (chars < 20) throw new Error(T('No text found in this PDF. It looks like a scanned image.', 'ما لقيت نص في الملف. يبدو إنه صورة ممسوحة.'));
-      RAW = toTable(PL); NAME = file.name.replace(/\.pdf$/i, ''); ID = ''; setTable(RAW); }
+    try { pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdfjs/pdf.worker.min.js'; F = { q: '', d1: null, d2: null, min: null, max: null, cat: '' }; ID = ''; KIND = 'auto';
+      if (files.length === 1) { RAW = await pdfTable(files[0], 0, 1); NAME = files[0].name.replace(/\.pdf$/i, ''); FILES = []; setTable(RAW); }
+      else { const parts = [];
+        for (const [k, f] of files.entries()) { const raw = await pdfTable(f, k, files.length); setTable(raw, null, null, true); parts.push({ n: f.name.replace(/\.pdf$/i, ''), head: HEAD.slice(), types: TYPES.slice(), rows: ROWS.map((r) => r.slice()), tot: totCheck() }); }
+        merge(parts); FILES = parts.map((p) => ({ n: p.n, r: p.rows.length, tot: p.tot })); NAME = parts.map((p) => p.n).join(' + ').slice(0, 60); RAW = [HEAD.slice(), ...ROWS.map((r) => r.slice())]; TOTALS = null; CLEAN = null; FLAG = new Set();
+        drawEd(); drawFl(); analyse(); } }
     catch (e) { alert(e.message || String(e)); } busy('');
   }
+  // several files -> one table: columns matched by name (or by position when the names are just "Column 1…"), plus a File column
+  function merge(parts) { const key = (h) => norm(h).toLowerCase().replace(/\s+/g, ' ');
+    // a column's job, so "Trn Date" meets "Date", "Movement Credit" meets "Credit" (used when the names differ)
+    const role = (h, ty) => (ty === 'date' ? (/value|استحقاق/i.test(h) ? '@vd' : '@d') : ty === 'num' ? (/balance|رصيد/i.test(h) ? '@b' : DR.test(h) ? '@dr' : CR.test(h) ? '@cr' : /amount|مبلغ/i.test(h) ? '@a' : null) : /desc|detail|narr|particular|البيان|الوصف|التفاصيل|بيان/i.test(h) ? '@t' : /^(category|التصنيف)$/i.test(key(h)) ? '@c' : null);
+    const H = parts[0].head.slice(), TY = parts[0].types.slice(), R0 = H.map((h, i) => role(h, TY[i]));
+    parts.forEach((p, k) => { const used = new Set(); p.map = p.head.map((h, i) => { let j = H.findIndex((x, n) => !used.has(n) && key(x) === key(h)); const r = role(h, p.types[i]);
+        if (j < 0 && r) j = H.findIndex((x, n) => !used.has(n) && R0[n] === r); if (j >= 0) used.add(j); return j; });
+      const hits = p.map.filter((j) => j >= 0).length; p.pos = k > 0 && p.head.length === parts[0].head.length && hits < p.head.length / 2;
+      if (!p.pos) p.map = p.map.map((j, i) => { if (j >= 0) return j; H.push(p.head[i]); TY.push(p.types[i]); R0.push(role(p.head[i], p.types[i])); return H.length - 1; }); });
+    const rows = []; for (const p of parts) for (const r of p.rows) { const o = Array(H.length).fill(''); r.forEach((c, i) => { const j = p.pos ? i : p.map[i]; if (j >= 0 && c) o[j] = o[j] ? o[j] + ' ' + c : c; }); rows.push([p.n, ...o]); }
+    HEAD = [T('File', 'الملف'), ...H]; TYPES = ['text', ...TY]; ROWS = rows; const keep = HEAD.map((_, i) => i).filter((i) => i === 0 || ROWS.some((r) => r[i]));
+    HEAD = keep.map((i) => HEAD[i]); TYPES = keep.map((i) => TYPES[i]); ROWS = ROWS.map((r) => keep.map((i) => r[i])); }
+  const DR = /debit|withdraw|مدين|سحب|مسحوب/i, CR = /credit|deposit|دائن|إيداع|ايداع|مودع/i, SER = /^(s|no|#|sr|serial|م|رقم|ت)\.?$/i;
+  function totCheck() { if (!TOTALS) return null; const dr = find(DR, 'num'), cr = find(CR, 'num'); if (dr < 0 && cr < 0) return null;
+    const s = (i) => ROWS.reduce((a, r) => a + Math.abs(num(r[i]) || 0), 0), ok = (i) => i < 0 || num(TOTALS[i]) == null || Math.abs(Math.abs(num(TOTALS[i])) - s(i)) < 0.01; return ok(dr) && ok(cr); }
+
+  // ---------- categories ----------
+  const CATS = [[/previous balance|opening balance|balance b\/?f|brought forward|رصيد سابق|الرصيد السابق|رصيد افتتاحي/i, 'Opening balance', 'رصيد افتتاحي'], [/swift|incoming transfer|inward|حوالة واردة|حوالات واردة|تحويل وارد/i, 'Incoming transfers', 'حوالات واردة'],
+    [/outgoing transfer|outward|حوالة صادرة|حوالات صادرة|تحويل صادر/i, 'Outgoing transfers', 'حوالات صادرة'], [/currency exchange|foreign exchange|\bfx\b|exchange deal|صرف عملات|صرف عملة|بيع عملة|شراء عملة/i, 'Currency exchange', 'صرف عملات'],
+    [/salar|payroll|wages|رواتب|راتب|أجور/i, 'Salaries', 'رواتب'], [/charge|\bfees?\b|commission|\bvat\b|عمولة|رسوم|مصاريف بنكية/i, 'Bank charges', 'رسوم بنكية'], [/\brent\b|إيجار|ايجار/i, 'Rent', 'إيجار'],
+    [/electric|water|utilit|telecom|internet|كهرباء|ماء|اتصالات/i, 'Utilities', 'خدمات'], [/cash deposit|إيداع نقدي|ايداع نقدي/i, 'Cash deposits', 'إيداع نقدي'], [/\batm\b|cash withdraw|سحب نقدي|صراف آلي/i, 'Cash withdrawals', 'سحب نقدي'],
+    [/cheque|\bcheck\b|شيك/i, 'Cheques', 'شيكات'], [/supplier|vendor|مورد/i, 'Suppliers', 'موردين'], [/transfer|تحويل/i, 'Transfers', 'تحويلات']];
+  const UR = () => { try { return JSON.parse(localStorage.getItem('kx-fp-cr') || '[]'); } catch (e) { return []; } }, setUR = (a) => localStorage.setItem('kx-fp-cr', JSON.stringify(a.slice(0, 200)));
+  const catIdx = () => HEAD.findIndex((h) => /^(category|التصنيف)$/i.test(norm(h)));
+  function catOf(txt) { const s = norm(txt).toLowerCase(); for (const r of UR()) if (r.k && s.includes(r.k.toLowerCase())) return r.c; for (const [re, en, ar] of CATS) if (re.test(s)) return T(en, ar); return T('Other', 'أخرى'); }
+  const textOf = (r) => { const ci = catIdx(); return r.filter((c, i) => i !== ci && TYPES[i] === 'text').join(' '); };
+  function categorize(force) { let ci = catIdx(); if (ci < 0) { HEAD.push(T('Category', 'التصنيف')); TYPES.push('text'); ROWS.forEach((r) => r.push('')); ci = HEAD.length - 1; } ROWS.forEach((r) => { if (force || !r[ci]) r[ci] = catOf(textOf(r)); }); }
+
   // group items into lines, and close items into cells
   function toLines(items) {
     items.sort((a, b) => b.y - a.y || a.x - b.x); const L = [];
@@ -144,13 +187,13 @@
     return rows.filter((r) => r.some(Boolean));
   }
   const guessType = (i) => { const v = ROWS.map((r) => r[i]).filter((s) => s && s.trim()); if (!v.length) return 'text'; const nd = v.filter((s) => dt(s) != null).length, nn = v.filter((s) => num(s) != null).length; return nd >= v.length * 0.6 ? 'date' : nn >= v.length * 0.6 ? 'num' : 'text'; };
-  function setTable(rows, head, types) {
+  function setTable(rows, head, types, silent) {
     ROWS = rows.map((r) => r.slice()); const N = Math.max(...ROWS.map((r) => r.length), 1); ROWS = ROWS.map((r) => [...r, ...Array(N - r.length).fill('')]);
     if (head) { HEAD = head.slice(); TYPES = types.slice(); }
     else { const hi = ROWS.findIndex((r) => r.filter(Boolean).length >= Math.max(2, N * 0.6) && r.filter((s) => s && ((num(s) == null && dt(s) == null) || /^(19|20)\d{2}$/.test(norm(s)))).length >= r.filter(Boolean).length * 0.8);
       if (hi >= 0 && hi < 15) { HEAD = ROWS[hi].map((s, i) => s || T('Column ', 'عمود ') + (i + 1)); ROWS = ROWS.slice(hi + 1).filter((r) => r.join('|') !== ROWS[hi].join('|')); } else HEAD = [...Array(N)].map((_, i) => T('Column ', 'عمود ') + (i + 1));
-      TYPES = HEAD.map((_, i) => guessType(i)); autoClean(); }
-    drawEd(); analyse();
+      TYPES = HEAD.map((_, i) => guessType(i)); autoClean(); if (detect() === 'bank' && catIdx() < 0) categorize(); }
+    if (!silent) { FLAG = new Set(); drawEd(); drawFl(); analyse(); }
   }
 
   // statements: lines without a date that carry only text belong to the transaction above (long descriptions);
@@ -167,18 +210,25 @@
 
   // ---------- 2) fix the table ----------
   function drawEd() {
-    const ed = $('ed'); ed.hidden = false; const show = ROWS.slice(0, 400);
+    const ed = $('ed'); ed.hidden = false; const show = ROWS.slice(0, 400), CI = catIdx();
     ed.innerHTML = `<h2>🧹 ${T('2 · Fix the table', '2 · رتّب الجدول')} <small class="mu">${ROWS.length} ${T('rows', 'سطر')} · ${HEAD.length} ${T('columns', 'عمود')}</small><span class="sp"></span>
         <input class="inp" id="nm" value="${esc(NAME)}" style="width:200px" placeholder="${T('Name', 'الاسم')}"><button class="btn y" id="xl">⬇ Excel</button><button class="btn p" id="sav">💾 ${T('Save', 'حفظ')}</button></h2>
-      <div class="row" style="margin-bottom:8px"><button class="btn s" id="t1">⬆ ${T('First row is the header', 'أول سطر هو العناوين')}</button><button class="btn s" id="t2">✂ ${T('Remove repeated headers', 'احذف العناوين المكررة')}</button><button class="btn s" id="t3">🔢 ${T('Keep rows with numbers', 'خلّ السطور اللي فيها أرقام')}</button><button class="btn s" id="t4">🔗 ${T('Join broken lines', 'اجمع السطور المقطوعة')}</button><button class="btn s" id="t5">↺ ${T('Start again', 'من جديد')}</button></div>
+      <div class="row" style="margin-bottom:8px"><button class="btn s" id="t1">⬆ ${T('First row is the header', 'أول سطر هو العناوين')}</button><button class="btn s" id="t2">✂ ${T('Remove repeated headers', 'احذف العناوين المكررة')}</button><button class="btn s" id="t3">🔢 ${T('Keep rows with numbers', 'خلّ السطور اللي فيها أرقام')}</button><button class="btn s" id="t4">🔗 ${T('Join broken lines', 'اجمع السطور المقطوعة')}</button><button class="btn s" id="t7">🏷 ${T('Categorize', 'صنّف الحركات')}</button><button class="btn s" id="t5">↺ ${T('Start again', 'من جديد')}</button></div>
       <div class="wrap"><table><tr class="colh"><th></th>${HEAD.map((h, i) => `<th><div style="display:flex;gap:4px;align-items:center"><input data-h="${i}" value="${esc(h)}"><button class="x" data-dc="${i}" title="${T('Delete column', 'احذف العمود')}">✕</button>${i < HEAD.length - 1 ? `<button class="x" style="color:#1d3a9a" data-mc="${i}" title="${T('Join with next column', 'ادمجه مع اللي بعده')}">⇄</button>` : ''}</div><select data-t="${i}"><option value="text"${TYPES[i] === 'text' ? ' selected' : ''}>${T('Text', 'نص')}</option><option value="num"${TYPES[i] === 'num' ? ' selected' : ''}>${T('Number', 'رقم')}</option><option value="date"${TYPES[i] === 'date' ? ' selected' : ''}>${T('Date', 'تاريخ')}</option></select></th>`).join('')}</tr>
-        ${show.map((r, ri) => `<tr><td><button class="x" data-dr="${ri}">✕</button></td>${r.map((c, i) => `<td class="${TYPES[i] === 'num' ? 'n' : ''}${TYPES[i] === 'num' && c && num(c) == null ? ' dn' : ''}" title="${esc(c)}">${esc(c)}</td>`).join('')}</tr>`).join('')}</table></div>
+        ${show.map((r, ri) => `<tr data-ri="${ri}" class="${FLAG.has(ri) ? 'bad' : ''}"><td><button class="x" data-dr="${ri}">✕</button></td>${r.map((c, i) => `<td ${i === CI ? `data-cr="${ri}" ` : ''}class="${i === CI ? 'cat ' : ''}${TYPES[i] === 'num' ? 'n' : ''}${TYPES[i] === 'num' && c && num(c) == null ? ' dn' : ''}" title="${esc(c)}">${esc(c)}</td>`).join('')}</tr>`).join('')}</table></div>
+      ${FILES.length ? `<p class="note">📚 ${T(`${FILES.length} files joined:`, `${FILES.length} ملفات انضمّت:`)} ${FILES.map((f) => `<span class="chip">${esc(f.n)} · ${f.r}${f.tot === true ? ' ✅' : f.tot === false ? ' ⚠️' : ''}</span>`).join('')}${FILES.some((f) => f.tot != null) ? ' ' + T('(✅ / ⚠️ = the file\'s totals match / do not match)', '(✅ / ⚠️ = مجاميع الملف مطابقة / مو مطابقة)') : ''}</p>` : ''}
+      ${CI >= 0 ? `<p class="note">🏷 ${T('Click a category in the table to change it (and make a rule for rows like it).', 'اضغط على التصنيف في الجدول عشان تغيّره (وتسوي قاعدة للسطور اللي مثله).')}</p>` : ''}
       ${CLEAN ? `<p class="note">✓ ${CLEAN.j ? T(`${CLEAN.j} description lines joined to their row.`, `${CLEAN.j} سطر وصف انضمّ لسطره.`) + ' ' : ''}${CLEAN.cut ? T(`${CLEAN.cut} lines after the table (totals, balance box) left out.`, `${CLEAN.cut} سطر بعد الجدول (المجاميع، مربع الرصيد) انشال.`) : ''} <a href="#" id="t6">${T('Undo', 'تراجع')}</a></p>` : ''}
       ${ROWS.length > 400 ? `<p class="note">${T(`Showing the first 400 of ${ROWS.length} rows. Excel and the analysis use all of them.`, `يعرض أول 400 من ${ROWS.length} سطر. الـ Excel والتحليل ياخذون الكل.`)}</p>` : ''}<p class="note">${T('Red numbers = a value in a number column that is not a number. Fix the column type or delete the row.', 'الأحمر = قيمة في عمود أرقام وهي مو رقم. عدّل نوع العمود أو احذف السطر.')}</p>`;
-    const redo = () => { drawEd(); analyse(); };
+    const redo = () => { drawEd(); drawFl(); analyse(); };
     ed.querySelectorAll('[data-h]').forEach((x) => (x.onchange = () => { HEAD[+x.dataset.h] = x.value.trim() || HEAD[+x.dataset.h]; analyse(); }));
     ed.querySelectorAll('[data-t]').forEach((x) => (x.onchange = () => { TYPES[+x.dataset.t] = x.value; redo(); }));
-    ed.onclick = (e) => { const t = e.target.closest('[data-dc],[data-mc],[data-dr]'); if (!t) return;
+    ed.onclick = (e) => { const t = e.target.closest('[data-dc],[data-mc],[data-dr],[data-cr]'); if (!t) return;
+      if (t.dataset.cr != null) { const ri = +t.dataset.cr, ci = catIdx(), v = prompt(T('Category for this row', 'تصنيف هذا السطر'), ROWS[ri][ci]); if (v == null || !v.trim()) return; ROWS[ri][ci] = v.trim();
+        const sug = textOf(ROWS[ri]).replace(/[~|]+/g, ' ').split(/\s+/).filter((w) => w.length > 2 && !/\d{4,}/.test(w)).slice(0, 4).join(' ');
+        const k = prompt(T(`Also use "${v.trim()}" for every row whose text contains: (empty = only this row)`, `وتطبّق "${v.trim()}" على كل سطر نصه فيه: (فاضي = هذا السطر بس)`), sug);
+        if (k && k.trim()) { setUR([{ k: k.trim(), c: v.trim() }, ...UR().filter((r) => r.k.toLowerCase() !== k.trim().toLowerCase())]); ROWS.forEach((r) => { if (norm(textOf(r)).toLowerCase().includes(k.trim().toLowerCase())) r[ci] = v.trim(); }); }
+        return redo(); }
       if (t.dataset.dc != null) { const i = +t.dataset.dc; HEAD.splice(i, 1); TYPES.splice(i, 1); ROWS.forEach((r) => r.splice(i, 1)); }
       if (t.dataset.mc != null) { const i = +t.dataset.mc; HEAD.splice(i, 2, [HEAD[i], HEAD[i + 1]].filter(Boolean).join(' ')); ROWS.forEach((r) => r.splice(i, 2, [r[i], r[i + 1]].filter(Boolean).join(' '))); TYPES.splice(i, 2, 'text'); TYPES[i] = guessType(i); }
       if (t.dataset.dr != null) ROWS.splice(+t.dataset.dr, 1); redo(); };
@@ -189,9 +239,33 @@
     $('t4').onclick = () => { const key = TYPES.findIndex((t) => t === 'date') >= 0 ? TYPES.findIndex((t) => t === 'date') : TYPES.findIndex((t) => t === 'num'); if (key < 0) return; const o = [];
       for (const r of ROWS) { const p = o[o.length - 1]; if (p && !r[key] && r.filter(Boolean).length && r.every((c, i) => !c || TYPES[i] === 'text')) r.forEach((c, i) => { if (c) p[i] = (p[i] ? p[i] + ' ' : '') + c; }); else o.push(r.slice()); } ROWS = o; redo(); };
     $('t5').onclick = () => setTable(RAW);
+    $('t7').onclick = () => { categorize(true); redo(); };
     if ($('t6')) $('t6').onclick = (e) => { e.preventDefault(); autoClean.off = 1; setTable(RAW); autoClean.off = 0; };
     $('xl').onclick = () => xlsx(); $('sav').onclick = save;
   }
+
+  // ---------- filter ----------
+  const amtOf = (r) => { let m = null; TYPES.forEach((ty, i) => { if (ty !== 'num' || /balance|رصيد/i.test(HEAD[i]) || SER.test(norm(HEAD[i]))) return; const v = num(r[i]); if (v != null && (m == null || Math.abs(v) > m)) m = Math.abs(v); }); return m; };
+  const fOn = () => !!(F.q || F.d1 != null || F.d2 != null || F.min != null || F.max != null || F.cat);
+  function filt() { const di = TYPES.indexOf('date'), ci = catIdx(), q = norm(F.q).toLowerCase(), o = [];
+    ROWS.forEach((r, i) => { if (q && !r.join(' ').toLowerCase().includes(q)) return;
+      if ((F.d1 != null || F.d2 != null) && di >= 0) { const d = dt(r[di]); if (d == null || (F.d1 != null && d < F.d1) || (F.d2 != null && d > F.d2)) return; }
+      if (F.min != null || F.max != null) { const a = amtOf(r); if (a == null || (F.min != null && a < F.min) || (F.max != null && a > F.max)) return; }
+      if (F.cat && ci >= 0 && (r[ci] || '') !== F.cat) return; o.push(i); }); return o; }
+  const fDesc = () => [F.q && `"${F.q}"`, F.d1 != null && T('from ', 'من ') + fDt(F.d1), F.d2 != null && T('to ', 'إلى ') + fDt(F.d2), F.min != null && T('amount ≥ ', 'المبلغ ≥ ') + fx(F.min, 0), F.max != null && T('amount ≤ ', 'المبلغ ≤ ') + fx(F.max, 0), F.cat && T('category ', 'التصنيف ') + F.cat].filter(Boolean).join(' · ');
+  function drawFl() { if (!ROWS.length) { $('fl').innerHTML = ''; return; } const di = TYPES.indexOf('date'), ci = catIdx(), cats = ci >= 0 ? [...new Set(ROWS.map((r) => r[ci]).filter(Boolean))].sort() : [];
+    if (F.cat && !cats.includes(F.cat)) F.cat = '';
+    $('fl').innerHTML = `<div class="fl">🔍 <input class="inp" id="fq" placeholder="${T('Search description, reference…', 'ابحث بالوصف أو المرجع…')}" value="${esc(F.q)}" style="width:220px">
+      ${di >= 0 ? `<span class="note" style="margin:0">${T('From', 'من')}</span><input class="inp" id="fd1" placeholder="DD/MM/YY" value="${F.d1 != null ? fDt(F.d1) : ''}" style="width:96px"><span class="note" style="margin:0">${T('To', 'إلى')}</span><input class="inp" id="fd2" placeholder="DD/MM/YY" value="${F.d2 != null ? fDt(F.d2) : ''}" style="width:96px">` : ''}
+      <span class="note" style="margin:0">${T('Amount', 'المبلغ')}</span><input class="inp" id="fmn" inputmode="decimal" placeholder="${T('min', 'من')}" value="${F.min ?? ''}" style="width:86px"><input class="inp" id="fmx" inputmode="decimal" placeholder="${T('max', 'إلى')}" value="${F.max ?? ''}" style="width:86px">
+      ${cats.length ? `<select class="inp" id="fct"><option value="">${T('All categories', 'كل التصنيفات')}</option>${cats.map((c) => `<option${c === F.cat ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select>` : ''}
+      <button class="btn s" id="fcl">✕ ${T('Clear', 'مسح')}</button><span class="sp"></span><b class="note" id="fcn" style="margin:0"></b></div>`;
+    let tm; $('fq').oninput = () => { clearTimeout(tm); tm = setTimeout(() => { F.q = $('fq').value.trim(); analyse(); }, 300); };
+    const dd = (id, k) => { if (!$(id)) return; $(id).onchange = () => { const v = $(id).value.trim(), d = v ? dt(v) : null; if (v && d == null) { $(id).style.borderColor = '#dc2626'; return; } $(id).style.borderColor = ''; F[k] = d == null ? null : k === 'd2' ? d + 864e5 - 1 : d; analyse(); }; };
+    dd('fd1', 'd1'); dd('fd2', 'd2');
+    const nn = (id, k) => { $(id).onchange = () => { const v = $(id).value.trim(); F[k] = v ? num(v) : null; analyse(); }; }; nn('fmn', 'min'); nn('fmx', 'max');
+    if ($('fct')) $('fct').onchange = () => { F.cat = $('fct').value; analyse(); };
+    $('fcl').onclick = () => { F = { q: '', d1: null, d2: null, min: null, max: null, cat: '' }; drawFl(); analyse(); }; }
 
   // ---------- 3) analysis ----------
   const col = (i, f) => ROWS.map((r) => f(r[i]));
@@ -207,41 +281,94 @@
   function analyse() {
     const an = $('an'); if (!ROWS.length) { an.hidden = true; return; } an.hidden = false; const k = KIND === 'auto' ? detect() : KIND;
     const tabs = [['auto', T('Auto', 'تلقائي')], ['bank', T('Bank statement', 'كشف حساب')], ['fin', T('Financial statements', 'قوائم مالية')], ['branch', T('Branches & currencies', 'فروع وعملات')], ['any', T('Any table', 'أي جدول')]];
-    const body = k === 'bank' ? aBank() : k === 'fin' ? aFin() : aGroup(k);
-    an.innerHTML = `<h2>📊 ${T('3 · Analysis', '3 · التحليل')}<span class="sp"></span><div class="seg">${tabs.map(([id, n]) => `<button data-k="${id}" class="${KIND === id ? 'on' : ''}">${n}${id === 'auto' && KIND === 'auto' ? ' · ' + tabs.find((x) => x[0] === k)[1] : ''}</button>`).join('')}</div></h2>${body}
-      <div style="margin-top:12px;border-top:1px solid #eef2fb;padding-top:12px"><div class="row"><b>🤖 ${T('AI analysis', 'تحليل بالذكاء الاصطناعي')}</b><button class="btn s ${AION ? 'on' : ''}" id="aio">${AION ? 'ON' : 'OFF'}</button>${AION ? `<button class="btn s p" id="aigo">${T('Analyse', 'حلّل')}</button>` : `<span class="note" style="margin:0">${T('Turn it on when you want it (it takes some seconds).', 'شغّله وقت ما تبيه (ياخذ كم ثانية).')}</span>`}</div><div id="aiout" style="margin-top:8px"></div></div>`;
+    const FULLR = ROWS, keep = fOn() ? filt() : null; FLAG = new Set(); let body;
+    if (keep) ROWS = keep.map((i) => FULLR[i]);
+    try { body = !ROWS.length ? `<p class="note">${T('No rows match the filter.', 'ما فيه سطور تطابق الفلتر.')}</p>` : k === 'bank' ? aBank(FULLR) : k === 'fin' ? aFin() : aGroup(k); } finally { ROWS = FULLR; }
+    $('anh').innerHTML = `<h2>📊 ${T('3 · Analysis', '3 · التحليل')}<button class="btn s" id="rep">🖨 ${T('PDF report', 'تقرير PDF')}</button><span class="sp"></span><div class="seg">${tabs.map(([id, n]) => `<button data-k="${id}" class="${KIND === id ? 'on' : ''}">${n}${id === 'auto' && KIND === 'auto' ? ' · ' + tabs.find((x) => x[0] === k)[1] : ''}</button>`).join('')}</div></h2>`;
+    $('anb').innerHTML = `${keep ? `<div class="al w" style="background:#eef2ff;color:#1d3a9a;border-color:#c7d2fe">🔍 ${T('Filtered', 'مفلتر')}: ${esc(fDesc())} — ${keep.length} / ${FULLR.length} ${T('rows. The analysis, the report and Excel use these rows only.', 'سطر. التحليل والتقرير والـ Excel ياخذون هالسطور بس.')}</div>` : ''}${body}
+      <div style="margin-top:12px;border-top:1px solid #eef2fb;padding-top:12px"><div class="row noprint"><b>🤖 ${T('AI analysis', 'تحليل بالذكاء الاصطناعي')}</b><button class="btn s ${AION ? 'on' : ''}" id="aio">${AION ? 'ON' : 'OFF'}</button>${AION ? `<button class="btn s p" id="aigo">${T('Analyse', 'حلّل')}</button>` : `<span class="note" style="margin:0">${T('Turn it on when you want it (it takes some seconds).', 'شغّله وقت ما تبيه (ياخذ كم ثانية).')}</span>`}</div><div id="aiout" style="margin-top:8px"></div></div>`;
+    if ($('fcn')) $('fcn').textContent = keep ? `${keep.length} / ${FULLR.length} ${T('rows', 'سطر')}` : '';
+    $('ed').querySelectorAll('tr[data-ri]').forEach((tr) => tr.classList.toggle('bad', FLAG.has(+tr.dataset.ri)));
     an.querySelectorAll('[data-k]').forEach((b) => (b.onclick = () => { KIND = b.dataset.k; analyse(); }));
     an.querySelectorAll('[data-g],[data-v]').forEach((s) => (s.onchange = () => { if (s.dataset.g != null) G.g = +s.value; else G.v = +s.value; analyse(); }));
+    $('rep').onclick = () => report($('an'), NAME || 'PDF', keep ? fDesc() : '');
+    if ($('rulb')) $('rulb').onclick = () => { RULO = !RULO; analyse(); };
+    an.querySelectorAll('[data-rd]').forEach((b) => (b.onclick = () => { const a = UR(); a.splice(+b.dataset.rd, 1); setUR(a); analyse(); }));
+    if ($('rula')) $('rula').onclick = () => { const k2 = prompt(T('Rows whose text contains:', 'السطور اللي نصها فيه:')); if (!k2 || !k2.trim()) return; const c = prompt(T('Category:', 'التصنيف:')); if (!c || !c.trim()) return; setUR([{ k: k2.trim(), c: c.trim() }, ...UR()]); categorize(true); drawEd(); drawFl(); analyse(); };
+    if ($('rulx')) $('rulx').onclick = () => { categorize(true); drawEd(); drawFl(); analyse(); };
     $('aio').onclick = () => { AION = !AION; localStorage.setItem('kx-fp-ai', AION ? '1' : '0'); analyse(); };
     if ($('aigo')) $('aigo').onclick = async () => { $('aigo').disabled = true; $('aiout').innerHTML = `<div class="note">${T('Thinking…', 'جاري التحليل…')}</div>`;
-      try { const r = await api('', { act: 'ai', kind: k, lang: AR ? 'ar' : 'en', summary: SUM }); $('aiout').innerHTML = `<div class="ai">${esc(r.text)}</div>`; } catch (e) { $('aiout').innerHTML = `<div class="note dn">${esc(e.message)}</div>`; } $('aigo').disabled = false; };
+      try { const r = await api('', { act: 'ai', kind: k, lang: AR ? 'ar' : 'en', summary: (keep ? 'Filtered: ' + fDesc() + '\n' : '') + SUM }); $('aiout').innerHTML = `<div class="ai">${esc(r.text)}</div>`; } catch (e) { $('aiout').innerHTML = `<div class="note dn">${esc(e.message)}</div>`; } $('aigo').disabled = false; };
   }
   const kpi = (h, b, s, c) => `<div class="k"><h4>${h}</h4><b class="${c || ''}">${b}</b>${s ? `<span>${s}</span>` : ''}</div>`;
   const bars = (L, f = 3) => { const mx = Math.max(...L.map((x) => Math.abs(x.v)), 1e-9); return `<table>${L.map((x) => `<tr><td style="width:34%">${esc(x.n)}</td><td><div class="bar"><i style="width:${Math.max(2, (Math.abs(x.v) / mx) * 100)}%;${x.v < 0 ? 'background:#dc2626' : ''}"></i></div></td><td class="n" style="width:120px">${fx(x.v, f)}</td>${x.s != null ? `<td class="n mu" style="width:64px">${pc(x.s)}</td>` : ''}</tr>`).join('')}</table>`; };
   function line(pts) { if (pts.length < 2) return ''; const W = 760, H = 180, xs = pts.map((p) => p.x), ys = pts.map((p) => p.y), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), X = (x) => 40 + ((x - x0) / (x1 - x0 || 1)) * (W - 50), Y = (y) => H - 22 - ((y - y0) / (y1 - y0 || 1)) * (H - 40);
     return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto"><line x1="40" x2="${W - 10}" y1="${H - 22}" y2="${H - 22}" stroke="#e2e8f0"/><polyline fill="none" stroke="#2f5bd3" stroke-width="2" points="${pts.map((p) => X(p.x).toFixed(1) + ',' + Y(p.y).toFixed(1)).join(' ')}"/><text x="40" y="${H - 6}" font-size="11" fill="#64748b">${fDt(x0)}</text><text x="${W - 10}" y="${H - 6}" font-size="11" fill="#64748b" text-anchor="end">${fDt(x1)}</text><text x="4" y="${Y(y1) + 4}" font-size="11" fill="#64748b">${fx(y1, 0)}</text><text x="4" y="${Y(y0) + 4}" font-size="11" fill="#64748b">${fx(y0, 0)}</text></svg>`; }
 
-  function aBank() {
-    const di = TYPES.indexOf('date'), dr = find(/debit|withdraw|مدين|سحب|مسحوب/i, 'num'), cr = find(/credit|deposit|دائن|إيداع|ايداع|مودع/i, 'num'), bi = find(/balance|رصيد/i, 'num'), am = dr < 0 && cr < 0 ? find(/amount|مبلغ|قيمة/i, 'num') : -1;
-    const de = HEAD.findIndex((h, i) => TYPES[i] === 'text' && /desc|detail|narr|particular|البيان|الوصف|التفاصيل|بيان/i.test(h)), di2 = de >= 0 ? de : TYPES.indexOf('text');
-    if (di < 0 || (dr < 0 && cr < 0 && am < 0 && bi < 0)) return `<p class="note">${T('For a bank statement I need a Date column and Debit/Credit (or Amount) columns. Rename the columns above or pick another type.', 'لكشف الحساب أحتاج عمود تاريخ وأعمدة مدين/دائن (أو مبلغ). غيّر أسماء الأعمدة فوق أو اختر نوع ثاني.')}</p>`;
-    const tx = ROWS.map((r) => { const d = dt(r[di]); let o = dr >= 0 ? Math.abs(num(r[dr]) || 0) : 0, i = cr >= 0 ? Math.abs(num(r[cr]) || 0) : 0; if (am >= 0) { const a = num(r[am]) || 0; if (a < 0) o = -a; else i = a; } return { d, o, i, b: bi >= 0 ? num(r[bi]) : null, t: di2 >= 0 ? r[di2] || '' : '' }; }).filter((x) => x.d != null && (x.o || x.i || x.b != null));
+  function txOf(rows) {
+    const di = TYPES.indexOf('date'), dr = find(DR, 'num'), cr = find(CR, 'num'), bi = find(/balance|رصيد/i, 'num'), am = dr < 0 && cr < 0 ? find(/amount|مبلغ|قيمة/i, 'num') : -1, ci = catIdx();
+    const vdi = (() => { const v = HEAD.findIndex((h, i) => i !== di && TYPES[i] === 'date' && /value|استحقاق|valeur/i.test(h)); return v >= 0 ? v : TYPES.findIndex((ty, i) => ty === 'date' && i !== di); })();
+    const de = HEAD.findIndex((h, i) => TYPES[i] === 'text' && i !== ci && /desc|detail|narr|particular|البيان|الوصف|التفاصيل|بيان/i.test(h)), di2 = de >= 0 ? de : TYPES.findIndex((ty, i) => ty === 'text' && i !== ci);
+    const ok = di >= 0 && (dr >= 0 || cr >= 0 || am >= 0 || bi >= 0), fi = HEAD.findIndex((h) => /^(file|الملف)$/i.test(norm(h)));
+    const tx = !ok ? [] : rows.map((r, ri) => { const d = dt(r[di]); let o = dr >= 0 ? Math.abs(num(r[dr]) || 0) : 0, i = cr >= 0 ? Math.abs(num(r[cr]) || 0) : 0; if (am >= 0) { const a = num(r[am]) || 0; if (a < 0) o = -a; else i = a; }
+      return { ri, d, o, i, b: bi >= 0 ? num(r[bi]) : null, t: di2 >= 0 ? r[di2] || '' : '', c: ci >= 0 ? r[ci] || T('Other', 'أخرى') : '', v: vdi >= 0 ? dt(r[vdi]) : null, f: fi >= 0 ? r[fi] : '' }; }).filter((x) => x.d != null && (x.o || x.i || x.b != null));
+    return { ok, tx, dr, cr, bi, ci, vdi };
+  }
+  // reconcile + alerts, always on the whole table (not the filter)
+  function bankChecks(rows) { const { tx, bi, vdi } = txOf(rows), out = { bad: [], dup: [], big: [], vd: [], vdn: 0, neg: [], n: 0 };
+    if (bi >= 0) { const b = tx.filter((x) => x.b != null);
+      const test = (fw) => { const bad = []; for (let j = 1; j < b.length; j++) { const pr = fw ? b[j - 1] : b[j], cu = fw ? b[j] : b[j - 1]; if (pr.f !== cu.f) continue; const exp = pr.b + cu.i - cu.o; if (Math.abs(exp - cu.b) > 0.011) bad.push({ ri: cu.ri, d: cu.d, exp, got: cu.b }); } return bad; };
+      if (b.length > 1) { const f1 = test(true), f2 = test(false); out.bad = f2.length < f1.length ? f2 : f1; out.n = b.filter((x, j) => j && x.f === b[j - 1].f).length; }
+      out.neg = b.filter((x) => x.b < 0); }
+    const D = {}; for (const x of tx) { const a = x.o || x.i; if (!a) continue; const key = x.d + '|' + (x.o ? 'o' : 'i') + '|' + a.toFixed(3); (D[key] = D[key] || []).push(x); }
+    out.dup = Object.values(D).filter((g) => g.length > 1).sort((a, b) => (b[0].o || b[0].i) - (a[0].o || a[0].i)).slice(0, 10);
+    for (const dir of ['o', 'i']) { const v = tx.map((x) => x[dir]).filter((a) => a > 0); if (v.length < 8) continue; const s = v.slice().sort((a, b) => a - b), med = s[Math.floor(s.length / 2)], mean = v.reduce((a, b) => a + b, 0) / v.length, sd = Math.sqrt(v.reduce((a, b) => a + (b - mean) ** 2, 0) / v.length);
+      tx.filter((x) => x[dir] > Math.max(mean + 3 * sd, med * 5)).forEach((x) => out.big.push({ ...x, dir, a: x[dir], med })); }
+    out.big = out.big.sort((a, b) => b.a - a.a).slice(0, 10);
+    if (vdi >= 0) { const L = tx.filter((x) => x.v != null && Math.abs(x.v - x.d) >= 2 * 864e5); out.vdn = L.length; out.vd = L.slice(0, 8); }
+    return out; }
+  function aBank(full) {
+    const { ok, tx, dr, cr, bi, ci } = txOf(ROWS);
+    if (!ok) return `<p class="note">${T('For a bank statement I need a Date column and Debit/Credit (or Amount) columns. Rename the columns above or pick another type.', 'لكشف الحساب أحتاج عمود تاريخ وأعمدة مدين/دائن (أو مبلغ). غيّر أسماء الأعمدة فوق أو اختر نوع ثاني.')}</p>`;
     const IN = tx.reduce((a, x) => a + x.i, 0), OUT = tx.reduce((a, x) => a + x.o, 0), bal = tx.filter((x) => x.b != null), M = {};
     for (const x of tx) { const m = ym(x.d), o = (M[m] = M[m] || { m, t: x.d, i: 0, o: 0, n: 0 }); o.i += x.i; o.o += x.o; o.n++; }
     const months = Object.values(M).sort((a, b) => a.t - b.t), topO = tx.filter((x) => x.o).sort((a, b) => b.o - a.o).slice(0, 10), topI = tx.filter((x) => x.i).sort((a, b) => b.i - a.i).slice(0, 10);
     const grp = {}; for (const x of tx.filter((x) => x.o)) { const key = (x.t || '—').replace(/\d{3,}/g, '').replace(/\s+/g, ' ').trim().slice(0, 40) || '—'; grp[key] = (grp[key] || 0) + x.o; } const topG = Object.entries(grp).map(([n, v]) => ({ n, v, s: v / (OUT || 1) })).sort((a, b) => b.v - a.v).slice(0, 10);
     const first = tx.length ? Math.min(...tx.map((x) => x.d)) : null, last = tx.length ? Math.max(...tx.map((x) => x.d)) : null;
-    SUM = `Bank statement ${first ? fDt(first) + ' to ' + fDt(last) : ''}. ${tx.length} transactions. Money in ${fx(IN)}, money out ${fx(OUT)}, net ${fx(IN - OUT)}.${bal.length ? ` Opening balance ${fx(bal[0].b)}, closing balance ${fx(bal[bal.length - 1].b)}, lowest ${fx(Math.min(...bal.map((x) => x.b)))}.` : ''}\nBy month (in / out): ${months.map((m) => `${m.m}: ${fx(m.i, 0)} / ${fx(m.o, 0)}`).join('; ')}\nBiggest payments: ${topO.slice(0, 6).map((x) => `${fDt(x.d)} ${x.t.slice(0, 40)} ${fx(x.o, 0)}`).join('; ')}\nMain spending groups: ${topG.slice(0, 6).map((x) => `${x.n} ${fx(x.v, 0)}`).join('; ')}`;
-    let chk = ''; if (TOTALS) { const tD = dr >= 0 ? num(TOTALS[dr]) : null, tC = cr >= 0 ? num(TOTALS[cr]) : null, ok = (a, b) => a == null || Math.abs(Math.abs(a) - b) < 0.01;
-      chk = `<p class="note" style="font-size:13.5px;color:${ok(tD, OUT) && ok(tC, IN) ? '#166534' : '#b91c1c'}">${ok(tD, OUT) && ok(tC, IN) ? '✅ ' + T('The totals in the PDF match the transactions', 'مجاميع الـ PDF مطابقة للحركات') : '⚠️ ' + T('The totals in the PDF do not match — check the table', 'مجاميع الـ PDF مو مطابقة — راجع الجدول')}: ${T('debit', 'مدين')} ${fx(tD)} / ${fx(OUT)} · ${T('credit', 'دائن')} ${fx(tC)} / ${fx(IN)}</p>`; }
+    let cats = []; if (ci >= 0) { const C = {}; tx.forEach((x) => { const o = (C[x.c] = C[x.c] || { n: x.c, i: 0, o: 0, k: 0 }); o.i += x.i; o.o += x.o; o.k++; }); cats = Object.values(C).sort((a, b) => b.i + b.o - (a.i + a.o)); }
+    const ck = bankChecks(full); FLAG = new Set(ck.bad.map((x) => x.ri)); const dirN = (d) => (d === 'o' ? T('out', 'طالع') : T('in', 'داخل'));
+    SUM = `Bank statement ${first ? fDt(first) + ' to ' + fDt(last) : ''}. ${tx.length} transactions. Money in ${fx(IN)}, money out ${fx(OUT)}, net ${fx(IN - OUT)}.${bal.length ? ` Opening balance ${fx(bal[0].b)}, closing balance ${fx(bal[bal.length - 1].b)}, lowest ${fx(Math.min(...bal.map((x) => x.b)))}.` : ''}\nBy month (in / out): ${months.map((m) => `${m.m}: ${fx(m.i, 0)} / ${fx(m.o, 0)}`).join('; ')}\nBiggest payments: ${topO.slice(0, 6).map((x) => `${fDt(x.d)} ${x.t.slice(0, 40)} ${fx(x.o, 0)}`).join('; ')}\nMain spending groups: ${topG.slice(0, 6).map((x) => `${x.n} ${fx(x.v, 0)}`).join('; ')}`
+      + (cats.length ? `\nBy category (in / out): ${cats.slice(0, 10).map((c) => `${c.n}: ${fx(c.i, 0)} / ${fx(c.o, 0)}`).join('; ')}` : '')
+      + `\nChecks: ${ck.n ? `${ck.bad.length} of ${ck.n} balance lines do not add up` : 'no balance column'}; ${ck.dup.length} possible duplicate groups; ${ck.big.length} unusually big amounts; ${ck.vdn} rows with value date 2+ days from transaction date; ${ck.neg.length} rows with balance below zero.`;
+    let chk = ''; if (TOTALS) { const tD = dr >= 0 ? num(TOTALS[dr]) : null, tC = cr >= 0 ? num(TOTALS[cr]) : null, okk = (a, b) => a == null || Math.abs(Math.abs(a) - b) < 0.01, all = !fOn();
+      if (all) chk = `<div class="al ${okk(tD, OUT) && okk(tC, IN) ? 'ok' : 'w'}">${okk(tD, OUT) && okk(tC, IN) ? '✅ ' + T('The totals in the PDF match the transactions', 'مجاميع الـ PDF مطابقة للحركات') : '⚠️ ' + T('The totals in the PDF do not match — check the table', 'مجاميع الـ PDF مو مطابقة — راجع الجدول')}: ${T('debit', 'مدين')} ${fx(tD)} / ${fx(OUT)} · ${T('credit', 'دائن')} ${fx(tC)} / ${fx(IN)}</div>`; }
+    const mini = (hd, rows) => `<table><tr>${hd.map((h, i) => `<th class="${i && /n$/.test(h[1] || '') ? 'n' : ''}">${h[0]}</th>`).join('')}</tr>${rows.map((r) => `<tr>${r.map((c, i) => `<td class="${hd[i][1] === 'n' ? 'n' : ''}" title="${esc(c)}">${esc(c)}</td>`).join('')}</tr>`).join('')}</table>`;
+    const al = [];
+    if (ck.n) al.push(ck.bad.length ? `<div class="al w">⚠️ ${T(`${ck.bad.length} of ${ck.n} balance lines do not add up (previous balance ± movement ≠ balance). They are marked red in the table above.`, `${ck.bad.length} من ${ck.n} سطر رصيد مو مطابق (الرصيد السابق ± الحركة ≠ الرصيد). معلّمة بالأحمر في الجدول فوق.`)}${mini([[T('Date', 'التاريخ')], [T('Should be', 'المفروض'), 'n'], [T('In the PDF', 'في الملف'), 'n'], [T('Difference', 'الفرق'), 'n']], ck.bad.slice(0, 10).map((x) => [fDt(x.d), fx(x.exp), fx(x.got), fx(x.got - x.exp)]))}</div>`
+      : `<div class="al ok">✅ ${T(`Every balance line adds up (${ck.n} of ${ck.n}).`, `كل سطور الرصيد مطابقة (${ck.n} من ${ck.n}).`)}</div>`);
+    if (ck.dup.length) al.push(`<div class="al w">🔁 ${T(`Possible duplicates — same day, same amount (${ck.dup.length}):`, `حركات ممكن مكررة — نفس اليوم ونفس المبلغ (${ck.dup.length}):`)}${mini([[T('Date', 'التاريخ')], [T('Amount', 'المبلغ'), 'n'], [T('Type', 'النوع')], [T('Times', 'كم مرة'), 'n'], [T('Description', 'الوصف')]], ck.dup.map((g) => [fDt(g[0].d), fx(g[0].o || g[0].i), dirN(g[0].o ? 'o' : 'i'), g.length, [...new Set(g.map((x) => x.t))].join(' | ').slice(0, 90)]))}</div>`);
+    if (ck.big.length) al.push(`<div class="al w">💥 ${T('Unusually big amounts (far above the usual):', 'مبالغ كبيرة غير معتادة (أعلى بكثير من المعتاد):')}${mini([[T('Date', 'التاريخ')], [T('Amount', 'المبلغ'), 'n'], [T('Type', 'النوع')], [T('Usual (median)', 'المعتاد (الوسيط)'), 'n'], [T('Description', 'الوصف')]], ck.big.map((x) => [fDt(x.d), fx(x.a), dirN(x.dir), fx(x.med), x.t.slice(0, 60)]))}</div>`);
+    if (ck.vdn) al.push(`<div class="al w">📅 ${T(`${ck.vdn} rows have a value date 2 or more days away from the transaction date:`, `${ck.vdn} سطر تاريخ القيمة فيه يبعد يومين أو أكثر عن تاريخ الحركة:`)}${mini([[T('Date', 'التاريخ')], [T('Value date', 'تاريخ القيمة')], [T('Days', 'الأيام'), 'n'], [T('Amount', 'المبلغ'), 'n'], [T('Description', 'الوصف')]], ck.vd.map((x) => [fDt(x.d), fDt(x.v), Math.round((x.v - x.d) / 864e5), fx(x.o || x.i), x.t.slice(0, 50)]))}</div>`);
+    if (ck.neg.length) al.push(`<div class="al w">🔻 ${T(`The balance went below zero on ${ck.neg.length} rows (lowest ${fx(Math.min(...ck.neg.map((x) => x.b)))}).`, `الرصيد نزل تحت الصفر في ${ck.neg.length} سطر (أقل رصيد ${fx(Math.min(...ck.neg.map((x) => x.b)))}).`)}</div>`);
+    if (!ck.dup.length && !ck.big.length && !ck.vdn && !ck.neg.length) al.push(`<div class="al ok">✅ ${T('No duplicates, unusual amounts or date gaps found.', 'ما فيه حركات مكررة ولا مبالغ غير معتادة ولا فرق تواريخ.')}</div>`);
     XL = [{ t: T('Summary', 'الملخص'), h: [T('Item', 'البند'), T('Value', 'القيمة')], f: ['s', 'n'], r: [[T('Money in', 'الداخل'), IN], [T('Money out', 'الطالع'), OUT], [T('Net', 'الصافي'), IN - OUT], [T('Transactions', 'عدد الحركات'), tx.length], ...(bal.length ? [[T('Opening balance', 'الرصيد الأول'), bal[0].b], [T('Closing balance', 'الرصيد الأخير'), bal[bal.length - 1].b], [T('Lowest balance', 'أقل رصيد'), Math.min(...bal.map((x) => x.b))]] : [])] },
       { t: T('By month', 'بالشهر'), h: [T('Month', 'الشهر'), T('In', 'داخل'), T('Out', 'طالع'), T('Net', 'الصافي'), T('Moves', 'الحركات')], f: ['s', 'n', 'n', 'n', 'i'], r: months.map((m) => [m.m, m.i, m.o, m.i - m.o, m.n]) },
+      ...(cats.length ? [{ t: T('By category', 'حسب التصنيف'), h: [T('Category', 'التصنيف'), T('In', 'داخل'), T('Out', 'طالع'), T('Moves', 'الحركات'), T('Share of out', 'نسبة من الطالع')], f: ['s', 'n', 'n', 'i', 'p'], r: cats.map((c) => [c.n, c.i, c.o, c.k, c.o / (OUT || 1)]) }] : []),
       { t: T('Where the money went', 'وين راحت الفلوس'), h: [T('Group', 'المجموعة'), T('Amount', 'المبلغ'), T('Share', 'النسبة')], f: ['s', 'n', 'p'], r: topG.map((x) => [x.n, x.v, x.s]) },
       { t: T('Biggest payments', 'أكبر المدفوعات'), h: [T('Date', 'التاريخ'), T('Description', 'الوصف'), T('Amount', 'المبلغ')], f: ['d', 's', 'n'], r: topO.map((x) => [x.d, x.t, x.o]) },
-      { t: T('Biggest deposits', 'أكبر الإيداعات'), h: [T('Date', 'التاريخ'), T('Description', 'الوصف'), T('Amount', 'المبلغ')], f: ['d', 's', 'n'], r: topI.map((x) => [x.d, x.t, x.i]) }];
+      { t: T('Biggest deposits', 'أكبر الإيداعات'), h: [T('Date', 'التاريخ'), T('Description', 'الوصف'), T('Amount', 'المبلغ')], f: ['d', 's', 'n'], r: topI.map((x) => [x.d, x.t, x.i]) },
+      { t: T('Checks', 'المطابقة والتنبيهات'), h: [T('Check', 'الفحص'), T('Result', 'النتيجة')], f: ['s', 's'], r: [[T('Balance lines that add up', 'سطور الرصيد المطابقة'), ck.n ? `${ck.n - ck.bad.length} / ${ck.n}` : '—'], [T('Possible duplicate groups', 'مجموعات ممكن مكررة'), String(ck.dup.length)], [T('Unusually big amounts', 'مبالغ غير معتادة'), String(ck.big.length)], [T('Value date 2+ days away', 'تاريخ قيمة يبعد يومين+'), String(ck.vdn)], [T('Rows with balance below zero', 'سطور رصيدها تحت الصفر'), String(ck.neg.length)]] },
+      ...(ck.bad.length ? [{ t: T('Balance lines that do not add up', 'سطور رصيد مو مطابقة'), h: [T('Date', 'التاريخ'), T('Should be', 'المفروض'), T('In the PDF', 'في الملف'), T('Difference', 'الفرق')], f: ['d', 'n', 'n', 'n'], r: ck.bad.map((x) => [x.d, x.exp, x.got, x.got - x.exp]) }] : []),
+      ...(ck.dup.length ? [{ t: T('Possible duplicates', 'حركات ممكن مكررة'), h: [T('Date', 'التاريخ'), T('Amount', 'المبلغ'), T('Times', 'كم مرة'), T('Description', 'الوصف')], f: ['d', 'n', 'i', 's'], r: ck.dup.map((g) => [g[0].d, g[0].o || g[0].i, g.length, [...new Set(g.map((x) => x.t))].join(' | ')]) }] : []),
+      ...(ck.big.length ? [{ t: T('Unusually big amounts', 'مبالغ غير معتادة'), h: [T('Date', 'التاريخ'), T('Amount', 'المبلغ'), T('Description', 'الوصف')], f: ['d', 'n', 's'], r: ck.big.map((x) => [x.d, x.a, x.t]) }] : [])];
+    const rules = UR();
     return `${chk}<div class="kp">${kpi(T('MONEY IN', 'الداخل'), fx(IN), tx.filter((x) => x.i).length + ' ' + T('credits', 'إيداع'), 'up')}${kpi(T('MONEY OUT', 'الطالع'), fx(OUT), tx.filter((x) => x.o).length + ' ' + T('debits', 'سحب'), 'dn')}${kpi(T('NET', 'الصافي'), fx(IN - OUT), first ? fDt(first) + ' – ' + fDt(last) : '', IN - OUT >= 0 ? 'up' : 'dn')}${bal.length ? kpi(T('CLOSING BALANCE', 'الرصيد الأخير'), fx(bal[bal.length - 1].b), T('lowest ', 'أقل رصيد ') + fx(Math.min(...bal.map((x) => x.b)))) : ''}</div>
-      ${bal.length > 1 ? `<h3 style="margin:6px 0">📈 ${T('Balance', 'الرصيد')}</h3>${line(bal.map((x, i) => ({ x: x.d + i, y: x.b })))}` : ''}
+      <h3 style="margin:6px 0">🔎 ${T('Checks & alerts', 'المطابقة والتنبيهات')} <small class="mu">${T('(whole statement)', '(الكشف كامل)')}</small></h3>${al.join('')}
+      ${bal.length > 1 ? `<h3 style="margin:10px 0 6px">📈 ${T('Balance', 'الرصيد')}</h3>${line(bal.map((x, i) => ({ x: x.d + i, y: x.b })))}` : ''}
       <h3 style="margin:10px 0 6px">🗓 ${T('By month', 'بالشهر')}</h3><table><tr><th>${T('Month', 'الشهر')}</th><th class="n">${T('In', 'داخل')}</th><th class="n">${T('Out', 'طالع')}</th><th class="n">${T('Net', 'الصافي')}</th><th class="n">${T('Moves', 'الحركات')}</th></tr>${months.map((m) => `<tr><td>${m.m}</td><td class="n up">${fx(m.i)}</td><td class="n dn">${fx(m.o)}</td><td class="n ${m.i - m.o >= 0 ? 'up' : 'dn'}">${fx(m.i - m.o)}</td><td class="n">${m.n}</td></tr>`).join('')}</table>
+      ${cats.length ? `<h3 style="margin:12px 0 6px;display:flex;gap:8px;align-items:center">🏷 ${T('By category', 'حسب التصنيف')}<button class="btn s noprint" id="rulb">⚙ ${T('Rules', 'القواعد')} (${rules.length})</button></h3>
+        ${RULO ? `<div class="al noprint" style="background:#f8faff;border:1px solid #e6ebf5;color:#13234a">${rules.length ? rules.map((r, i) => `<span class="chip">"${esc(r.k)}" → ${esc(r.c)} <button class="x" data-rd="${i}">✕</button></span>`).join('') : `<span class="note" style="margin:0">${T('No rules yet. Built-in words are used (SWIFT, exchange, salary, fee, rent…).', 'لسا ما فيه قواعد. تُستخدم الكلمات الجاهزة (SWIFT، صرف، رواتب، رسوم، إيجار…).')}</span>`}<div class="row" style="margin-top:8px"><button class="btn s p" id="rula">+ ${T('Add rule', 'أضف قاعدة')}</button><button class="btn s" id="rulx">↻ ${T('Apply rules to all rows', 'طبّق القواعد على كل السطور')}</button></div></div>` : ''}
+        <table><tr><th>${T('Category', 'التصنيف')}</th><th class="n">${T('In', 'داخل')}</th><th class="n">${T('Out', 'طالع')}</th><th class="n">${T('Moves', 'الحركات')}</th><th style="width:30%">${T('Share of out', 'نسبة من الطالع')}</th></tr>${cats.map((c) => `<tr><td>${esc(c.n)}</td><td class="n up">${c.i ? fx(c.i) : ''}</td><td class="n dn">${c.o ? fx(c.o) : ''}</td><td class="n">${c.k}</td><td>${c.o ? `<div class="bar"><i style="width:${Math.max(2, (c.o / (OUT || 1)) * 100)}%"></i><small class="mu">${pc(c.o / (OUT || 1))}</small></div>` : ''}</td></tr>`).join('')}</table>` : ''}
       <div class="grid2" style="margin-top:12px"><div><h3 style="margin:0 0 6px">💸 ${T('Where the money went', 'وين راحت الفلوس')}</h3>${bars(topG)}</div><div><h3 style="margin:0 0 6px">🔝 ${T('Biggest payments', 'أكبر المدفوعات')}</h3><table>${topO.map((x) => `<tr><td>${fDt(x.d)}</td><td title="${esc(x.t)}">${esc(x.t.slice(0, 40))}</td><td class="n dn">${fx(x.o)}</td></tr>`).join('')}</table>
         <h3 style="margin:10px 0 6px">💰 ${T('Biggest deposits', 'أكبر الإيداعات')}</h3><table>${topI.map((x) => `<tr><td>${fDt(x.d)}</td><td title="${esc(x.t)}">${esc(x.t.slice(0, 40))}</td><td class="n up">${fx(x.i)}</td></tr>`).join('')}</table></div></div>`;
   }
@@ -315,29 +442,75 @@
     + '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
     + '<cellXfs count="7"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="3" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="166" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs>'
     + '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles><dxfs count="0"/><tableStyles count="0" defaultTableStyle="TableStyleMedium2" defaultPivotStyle="PivotStyleLight16"/></styleSheet>';
-  function xlsx() {
-    const fmt = TYPES.map((ty, i) => (ty === 'num' ? (ROWS.every((r) => { const v = num(r[i]); return v == null || Number.isInteger(v); }) ? 3 : 2) : ty === 'date' ? 5 : 0));
-    const data = [HEAD.map((h) => ({ v: h, s: 1 })), ...ROWS.map((r) => r.map((c, i) => { if (TYPES[i] === 'num') { const v = num(c); return v != null ? { v, s: fmt[i] } : { v: c, s: 0 }; } if (TYPES[i] === 'date') { const d = dt(c); return d != null ? { v: XS(d), s: 5 } : { v: c, s: 0 }; } return { v: c, s: 0 }; }))];
-    const SF = { s: 0, n: 2, i: 3, p: 4, d: 5 }, an = [[{ v: (NAME || 'PDF') + ' · ' + T('analysis', 'التحليل'), s: 6 }]];
-    for (const sec of XL) { if (!sec.r.length) continue; an.push([], [{ v: sec.t, s: 6 }], sec.h.map((h) => ({ v: h, s: 1 })));
-      for (const r of sec.r) an.push(r.map((v, i) => { const f = sec.f[i] || 's'; if (v && typeof v === 'object' && 'p' in v) return { v: v.p, s: 4 }; if (v === '' || v == null) return null; if (f === 'd') return { v: XS(v), s: 5 }; return typeof v === 'number' ? { v, s: SF[f] ?? 2 } : { v, s: 0 }; })); }
-    const files = [['[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/></Types>'],
+  function secRows(title, secs, extra) { const SF = { s: 0, n: 2, i: 3, p: 4, d: 5 }, an = [[{ v: title, s: 6 }]]; for (const e of extra || []) an.push([{ v: e, s: 0 }]);
+    for (const sec of secs) { if (!sec.r.length) continue; an.push([], [{ v: sec.t, s: 6 }], sec.h.map((h) => ({ v: h, s: 1 })));
+      for (const r of sec.r) an.push(r.map((v, i) => { const f = sec.f[i] || 's'; if (v && typeof v === 'object' && 'p' in v) return { v: v.p, s: 4 }; if (v === '' || v == null) return null; if (f === 'd') return { v: XS(v), s: 5 }; return typeof v === 'number' ? { v: f === 'p' ? v : Math.round(v * 1000) / 1000, s: SF[f] ?? 2 } : { v, s: 0 }; })); }
+    return an; }
+  function xlsx() { const RR = fOn() ? filt().map((i) => ROWS[i]) : ROWS;
+    const fmt = TYPES.map((ty, i) => (ty === 'num' ? (RR.every((r) => { const v = num(r[i]); return v == null || Number.isInteger(v); }) ? 3 : 2) : ty === 'date' ? 5 : 0));
+    const data = [HEAD.map((h) => ({ v: h, s: 1 })), ...RR.map((r) => r.map((c, i) => { if (TYPES[i] === 'num') { const v = num(c); return v != null ? { v, s: fmt[i] } : { v: c, s: 0 }; } if (TYPES[i] === 'date') { const d = dt(c); return d != null ? { v: XS(d), s: 5 } : { v: c, s: 0 }; } return { v: c, s: 0 }; }))];
+    const extra = [fOn() ? T('Filtered: ', 'مفلتر: ') + fDesc() + ` (${RR.length} / ${ROWS.length})` : '', FILES.length ? T('Files: ', 'الملفات: ') + FILES.map((f) => f.n).join(', ') : ''].filter(Boolean);
+    book(NAME || 'pdf', [{ n: T('Data', 'البيانات'), rows: data, o: { rtl: AR, freeze: true, filter: true } }, { n: T('Analysis', 'التحليل'), rows: secRows((NAME || 'PDF') + ' · ' + T('analysis', 'التحليل'), XL, extra), o: { rtl: AR } }]); }
+  function book(fname, sheets) {
+    const ov = sheets.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('');
+    const nm = (s) => xe(String(s).replace(/[\\/?*[\]:]/g, ' ').slice(0, 31));
+    const dn = sheets.map((s, i) => (s.o.filter && s.rows.length > 1 ? `<definedName name="_xlnm._FilterDatabase" localSheetId="${i}" hidden="1">'${nm(s.n)}'!$A$1:$${cref(s.rows[0].length - 1)}$${s.rows.length}</definedName>` : '')).join('');
+    const files = [['[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' + ov + '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/></Types>'],
       ['_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/extended-properties" Target="docProps/app.xml"/></Relationships>'],
       ['docProps/app.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties"><Application>Microsoft Excel</Application></Properties>'],
-      ['xl/workbook.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><bookViews><workbookView xWindow="0" yWindow="0" windowWidth="16000" windowHeight="9000"/></bookViews><sheets><sheet name="${T('Data', 'البيانات')}" sheetId="1" r:id="rId1"/><sheet name="${T('Analysis', 'التحليل')}" sheetId="2" r:id="rId2"/></sheets>${data.length > 1 ? `<definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">'${T('Data', 'البيانات')}'!$A$1:$${cref(HEAD.length - 1)}$${data.length}</definedName></definedNames>` : ''}</workbook>`],
-      ['xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
-      ['xl/styles.xml', STYLES], ['xl/worksheets/sheet1.xml', sheet(data, { rtl: AR, freeze: true, filter: true })], ['xl/worksheets/sheet2.xml', sheet(an, { rtl: AR })]];
-    const a = document.createElement('a'); a.href = URL.createObjectURL(zip(files)); a.download = (NAME || 'pdf').replace(/[\\/:*?"<>|]/g, '_') + '.xlsx'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+      ['xl/workbook.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><bookViews><workbookView xWindow="0" yWindow="0" windowWidth="16000" windowHeight="9000"/></bookViews><sheets>${sheets.map((s, i) => `<sheet name="${nm(s.n)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets>${dn ? `<definedNames>${dn}</definedNames>` : ''}</workbook>`],
+      ['xl/_rels/workbook.xml.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((_, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
+      ['xl/styles.xml', STYLES], ...sheets.map((s, i) => [`xl/worksheets/sheet${i + 1}.xml`, sheet(s.rows, s.o)])];
+    const a = document.createElement('a'); a.href = URL.createObjectURL(zip(files)); a.download = fname.replace(/[\\/:*?"<>|]/g, '_') + '.xlsx'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
   }
+
+  // ---------- PDF report: the analysis on a clean page, then the browser's Print → Save as PDF ----------
+  function report(el, title, flt) { const css = [...document.querySelectorAll('style')].map((s) => s.textContent).join('\n'), c = el.cloneNode(true);
+    c.querySelectorAll('select').forEach((s) => { const o = s.querySelector('option[selected]') || s.options[0], b = document.createElement('b'); b.textContent = o ? o.textContent : ''; s.replaceWith(b); });
+    c.querySelectorAll('button, input, .seg, #fl, #anh, .noprint').forEach((x) => x.remove());
+    const html = `<!DOCTYPE html><html lang="${AR ? 'ar' : 'en'}" dir="${AR ? 'rtl' : 'ltr'}"><head><meta charset="utf-8"><title>${esc(title)}</title><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet"><style>${css}
+      *{-webkit-print-color-adjust:exact;print-color-adjust:exact} body{background:#fff} main{max-width:none;padding:0} .card{box-shadow:none;padding:0;margin:0} .wrap{max-height:none;overflow:visible;border:0} td{white-space:normal;max-width:none} tr{page-break-inside:avoid} h3{page-break-after:avoid} @page{size:A4;margin:12mm}</style></head>
+      <body><main><div class="hero"><div class="eyebrow">${T('FINANCE · REPORT', 'المالية · تقرير')}</div><h1>${esc(title)}</h1><p class="sub">${T('Printed', 'طُبع')} ${fD(Date.now())}${FILES.length ? ' · ' + T('Files: ', 'الملفات: ') + esc(FILES.map((f) => f.n).join(', ')) : ''}${flt ? ' · ' + T('Filtered: ', 'مفلتر: ') + esc(flt) : ''}</p></div>${c.innerHTML}</main></body></html>`;
+    window.__lastReport = html; const fr = document.createElement('iframe'); fr.style.cssText = 'position:fixed;width:0;height:0;border:0;right:0;bottom:0'; document.body.appendChild(fr);
+    const d = fr.contentDocument; d.open(); d.write(html); d.close(); setTimeout(() => { try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (e) {} setTimeout(() => fr.remove(), 60000); }, 700); }
+
+  // ---------- compare two saved files ----------
+  async function compare() { if (CK.size !== 2) return; busy('…'); try { const [a, b] = await Promise.all([...CK].map((id) => api('?id=' + id))); CMP = { a, b, g: null, v: null }; drawCmp(); $('cmp').scrollIntoView({ behavior: 'smooth' }); } catch (e) { alert(e.message); } busy(''); }
+  function drawCmp() { const el = $('cmp'); if (!CMP) { el.hidden = true; return; } el.hidden = false; const { a, b } = CMP, key = (h) => norm(h).toLowerCase();
+    const ix = (d, h, ty) => d.head.findIndex((x, i) => key(x) === key(h) && (!ty || d.types[i] === ty));
+    const nums = a.head.filter((h, i) => a.types[i] === 'num' && ix(b, h, 'num') >= 0 && !SER.test(norm(h))), txts = a.head.filter((h, i) => a.types[i] === 'text' && ix(b, h, 'text') >= 0);
+    const isBal = (h) => /balance|رصيد/i.test(h), agg = (d, h) => { const i = ix(d, h, 'num'), v = d.rows.map((r) => num(r[i])).filter((x) => x != null); return isBal(h) ? (v.length ? v[v.length - 1] : null) : v.reduce((s, x) => s + Math.abs(x), 0); };
+    const rng = (d) => { const i = d.types.indexOf('date'); if (i < 0) return ''; const v = d.rows.map((r) => dt(r[i])).filter((x) => x != null); return v.length ? fDt(Math.min(...v)) + ' – ' + fDt(Math.max(...v)) : ''; };
+    if (CMP.g == null) CMP.g = txts.find((h) => /^(category|التصنيف)$/i.test(norm(h))) || txts.find((h) => /branch|فرع|currency|عملة|desc|بيان|وصف/i.test(h)) || txts.find((h) => !/^(file|الملف)$/i.test(h)) || '';
+    if (CMP.v == null) CMP.v = nums.find((h) => /amount|مبلغ/i.test(h)) || nums.find((h) => !isBal(h)) || nums[0] || '';
+    const ch = (x, y) => (x != null && y != null && x ? (y - x) / Math.abs(x) : null), stats = nums.map((h) => ({ h, A: agg(a, h), B: agg(b, h) }));
+    let G2 = [];
+    if (CMP.g && CMP.v) { const sumBy = (d) => { const gi = ix(d, CMP.g, 'text'), vi = ix(d, CMP.v, 'num'), m = {}; d.rows.forEach((r) => { const k2 = (r[gi] || '—').trim() || '—', v = num(r[vi]); if (v == null) return; m[k2] = (m[k2] || 0) + Math.abs(v); }); return m; };
+      const A = sumBy(a), B = sumBy(b); G2 = [...new Set([...Object.keys(A), ...Object.keys(B)])].map((k2) => ({ k: k2, A: A[k2] ?? null, B: B[k2] ?? null })).map((x) => ({ ...x, d: (x.B || 0) - (x.A || 0), c: ch(x.A, x.B), st: x.A == null ? 'new' : x.B == null ? 'gone' : '' })).sort((x, y) => Math.abs(y.d) - Math.abs(x.d)).slice(0, 60); }
+    const stN = (s) => (s === 'new' ? `<span class="chip" style="background:#dcfce7;color:#166534">${T('new', 'جديد')}</span>` : s === 'gone' ? `<span class="chip" style="background:#fee2e2;color:#b91c1c">${T('gone', 'اختفى')}</span>` : '');
+    const cc = (v) => (v == null ? '<span class="mu">—</span>' : `<span class="${v >= 0 ? 'up' : 'dn'}">${v >= 0 ? '+' : ''}${pc(v)}</span>`);
+    CMP.xl = [{ t: T('Totals', 'المجاميع'), h: [T('Column', 'العمود'), a.name, b.name, T('Difference', 'الفرق'), T('Change', 'التغيّر')], f: ['s', 'n', 'n', 'n', 'p'], r: [[T('Rows', 'السطور'), a.rows.length, b.rows.length, b.rows.length - a.rows.length, ch(a.rows.length, b.rows.length) ?? ''], ...stats.map((s) => [s.h + (isBal(s.h) ? T(' (last)', ' (الأخير)') : ''), s.A ?? '', s.B ?? '', s.A != null && s.B != null ? s.B - s.A : '', ch(s.A, s.B) ?? ''])] },
+      ...(G2.length ? [{ t: `${CMP.g} · ${CMP.v}`, h: [CMP.g, a.name, b.name, T('Difference', 'الفرق'), T('Change', 'التغيّر'), ''], f: ['s', 'n', 'n', 'n', 'p', 's'], r: G2.map((x) => [x.k, x.A ?? '', x.B ?? '', x.d, x.c ?? '', x.st === 'new' ? T('new', 'جديد') : x.st === 'gone' ? T('gone', 'اختفى') : '']) }] : [])];
+    el.innerHTML = `<h2>⚖ ${T('Compare', 'مقارنة')}: <span class="chip">A · ${esc(a.name)}</span> ${T('vs', 'مع')} <span class="chip">B · ${esc(b.name)}</span><span class="sp"></span><button class="btn s y" id="cxl">⬇ Excel</button><button class="btn s" id="crep">🖨 ${T('PDF report', 'تقرير PDF')}</button><button class="btn s r" id="ccl">✕</button></h2>
+      <div class="kp">${kpi('A · ' + T('ROWS', 'السطور'), a.rows.length, rng(a))}${kpi('B · ' + T('ROWS', 'السطور'), b.rows.length, rng(b))}${stats.filter((s) => !isBal(s.h)).slice(0, 2).map((s) => kpi(esc(s.h), fx(s.B), 'A ' + fx(s.A) + ' · ' + (ch(s.A, s.B) == null ? '—' : (ch(s.A, s.B) >= 0 ? '+' : '') + pc(ch(s.A, s.B))), s.B >= s.A ? 'up' : 'dn')).join('')}</div>
+      ${stats.length ? `<table><tr><th>${T('Column', 'العمود')}</th><th class="n">A</th><th class="n">B</th><th class="n">${T('Difference', 'الفرق')}</th><th class="n">${T('Change', 'التغيّر')}</th></tr>${stats.map((s) => `<tr><td>${esc(s.h)}${isBal(s.h) ? ` <small class="mu">${T('(last)', '(الأخير)')}</small>` : ''}</td><td class="n">${fx(s.A)}</td><td class="n">${fx(s.B)}</td><td class="n">${s.A != null && s.B != null ? fx(s.B - s.A) : '—'}</td><td class="n">${cc(ch(s.A, s.B))}</td></tr>`).join('')}</table>` : `<p class="note">${T('The two files have no number columns with the same name.', 'الملفين ما فيهم أعمدة أرقام بنفس الاسم.')}</p>`}
+      ${txts.length && nums.length ? `<div class="row" style="margin:12px 0 6px"><b>${T('Compare by', 'قارن حسب')}</b><select class="inp" id="cg">${txts.map((h) => `<option${h === CMP.g ? ' selected' : ''}>${esc(h)}</option>`).join('')}</select><select class="inp" id="cv">${nums.map((h) => `<option${h === CMP.v ? ' selected' : ''}>${esc(h)}</option>`).join('')}</select></div>
+        <table><tr><th>${esc(CMP.g)}</th><th class="n">A</th><th class="n">B</th><th class="n">${T('Difference', 'الفرق')}</th><th class="n">${T('Change', 'التغيّر')}</th><th></th></tr>${G2.map((x) => `<tr><td title="${esc(x.k)}">${esc(x.k.slice(0, 50))}</td><td class="n">${fx(x.A)}</td><td class="n">${fx(x.B)}</td><td class="n ${x.d >= 0 ? 'up' : 'dn'}">${x.d >= 0 ? '+' : ''}${fx(x.d)}</td><td class="n">${cc(x.c)}</td><td>${stN(x.st)}</td></tr>`).join('')}</table>` : ''}`;
+    if ($('cg')) { $('cg').onchange = () => { CMP.g = $('cg').value; drawCmp(); }; $('cv').onchange = () => { CMP.v = $('cv').value; drawCmp(); }; }
+    $('ccl').onclick = () => { CMP = null; drawCmp(); }; $('crep').onclick = () => report(el, `${a.name} ${T('vs', 'مع')} ${b.name}`, '');
+    $('cxl').onclick = () => book(`${a.name} vs ${b.name}`.slice(0, 80), [{ n: T('Compare', 'المقارنة'), rows: secRows(`${a.name} ${T('vs', 'مع')} ${b.name}`, CMP.xl, [`A: ${a.name} (${rng(a)})`, `B: ${b.name} (${rng(b)})`]), o: { rtl: AR } }]); }
 
   // ---------- save & saved list ----------
   async function save() { NAME = $('nm').value.trim() || NAME; try { busy(T('Saving…', 'جاري الحفظ…')); const r = await api('', { act: 'save', id: ID, name: NAME, kind: KIND === 'auto' ? detect() : KIND, head: HEAD, types: TYPES, rows: ROWS }); ID = r.id; await loadSaved(); } catch (e) { alert(e.message); } busy(''); }
   const KN = { bank: T('Bank statement', 'كشف حساب'), fin: T('Financial statements', 'قوائم مالية'), branch: T('Branches & currencies', 'فروع وعملات'), any: T('Any table', 'أي جدول') };
-  async function loadSaved() { try { SAVED = (await api('')).list; } catch (e) { SAVED = []; }
-    $('sv').innerHTML = `<h2>🗂 ${T('Saved files', 'الملفات المحفوظة')}</h2>${SAVED.length ? `<table><tr><th>${T('Name', 'الاسم')}</th><th>${T('Type', 'النوع')}</th><th class="n">${T('Rows', 'السطور')}</th><th>${T('Saved', 'الحفظ')}</th><th></th></tr>${SAVED.map((x) => `<tr><td><b>${esc(x.name)}</b></td><td>${KN[x.kind] || ''}</td><td class="n">${x.rows}</td><td>${fD(x.at)} · ${esc(x.by)}</td><td style="text-align:end"><button class="btn s" data-op="${x.id}">${T('Open', 'افتح')}</button> <button class="btn s r" data-del="${x.id}">✕</button></td></tr>`).join('')}</table>` : `<div class="note">${T('Nothing saved yet', 'لسا ما فيه ملفات محفوظة')}</div>`}`;
+  async function loadSaved() { try { SAVED = (await api('')).list; } catch (e) { SAVED = []; } for (const id of [...CK]) if (!SAVED.some((x) => x.id === id)) CK.delete(id); drawSaved(); }
+  function drawSaved() {
+    $('sv').innerHTML = `<h2>🗂 ${T('Saved files', 'الملفات المحفوظة')}<span class="sp"></span>${SAVED.length > 1 ? `<span class="note" style="margin:0">${T('Tick 2 files to compare', 'علّم على ملفين للمقارنة')}</span><button class="btn s p" id="cmpb"${CK.size === 2 ? '' : ' disabled'}>⚖ ${T('Compare', 'قارن')} (${CK.size}/2)</button>` : ''}</h2>${SAVED.length ? `<table><tr><th></th><th>${T('Name', 'الاسم')}</th><th>${T('Type', 'النوع')}</th><th class="n">${T('Rows', 'السطور')}</th><th>${T('Saved', 'الحفظ')}</th><th></th></tr>${SAVED.map((x) => `<tr><td style="width:30px"><input type="checkbox" data-ck="${x.id}"${CK.has(x.id) ? ' checked' : ''}${!CK.has(x.id) && CK.size >= 2 ? ' disabled' : ''}></td><td><b>${esc(x.name)}</b></td><td>${KN[x.kind] || ''}</td><td class="n">${x.rows}</td><td>${fD(x.at)} · ${esc(x.by)}</td><td style="text-align:end"><button class="btn s" data-op="${x.id}">${T('Open', 'افتح')}</button> <button class="btn s r" data-del="${x.id}">✕</button></td></tr>`).join('')}</table>` : `<div class="note">${T('Nothing saved yet', 'لسا ما فيه ملفات محفوظة')}</div>`}`;
+    $('sv').onchange = (e) => { const c = e.target.closest('[data-ck]'); if (!c) return; if (c.checked) CK.add(c.dataset.ck); else CK.delete(c.dataset.ck); drawSaved(); };
+    if ($('cmpb')) $('cmpb').onclick = compare;
     $('sv').onclick = async (e) => { const t = e.target.closest('[data-op],[data-del]'); if (!t) return;
-      if (t.dataset.op) { busy('…'); try { const d = await api('?id=' + t.dataset.op); NAME = d.name; ID = d.id; KIND = d.kind || 'auto'; RAW = [d.head, ...d.rows]; setTable(d.rows, d.head, d.types); window.scrollTo({ top: $('ed').offsetTop - 10, behavior: 'smooth' }); } catch (x) { alert(x.message); } busy(''); }
-      if (t.dataset.del && confirm(T('Delete this file?', 'تحذف الملف؟'))) { await api('', { act: 'del', id: t.dataset.del }); if (ID === t.dataset.del) ID = ''; loadSaved(); } }; }
+      if (t.dataset.op) { busy('…'); try { const d = await api('?id=' + t.dataset.op); NAME = d.name; ID = d.id; KIND = d.kind || 'auto'; FILES = []; F = { q: '', d1: null, d2: null, min: null, max: null, cat: '' }; TOTALS = null; CLEAN = null; RAW = [d.head, ...d.rows]; setTable(d.rows, d.head, d.types); window.scrollTo({ top: $('ed').offsetTop - 10, behavior: 'smooth' }); } catch (x) { alert(x.message); } busy(''); }
+      if (t.dataset.del && confirm(T('Delete this file?', 'تحذف الملف؟'))) { await api('', { act: 'del', id: t.dataset.del }); if (ID === t.dataset.del) ID = ''; CK.delete(t.dataset.del); loadSaved(); } }; }
   drawUp(); loadSaved();
 })();
 </script>
