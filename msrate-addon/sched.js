@@ -629,6 +629,13 @@ async function elinkMap(env, co, ids) {
   return have;
 }
 async function elinkRec(env, tok) { if (!/^[A-Za-z0-9]{22}$/.test(tok || '')) return null; try { const j = JSON.parse((await kvGet(env, `x:sched:et:${tok}`)) || 'null'); return j && j.co && j.e ? j : null; } catch (e) { return null; } }
+// 🏢 the branch name shown in the WhatsApp preview of an employee's own link (only the branch, never the name)
+export async function meBranch(env, tok) {
+  try { const L = await elinkRec(env, tok); if (!L) return '';
+    const w = await env.DB.prepare('SELECT br, act FROM stf_emp WHERE co=? AND id=?').bind(L.co, L.e).first(); if (!w || !w.act || !w.br) return '';
+    const b = (await branches(env, L.co)).find((x) => x.id === w.br); return String((b && b.name) || '').slice(0, 40);
+  } catch (e) { return ''; }
+}
 export async function myApi(env, req, url, tok) {
   const L = await elinkRec(env, tok);
   if (!L) return json({ error: 'This link is not valid any more. Ask the office for the new one.', lock: 1 }, 404);

@@ -15,6 +15,7 @@ import DESK_PAGE from './admindesk.html';
 import WA_AUTO from './wa-auto.userscript';
 import LINK_PAGE from './sched-link.html';
 import MY_PAGE from './myschedule.html';
+import ME_CARD from './mecard.js';
 import { rlOffApi, patchRatelist } from './ratelist.js';
 import { deskMorning, addDesk, patchSw, pushAdmins } from './push.js';
 import { ratesApi, ccApi, healthApi, healthTick, healthAlert } from './site.js';
@@ -56,7 +57,7 @@ import SYSLOG_PAGE from './syslog.html';
 import { sysApi, sysLog, sysTick, sysLogin, loginGate, loginAfter, noteDownload, noteAdmins, dayCount as secDayCount, setPush, PUBLIC, pubGate, pubMiss } from './sys.js';
 import { wacApi, wacHook, wacTakes, wacSend } from './wac.js';
 import { feedIn, feedSetup, feedStatus, compRates, patchCompetitors, patchPosts, tryRead, feedNeed, feedLog } from './feed.js';
-import { publicApi, adminApi, personalApi, myApi, linkBrand, linkPage, linkLogo, linkCard, runBal, moveInfo, moveDone, empHist, audit, recentMoves } from './sched.js';
+import { publicApi, adminApi, personalApi, myApi, meBranch, linkBrand, linkPage, linkLogo, linkCard, runBal, moveInfo, moveDone, empHist, audit, recentMoves } from './sched.js';
 
 let UPSTREAM = 'edf44739.ms-rate.pages.dev';
 const CC_SEEN = new Map();
@@ -561,7 +562,11 @@ const MAIN = {
       if (pb) { if (!env.DB) return json({}, 500); return await linkBrand(env, pb[1]); }
       // 👤 an employee's own schedule (read-only)
       const mp = url.pathname.match(/^\/me\/([A-Za-z0-9]{22})\/?$/);
-      if (mp) return new Response(MY_PAGE, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer', 'X-Robots-Tag': 'noindex' } });
+      if (url.pathname === '/me-card.jpg') { const b = atob(ME_CARD), u8 = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u8[i] = b.charCodeAt(i); return new Response(u8, { headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=86400' } }); }
+      if (mp) { const bn = env.DB ? await meBranch(env, mp[1]) : '', eh = (s) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        return new Response(MY_PAGE.replace('<title>My schedule</title>', `<title>My schedule</title>
+<meta property="og:type" content="website"><meta property="og:title" content="👉 Open your schedule${bn ? ' · ' + eh(bn) + ' branch' : ''}"><meta property="og:description" content="Shifts, extra hours, off days and approved leave">
+<meta property="og:image" content="${url.origin}/me-card.jpg?v=1"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">`), { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer', 'X-Robots-Tag': 'noindex' } });
       const ma = url.pathname.match(/^\/api\/x\/sched-me\/([A-Za-z0-9]{22})$/);
       if (ma) { if (!env.DB) return json({ error: 'Database not linked' }, 500); return await myApi(env, req, url, ma[1]); }
       const pp = url.pathname.match(/^\/api\/x\/sched-p\/([A-Za-z0-9]{20})$/);
