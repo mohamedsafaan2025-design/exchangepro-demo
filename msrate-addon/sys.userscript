@@ -130,7 +130,7 @@
     const IS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 17.5h7M17.5 14v7"/></svg>';
     const IT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>';
     const html = `<button type="button" class="kx-bell" data-k="s" title="${T('Search everything (Ctrl+K)', 'ابحث في كل السيستم (Ctrl+K)')}">${IS}</button><button type="button" class="kx-bell" data-k="n" title="${T('Alerts, tasks and price alerts', 'التنبيهات والمهام وتنبيه السعر')}">${IT}${n ? `<b>${n > 99 ? '99+' : n}</b>` : ''}</button>`;
-    if (w.innerHTML !== html) w.innerHTML = html;
+    const key = n + '|' + (AR() ? 'ar' : 'en'); if (w.dataset.h !== key || !w.firstChild) { w.dataset.h = key; w.innerHTML = html; }   // rebuilt only when the count or language changes (the bar's clock changes every second)
   }
 
   // ---------- 🔒 sign out when the device is left alone ----------
