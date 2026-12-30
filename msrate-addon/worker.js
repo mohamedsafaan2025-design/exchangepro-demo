@@ -1,3 +1,4 @@
+import { ocrFile } from './ocrlib.js';
 /* ms-rate add-on — adds the "Staff list" screen (Team menu) to ms-rate without touching its code.
    Every request goes on, unchanged, to the ms-rate deployment that is live today (UPSTREAM), so the system keeps
    working exactly as before; this worker only:
@@ -467,6 +468,7 @@ const MAIN = {
         return await corpRegApi(req, env, me, url);
       }
       // 🌱 ratings, team chat, scorecard, handbook, van visits (admin + the staff the admin picks)
+      if (path.startsWith('/ocrlib/') && req.method === 'GET') { const me = await whoAmI(req); if (!me) return new Response('Sign in again', { status: 401 }); return await ocrFile(env, path.slice(8)); }
       if ((path === '/pdfjs/pdf.min.js' || path === '/pdfjs/pdf.worker.min.js') && req.method === 'GET') return new Response(path.endsWith('worker.min.js') ? PDFJSW : PDFJS, { headers: { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'public, max-age=604800' } });   // pdf.js 3.11.174 (Mozilla, Apache-2.0) for Finance › PDF to Excel
       if (path === '/qrlib.js' && req.method === 'GET') return new Response(QRLIB, { headers: { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'public, max-age=86400' } });
       { if (path === '/b/sw.js') return new Response(BP_SW, { headers: { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-cache' } });
