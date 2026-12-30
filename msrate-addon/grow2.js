@@ -126,7 +126,7 @@ export async function grow2Api(req, env, me, note, push, url, b) {
       if (t) { t.called = Date.now(); t.desk = desk; t.by = me.name; t.byU = me.u; } ch = true; }
     if (act === 'qWalk') { const s = svcs.length ? (svcs.find((x) => x.k === b.svc) || svcs[0]).k : ''; newTicket(Q, s, true, !!b.pri); ch = true; }   // a ticket for a customer without a phone
     const x = Q.list.find((y) => y.id === b.id);
-    if (act === 'qAgain' && x) { x.called = Date.now(); x.desk = desk || x.desk; ch = true; }
+    if (act === 'qAgain' && x) { x.called = Date.now(); x.desk = desk || x.desk; x.by = me.name; x.byU = me.u; delete x.done; delete x.skip; ch = true; }   // 🔔 recall any number (also an old or 'not here' one) to this desk
     if (act === 'qSkip' && x) { x.skip = Date.now(); x.called = x.called || 0; ch = true; }
     if (act === 'qBack' && x) { delete x.skip; ch = true; }
     if (act === 'qDone' && x) { x.done = Date.now(); ch = true; }
