@@ -47,6 +47,15 @@
   .bd{min-width:0;flex:1} .bd h3 a{color:inherit;text-decoration:none} .bd h3 a:hover{text-decoration:underline}
   .mini{border:0;background:#fee2e2;color:#991b1b;border-radius:7px;padding:2px 8px;font:inherit;font-size:11.5px;font-weight:800;cursor:pointer;margin-inline-start:6px}
   .cnt3{display:flex;gap:8px;margin:-4px 0 12px;flex-wrap:wrap} .cnt3 span{background:#fff;border-radius:999px;padding:5px 12px;font-size:12.5px;font-weight:800;color:#13234a;box-shadow:0 2px 8px rgba(5,20,60,.12)}
+  .up{margin-top:6px;font-size:12px;font-weight:700;color:#64748b} .up b{font-weight:900} .up small{color:#94a3b8} .u1{color:#16a34a}.u2{color:#d97706}.u3{color:#dc2626}
+  .mu{margin-top:6px;font-size:12px;font-weight:800;color:#6d28d9} .mini2{border:0;background:#f1f5f9;color:#475569;border-radius:7px;padding:3px 9px;font:inherit;font-size:11.5px;font-weight:800;cursor:pointer}
+  .mmenu{display:inline-flex;gap:4px;flex-wrap:wrap} .mmenu button{border:0;background:#ede9fe;color:#5b21b6;border-radius:7px;padding:3px 9px;font:inherit;font-size:11.5px;font-weight:800;cursor:pointer}
+  .pan{background:#fff;border-radius:16px;box-shadow:0 10px 30px rgba(5,20,60,.2);padding:16px 18px;margin-top:14px;color:#13234a} .pan h2{margin:0 0 10px;font-size:17px;font-weight:900} .pan h2 small{font-size:12px;color:#94a3b8;font-weight:700}
+  .tb{width:100%;border-collapse:collapse;font-size:13px} .tb th{text-align:start;color:#64748b;font-size:12px;padding:6px 8px;border-bottom:2px solid #eef2f7} .tb td{padding:7px 8px;border-bottom:1px solid #f1f5f9;font-weight:700} .tb tr.live td{background:#fef2f2}
+  .none{color:#64748b;font-weight:700;font-size:13px;padding:6px 0} .kp{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;font-weight:700;color:#475569;margin-bottom:10px} .kp b{color:#13234a;font-weight:900}
+  .sp{width:100%;height:120px;background:#f8fafc;border-radius:10px} .ax{display:flex;justify-content:space-between;font-size:11px;color:#94a3b8;font-weight:700;margin-top:4px}
+  .sz{display:grid;gap:6px} .sz div{display:grid;grid-template-columns:150px 1fr 70px;gap:10px;align-items:center;font-size:12.5px;font-weight:700} .sz i{height:10px;border-radius:5px;background:#1d3a9a;display:block} .sz b{text-align:end}
+  .tbs{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px} .tbs span{background:#f1f5f9;border-radius:8px;padding:3px 9px;font-size:11.5px;font-weight:700;color:#475569} .sm2{font-size:11px;color:#94a3b8;font-weight:700;margin-top:8px}
 </style>
 </head>
 <body>
@@ -67,9 +76,11 @@
     chats: 'محادثات العملاء', lastIn: 'آخر رسالة وصلت', lastOut: 'آخر رد', meta: 'فيسبوك وإنستقرام', metaErr: 'فيه خطأ في الربط', push: 'إشعارات الجوال', phones: 'جوال مفعّل',
     morning: 'تنبيه الصبح انرسل', backup: 'النسخة الاحتياطية', bkTxt: 'آخر نسخة', errors: 'الأخطاء', e24: 'خطأ في آخر 24 ساعة', noErr: 'ما فيه أخطاء في آخر 24 ساعة',
     alertNote: 'لو جزء وقف أكثر من 15 دقيقة (أسعار المنافسين، فيسبوك وإنستقرام، أو أخطاء كثيرة)، يوصل جوال الأدمن تنبيه واحد، ومرة كل 6 ساعات بالكثير. الواتس والنسخ الاحتياطية السيستم الأساسي ينبّه عليها من قبل.',
-    'Last alert sent': 'آخر تنبيه انرسل', 'Could not load': 'ما قدرنا نحمّل', since: 'من', 'not read': 'ما انقرت', today: 'اليوم', yesterday: 'أمس' };
+    'Last alert sent': 'آخر تنبيه انرسل', 'Check now': 'افحص الحين', Uptime: 'نسبة التشغيل', 'Alert off until': 'التنبيه موقّف لين', 'Turn on': 'شغّله', 'Stop alert for a while': 'وقّف التنبيه مؤقتاً', Incidents: 'سجل الأعطال', 'last 30 days': 'آخر 30 يوم', Part: 'الجزء', Back: 'رجع', For: 'المدة', 'still stopped': 'لسا واقف', 'No incidents yet': 'ما فيه أعطال',
+    Speed: 'السرعة', speed: 'سرعة السيستم', 'Collecting…': 'يجمع البيانات…', Database: 'قاعدة البيانات', average: 'متوسط', 'All checks': 'كل الفحوصات', Slow: 'بطيء', 'A bit slow': 'بطيء شوي', Fast: 'سريع', 'Database answers in': 'قاعدة البيانات ترد خلال', fixSpeed: 'السيستم بطيء الحين. لو استمر أكثر من ساعة كلمني.',
+    'Data size': 'حجم البيانات', 'This week': 'هالأسبوع', 'Growth shows after a week': 'الزيادة تطلع بعد أسبوع', 'Settings & files': 'الإعدادات والملفات', 'Counted once a day': 'ينحسب مرة في اليوم', 'Could not load': 'ما قدرنا نحمّل', since: 'من', 'not read': 'ما انقرت', today: 'اليوم', yesterday: 'أمس' };
   const t = (k) => (AR ? T[k] || k : EN[k] || k);
-  const EN = { timer: 'Minute timer', timerOk: 'Runs every minute: reads rates and sends alerts.', timerBad: 'The timer stopped: rates and alerts are not updating.', comps: 'Competitor rates', compsTxt: 'Last read',
+  const EN = { speed: 'System speed', fixSpeed: 'The system is slow right now. If it lasts more than an hour, tell me.', timer: 'Minute timer', timerOk: 'Runs every minute: reads rates and sends alerts.', timerBad: 'The timer stopped: rates and alerts are not updating.', comps: 'Competitor rates', compsTxt: 'Last read',
     ratelist: 'Rate list', rlTxt: 'Last change', wa: 'WhatsApp (rate posts to groups)', social: 'Social (Facebook & Instagram)', remit: 'Daily remittance report', waOff: 'The bot is closed', oldest: 'oldest', clearAsk: 'Remove the messages waiting more than a day?', remYes: 'Yesterday’s report is in', remNo: 'Yesterday’s report is not in',
     fixWa: 'Open the WhatsApp bot program on the computer and keep it open. If it asks for a QR, scan it from the WhatsApp phone.', fixComps: 'The competitor site did not answer. The system tries again every half hour.', fixTimer: 'The timer stopped: open the system once; if it stays, tell me.', fixBackup: 'The backup runs every night. If it stays, tell me.', fixMeta: 'The Facebook/Instagram link has a problem: open Messages and read the error.', fixPush: 'Turn on alerts on a phone: Settings → Notifications.', fixChats: 'No customer messages for a while: check WhatsApp and Facebook are on.', fixRl: 'The rate list was not changed for over a day.', fixErr: 'Many errors in the last hour: tell me.', fixSocF: 'A post failed: open Social and press Retry.', fixSocC: 'Posts are scheduled but Social is closed: open it so they go out.', fixSocW: 'A post is waiting for your approval in Social.', fixRem: 'Enter yesterday’s branch report in Remittances.', waReady: 'Connected', queue: 'messages waiting to send', chats: 'Customer chats', lastIn: 'Last message in', lastOut: 'Last answer',
     meta: 'Facebook & Instagram', metaErr: 'The link has an error', push: 'Phone notifications', phones: 'phones turned on', morning: 'Morning alert sent', backup: 'Backup', bkTxt: 'Last backup', errors: 'Errors',
@@ -83,12 +94,12 @@
   const fT = (ms) => { const d = new Date(ms + 3 * 3600e3); return `${String(d.getUTCDate()).padStart(2, '0')}/${String(d.getUTCMonth() + 1).padStart(2, '0')}/${String(d.getUTCFullYear()).slice(2)} ${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`; };
   const dmy = (d) => { const [y, m, dd] = String(d).split('-'); return `${dd}/${m}/${String(y).slice(2)}`; };
   const CN = { MULLA: 'Al Mulla', MUZAINI: 'Al Muzaini', KBE: 'KBE', NADA: 'Al Nada', AMAN: 'Aman' };
-  const IC = { timer: '⏱', comps: '📊', ratelist: '📋', wa: '💚', chats: '💬', meta: '📘', push: '📲', backup: '💾', errors: '⚠️', social: '📣', remit: '💵' };
+  const IC = { timer: '⏱', comps: '📊', ratelist: '📋', wa: '💚', chats: '💬', meta: '📘', push: '📲', backup: '💾', errors: '⚠️', social: '📣', remit: '💵', speed: '⚡' };
   const ICB = { wa: '📵', timer: '⏸', backup: '🗄', social: '📣' };
   const HREF = { social: '/social.html', remit: '/remit.html', ratelist: '/ratelist.html', chats: '/customers.html', meta: '/customers.html' };
   // what to do when a part is not OK
   function fix(c) { if (c.st === 'ok') return '';
-    const F = { wa: 'fixWa', comps: 'fixComps', timer: 'fixTimer', backup: 'fixBackup', meta: 'fixMeta', push: 'fixPush', chats: 'fixChats', ratelist: 'fixRl', errors: 'fixErr', social: c.fail ? 'fixSocF' : c.closed ? 'fixSocC' : 'fixSocW', remit: 'fixRem' }[c.id];
+    const F = { wa: 'fixWa', comps: 'fixComps', timer: 'fixTimer', backup: 'fixBackup', meta: 'fixMeta', push: 'fixPush', chats: 'fixChats', ratelist: 'fixRl', errors: 'fixErr', social: c.fail ? 'fixSocF' : c.closed ? 'fixSocC' : 'fixSocW', remit: 'fixRem', speed: 'fixSpeed' }[c.id];
     return F ? `<div class="fx">💡 ${t(F)}</div>` : ''; }
   // the last 7 days: green ok, yellow to check, red stopped
   function hist(H, id) { const d0 = Date.now() + 3 * 3600e3, cells = [];
@@ -98,6 +109,36 @@
     return `<div class="hs">${cells.join('')}<small>${t('7 days')}</small></div>`; }
   const LB = { ok: 'OK', warn: 'Check', bad: 'Stopped' };
 
+  const api = async (b) => { const r = await fetch('/api/x/health', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }); const x = await r.json().catch(() => ({})); if (!r.ok) throw new Error(x.error || r.status); return x; };
+  const hm = (ms) => { const d = new Date(ms + 3 * 3600e3); return `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`; };
+  const dur = (ms) => { const m = Math.round(ms / 60e3); return m < 60 ? `${m} ${t('min')}` : m < 2880 ? `${Math.floor(m / 60)} ${t('h')} ${m % 60 ? (m % 60) + ' ' + t('min') : ''}` : `${Math.round(m / 1440)} ${t('d')}`; };
+  // 📈 share of OK checks in the last 7 and 30 days
+  function upt(H, id) { const pc = (n) => { let ok = 0, all = 0; for (let i = 0; i < n; i++) { const d = new Date(Date.now() + 3 * 3600e3 - i * 864e5).toISOString().slice(0, 10), x = (H[id] || {})[d]; if (x) { ok += x[0]; all += x[0] + x[1] + x[2]; } } return all ? Math.round((ok / all) * 1000) / 10 : null; };
+    const a = pc(7), b = pc(30); if (a == null) return ''; const cl = (v) => (v >= 98 ? 'u1' : v >= 90 ? 'u2' : 'u3');
+    return `<div class="up">${t('Uptime')}: <b class="${cl(a)}">${a}%</b> <small>7 ${t('d')}</small> · <b class="${cl(b)}">${b}%</b> <small>30 ${t('d')}</small></div>`; }
+  // 🔕 stop a part's phone alert for some hours
+  function muteB(M, id) { return M[id] ? `<div class="mu on">🔕 ${t('Alert off until')} ${hm(M[id])} <button class="mini" data-unmute="${id}">✕ ${t('Turn on')}</button></div>` : `<div class="mu"><button class="mini2" data-mute="${id}">🔕 ${t('Stop alert for a while')}</button></div>`; }
+  function muteMenu(b) { const box = document.createElement('span'); box.className = 'mmenu'; box.innerHTML = [1, 3, 8, 12, 24].map((h) => `<button data-h="${h}">${h} ${t('h')}</button>`).join('');
+    b.replaceWith(box); box.querySelectorAll('[data-h]').forEach((x) => (x.onclick = async () => { await api({ act: 'mute', id: b.dataset.mute, h: +x.dataset.h }).catch((e) => alert(e.message)); load(); })); }
+  // 📋 when a part stopped and when it came back (30 days)
+  function incP(I) { const rows = I.slice(0, 40);
+    return `<div class="pan"><h2>📋 ${t('Incidents')} <small>${t('last 30 days')}</small></h2>${rows.length ? `<table class="tb"><tr><th>${t('Part')}</th><th>${t('Stopped')}</th><th>${t('Back')}</th><th>${t('For')}</th></tr>${rows.map((x) => `<tr class="${x.to ? '' : 'live'}"><td>${IC[x.p] || '•'} ${esc(t(x.p))}</td><td>${fT(x.from)}</td><td>${x.to ? fT(x.to) : `<b>🔴 ${t('still stopped')}</b>`}</td><td>${dur((x.to || Date.now()) - x.from)}</td></tr>`).join('')}</table>` : `<div class="none">✓ ${t('No incidents yet')}</div>`}</div>`; }
+  // ⚡ 24 hours of speed (database answer time)
+  function spdP(S) { if (S.length < 2) return `<div class="pan"><h2>⚡ ${t('Speed')} <small>24 ${t('h')}</small></h2><div class="none">${t('Collecting…')}</div></div>`;
+    const W = 1000, Hh = 120, t0 = Date.now() - 864e5, v = S.map((r) => r[1]), mx = Math.max(300, ...v), xs = (tm) => ((tm - t0) / 864e5) * W, ys = (ms) => Hh - (ms / mx) * (Hh - 10);
+    const pts = S.map((r) => `${xs(r[0]).toFixed(1)},${ys(r[1]).toFixed(1)}`).join(' '), avg = Math.round(v.reduce((a, b) => a + b, 0) / v.length), p95 = [...v].sort((a, b) => a - b)[Math.floor(v.length * 0.95)] || 0, ck = Math.round(S.reduce((a, r) => a + r[2], 0) / S.length);
+    const ln = (ms, c) => (ms < mx ? `<line x1="0" x2="${W}" y1="${ys(ms)}" y2="${ys(ms)}" stroke="${c}" stroke-dasharray="6 6" stroke-width="1.5"/>` : '');
+    return `<div class="pan"><h2>⚡ ${t('Speed')} <small>24 ${t('h')}</small></h2><div class="kp"><span>${t('Database')}: <b>${avg} ms</b> ${t('average')}</span><span>95%: <b>${p95} ms</b></span><span>${t('All checks')}: <b>${ck} ms</b></span><span class="${avg > 1500 ? 'u3' : avg > 600 ? 'u2' : 'u1'}">${avg > 1500 ? '🔴 ' + t('Slow') : avg > 600 ? '🟡 ' + t('A bit slow') : '🟢 ' + t('Fast')}</span></div>
+      <svg viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="none" class="sp">${ln(600, '#f59e0b')}${ln(1500, '#ef4444')}<polyline points="${pts}" fill="none" stroke="#1d3a9a" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>
+      <div class="ax"><span>${hm(t0)}</span><span>${hm(t0 + 432e5)}</span><span>${t('now')}</span></div></div>`; }
+  // 🗄 data size and growth (numbers only)
+  const GN = { 'x:soc': '📣 Social', 'co:wa': '💚 WhatsApp', 'x:rem': '💵 Finance', 'x:sched': '🗓 Schedule', 'x:corp': '🏢 Corporate', 'x:cc': '🎧 Customer care', 'x:health': '🩺 Health', 'soc': '📣 Social pictures', 'sm': '📎 Social files', 'co:posts': '🖼 Posts', 'x:bk': '💾 Backup', 'x:sys': '⚙ System', 'co:rates': '💱 Rates' };
+  const mb = (b) => (b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.round(b / 1024) + ' KB');
+  function sizeP(Z) { if (!Z.days) return `<div class="pan"><h2>🗄 ${t('Data size')}</h2><div class="none">${t('Collecting…')}</div></div>`;
+    const ds = Object.keys(Z.days).sort(), now = Z.days[ds[ds.length - 1]], wk = ds.filter((d) => d <= new Date(Date.now() + 3 * 3600e3 - 7 * 864e5).toISOString().slice(0, 10)).pop(), gr = wk ? now - Z.days[wk] : null, top = (Z.groups || [])[0] ? Z.groups[0][1] : 1;
+    return `<div class="pan"><h2>🗄 ${t('Data size')}</h2><div class="kp"><span>${t('Database')}: <b>${mb(now)}</b></span>${gr != null ? `<span>${t('This week')}: <b>${gr >= 0 ? '+' : ''}${mb(Math.abs(gr)).replace(/^/, gr < 0 ? '−' : '')}</b></span>` : `<span>${t('Growth shows after a week')}</span>`}<span>${t('Settings & files')}: <b>${mb(Z.kv || 0)}</b></span></div>
+      <div class="sz">${(Z.groups || []).slice(0, 8).map(([g, b]) => `<div><span>${esc(GN[g] || g)}</span><i style="width:${Math.max(2, (b / top) * 100)}%"></i><b>${mb(b)}</b></div>`).join('')}</div>
+      <div class="tbs">${(Z.tables || []).slice(0, 8).map(([n, c]) => `<span>${esc(n)} <b>${Number(c).toLocaleString('en')}</b></span>`).join('')}</div><div class="sm2">${t('Counted once a day')} · ${fT(Z.at)}</div></div>`; }
   async function load() {
     $('err').innerHTML = '';
     try {
@@ -113,6 +154,7 @@
       case 'ratelist': return `<p>${t('rlTxt')}: ${ago(c.at)}${c.by ? ` · ${t('by')} ${esc(c.by)}` : ''}</p>${c.at ? `<div class="sm">${fT(c.at)}</div>` : ''}`;
       case 'wa': return `<p>${c.state === 'ready' ? t('waReady') : t(c.state === 'off' ? 'waOff' : c.state)}${c.at ? ` · ${t('since')} ${fT(c.at)}` : ''}</p>${c.queue ? `<div class="sm">${c.queue} ${t('queue')}${c.qOld ? ` · ${t('oldest')} ${fT(c.qOld)}` : ''}${c.qOld && Date.now() - c.qOld > 864e5 ? ` <button class="mini" id="clq">🧹 ${t('Clear old')}</button>` : ''}</div>` : ''}`;
       case 'social': return `<p>${c.fail ? `${c.fail} ${t('failed today')}` : c.closed ? t('Social is closed') : c.at ? `${t('Last post')}: ${ago(c.at)}` : t('No posts yet')}</p><div class="sm">${c.sched ? `🗓 ${c.sched} ${t('scheduled')}` : ''}${c.sched && c.wait ? ' · ' : ''}${c.wait ? `⏳ ${c.wait} ${t('waiting approval')}` : ''}</div>`;
+      case 'speed': return `<p>${c.db == null ? t('Collecting…') : `${t('Database answers in')} ${c.db} ms`}</p>`;
       case 'remit': return `<p>${c.yest ? '✓ ' + t('remYes') : t('remNo')} (${dmy(c.d)})</p>`;
       case 'chats': return `<p>${t('lastIn')}: ${ago(c.at)}</p><div class="sm">${t('lastOut')}: ${ago(c.out)}</div>`;
       case 'meta': return `<p>${c.err ? t('metaErr') : `${esc(c.page)}${c.ig ? ' · @' + esc(c.ig) : ''}`}</p><div class="sm">${ago(c.at)}</div>`;
@@ -128,11 +170,15 @@
     const head = bad ? `${bad} ${t('stopped')}` : warn ? `${warn} ${t('needs a look')}` : t('Everything is working');
     $('app').innerHTML = `
       <div class="sum ${s}"><div class="big" style="background:var(--bg)">${bad ? '🔴' : warn ? '🟡' : '🟢'}</div><div><b>${head}</b><span>${t('Checked')}: ${fT(j.at)}</span></div>
-        <div class="r">${j.sent ? `<span style="font-size:12px;color:#64748b;font-weight:700">${t('Last alert sent')}: ${fT(Date.parse(j.sent.at))}</span>` : ''}<button class="btn" id="rf">↻ ${t('Refresh')}</button></div></div>
+        <div class="r">${j.sent ? `<span style="font-size:12px;color:#64748b;font-weight:700">${t('Last alert sent')}: ${fT(Date.parse(j.sent.at))}</span>` : ''}<button class="btn" id="cn">🔄 ${t('Check now')}</button><button class="btn" id="rf">↻ ${t('Refresh')}</button></div></div>
       <div class="cnt3"><span class="ok">🟢 ${j.checks.filter((c) => c.st === 'ok').length} ${t('OK')}</span><span class="warn">🟡 ${warn} ${t('Check')}</span><span class="bad">🔴 ${bad} ${t('Stopped')}</span></div>
-      <div class="list">${j.checks.sort((a, b) => ({ bad: 0, warn: 1, ok: 2 }[a.st] - { bad: 0, warn: 1, ok: 2 }[b.st])).map((c) => `<div class="it ${c.st}"><div class="ic">${(c.st === 'bad' && ICB[c.id]) || IC[c.id] || '•'}</div><div class="bd"><h3>${HREF[c.id] ? `<a href="${HREF[c.id]}">${t(c.id)} ↗</a>` : t(c.id)}</h3>${body(c)}${fix(c)}${hist(j.hist || {}, c.id)}</div><span class="st ${c.st}">${t(LB[c.st])}</span></div>`).join('')}</div>
+      <div class="list">${j.checks.sort((a, b) => ({ bad: 0, warn: 1, ok: 2 }[a.st] - { bad: 0, warn: 1, ok: 2 }[b.st])).map((c) => `<div class="it ${c.st}"><div class="ic">${(c.st === 'bad' && ICB[c.id]) || IC[c.id] || '•'}</div><div class="bd"><h3>${HREF[c.id] ? `<a href="${HREF[c.id]}">${t(c.id)} ↗</a>` : t(c.id)}</h3>${body(c)}${fix(c)}${hist(j.hist || {}, c.id)}${upt(j.hist || {}, c.id)}${c.alert ? muteB(j.mute || {}, c.id) : ''}</div><span class="st ${c.st}">${t(LB[c.st])}</span></div>`).join('')}</div>
+      ${incP(j.inc || [])}${spdP(j.spd || [])}${sizeP(j.size || {})}
       <div class="note">🔔 ${t('alertNote')}</div>`;
     $('rf').onclick = load;
+    $('cn').onclick = async (e) => { e.target.disabled = true; e.target.textContent = '⏳'; try { await api({ act: 'now' }); } catch (x) {} load(); };
+    document.querySelectorAll('[data-mute]').forEach((b) => (b.onclick = () => muteMenu(b)));
+    document.querySelectorAll('[data-unmute]').forEach((b) => (b.onclick = async () => { await api({ act: 'mute', id: b.dataset.unmute, h: 0 }).catch(() => {}); load(); }));
     if ($('clq')) $('clq').onclick = async () => { if (!confirm(t('clearAsk'))) return; try { const r = await fetch('/api/x/health', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ act: 'clearq' }) }); const x = await r.json(); if (!r.ok) throw new Error(x.error); load(); } catch (e) { alert(e.message); } };
   }
   load();

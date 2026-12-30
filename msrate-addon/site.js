@@ -190,12 +190,20 @@ export async function healthApi(req, env, me) {
       const q = pj(await kvGet(env, `co:${me.co}:wa:queue`), []), keep = (Array.isArray(q) ? q : []).filter((x) => ago(Date.parse((x && x.at) || '') || 0) < DAY);
       await kvSet(env, `co:${me.co}:wa:queue`, JSON.stringify(keep)); return J({ ok: true, removed: (Array.isArray(q) ? q.length : 0) - keep.length });
     }
-    return J({ error: 'Unknown action' }, 400);
+    if (b.act === 'mute') {   // 🔕 no phone alert for one part for some hours
+      const id = String(b.id || '').slice(0, 20), h = Math.min(72, Math.max(0, +b.h || 0)), k = `x:health:${me.co}`, st = pj(await kvGet(env, k), {});
+      st.mute = st.mute || {}; if (h) st.mute[id] = Date.now() + h * HOUR; else delete st.mute[id]; await kvSet(env, k, JSON.stringify(st)); return J({ ok: true, mute: st.mute });
+    }
+    if (b.act === 'now') { await healthCo(env, me.co, null, Date.now(), true); }   // 🔄 check now (and record it), no alert from here
+    else return J({ error: 'Unknown action' }, 400);
   }
   if (!me.admin) return J({ error: 'Admins only' }, 403);
   const [list, al] = await Promise.all([checks(env, me.co), kvGet(env, `x:health:${me.co}`)]);
   const a = pj(al, {});
-  return J({ at: Date.now(), checks: list, since: a.since || {}, sent: a.last || null, hist: pj(await kvGet(env, `x:health:hist:${me.co}`), {}) });
+  const [hist, inc, spd, size] = await Promise.all([`hist`, `inc`, `spd`, `size`].map(async (s) => pj(await kvGet(env, `x:health:${s}:${me.co}`), s === 'inc' || s === 'spd' ? [] : {})));
+  const sp = spd.slice(-3), avg = sp.length ? Math.round(sp.reduce((x, r) => x + r[1], 0) / sp.length) : null;
+  list.push({ id: 'speed', st: avg == null ? 'ok' : avg > 1500 ? 'bad' : avg > 600 ? 'warn' : 'ok', db: avg, at: sp.length ? sp[sp.length - 1][0] : null });
+  return J({ at: Date.now(), checks: list, since: a.since || {}, sent: a.last || null, mute: Object.fromEntries(Object.entries(a.mute || {}).filter(([, u]) => u > Date.now())), hist, inc: inc.slice(-200).reverse(), spd, size });
 }
 
 // on the minute timer (at most every 5 minutes): a part that has been down 15 minutes sends the admins one phone alert
@@ -205,17 +213,40 @@ export async function healthTick(env, push) {
   if (now - last < 5 * 60e3) return;
   await kvSet(env, 'x:health:tick', String(now));
   const { results } = await env.DB.prepare(`SELECT k FROM kv WHERE k LIKE 'co:%:push:subs'`).all();
-  for (const row of results || []) {
-    const co = row.k.split(':')[1]; if (!/^\w{1,20}$/.test(co)) continue;
-    const list = await checks(env, co), st = pj(await kvGet(env, `x:health:${co}`), {});
+  for (const row of results || []) { const co = row.k.split(':')[1]; if (/^\w{1,20}$/.test(co)) await healthCo(env, co, push, now, false); }
+}
+// one company's check: history, incidents, speed, data size, alerts
+async function healthCo(env, co, push, now, manual) {
+  {
+    const t0 = Date.now(); await env.DB.prepare('SELECT 1').first(); const dbMs = Date.now() - t0;
+    const t1 = Date.now(), list = await checks(env, co), chkMs = Date.now() - t1, st = pj(await kvGet(env, `x:health:${co}`), {});
+    // ⚡ speed: 24 hours of samples [time, database ms, all checks ms]
+    { const k = `x:health:spd:${co}`, S = pj(await kvGet(env, k), []).filter((r) => now - r[0] < DAY); S.push([now, dbMs, chkMs]); await kvSet(env, k, JSON.stringify(S.slice(-400))); }
+    // 🗄 data size, once a day
+    { const k = `x:health:size:${co}`, Z = pj(await kvGet(env, k), {}), d = kwDay(now);
+      if (!Z.days || !Z.days[d]) { try { const r = await env.DB.prepare('SELECT k, length(v) l FROM kv').all(), G = {};
+          for (const x of r.results || []) { const s = String(x.k).split(':'), g = s[0] === 'co' ? 'co:' + (s[2] || '') : s[0] === 'x' ? 'x:' + (s[1] || '') : s[0]; G[g] = (G[g] || 0) + (+x.l || 0); }
+          const tb = await env.DB.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' AND name NOT LIKE 'd1_%'").all(), T = {};
+          for (const x of (tb.results || []).slice(0, 60)) { if (!/^\w+$/.test(x.name)) continue; try { T[x.name] = (await env.DB.prepare(`SELECT count(*) n FROM "${x.name}"`).first()).n; } catch (e) {} }
+          const m = await env.DB.prepare('SELECT 1').run(), size = (m.meta && (m.meta.size_after || m.meta.db_size)) || 0;
+          Z.days = Z.days || {}; Z.days[d] = size; for (const k2 of Object.keys(Z.days)) if (k2 < kwDay(now - 60 * DAY)) delete Z.days[k2];
+          Z.groups = Object.entries(G).sort((a, b) => b[1] - a[1]).slice(0, 12); Z.kv = Object.values(G).reduce((a, b) => a + b, 0); Z.tables = Object.entries(T).sort((a, b) => b[1] - a[1]).slice(0, 12); Z.at = now;
+          await kvSet(env, k, JSON.stringify(Z)); } catch (e) {} } }
     // 📈 7 days of history: for each part, how many checks were ok / to check / stopped each day
-    { const hk = `x:health:hist:${co}`, H = pj(await kvGet(env, hk), {}), d = kwDay(now); for (const c of list) { const x = ((H[c.id] = H[c.id] || {})[d] = H[c.id][d] || [0, 0, 0]); x[{ ok: 0, warn: 1, bad: 2 }[c.st] ?? 1]++;
-        for (const k of Object.keys(H[c.id])) if (k < kwDay(now - 7 * DAY)) delete H[c.id][k]; } await kvSet(env, hk, JSON.stringify(H)); }
+    if (!manual) { const hk = `x:health:hist:${co}`, H = pj(await kvGet(env, hk), {}), d = kwDay(now); for (const c of list) { const x = ((H[c.id] = H[c.id] || {})[d] = H[c.id][d] || [0, 0, 0]); x[{ ok: 0, warn: 1, bad: 2 }[c.st] ?? 1]++;
+        for (const k of Object.keys(H[c.id])) if (k < kwDay(now - 31 * DAY)) delete H[c.id][k]; } await kvSet(env, hk, JSON.stringify(H)); }
     st.since = st.since || {}; st.sent = st.sent || {};
     const bad = [];
+    const ik = `x:health:inc:${co}`, I = pj(await kvGet(env, ik), []); let ich = false;   // 📋 incidents: when a part stopped and when it came back
+    for (const c of list) {
+      const open = I.findLast ? I.findLast((x) => x.p === c.id && !x.to) : [...I].reverse().find((x) => x.p === c.id && !x.to);
+      if (c.st === 'bad' && !open) { I.push({ p: c.id, from: now }); ich = true; } else if (c.st !== 'bad' && open) { open.to = now; ich = true; }
+    }
+    if (ich) await kvSet(env, ik, JSON.stringify(I.filter((x) => !x.to || now - x.to < 30 * DAY).slice(-300)));
+    st.mute = Object.fromEntries(Object.entries(st.mute || {}).filter(([, u]) => u > now));
     for (const c of list) {
       if (c.st === 'bad') { if (!st.since[c.id]) st.since[c.id] = now; } else delete st.since[c.id];
-      if (c.alert && c.st === 'bad' && now - st.since[c.id] >= 15 * 60e3 && now - (st.sent[c.id] || 0) >= 6 * HOUR) bad.push(c);
+      if (!manual && !st.mute[c.id] && c.alert && c.st === 'bad' && now - st.since[c.id] >= 15 * 60e3 && now - (st.sent[c.id] || 0) >= 6 * HOUR) bad.push(c);
     }
     if (bad.length) {
       const name = { wa: '📵 WhatsApp is not connected — Customer Care and the group posts are not working. Open the WhatsApp bot on the computer', comps: '📊 Competitor rates are not being read', meta: '💬 Facebook / Instagram messages have a problem', errors: '⚠️ Many errors in the last hour' };
