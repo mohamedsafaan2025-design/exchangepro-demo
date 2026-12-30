@@ -9,6 +9,8 @@
 import { load, market, rowsOf } from './corp.js';
 const kvGet = async (env, k) => (await env.DB.prepare('SELECT v FROM kv WHERE k=?').bind(k).first())?.v ?? null;
 import { binPut } from './tools.js';
+import { growApi } from './grow.js';
+const growSearch = async (env, me, q) => (await (await growApi(new Request('https://x/api/x/grow?v=search&q=' + encodeURIComponent(q)), env, me)).json()).hits || [];
 const kvPut = (env, k, v) => env.DB.prepare('INSERT INTO kv (k, v) VALUES (?, ?) ON CONFLICT (k) DO UPDATE SET v=excluded.v').bind(k, typeof v === 'string' ? v : JSON.stringify(v)).run();
 const J = (d, s = 200) => new Response(JSON.stringify(d), { status: s, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
 const P = (s, d) => { try { return JSON.parse(s) ?? d; } catch (e) { return d; } };
@@ -212,7 +214,7 @@ async function unusual(env, co, who, kind, n) {
 }
 let PUSH = null; export const setPush = (f) => { PUSH = f; };
 // 🔗 public links (company registration, quotes, ratings, schedule links): many wrong links from one address → that address waits an hour
-export const PUBLIC = /^\/(api\/x\/(creg|crate|creg-logo|sched-mb|sched|sched-card|sched-brand|sched-logo)\/|api\/corprating$|cr\/|c\/|q\/|s\/|sched\/|me\/|me-card\.jpg$)/;
+export const PUBLIC = /^\/(api\/x\/(creg|crate|creg-logo|sched-mb|sched|sched-card|sched-brand|sched-logo)\/|api\/corprating$|cr\/|c\/|q\/|s\/|sched\/|me\/|me-card\.jpg$|r\/|van\/[a-z2-9]{16}$|api\/x\/gpub\/)/;
 export async function pubGate(env, req) { const ip = S(req.headers.get('CF-Connecting-IP'), 45); if (!ip) return null; const x = P(await kvGet(env, `x:pbl:${ip}`), null);
   return x && x.until > Date.now() ? new Response(JSON.stringify({ error: 'Too many wrong links. Try again later. · روابط غلط كثير، جرّب بعدين.' }), { status: 429, headers: { 'Content-Type': 'application/json', 'Retry-After': '3600' } }) : null; }
 export async function pubMiss(env, req, path) {
@@ -363,6 +365,7 @@ export async function sysApi(req, env, me, url, corpSee) {
       const { results } = await env.DB.prepare('SELECT name, code, br, job FROM stf_emp WHERE co=? AND act=1 AND (lower(name) LIKE ? OR code = ?) LIMIT 12').bind(co, '%' + q + '%', q).all().catch(() => ({ results: [] }));
       for (const e of results || []) hits.push({ k: 'staff', t: e.name, s: [e.code, e.job].filter(Boolean).join(' · '), href: `staffinfo.html?q=${encodeURIComponent(e.name)}` });
     }
+    try { const g = await growSearch(env, me, q); hits.push(...g); } catch (e) {}
     return J({ hits: hits.slice(0, 30) });
   }
   if (sub === 'log') {

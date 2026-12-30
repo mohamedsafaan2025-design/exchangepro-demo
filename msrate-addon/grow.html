@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Team — MS Rate</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<script src="/qrlib.js"></script>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Cairo,Tahoma,sans-serif;color:#13234a}
+  main{max-width:1100px;margin:0 auto;padding:26px 22px 60px}
+  .eyebrow{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:800;letter-spacing:2px;color:#a9bcdc}
+  .eyebrow::before{content:"";width:22px;height:3px;border-radius:2px;background:#f7c21e}
+  .hd{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:16px} .hd .sp{flex:1}
+  h1{font-size:28px;font-weight:800;margin:6px 0 4px} .sub{font-size:14px;margin:0}
+  .card{background:#fff;border-radius:16px;box-shadow:0 10px 30px rgba(5,20,60,.22);padding:16px 18px;color:#13234a;margin-bottom:14px}
+  .card h2{margin:0 0 10px;font-size:16px;font-weight:900;display:flex;align-items:center;gap:8px} .card h2 .sp{flex:1}
+  .btn{height:36px;border-radius:10px;border:0;font:inherit;font-weight:800;font-size:13.5px;padding:0 14px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;background:#eef2fb;color:#1d3a9a;text-decoration:none;white-space:nowrap}
+  .btn.p{background:#0c1d55;color:#fff} .btn.g{background:#16a34a;color:#fff} .btn.r{background:#fee2e2;color:#b91c1c} .btn.w{background:#25d366;color:#fff} .btn.y{background:#f7c21e;color:#1a1a1a} .btn.s{height:30px;font-size:12.5px;padding:0 10px}
+  .kp{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin-bottom:14px}
+  .k{background:#fff;border-radius:14px;padding:12px 14px;box-shadow:0 8px 22px rgba(5,20,60,.18)} .k h4{margin:0;font-size:12.5px;color:#64748b;font-weight:800} .k b{font-size:24px;font-weight:900;display:block} .k span{font-size:12px;color:#475569;font-weight:700}
+  table{width:100%;border-collapse:collapse;font-size:13.5px} th{font-size:12px;color:#64748b;font-weight:800;text-align:start;padding:8px 6px;border-bottom:1px solid #e5eaf3} td{padding:9px 6px;border-bottom:1px solid #f1f4fa;font-weight:700}
+  .none{color:#64748b;font-weight:700;padding:12px 2px;font-size:14px}
+  .st{color:#f59e0b;letter-spacing:1px;font-size:14px} .pill{border-radius:999px;padding:2px 9px;font-size:11.5px;font-weight:900;background:#eef2fb;color:#1d3a9a} .pill.r{background:#fee2e2;color:#b91c1c} .pill.g{background:#dcfce7;color:#166534} .pill.y{background:#fef3c7;color:#92400e}
+  .bar{height:8px;border-radius:5px;background:#eef2fb;overflow:hidden;flex:1} .bar i{display:block;height:100%;background:#f59e0b;border-radius:5px}
+  .rv{padding:10px 2px;border-bottom:1px solid #f1f4fa} .rv:last-child{border-bottom:0} .rv small{color:#64748b;font-weight:700} .rv p{margin:4px 0 0;font-weight:700;font-size:13.5px;white-space:pre-wrap}
+  .err{background:#fee2e2;color:#991b1b;border-radius:12px;padding:10px 14px;font-weight:800;margin-bottom:12px}
+  /* chat */
+  .chat{display:grid;grid-template-columns:270px 1fr;height:calc(100vh - 210px);min-height:440px;padding:0;overflow:hidden}
+  .rooms{border-inline-end:1px solid #eef2fb;overflow:auto} .room{display:flex;gap:10px;align-items:center;padding:11px 14px;cursor:pointer;border-bottom:1px solid #f6f8fc} .room:hover{background:#f8fafc} .room.on{background:#eef2fb}
+  .room .av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:#0c1d55;color:#fff;font-weight:900;font-size:14px;flex:none} .room .av.b{background:#f7c21e;color:#1a1a1a} .room .av.d{background:#e0e7ff;color:#1d3a9a}
+  .room .tx{flex:1;min-width:0} .room b{display:block;font-size:13.5px} .room small{display:block;color:#64748b;font-weight:700;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .room .un{background:#dc2626;color:#fff;border-radius:999px;font-size:11px;font-weight:900;padding:0 7px}
+  .rt{font-size:11px;color:#94a3b8;font-weight:800;padding:12px 14px 4px;letter-spacing:1px}
+  .msgs{display:flex;flex-direction:column;min-width:0} .mh{padding:12px 16px;border-bottom:1px solid #eef2fb;font-weight:900;display:flex;gap:8px;align-items:center} .ml{flex:1;overflow:auto;padding:14px 16px;background:#f8fafc;display:flex;flex-direction:column;gap:6px}
+  .m{max-width:72%;align-self:flex-start;background:#fff;border-radius:14px;padding:7px 12px;box-shadow:0 2px 6px rgba(5,20,60,.06)} .m.me{align-self:flex-end;background:#0c1d55;color:#fff} .m .n{font-size:11.5px;font-weight:900;color:#1d3a9a} .m.me .n{display:none}
+  .m .t{font-weight:700;font-size:14px;white-space:pre-wrap;word-break:break-word} .m .tm{font-size:10.5px;color:#94a3b8;font-weight:700;text-align:end} .m.me .tm{color:#a9bcdc} .m .x{cursor:pointer;opacity:.5;font-size:11px} .m.del .t{font-style:italic;opacity:.6}
+  .day{align-self:center;font-size:11.5px;font-weight:800;color:#64748b;background:#e9eef7;border-radius:999px;padding:2px 10px;margin:6px 0}
+  .mi{display:flex;gap:8px;padding:10px 12px;border-top:1px solid #eef2fb} .mi textarea{flex:1;border:1.5px solid #d5ddec;border-radius:12px;padding:9px 12px;font:700 14px Cairo,Tahoma,sans-serif;resize:none;height:44px;color:#13234a}
+  .back{display:none}
+  @media (max-width:760px){.chat{grid-template-columns:1fr}.chat.open .rooms{display:none}.chat:not(.open) .msgs{display:none}.back{display:inline-flex}}
+  /* kb */
+  .kbw{display:grid;grid-template-columns:300px 1fr;gap:14px} .kbl .it{padding:10px 12px;border-radius:11px;cursor:pointer;font-weight:800;font-size:13.5px;display:flex;gap:8px;align-items:center} .kbl .it:hover{background:#f1f5fb} .kbl .it.on{background:#eef2fb}
+  .kbl .cat{font-size:11px;color:#94a3b8;font-weight:900;letter-spacing:1px;margin:10px 4px 4px} .kbb{white-space:pre-wrap;font-weight:600;font-size:15px;line-height:1.9}
+  .inp{width:100%;border:1.5px solid #d5ddec;border-radius:11px;padding:9px 12px;font:700 14px Cairo,Tahoma,sans-serif;color:#13234a;margin-bottom:10px} textarea.inp{min-height:260px;resize:vertical;line-height:1.8}
+  @media (max-width:760px){.kbw{grid-template-columns:1fr}}
+  /* van */
+  .seg{display:inline-flex;background:rgba(255,255,255,.1);border-radius:13px;padding:4px;gap:4px;margin-bottom:14px;flex-wrap:wrap} .seg button{border:0;border-radius:10px;padding:8px 14px;font:inherit;font-weight:800;font-size:13.5px;background:transparent;color:#dbe5ff;cursor:pointer} .seg button.on{background:#fff;color:#0c1d55} .seg b{background:#dc2626;color:#fff;border-radius:999px;font-size:11px;padding:0 6px;margin-inline-start:4px}
+  .vc{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap;padding:12px 2px;border-bottom:1px solid #f1f4fa} .vc:last-child{border-bottom:0} .vc .tx{flex:1;min-width:240px} .vc b{font-size:15px} .vc .ln{font-size:13px;font-weight:700;color:#475569;margin-top:2px}
+  .vc .act{display:flex;gap:6px;flex-wrap:wrap}
+  /* dialogs */
+  .dlg{position:fixed;inset:0;background:rgba(5,15,45,.55);display:grid;place-items:center;z-index:9999;padding:16px} .dlg[hidden]{display:none} .dc{background:#fff;border-radius:18px;max-width:520px;width:100%;max-height:88vh;overflow:auto;padding:18px 20px;color:#13234a} .dc h3{margin:0 0 12px;font-size:17px}
+  .ck{display:flex;align-items:center;gap:10px;padding:8px 4px;font-weight:800;border-bottom:1px solid #f4f6fa;cursor:pointer} .ck input{width:18px;height:18px;accent-color:#16a34a}
+  .poster{width:360px;margin:0 auto;border-radius:20px;background:linear-gradient(160deg,#0c1d55,#1d3a9a);color:#fff;text-align:center;padding:24px 20px} .poster h4{margin:0;font-size:22px;font-weight:900} .poster p{margin:4px 0 14px;font-weight:700;color:#dbe5ff} .poster .q{background:#fff;border-radius:16px;padding:14px;display:inline-block} .poster .q img{width:220px;height:220px;display:block;image-rendering:pixelated} .poster .st2{font-size:26px;color:#f7c21e;margin-top:10px;letter-spacing:4px}
+  .row2{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;justify-content:flex-end}
+  @media print{body *{visibility:hidden}.poster,.poster *{visibility:visible}.poster{position:fixed;inset:0;margin:auto;height:fit-content;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+  @media (max-width:700px){main{padding:18px 12px 100px}h1{font-size:23px}}
+</style>
+</head>
+<body>
+<main>
+  <div class="hd"><div><div class="eyebrow" id="eb">TEAM</div><h1 id="h1"></h1><p class="sub" id="sb"></p></div><span class="sp"></span><span id="hb"></span></div>
+  <div id="err"></div>
+  <div id="app"></div>
+</main>
+<div class="dlg" id="dlg" hidden><div class="dc" id="dc"></div></div>
+<script>
+(() => {
+  const AR = (localStorage.getItem('msr-lang') || '') === 'ar'; if (AR) document.documentElement.dir = 'rtl';
+  const T = (en, ar) => (AR ? ar : en), $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const p2 = (n) => String(n).padStart(2, '0'), kd = (ms) => new Date(ms + 3 * 3600e3);
+  const fD = (ms) => { const d = kd(ms); return `${p2(d.getUTCDate())}/${p2(d.getUTCMonth() + 1)}/${String(d.getUTCFullYear()).slice(2)}`; }, fH = (ms) => { const d = kd(ms); return `${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}`; };
+  const dm = (s) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); return m ? `${m[3]}/${m[2]}/${m[1].slice(2)}` : ''; }, iso = (s) => { const m = /^(\d{1,2})\/(\d{1,2})\/(\d{2})$/.exec(String(s).trim()); return m ? `20${m[3]}-${p2(m[2])}-${p2(m[1])}` : ''; };
+  const today = () => kd(Date.now()).toISOString().slice(0, 10);
+  const api = async (q, b) => { const r = await fetch('/api/x/grow' + (q || ''), b ? { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) } : { credentials: 'same-origin', cache: 'no-store' }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || r.status); return j; };
+  const stars = (s) => '★'.repeat(Math.round(s)) + '☆'.repeat(5 - Math.round(s));
+  const qr = (text, cell) => { const q = qrcode(0, 'M'); q.addData(text); q.make(); return q.createDataURL(cell || 6, 2); };
+  const dlg = (html) => { $('dc').innerHTML = html; $('dlg').hidden = false; }, close = () => { $('dlg').hidden = true; };
+  $('dlg').addEventListener('click', (e) => { if (e.target.id === 'dlg' || e.target.hasAttribute('data-close')) close(); });
+  const err = (e) => { $('err').innerHTML = e ? `<div class="err">${esc(e.message || e)}</div>` : ''; };
+  const VIEW = (location.pathname.match(/\/(ratings|chat|score|kb|van)/) || [, 'chat'])[1];
+  const FEAT = { ratings: 'rate', chat: 'chat', score: 'score', kb: 'kb', van: 'van' }[VIEW];
+  const HEAD = { ratings: ['CUSTOMERS', 'العملاء', 'Customer ratings', 'تقييم العملاء', 'Customers rate the service from a QR sticker in each branch.', 'العميل يقيّم الخدمة من ملصق QR في كل فرع.'],
+    chat: ['TEAM', 'الفريق', 'Team chat', 'محادثة الفريق', 'One room for everyone, one for each branch, and private messages.', 'قروب للكل، وقروب لكل فرع، ورسائل خاصة.'],
+    score: ['TEAM', 'الفريق', 'Scorecard', 'بطاقة الأداء', 'Points from coming to work, being on time and customer ratings.', 'نقاط من الحضور، الالتزام بالوقت، وتقييم العملاء.'],
+    kb: ['TEAM', 'الفريق', 'Staff handbook', 'دليل الموظفين', 'Policies, steps and ready answers in one place.', 'السياسات والإجراءات والأجوبة الجاهزة في مكان واحد.'],
+    van: ['CORPORATE', 'الشركات', 'Mobile van visits', 'زيارات الفان المتنقل', 'Companies and customers ask for a visit; you approve and set the time.', 'الشركات والعملاء يطلبون زيارة، وأنت توافق وتحدد الموعد.'] }[VIEW];
+  $('eb').textContent = T(HEAD[0], HEAD[1]); $('h1').textContent = T(HEAD[2], HEAD[3]); $('sb').textContent = T(HEAD[4], HEAD[5]); document.title = T(HEAD[2], HEAD[3]) + ' — MS Rate';
+
+  // 🔐 who can see this section (admin)
+  async function permBtn() { try { const j = await api('?v=perm'); $('hb').innerHTML = `<button class="btn" id="pb">🔐 ${T('Who can see', 'مين يشوفها')} (${j.perm[FEAT].length})</button>`;
+      $('pb').onclick = () => { dlg(`<h3>🔐 ${T('Who can see', 'مين يشوف')} «${esc(T(HEAD[2], HEAD[3]))}»</h3><div style="font-size:13px;color:#64748b;font-weight:700;margin-bottom:8px">${T('Admins always see it. Pick the staff who can open it.', 'الأدمن يشوفها دايماً. اختار الموظفين اللي يقدرون يفتحونها.')}</div>
+        ${j.users.length ? j.users.map((u) => `<label class="ck"><input type="checkbox" value="${esc(u.u)}" ${j.perm[FEAT].includes(u.u) ? 'checked' : ''}> ${esc(u.name)} <small style="color:#94a3b8">${esc(u.u)}</small></label>`).join('') : `<div class="none">${T('No staff users yet', 'ما فيه مستخدمين')}</div>`}
+        <div class="row2"><button class="btn" data-close>${T('Cancel', 'إلغاء')}</button><button class="btn p" id="ps">${T('Save', 'حفظ')}</button></div>`);
+        $('ps').onclick = async () => { try { await api('', { act: 'perm', f: FEAT, users: [...$('dc').querySelectorAll('input:checked')].map((x) => x.value) }); close(); permBtn(); } catch (e) { alert(e.message); } }; }; } catch (e) {} }
+
+  // ---------- ⭐ ratings ----------
+  let RD = 30;
+  async function ratings() {
+    const j = await api('?v=rate&days=' + RD), max = Math.max(1, ...j.stars);
+    $('app').innerHTML = `<div class="seg">${[7, 30, 90, 365].map((d) => `<button data-rd="${d}" class="${d === RD ? 'on' : ''}">${d === 365 ? T('Year', 'سنة') : d + ' ' + T('days', 'يوم')}</button>`).join('')}</div>
+      <div class="kp"><div class="k"><h4>⭐ ${T('Average', 'المتوسط')}</h4><b>${j.n ? j.avg + ' / 5' : '—'}</b><span class="st">${j.n ? stars(j.avg) : ''}</span></div><div class="k"><h4>🗳 ${T('Ratings', 'التقييمات')}</h4><b>${j.n}</b><span>${T('last', 'آخر')} ${j.days} ${T('days', 'يوم')}</span></div>
+        <div class="k" style="grid-column:span 2"><h4>${T('Stars', 'النجوم')}</h4>${[5, 4, 3, 2, 1].map((s) => `<div style="display:flex;gap:8px;align-items:center;font-size:12px;font-weight:800"><span style="width:26px">${s}★</span><div class="bar"><i style="width:${(j.stars[s - 1] / max) * 100}%;${s <= 2 ? 'background:#dc2626' : ''}"></i></div><span style="width:26px;text-align:end">${j.stars[s - 1]}</span></div>`).join('')}</div></div>
+      <div class="card"><h2>🏪 ${T('Branches', 'الفروع')}</h2><table><tr><th>${T('Branch', 'الفرع')}</th><th>${T('Ratings', 'التقييمات')}</th><th>${T('Average', 'المتوسط')}</th><th>${T('Low (1–2★)', 'سيء (1–2★)')}</th><th></th></tr>
+        ${j.branches.map((b) => `<tr><td>${esc(b.name)}</td><td>${b.n}</td><td>${b.n ? `<span class="st">${stars(b.avg)}</span> ${b.avg}` : '—'}</td><td>${b.low ? `<span class="pill r">${b.low}</span>` : '0'}</td><td style="text-align:end">${b.tok ? `<button class="btn s" data-qr="${esc(b.id)}">▦ ${T('QR sticker', 'ملصق QR')}</button>` : j.admin ? `<button class="btn s p" data-mk="${esc(b.id)}">＋ ${T('Make QR', 'سوّي QR')}</button>` : ''}</td></tr>`).join('')}</table></div>
+      <div class="card"><h2>👤 ${T('Staff', 'الموظفين')}</h2>${j.emps.length ? `<table><tr><th>${T('Name', 'الاسم')}</th><th>${T('Ratings', 'التقييمات')}</th><th>${T('Average', 'المتوسط')}</th></tr>${j.emps.map((e) => `<tr><td>${esc(e.name)}</td><td>${e.n}</td><td><span class="st">${stars(e.avg)}</span> ${e.avg}</td></tr>`).join('')}</table>` : `<div class="none">${T('No staff picked in ratings yet', 'لسا ما فيه تقييم لموظف')}</div>`}</div>
+      <div class="card"><h2>💬 ${T('Latest ratings', 'آخر التقييمات')}</h2>${j.list.length ? j.list.map((r) => `<div class="rv"><b class="st">${stars(r.s)}</b> <b>${esc(r.brN)}</b>${r.eN ? ' · ' + esc(r.eN) : ''} ${r.s <= 2 ? (r.done ? `<span class="pill g">✓ ${T('Handled', 'انحلت')}</span>` : `<span class="pill r">${T('Needs a call', 'يحتاج اتصال')}</span>`) : ''}<br><small>${fD(r.at)} ${fH(r.at)}${(r.tags || []).length ? ' · ' + r.tags.map(esc).join(', ') : ''}</small>${r.c ? `<p>${esc(r.c)}</p>` : ''}
+          ${r.s <= 2 ? `<div class="row2" style="justify-content:flex-start">${r.ph ? `<a class="btn s w" target="_blank" rel="noopener" href="https://wa.me/${esc(r.ph.replace(/^\+/, '').replace(/^(\d{8})$/, '965$1'))}">💬 ${esc(r.ph)}</a>` : ''}<button class="btn s ${r.done ? '' : 'g'}" data-dn="${r.id}" data-on="${r.done ? 0 : 1}">${r.done ? T('Reopen', 'افتحها') : '✓ ' + T('Handled', 'انحلت')}</button></div>` : ''}</div>`).join('') : `<div class="none">${T('No ratings yet. Print the QR stickers and put them in the branches.', 'لسا ما فيه تقييمات. اطبع ملصقات الـ QR وحطها في الفروع.')}</div>`}</div>`;
+    $('app').onclick = async (e) => { const t = e.target.closest('[data-rd],[data-qr],[data-mk],[data-dn]'); if (!t) return;
+      try { if (t.dataset.rd) { RD = +t.dataset.rd; return ratings(); }
+        if (t.dataset.mk) { await api('', { act: 'rateLink', br: t.dataset.mk }); return ratings(); }
+        if (t.dataset.dn) { await api('', { act: 'rateSeen', id: t.dataset.dn, done: t.dataset.on === '1' }); return ratings(); }
+        if (t.dataset.qr) { const b = j.branches.find((x) => x.id === t.dataset.qr), link = location.origin + '/r/' + b.tok;
+          dlg(`<div class="poster"><h4>${esc(b.name)}</h4><p>كيف كانت خدمتنا؟ · How was our service?</p><div class="q"><img src="${qr(link, 8)}" alt=""></div><div class="st2">★★★★★</div><p style="margin:8px 0 0">امسح وقيّمنا · Scan to rate us</p></div>
+            <div class="row2"><button class="btn" data-close>${T('Close', 'إغلاق')}</button>${j.admin ? `<button class="btn r" id="rn">↻ ${T('New link', 'رابط جديد')}</button>` : ''}<button class="btn" id="cp">📋 ${T('Copy link', 'انسخ الرابط')}</button><button class="btn p" onclick="print()">🖨 ${T('Print', 'اطبع')}</button></div>`);
+          $('cp').onclick = () => navigator.clipboard.writeText(link).then(() => ($('cp').textContent = '✓'));
+          if ($('rn')) $('rn').onclick = async () => { if (!confirm(T('The old sticker will stop working. Make a new one?', 'الملصق القديم بيوقف. تسوي رابط جديد؟'))) return; await api('', { act: 'rateLink', br: b.id, renew: true }); close(); ratings(); }; } } catch (x) { alert(x.message); } };
+  }
+
+  // ---------- 💬 chat ----------
+  let ROOM = 'all', CH = null, LAST = 0, POLL = null, MSGS = [];
+  async function chat(full) {
+    const j = await api(`?v=chat&room=${encodeURIComponent(ROOM)}&after=${full ? 0 : LAST}`);
+    if (full) MSGS = []; MSGS = MSGS.concat(j.msgs.filter((m) => !MSGS.some((x) => x.id === m.id))); CH = j;
+    if (!$('ml') || full) { $('app').innerHTML = `<div class="card chat ${matchMedia('(max-width:760px)').matches && full !== 'list' ? 'open' : ''}" id="cw"><div class="rooms" id="rl"></div><div class="msgs"><div class="mh"><button class="btn s back" id="bk">‹</button><span id="rn2"></span></div><div class="ml" id="ml"></div>
+      <div class="mi"><textarea id="mt" maxlength="1000" placeholder="${T('Write a message…', 'اكتب رسالة…')}"></textarea><button class="btn p" id="ms">${T('Send', 'أرسل')}</button></div></div></div>`;
+      const send = async () => { const t = $('mt').value.trim(); if (!t) return; $('mt').value = ''; try { await api('', { act: 'say', room: ROOM, t }); chat(); } catch (e) { alert(e.message); $('mt').value = t; } };
+      $('ms').onclick = send; $('mt').onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } };
+      $('bk').onclick = () => $('cw').classList.remove('open');
+      $('rl').onclick = (e) => { const r = e.target.closest('[data-room]'); if (!r) return; ROOM = r.dataset.room; LAST = 0; chat(true).then(() => $('cw').classList.add('open')); };
+      $('ml').onclick = async (e) => { const x = e.target.closest('[data-del]'); if (!x || !confirm(T('Delete this message?', 'تحذف الرسالة؟'))) return; await api('', { act: 'chatDel', room: ROOM, id: x.dataset.del }); MSGS = []; LAST = 0; chat(true).then(() => $('cw').classList.add('open')); }; }
+    const nm = (r) => (r.kind === 'all' ? T('Everyone', 'الكل') : r.name || '?'), ini = (s) => String(s || '?').trim().slice(0, 1).toUpperCase();
+    const grp = (k, title) => { const L = j.rooms.filter((r) => (k === 'all' ? r.kind === 'all' : r.kind === k)); return L.length ? `${title ? `<div class="rt">${title}</div>` : ''}${L.map((r) => `<div class="room ${r.id === ROOM ? 'on' : ''}" data-room="${esc(r.id)}"><div class="av ${r.kind === 'br' ? 'b' : r.kind === 'dm' ? 'd' : ''}">${r.kind === 'all' ? '👥' : r.kind === 'br' ? '🏪' : esc(ini(r.name))}</div><div class="tx"><b>${esc(nm(r))}</b><small>${r.last ? esc((r.last.n ? r.last.n.split(' ')[0] + ': ' : '') + (r.last.t || '…')) : T('No messages', 'ما فيه رسائل')}</small></div>${r.unread && r.id !== ROOM ? `<span class="un">${r.unread}</span>` : ''}</div>`).join('')}` : ''; };
+    $('rl').innerHTML = grp('all') + grp('br', T('BRANCHES', 'الفروع')) + grp('dm', T('PRIVATE', 'خاص'));
+    const cur = j.rooms.find((r) => r.id === ROOM); $('rn2').textContent = cur ? nm(cur) : '';
+    const ml = $('ml'), atEnd = ml.scrollHeight - ml.scrollTop - ml.clientHeight < 60; let lastDay = '';
+    ml.innerHTML = MSGS.length ? MSGS.map((m) => { const d = fD(m.at), head = d !== lastDay ? `<div class="day">${d === fD(Date.now()) ? T('Today', 'اليوم') : d}</div>` : ''; lastDay = d;
+      return head + `<div class="m ${m.u === j.me ? 'me' : ''} ${m.del ? 'del' : ''}"><div class="n">${esc(m.n)}</div><div class="t">${m.del ? T('Message deleted', 'رسالة محذوفة') : esc(m.t)}</div><div class="tm">${fH(m.at)} ${m.u === j.me && !m.del ? `<span class="x" data-del="${m.id}">✕</span>` : ''}</div></div>`; }).join('') : `<div class="none" style="text-align:center;margin:auto">💬 ${T('Start the conversation', 'ابدأ المحادثة')}</div>`;
+    if (MSGS.length) LAST = MSGS[MSGS.length - 1].at; if (atEnd || full) ml.scrollTop = ml.scrollHeight;
+    clearTimeout(POLL); POLL = setTimeout(() => { if (!document.hidden) chat().catch(() => {}); else POLL = setTimeout(() => chat().catch(() => {}), 5000); }, 5000);
+  }
+
+  // ---------- 🏆 scorecard ----------
+  let SM = today().slice(0, 7);
+  async function score() {
+    const j = await api('?v=score&m=' + SM), [y, mo] = SM.split('-').map(Number), mName = new Date(Date.UTC(y, mo - 1, 1)).toLocaleString(AR ? 'ar' : 'en', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+    const step = (n) => { const d = new Date(Date.UTC(y, mo - 1 + n, 1)); return d.toISOString().slice(0, 7); };
+    $('app').innerHTML = `<div class="card" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn" data-sm="${step(-1)}">‹</button><b style="font-size:16px;min-width:140px;text-align:center">${esc(mName)}</b><button class="btn" data-sm="${step(1)}" ${SM >= today().slice(0, 7) ? 'disabled' : ''}>›</button><span style="flex:1"></span>
+        <small style="color:#64748b;font-weight:700">${j.useAtt ? T('Points: coming 50 · on time 30 · customer rating 20', 'النقاط: الحضور 50 · الوقت 30 · تقييم العملاء 20') : T('No check-ins yet this month: points come from shifts worked and customer ratings', 'ما فيه تسجيل حضور هالشهر: النقاط من الشفتات وتقييم العملاء')}</small></div>
+      ${j.best ? `<div class="card" style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;background:linear-gradient(120deg,#fff8dc,#fff)"><div style="font-size:46px">🏆</div><div style="flex:1;min-width:200px"><div style="font-size:12.5px;font-weight:900;color:#92400e;letter-spacing:1px">${T('EMPLOYEE OF THE MONTH', 'موظف الشهر')}</div><div style="font-size:24px;font-weight:900">${esc(j.best.name)}</div><div style="font-weight:700;color:#475569">${esc(j.best.br)} · ${j.best.pts} ${T('points', 'نقطة')}${j.best.rN ? ` · ★ ${j.best.rate}` : ''}</div></div><button class="btn y" id="pic">🖼 ${T('Picture to post', 'صورة للنشر')}</button></div>` : ''}
+      <div class="card">${j.list.length ? `<table><tr><th>#</th><th>${T('Name', 'الاسم')}</th><th>${T('Branch', 'الفرع')}</th><th>${T('Shifts', 'الشفتات')}</th>${j.useAtt ? `<th>${T('Came', 'الحضور')}</th><th>${T('On time', 'بالوقت')}</th><th>${T('Absent', 'غياب')}</th>` : ''}<th>${T('Rating', 'التقييم')}</th><th>${T('Points', 'النقاط')}</th></tr>
+        ${j.list.map((x, i) => `<tr><td>${i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1}</td><td>${esc(x.name)}<br><small style="color:#94a3b8">${esc(x.job)}</small></td><td>${esc(x.br)}</td><td>${x.days}</td>${j.useAtt ? `<td>${x.attP}%</td><td>${x.onP}%${x.late ? ` <small style="color:#b45309">(${x.late} ${T('late', 'تأخير')})</small>` : ''}</td><td>${x.absent ? `<span class="pill r">${x.absent}</span>` : '0'}</td>` : ''}<td>${x.rN ? `★ ${x.rate} <small style="color:#94a3b8">(${x.rN})</small>` : '—'}</td><td><b style="font-size:15px">${x.pts}</b></td></tr>`).join('')}</table>` : `<div class="none">${T('No shifts in this month yet', 'ما فيه شفتات في هالشهر')}</div>`}</div>`;
+    $('app').onclick = (e) => { const t = e.target.closest('[data-sm]'); if (t && !t.disabled) { SM = t.dataset.sm; score(); } };
+    if ($('pic')) $('pic').onclick = () => { const b = j.best, c = document.createElement('canvas'); c.width = c.height = 1080; const g = c.getContext('2d');
+      const gr = g.createLinearGradient(0, 0, 1080, 1080); gr.addColorStop(0, '#0c1d55'); gr.addColorStop(1, '#1d3a9a'); g.fillStyle = gr; g.fillRect(0, 0, 1080, 1080);
+      g.fillStyle = '#f7c21e'; g.fillRect(90, 150, 900, 8); g.textAlign = 'center'; g.fillStyle = '#fff'; g.font = '900 64px Cairo'; g.fillText('موظف الشهر', 540, 300); g.font = '800 40px Cairo'; g.fillStyle = '#dbe5ff'; g.fillText('EMPLOYEE OF THE MONTH · ' + new Date(Date.UTC(y, mo - 1, 1)).toLocaleString('en', { month: 'long', year: 'numeric', timeZone: 'UTC' }).toUpperCase(), 540, 370);
+      g.font = '200px serif'; g.fillText('🏆', 540, 620); g.fillStyle = '#fff'; g.font = '900 86px Cairo'; g.fillText(b.name, 540, 780); g.fillStyle = '#f7c21e'; g.font = '800 44px Cairo'; g.fillText(b.br, 540, 860);
+      g.fillStyle = '#dbe5ff'; g.font = '700 34px Cairo'; g.fillText('شكراً على تميّزك · Thank you for your great work', 540, 960);
+      c.toBlob((bl) => { const a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = 'employee-of-the-month-' + SM + '.png'; a.click(); }, 'image/png'); };
+  }
+
+  // ---------- 📚 handbook ----------
+  let KB = null, KID = new URLSearchParams(location.search).get('id') || '', KQ = '';
+  async function kb() {
+    KB = await api('?v=kb' + (KQ ? '&q=' + encodeURIComponent(KQ) : '')); const L = KB.list; if (!KID && L[0] && !KQ) KID = (L.find((a) => a.must && !a.read) || L[0]).id;
+    const cats = [...new Set(L.map((a) => a.cat))].sort(), a = L.find((x) => x.id === KID);
+    $('app').innerHTML = `<div class="kbw"><div class="card kbl"><input class="inp" id="kq" placeholder="🔎 ${T('Search the handbook', 'ابحث في الدليل')}" value="${esc(KQ)}">${KB.admin ? `<button class="btn p" style="width:100%;margin-bottom:6px" id="kn">＋ ${T('New page', 'صفحة جديدة')}</button>` : ''}
+        ${L.length ? cats.map((c) => `<div class="cat">${esc(c).toUpperCase()}</div>${L.filter((x) => x.cat === c).map((x) => `<div class="it ${x.id === KID ? 'on' : ''}" data-id="${x.id}">${x.must && !x.read && !KB.admin ? '<span class="pill r">!</span>' : '📄'} ${esc(x.t)}</div>`).join('')}`).join('') : `<div class="none">${KQ ? T('Nothing found', 'ما لقيت شي') : T('The handbook is empty', 'الدليل فاضي')}</div>`}</div>
+      <div class="card">${a ? `<div style="display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap"><div style="flex:1"><div style="font-size:12px;font-weight:900;color:#94a3b8">${esc(a.cat)}</div><h2 style="font-size:22px;margin:2px 0 4px">${esc(a.t)}</h2><small style="color:#64748b;font-weight:700">${T('Updated', 'تحدّث')} ${fD(a.at)} · ${esc(a.by || '')} · v${a.ver}${a.must ? ' · <span class="pill y">' + T('Must read', 'لازم يقرأ') + '</span>' : ''}</small></div>
+          ${KB.admin ? `<button class="btn s" id="ke">✏ ${T('Edit', 'عدّل')}</button><button class="btn s r" id="kd">✕</button>` : a.read ? `<span class="pill g">✓ ${T('You read it', 'قريته')}</span>` : `<button class="btn g" id="kr">✓ ${T('I have read it', 'قريته')}</button>`}</div>
+          <div class="kbb" style="margin-top:14px">${esc(a.body)}</div>
+          ${KB.admin && a.readers ? `<div style="margin-top:16px;border-top:1px solid #eef2fb;padding-top:10px"><b style="font-size:13px">👁 ${T('Read by', 'قراها')} ${a.readers.filter((r) => r.ok).length}/${a.readers.length}</b><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${a.readers.map((r) => `<span class="pill ${r.ok ? 'g' : 'r'}">${r.ok ? '✓' : '…'} ${esc(r.name)}</span>`).join('')}</div></div>` : ''}` : `<div class="none">${KB.admin ? T('Write the first page: for example the documents needed for a transfer.', 'اكتب أول صفحة: مثلاً المستندات المطلوبة للحوالة.') : T('Choose a page', 'اختار صفحة')}</div>`}</div></div>`;
+    let tq; $('kq').oninput = () => { clearTimeout(tq); tq = setTimeout(() => { KQ = $('kq').value.trim(); KID = ''; kb().then(() => { $('kq').focus(); $('kq').setSelectionRange(99, 99); }); }, 300); };
+    $('app').querySelectorAll('[data-id]').forEach((x) => (x.onclick = () => { KID = x.dataset.id; history.replaceState(null, '', '?id=' + KID); kb(); }));
+    if ($('kr')) $('kr').onclick = async () => { await api('', { act: 'kbRead', id: a.id }); kb(); };
+    if ($('kd')) $('kd').onclick = async () => { if (!confirm(T('Delete this page?', 'تحذف الصفحة؟'))) return; await api('', { act: 'kbDel', id: a.id }); KID = ''; kb(); };
+    const edit = (x) => { dlg(`<h3>${x ? '✏ ' + T('Edit page', 'عدّل الصفحة') : '＋ ' + T('New page', 'صفحة جديدة')}</h3><input class="inp" id="et" maxlength="140" placeholder="${T('Title', 'العنوان')}" value="${esc(x ? x.t : '')}"><input class="inp" id="ec" maxlength="40" list="cl" placeholder="${T('Category, e.g. Transfers', 'القسم، مثلاً الحوالات')}" value="${esc(x ? x.cat : '')}"><datalist id="cl">${cats.map((c) => `<option value="${esc(c)}">`).join('')}</datalist>
+        <textarea class="inp" id="eb2" maxlength="12000" placeholder="${T('The text', 'النص')}">${esc(x ? x.body : '')}</textarea><label class="ck" style="border:0"><input type="checkbox" id="em" ${x && x.must ? 'checked' : ''}> ${T('Staff must confirm they read it (asked again after each change)', 'الموظف لازم يأكّد إنه قراها (يتطلب مرة ثانية بعد كل تعديل)')}</label>
+        <div class="row2"><button class="btn" data-close>${T('Cancel', 'إلغاء')}</button><button class="btn p" id="es">${T('Save', 'حفظ')}</button></div>`);
+      $('es').onclick = async () => { try { await api('', { act: 'kbSave', id: x ? x.id : '', t: $('et').value, cat: $('ec').value, body: $('eb2').value, must: $('em').checked }); close(); KID = x ? x.id : ''; kb(); } catch (e) { alert(e.message); } }; };
+    if ($('kn')) $('kn').onclick = () => edit(null); if ($('ke')) $('ke').onclick = () => edit(a);
+  }
+
+  // ---------- 🚐 van ----------
+  let VT = 'new';
+  async function van() {
+    const j = await api('?v=van'), link = j.tok ? location.origin + '/van/' + j.tok : '', cnt = (s) => j.list.filter((v) => v.st === s).length;
+    const L = j.list.filter((v) => v.st === VT).sort((a, b) => (VT === 'ok' ? (a.sd + a.stm).localeCompare(b.sd + b.stm) : b.at - a.at));
+    const wa = (v, txt) => `https://wa.me/${v.ph.replace(/^\+/, '').replace(/^(\d{8})$/, '965$1')}?text=${encodeURIComponent(txt)}`;
+    $('app').innerHTML = `<div class="card" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b>🔗 ${T('Request link', 'رابط الطلب')}</b>${link ? `<code style="flex:1;min-width:200px;background:#f1f5fb;border-radius:8px;padding:6px 10px;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(link)}</code><button class="btn s" id="vc">📋 ${T('Copy', 'انسخ')}</button><a class="btn s w" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(T('Book a visit from our mobile exchange van: ', 'احجز زيارة الفان المتنقل للصرافة: ') + link)}">💬 ${T('Share', 'شارك')}</a><button class="btn s" id="vq">▦ QR</button>${j.admin ? `<button class="btn s r" id="vr">↻</button>` : ''}` : j.admin ? `<span style="flex:1"></span><button class="btn p" id="vm">＋ ${T('Make the link', 'سوّي الرابط')}</button>` : `<span class="none">${T('The admin has not made the link yet', 'الأدمن لسا ما سوّى الرابط')}</span>`}</div>
+      <div class="seg">${[['new', T('New', 'جديد')], ['ok', T('Approved', 'موافق عليها')], ['done', T('Done', 'تمت')], ['no', T('Declined', 'مرفوضة')]].map(([k, n]) => `<button data-vt="${k}" class="${k === VT ? 'on' : ''}">${n}${k === 'new' && cnt('new') ? `<b>${cnt('new')}</b>` : ` (${cnt(k)})`}</button>`).join('')}</div>
+      <div class="card">${L.length ? L.map((v) => `<div class="vc"><div class="tx"><b>${esc(v.name)}</b>${v.comp ? ` · ${esc(v.comp)}` : ''} ${v.st === 'ok' ? `<span class="pill g">📅 ${dm(v.sd)} ${esc(v.stm || '')}</span>` : ''}
+          <div class="ln">📍 ${esc(v.addr)}${v.map ? ` · <a href="${esc(v.map)}" target="_blank" rel="noopener">${T('Map', 'الخريطة')}</a>` : ''}</div><div class="ln">📞 ${esc(v.ph)}${v.d ? ` · ${T('Wants', 'يبي')} ${dm(v.d)} ${esc(v.tm || '')}` : ''}${v.amt ? ` · 💵 ~${Number(v.amt).toLocaleString('en-US')} KWD${v.cur ? ' → ' + esc(v.cur) : ''}` : ''}${v.people ? ` · 👥 ${v.people}` : ''}</div>
+          ${v.note ? `<div class="ln">📝 ${esc(v.note)}</div>` : ''}${v.team ? `<div class="ln">🚐 ${esc(v.team)}</div>` : ''}${v.why ? `<div class="ln">✕ ${esc(v.why)}</div>` : ''}<div class="ln" style="color:#94a3b8">${T('Asked', 'انطلب')} ${fD(v.at)} ${fH(v.at)}${v.by ? ' · ' + esc(v.by) : ''}</div></div>
+          <div class="act">${v.st === 'new' ? `<button class="btn s g" data-ok="${v.id}">✓ ${T('Approve', 'وافق')}</button><button class="btn s r" data-no="${v.id}">✕</button>` : ''}${v.st === 'ok' ? `<a class="btn s w" target="_blank" rel="noopener" href="${wa(v, T(`Hello ${v.name}, your van visit is confirmed on ${dm(v.sd)} ${v.stm || ''}. Thank you.`, `أهلاً ${v.name}، تم تأكيد زيارة الفان يوم ${dm(v.sd)} ${v.stm || ''}. شكراً لك.`))}">💬 ${T('Confirm to customer', 'أكّد للعميل')}</a><button class="btn s g" data-done="${v.id}">✓ ${T('Done', 'تمت')}</button><button class="btn s" data-ok="${v.id}">📅</button>` : ''}${v.st === 'new' ? `<a class="btn s w" target="_blank" rel="noopener" href="${wa(v, '')}">💬</a>` : ''}${v.st !== 'new' ? `<button class="btn s" data-back="${v.id}">↩</button>` : ''}</div></div>`).join('') : `<div class="none">${T('Nothing here', 'ما فيه شي')}</div>`}</div>`;
+    const set = async (b) => { try { await api('', { act: 'vanSet', ...b }); close(); van(); } catch (e) { alert(e.message); } };
+    $('app').onclick = (e) => { const t = e.target.closest('[data-vt],[data-ok],[data-no],[data-done],[data-back]'); if (!t) return;
+      if (t.dataset.vt) { VT = t.dataset.vt; return van(); }
+      if (t.dataset.done) return set({ id: t.dataset.done, st: 'done' }); if (t.dataset.back) return set({ id: t.dataset.back, st: 'new' });
+      if (t.dataset.no) { const why = prompt(T('Why? (optional)', 'السبب؟ (اختياري)'), ''); if (why === null) return; return set({ id: t.dataset.no, st: 'no', why }); }
+      if (t.dataset.ok) { const v = j.list.find((x) => x.id === t.dataset.ok);
+        dlg(`<h3>📅 ${T('Visit time', 'موعد الزيارة')} · ${esc(v.name)}</h3><input class="inp" id="sd" placeholder="DD/MM/YY" maxlength="8" value="${dm(v.sd || v.d || today())}"><input class="inp" id="st" placeholder="${T('Time, e.g. 10:00 – 12:00', 'الوقت، مثلاً 10:00 – 12:00')}" value="${esc(v.stm || v.tm || '')}"><input class="inp" id="tm2" placeholder="${T('Team / van (optional)', 'الفريق / الفان (اختياري)')}" value="${esc(v.team || '')}">
+          <div class="row2"><button class="btn" data-close>${T('Cancel', 'إلغاء')}</button><button class="btn g" id="sv">✓ ${T('Approve', 'وافق')}</button></div>`);
+        $('sv').onclick = () => { const sd = iso($('sd').value); if (!sd) return alert(T('Write the date as DD/MM/YY', 'اكتب التاريخ DD/MM/YY')); set({ id: v.id, st: 'ok', sd, stm: $('st').value, team: $('tm2').value }); }; } };
+    if ($('vc')) $('vc').onclick = () => navigator.clipboard.writeText(link).then(() => ($('vc').textContent = '✓'));
+    if ($('vm')) $('vm').onclick = async () => { await api('', { act: 'vanLink' }); van(); };
+    if ($('vr')) $('vr').onclick = async () => { if (!confirm(T('The old link will stop working. Make a new one?', 'الرابط القديم بيوقف. تسوي رابط جديد؟'))) return; await api('', { act: 'vanLink', renew: true }); van(); };
+    if ($('vq')) $('vq').onclick = () => dlg(`<div class="poster"><h4>🚐 ${T('Mobile exchange van', 'الفان المتنقل للصرافة')}</h4><p>احجز زيارة لشركتك · Book a visit</p><div class="q"><img src="${qr(link, 8)}" alt=""></div></div><div class="row2"><button class="btn" data-close>${T('Close', 'إغلاق')}</button><button class="btn p" onclick="print()">🖨 ${T('Print', 'اطبع')}</button></div>`);
+  }
+
+  const run = { ratings, chat: () => chat(true), score, kb, van }[VIEW];
+  run().then(() => err(null)).catch(err);
+  permBtn();
+})();
+</script>
+<script src="/ms.js"></script>
+</body>
+</html>

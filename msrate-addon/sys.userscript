@@ -29,7 +29,7 @@
 
   // ---------- 🔍 search everything ----------
   let box = null, sel = 0, HITS = [], tq = 0;
-  const KIND = { page: ['📄', 'Page', 'صفحة'], company: ['🏢', 'Company', 'شركة'], quote: ['🧾', 'Quote', 'عرض سعر'], staff: ['👤', 'Staff', 'موظف'], recent: ['🕘', 'Recent', 'آخر الصفحات'] };
+  const KIND = { page: ['📄', 'Page', 'صفحة'], company: ['🏢', 'Company', 'شركة'], quote: ['🧾', 'Quote', 'عرض سعر'], staff: ['👤', 'Staff', 'موظف'], kb: ['📚', 'Handbook', 'الدليل'], recent: ['🕘', 'Recent', 'آخر الصفحات'] };
   function pages(q) {
     const seen = new Set(), out = [];
     document.querySelectorAll('a.sd-i[href]').forEach((a) => { const h = a.getAttribute('href'), t = (a.getAttribute('title') || a.textContent || '').trim(); if (!h || seen.has(h)) return; seen.add(h); if (t.toLowerCase().includes(q)) out.push({ k: 'page', t, s: '', href: h }); });

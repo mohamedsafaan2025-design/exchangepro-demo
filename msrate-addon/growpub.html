@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>…</title>
+<style>
+  *{box-sizing:border-box} body{margin:0;font-family:Tahoma,Arial,sans-serif;background:linear-gradient(160deg,#0c1d55,#1d3a9a);min-height:100vh;color:#13234a;display:flex;justify-content:center;padding:22px 14px}
+  .c{background:#fff;border-radius:22px;max-width:440px;width:100%;padding:24px 20px;box-shadow:0 18px 50px rgba(0,0,0,.3);align-self:flex-start}
+  h1{margin:0;font-size:22px;text-align:center} .sb{text-align:center;color:#64748b;font-weight:700;margin:4px 0 18px;font-size:14px}
+  .lg{display:flex;justify-content:center;gap:8px;margin-bottom:10px} .lg button{border:0;background:#eef2fb;color:#1d3a9a;border-radius:999px;padding:4px 12px;font-weight:800;cursor:pointer;font-size:12px}
+  .stars{display:flex;justify-content:center;gap:6px;direction:ltr;margin:6px 0 4px} .stars button{border:0;background:none;font-size:44px;cursor:pointer;color:#d5ddec;padding:0;line-height:1;transition:transform .1s} .stars button.on{color:#f7c21e} .stars button:active{transform:scale(1.2)}
+  .lbl{text-align:center;font-weight:900;min-height:22px;color:#1d3a9a} label{display:block;font-weight:800;font-size:13px;margin:14px 0 6px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px} .chips button{border:1.5px solid #d5ddec;background:#fff;border-radius:999px;padding:6px 12px;font-weight:800;font-size:13px;cursor:pointer;color:#334155} .chips button.on{background:#0c1d55;color:#fff;border-color:#0c1d55}
+  input,textarea,select{width:100%;border:1.5px solid #d5ddec;border-radius:12px;padding:11px 12px;font:700 15px Tahoma,Arial,sans-serif;color:#13234a;background:#fff} textarea{min-height:90px;resize:vertical}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .go{width:100%;height:52px;border:0;border-radius:14px;background:#0c1d55;color:#fff;font-weight:900;font-size:17px;margin-top:18px;cursor:pointer} .go:disabled{opacity:.5}
+  .ok{text-align:center;padding:30px 0} .ok b{font-size:60px;display:block} .ok h2{margin:8px 0} .ok p{color:#64748b;font-weight:700}
+  .e{background:#fee2e2;color:#991b1b;border-radius:10px;padding:9px 12px;font-weight:800;margin-top:12px;display:none} small{color:#94a3b8;font-weight:700}
+</style>
+</head>
+<body>
+<div class="c" id="c">…</div>
+<script>
+(() => {
+  const M = location.pathname.match(/^\/(r|van)\/([a-z2-9]{16})$/), KIND = M && (M[1] === 'r' ? 'rate' : 'van'), TOK = M && M[2];
+  let AR = (localStorage.getItem('msr-lang') || 'ar') !== 'en';
+  const T = (en, ar) => (AR ? ar : en), $ = (id) => document.getElementById(id), esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  let D = null, ST = 0, EMP = '', TAGS = [];
+  const fail = (m) => { $('c').innerHTML = `<div class="ok"><b>⚠️</b><h2>${esc(m)}</h2></div>`; };
+  const lang = () => `<div class="lg"><button id="lg">${AR ? 'English' : 'عربي'}</button></div>`;
+  const bind = () => { $('lg').onclick = () => { AR = !AR; localStorage.setItem('msr-lang', AR ? 'ar' : 'en'); draw(); }; };
+  const send = async (body) => { const r = await fetch(`/api/x/gpub/${KIND}/${TOK}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); const j = await r.json().catch(() => ({})); if (!r.ok && r.status !== 429) throw new Error(j.error || 'Error'); return j; };
+  function draw() {
+    document.documentElement.dir = AR ? 'rtl' : 'ltr'; document.documentElement.lang = AR ? 'ar' : 'en';
+    if (KIND === 'rate') { document.title = T('Rate our service', 'قيّم خدمتنا') + ' · ' + D.co;
+      const LB = ['', T('Very bad', 'سيئة جداً'), T('Bad', 'سيئة'), T('OK', 'مقبولة'), T('Good', 'جيدة'), T('Excellent', 'ممتازة')];
+      const good = [T('Fast', 'سريعة'), T('Polite staff', 'موظف محترم'), T('Good rate', 'سعر ممتاز'), T('Clear explanation', 'شرح واضح')], bad = [T('Long wait', 'انتظار طويل'), T('Rude staff', 'تعامل سيء'), T('High rate', 'سعر غالي'), T('Mistake', 'خطأ في المعاملة')];
+      $('c').innerHTML = `${lang()}<h1>${T('How was our service?', 'كيف كانت خدمتنا؟')}</h1><div class="sb">${esc(D.co)}${D.br ? ' · ' + esc(D.br) : ''}</div>
+        <div class="stars" id="st">${[1, 2, 3, 4, 5].map((s) => `<button data-s="${s}" class="${s <= ST ? 'on' : ''}" aria-label="${s}">★</button>`).join('')}</div><div class="lbl">${LB[ST] || ''}</div>
+        <div id="more" style="${ST ? '' : 'display:none'}"><label>${ST && ST <= 3 ? T('What went wrong?', 'وش اللي ما عجبك؟') : T('What did you like?', 'وش عجبك؟')}</label><div class="chips" id="tg">${(ST && ST <= 3 ? bad : good).map((x) => `<button data-t="${esc(x)}" class="${TAGS.includes(x) ? 'on' : ''}">${esc(x)}</button>`).join('')}</div>
+        ${D.emps.length ? `<label>${T('Who served you? (optional)', 'مين خدمك؟ (اختياري)')}</label><select id="em"><option value="">—</option>${D.emps.map((e) => `<option value="${esc(e.id)}" ${e.id === EMP ? 'selected' : ''}>${esc(e.name)}</option>`).join('')}</select>` : ''}
+        <label>${T('Your comment (optional)', 'ملاحظتك (اختياري)')}</label><textarea id="cm" maxlength="400"></textarea>
+        ${ST && ST <= 2 ? `<label>${T('Your phone, so we can call you (optional)', 'رقمك عشان نتواصل معك (اختياري)')}</label><input id="ph" inputmode="tel" maxlength="20" placeholder="9xxxxxxx">` : ''}
+        <button class="go" id="go">${T('Send', 'أرسل')}</button><div class="e" id="e"></div></div>`;
+      $('st').onclick = (e) => { const b = e.target.closest('[data-s]'); if (!b) return; const was = ST && ST <= 3; ST = +b.dataset.s; if ((ST <= 3) !== was) TAGS = []; const cm = $('cm') ? $('cm').value : ''; EMP = $('em') ? $('em').value : EMP; draw(); if ($('cm')) $('cm').value = cm; };
+      if ($('tg')) $('tg').onclick = (e) => { const b = e.target.closest('[data-t]'); if (!b) return; const x = b.dataset.t; TAGS = TAGS.includes(x) ? TAGS.filter((y) => y !== x) : TAGS.concat(x); b.classList.toggle('on'); };
+      if ($('go')) $('go').onclick = async () => { $('go').disabled = true; try { await send({ s: ST, tags: TAGS, e: $('em') ? $('em').value : '', c: $('cm').value, ph: $('ph') ? $('ph').value : '' });
+          $('c').innerHTML = `<div class="ok"><b>${ST >= 4 ? '💛' : '🙏'}</b><h2>${T('Thank you!', 'شكراً لك!')}</h2><p>${ST >= 4 ? T('We are happy to serve you.', 'سعداء بخدمتك.') : T('Sorry for this. Our team will look at it.', 'نعتذر عن هذا، وفريقنا بيتابع الموضوع.')}</p></div>`; } catch (x) { $('e').textContent = x.message; $('e').style.display = 'block'; $('go').disabled = false; } };
+    } else { document.title = T('Book the mobile van', 'احجز الفان المتنقل') + ' · ' + D.co;
+      $('c').innerHTML = `${lang()}<h1>🚐 ${T('Book a van visit', 'احجز زيارة الفان')}</h1><div class="sb">${esc(D.co)} · ${T('We come to your company to exchange and send money', 'نجيك لشركتك للصرافة والتحويل')}</div>
+        <label>${T('Name', 'الاسم')} *</label><input id="nm" maxlength="80"><label>${T('Company (optional)', 'الشركة (اختياري)')}</label><input id="cp" maxlength="100">
+        <label>${T('Phone (WhatsApp)', 'الهاتف (واتساب)')} *</label><input id="ph" inputmode="tel" maxlength="20" placeholder="9xxxxxxx"><label>${T('Address / area', 'العنوان / المنطقة')} *</label><input id="ad" maxlength="200"><label>${T('Google Maps link (optional)', 'رابط الموقع (اختياري)')}</label><input id="mp" maxlength="300" placeholder="https://maps.app.goo.gl/…">
+        <div class="two"><div><label>${T('Preferred day', 'اليوم المناسب')}</label><input id="dd" type="date"></div><div><label>${T('Time', 'الوقت')}</label><select id="tm"><option value="">—</option><option>9:00 – 12:00</option><option>12:00 – 15:00</option><option>15:00 – 18:00</option><option>18:00 – 21:00</option></select></div></div>
+        <div class="two"><div><label>${T('About how much (KWD)', 'تقريباً كم (د.ك)')}</label><input id="am" inputmode="decimal" maxlength="10"></div><div><label>${T('Number of people', 'عدد الأشخاص')}</label><input id="pp" inputmode="numeric" maxlength="4"></div></div>
+        <label>${T('Currency / country', 'العملة / الدولة')}</label><input id="cu" maxlength="20" placeholder="INR, EGP, PHP…"><label>${T('Notes', 'ملاحظات')}</label><textarea id="nt" maxlength="400"></textarea>
+        <button class="go" id="go">${T('Send the request', 'أرسل الطلب')}</button><div class="e" id="e"></div><p style="text-align:center"><small>${T('We will call you to confirm the time.', 'بنتواصل معك لتأكيد الموعد.')}</small></p>`;
+      const t = new Date(Date.now() + 3 * 3600e3 + 864e5).toISOString().slice(0, 10); $('dd').min = t; $('dd').value = t;
+      $('go').onclick = async () => { $('go').disabled = true; try { await send({ name: $('nm').value, comp: $('cp').value, ph: $('ph').value, addr: $('ad').value, map: $('mp').value, d: $('dd').value, tm: $('tm').value, amt: $('am').value, people: $('pp').value, cur: $('cu').value, note: $('nt').value });
+          $('c').innerHTML = `<div class="ok"><b>✅</b><h2>${T('Request received', 'وصلنا طلبك')}</h2><p>${T('We will call you soon to confirm the visit.', 'بنتواصل معك قريب لتأكيد الزيارة.')}</p></div>`; } catch (x) { $('e').textContent = x.message; $('e').style.display = 'block'; $('go').disabled = false; } };
+    }
+    bind();
+  }
+  if (!M) return fail('Link not found');
+  fetch(`/api/x/gpub/${KIND}/${TOK}`).then((r) => r.json().then((j) => (r.ok ? j : Promise.reject(new Error(j.error || 'Error'))))).then((j) => { D = j; draw(); }).catch((e) => fail(e.message));
+})();
+</script>
+</body>
+</html>
