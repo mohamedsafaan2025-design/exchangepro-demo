@@ -576,6 +576,14 @@
       if (t.dataset.op) { busy('…'); try { const d = await api('?id=' + t.dataset.op); NAME = d.name; ID = d.id; KIND = d.kind || 'auto'; FILES = []; F = { q: '', d1: null, d2: null, min: null, max: null, cat: '' }; TOTALS = null; CLEAN = null; RAW = [d.head, ...d.rows]; setTable(d.rows, d.head, d.types); window.scrollTo({ top: $('ed').offsetTop - 10, behavior: 'smooth' }); } catch (x) { alert(x.message); } busy(''); }
       if (t.dataset.del && confirm(T('Delete this file?', 'تحذف الملف؟'))) { await api('', { act: 'del', id: t.dataset.del }); if (ID === t.dataset.del) ID = ''; CK.delete(t.dataset.del); loadSaved(); } }; }
   drawUp(); loadSaved();
+  // 🔁 opened inside the Reconciliation page: read and fix the table here, then send it back with one button
+  const PICK = (new URLSearchParams(location.search).get('pick') || '').replace(/[^AB]/g, '').slice(0, 1);
+  if (PICK && window.parent !== window) {
+    document.head.insertAdjacentHTML('beforeend', '<style>.kx-tabs,.hero,#an,#cmp{display:none!important} main{padding-top:64px!important} .pickbar{position:fixed;top:0;left:0;right:0;z-index:40;background:#0c1d55;color:#fff;display:flex;gap:10px;align-items:center;padding:10px 16px;font-weight:800;box-shadow:0 6px 18px rgba(0,0,0,.25)}</style>');
+    document.body.insertAdjacentHTML('afterbegin', `<div class="pickbar"><span>${T('Upload or open a saved file, fix the table, then press', 'ارفع ملف أو افتح ملف محفوظ، رتّب الجدول، وبعدين اضغط')}</span><span class="sp" style="flex:1"></span><button class="btn y" id="pickgo" disabled>✔ ${T('Use this table', 'استخدم هالجدول')}</button></div>`);
+    setInterval(() => { $('pickgo').disabled = !ROWS.length; }, 400);
+    $('pickgo').onclick = () => { if (!ROWS.length) return; window.parent.postMessage({ kxpick: 1, side: PICK, name: NAME || 'Table', head: HEAD.slice(), types: TYPES.slice(), rows: ROWS.map((r) => r.slice()) }, location.origin); };
+  }
 })();
 </script>
 </body>

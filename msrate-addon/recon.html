@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reconciliation — MS Rate</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Cairo,Tahoma,sans-serif;color:#13234a}
+  main{max-width:1180px;margin:0 auto;padding:26px 22px 60px}
+  .hero{background:linear-gradient(135deg,#0a1a4f 0%,#16348f 60%,#1f47b8 100%);border-radius:20px;padding:18px 20px;margin-bottom:14px;box-shadow:0 14px 34px rgba(5,20,60,.28);color:#fff}
+  .eyebrow{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:800;letter-spacing:2px;color:#a9bcdc}
+  .eyebrow::before{content:"";width:22px;height:3px;border-radius:2px;background:#f7c21e}
+  h1{font-size:27px;font-weight:800;margin:6px 0 4px} .sub{font-size:14px;margin:0;color:#dbe4f5}
+  .card{background:#fff;border-radius:16px;box-shadow:0 10px 30px rgba(5,20,60,.22);padding:16px 18px;margin-bottom:14px}
+  .card h2{margin:0 0 10px;font-size:16px;font-weight:900;display:flex;align-items:center;gap:8px;flex-wrap:wrap} .sp{flex:1}
+  .btn{height:36px;border-radius:10px;border:0;font:inherit;font-weight:800;font-size:13.5px;padding:0 14px;cursor:pointer;background:#eef2fb;color:#1d3a9a;display:inline-flex;align-items:center;gap:6px;text-decoration:none}
+  .btn.p{background:#0c1d55;color:#fff} .btn.y{background:#f7c21e;color:#13234a} .btn.s{height:30px;font-size:12.5px;padding:0 10px} .btn.r{background:#fee2e2;color:#b91c1c} .btn.on{background:#16a34a;color:#fff} .btn:disabled{opacity:.5;cursor:default}
+  .drop{display:block;border:2.5px dashed #b9c7e6;border-radius:16px;padding:28px;text-align:center;cursor:pointer;background:#f8faff} .drop.over{border-color:#1d3a9a;background:#eef2ff}
+  .drop b{font-size:18px;display:block} .drop small{color:#64748b;font-weight:700}
+  table{width:100%;border-collapse:collapse;font-size:13px} th{font-size:11.5px;color:#fff;background:#0c1d55;font-weight:800;text-align:start;padding:8px 6px;white-space:nowrap}
+  td{padding:6px;border-bottom:1px solid #eef2fb;font-weight:700;white-space:nowrap;max-width:280px;overflow:hidden;text-overflow:ellipsis} td.n,th.n{text-align:end;font-variant-numeric:tabular-nums} tr.hd td{background:#fef9c3}
+  .wrap{overflow:auto;max-height:520px;border:1px solid #eef2fb;border-radius:10px}
+  .colh input{width:120px;height:28px;border:1px solid #c9d4ea;border-radius:7px;padding:0 6px;font:800 12px Cairo,Tahoma,sans-serif;color:#13234a}
+  .colh select{height:26px;border:1px solid #c9d4ea;border-radius:7px;font:700 11.5px Cairo,Tahoma,sans-serif;margin-top:3px}
+  .colh th{background:#eef2fb;color:#13234a;vertical-align:top}
+  .x{border:0;background:none;color:#dc2626;font-weight:900;cursor:pointer;font-size:14px}
+  .kp{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin-bottom:12px}
+  .k{background:#f8faff;border:1px solid #e6ebf5;border-radius:14px;padding:10px 12px} .k h4{margin:0;font-size:11.5px;color:#64748b;font-weight:800} .k b{font-size:21px;font-weight:900;display:block} .k span{font-size:12px;color:#64748b;font-weight:700}
+  .up{color:#16a34a} .dn{color:#dc2626} .mu{color:#94a3b8}
+  .seg{display:inline-flex;background:#eef2fb;border-radius:12px;padding:3px;gap:3px;flex-wrap:wrap} .seg button{border:0;background:none;font:inherit;font-weight:800;font-size:13px;padding:6px 12px;border-radius:9px;cursor:pointer;color:#1d3a9a} .seg button.on{background:#0c1d55;color:#fff}
+  select.inp,input.inp{height:36px;border:1.5px solid #d5ddec;border-radius:10px;padding:0 10px;font:700 13.5px Cairo,Tahoma,sans-serif;color:#13234a;background:#fff}
+  .note{font-size:12.5px;color:#64748b;font-weight:700;margin:8px 2px 0}
+  .ai{background:#f5f3ff;border:1px solid #ddd6fe;border-radius:14px;padding:12px 14px;white-space:pre-wrap;font-weight:700;font-size:14px;line-height:1.7}
+  .bar{display:flex;align-items:center;gap:8px} .bar i{display:block;height:10px;border-radius:0 4px 4px 0;background:#2f5bd3}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px} @media (max-width:800px){.grid2{grid-template-columns:1fr} main{padding:18px 12px 60px}}
+  .busy{position:fixed;inset:0;background:rgba(5,15,45,.45);display:flex;align-items:center;justify-content:center;z-index:50;color:#fff;font-weight:900;font-size:18px}
+  tr.bad td{background:#fee2e2!important} td.cat{cursor:pointer;color:#1d3a9a} td.cat:hover{text-decoration:underline}
+  .fl{display:flex;gap:6px;flex-wrap:wrap;align-items:center;background:#f8faff;border:1px solid #e6ebf5;border-radius:12px;padding:8px 10px;margin-bottom:12px} .fl .inp{height:32px;font-size:13px}
+  .al{border-radius:12px;padding:10px 12px;margin:0 0 8px;font-weight:700;font-size:13.5px} .al.ok{background:#f0fdf4;color:#166534;border:1px solid #bbf7d0} .al.w{background:#fff7ed;color:#9a3412;border:1px solid #fed7aa} .al table{margin-top:6px;background:#fff;border-radius:8px}
+  .chip{display:inline-flex;align-items:center;gap:6px;background:#eef2fb;border-radius:999px;padding:3px 10px;font-size:12.5px;font-weight:800;margin:2px}
+  [hidden]{display:none!important}
+  .side{border:1.5px solid #e6ebf5;border-radius:14px;padding:12px;background:#f8faff} .side h3{margin:0 0 8px;font-size:15px}
+  .map{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px;margin-top:8px} .map label{font-size:11.5px;font-weight:700} .map b{display:block;color:#64748b;font-size:11px} .map select{width:100%;height:30px;border:1px solid #c9d4ea;border-radius:8px;font:700 12px Cairo,Tahoma,sans-serif;background:#fff}
+  p.ok{margin:8px 0 0;font-size:13px;font-weight:700;color:#166534} .lb{font-size:12.5px;font-weight:800;display:inline-flex;align-items:center;gap:6px} .inp.sm{height:32px;width:96px}
+  .opts{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:12px;font-size:13px;background:#f8faff;border:1px solid #e6ebf5;border-radius:12px;padding:10px 12px} .ck{display:inline-flex;gap:5px;align-items:center;font-weight:700;cursor:pointer}
+  .seg button.on{background:#0c1d55;color:#fff}
+  .k span{font-size:12px;color:#64748b;font-weight:700} .or{color:#c2410c}
+  .stm{font-size:13.5px} .stm td{border:0;padding:5px 8px} .stm tr.t td{border-top:2px solid #0c1d55;font-weight:900} .stmtbox h3{font-size:15px;margin:6px 0 8px}
+  .chip.cg{background:#dcfce7;color:#166534} .chip.cr{background:#fee2e2;color:#b91c1c} .chip.co{background:#ffedd5;color:#9a3412}
+  td.n,.k b,.k span,.stm td.n{direction:ltr;unicode-bidi:isolate} [dir=rtl] td.n,[dir=rtl] .stm td.n{text-align:left} bdi{direction:ltr;unicode-bidi:isolate}
+  td.tx{max-width:220px} td.rf{font-size:12px;color:#475569}
+  #pick{position:fixed;inset:0;background:rgba(5,15,45,.55);z-index:45;display:flex;align-items:center;justify-content:center;padding:18px} .pbox{background:#fff;border-radius:16px;width:min(1240px,100%);height:min(900px,100%);display:flex;flex-direction:column;overflow:hidden} .ph{display:flex;align-items:center;gap:8px;padding:10px 14px;background:#eef2fb} .pbox iframe{flex:1;border:0;width:100%;background:#0c1d55}
+</style>
+</head>
+<body>
+<main>
+  <div class="hero"><div class="eyebrow" id="eb">FINANCE</div><h1 id="h1"></h1><p class="sub" id="sub"></p></div>
+  <div class="card" id="md"></div>
+  <div class="card" id="sd"></div>
+  <div class="card" id="res" hidden></div>
+  <div class="card" id="sv"></div>
+</main>
+<div id="pick" hidden></div>
+<div class="busy" id="busy" hidden></div>
+<script>
+(() => {
+  const AR = (localStorage.getItem('msr-lang') || '') === 'ar'; if (AR) document.documentElement.dir = 'rtl', document.documentElement.lang = 'ar';
+  const T = (en, ar) => (AR ? ar : en), $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const p2 = (n) => String(n).padStart(2, '0'), fD = (ms) => { const d = new Date(ms + 3 * 3600e3); return `${p2(d.getUTCDate())}/${p2(d.getUTCMonth() + 1)}/${String(d.getUTCFullYear()).slice(2)}`; };
+  const fx = (v, d = 3) => (v == null || !isFinite(v) ? '—' : Number(v).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }));
+  const sx = (v) => (v == null ? '—' : `<span class="${v < 0 ? 'dn' : ''}">${v < 0 ? '(' + fx(-v) + ')' : fx(v)}</span>`);
+  const r3 = (v) => Math.round(v * 1000) / 1000;
+  const api = async (u, b) => { const r = await fetch(u, b ? { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) } : { credentials: 'same-origin' }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'Error ' + r.status); return j; };
+  const busy = (m) => { $('busy').hidden = !m; $('busy').textContent = m || ''; };
+  const AD = { '٠': '0', '١': '1', '٢': '2', '٣': '3', '٤': '4', '٥': '5', '٦': '6', '٧': '7', '٨': '8', '٩': '9', '٫': '.', '٬': ',', '۰': '0', '۱': '1', '۲': '2', '۳': '3', '۴': '4', '۵': '5', '۶': '6', '۷': '7', '۸': '8', '۹': '9' };
+  const norm = (s) => String(s == null ? '' : s).replace(/[٠-٩۰-۹٫٬]/g, (c) => AD[c]).trim();
+  function num(s) { let t = norm(s); if (!t) return null; let neg = false;
+    if (/^\(.*\)$/.test(t)) { neg = true; t = t.slice(1, -1); } if (/-$/.test(t)) { neg = true; t = t.slice(0, -1); } if (/\s*(DR|Dr|مدين)$/.test(t)) { neg = true; t = t.replace(/\s*(DR|Dr|مدين)$/, ''); } t = t.replace(/\s*(CR|Cr|دائن)$/, '');
+    t = t.replace(/^(KWD|KD|USD|د\.ك|دك|\$)\s*/i, '').replace(/\s*(KWD|KD|USD|د\.ك|دك)$/i, '');
+    if (/^-/.test(t)) { neg = !neg; t = t.slice(1); } t = t.replace(/\s/g, '');
+    if (/^\d{1,3}(\.\d{3})+\.\d+$/.test(t)) t = t.replace(/\.(?=\d{3}\.)/g, ',');   // 7.524.800 (a comma read as a dot) -> 7,524.800
+    if (!/^\d{1,3}(,\d{3})*(\.\d+)?$|^\d+(\.\d+)?$|^\.\d+$/.test(t)) return null; const v = parseFloat(t.replace(/,/g, '')); return isFinite(v) ? (neg ? -v : v) : null; }
+  const MON = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12, يناير: 1, فبراير: 2, مارس: 3, أبريل: 4, ابريل: 4, مايو: 5, يونيو: 6, يوليو: 7, أغسطس: 8, اغسطس: 8, سبتمبر: 9, أكتوبر: 10, اكتوبر: 10, نوفمبر: 11, ديسمبر: 12 };
+  function dt(s) { const t = norm(s); let m, y, mo, d;
+    if ((m = t.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})$/))) { d = +m[1]; mo = +m[2]; y = +m[3]; }
+    else if ((m = t.match(/^(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})$/))) { y = +m[1]; mo = +m[2]; d = +m[3]; }
+    else if ((m = t.match(/^(\d{1,2})[\s\-\/]([A-Za-z\u0600-\u06ff]{3,9})[\s\-\/,]*(\d{2,4})$/))) { d = +m[1]; mo = MON[m[2].toLowerCase().slice(0, 3)] || MON[m[2]]; y = +m[3]; }
+    else return null; if (y < 100) y += 2000; if (!mo || mo > 12 || !d || d > 31 || y < 1990 || y > 2100) return null; return Date.UTC(y, mo - 1, d); }
+  const fDt = (ms) => { const d = new Date(ms); return `${p2(d.getUTCDate())}/${p2(d.getUTCMonth() + 1)}/${String(d.getUTCFullYear()).slice(2)}`; }, ym = (ms) => { const d = new Date(ms); return `${p2(d.getUTCMonth() + 1)}/${String(d.getUTCFullYear()).slice(2)}`; };
+  const fd = (ms) => (ms == null ? '' : fDt(ms)), iso = (ms) => new Date(ms).toISOString().slice(0, 10);
+
+  $('eb').textContent = T('FINANCE', 'المالية'); $('h1').textContent = T('🔁 Reconciliation', '🔁 المطابقة');
+  $('sub').textContent = T('Load the two sides. The system matches the lines by reference, amount and date, and shows what is missing on each side and the reconciliation statement. Files are read on your device.', 'حمّل الطرفين، السيستم يطابق الحركات بالمرجع والمبلغ والتاريخ، ويطلع اللي ناقص من كل طرف ومذكرة التسوية. الملفات تنقرأ على جهازك.');
+
+  const MODES = {
+    bank: { ic: '🏦', n: T('Bank statement ↔ our books', 'كشف البنك ↔ دفاترنا'), A: T('Bank statement', 'كشف البنك'), B: T('Our books', 'دفاترنا'), inv: true, st: true },
+    corr: { ic: '🤝', n: T('Correspondent ↔ our books', 'كشف المراسل ↔ دفاترنا'), A: T('Correspondent statement', 'كشف المراسل'), B: T('Our books', 'دفاترنا'), inv: true, st: true },
+    rep: { ic: '📑', n: T('Report ↔ report', 'تقرير ↔ تقرير'), A: T('Report 1', 'التقرير 1'), B: T('Report 2', 'التقرير 2'), inv: false, st: false },
+    daily: { ic: '📊', n: T('Daily results ↔ bank statement', 'النتائج اليومية ↔ كشف البنك'), A: T('Daily results (system)', 'النتائج اليومية (السيستم)'), B: T('Bank statement', 'كشف البنك'), inv: false, st: false, grp: true, bin: true },
+  };
+  const ROLES = [['d', T('Date', 'التاريخ')], ['r', T('Reference', 'المرجع')], ['t', T('Description', 'الوصف')], ['dr', T('Debit', 'مدين')], ['cr', T('Credit', 'دائن')], ['a', T('Amount', 'المبلغ')], ['b', T('Balance', 'الرصيد')]];
+  let MODE = 'bank', SD = { A: null, B: null }, OPT = { ref: true, tol: 0, days: 3, inv: true, grp: false, bin: false }, RES = null, OPS = [], ID = '', NAME = '', SAVED = [], PDFS = [], FILT = 'all', Q = '', PK = new Set();
+  const now = Date.now(), DLY = { from: Date.UTC(new Date(now).getUTCFullYear(), new Date(now).getUTCMonth(), 1), to: Date.UTC(new Date(now).getUTCFullYear(), new Date(now).getUTCMonth(), new Date(now).getUTCDate()), f: 4 };
+
+  // ---------- columns: guess which column is which ----------
+  function autoMap(s) { const H = s.head.map((h) => norm(h).toLowerCase()), ty = s.types, m = {}, used = new Set();
+    const pick = (re, type, not) => { const i = H.findIndex((h, j) => !used.has(j) && (!type || ty[j] === type) && re.test(h) && !(not && not.test(h))); if (i >= 0) used.add(i); return i; };
+    m.d = pick(/trn|trans|posting|^date|التاريخ|تاريخ/, 'date', /value|valeur|القيمة|استحقاق/); if (m.d < 0) m.d = pick(/./, 'date');
+    m.b = pick(/balance|رصيد/, 'num'); m.dr = pick(/debit|withdraw|\bdr\b|مدين|سحب|مسحوب|صادر/, 'num'); m.cr = pick(/credit|deposit|\bcr\b|دائن|إيداع|ايداع|مودع|وارد/, 'num');
+    m.a = m.dr < 0 && m.cr < 0 ? pick(/amount|value|total|net|kwd|مبلغ|قيمة|المجموع|الإجمالي|اجمالي/, 'num') : -1;
+    if (m.a < 0 && m.dr < 0 && m.cr < 0) { for (let j = ty.length - 1; j >= 0; j--) if (ty[j] === 'num' && !used.has(j) && !/^(s|no|#|sr|serial|م|رقم|ت)\.?$/i.test(H[j])) { m.a = j; used.add(j); break; } }
+    m.r = pick(/ref|voucher|doc|cheque|chq|txn|trx|transaction no|swift|رقم الحوالة|مرجع|المرجع|سند|رقم/, '', /^(s|no|#|sr|serial|م|ت)\.?$/i); if (m.r >= 0 && ty[m.r] === 'num' && m.r === m.a) m.r = -1;
+    m.t = pick(/desc|narr|particular|detail|remark|memo|branch|بيان|وصف|تفاصيل|الفرع|ملاحظ/, 'text');
+    if (m.t < 0) { let best = -1, bl = 0; ty.forEach((t2, j) => { if (t2 !== 'text' || used.has(j)) return; const L = s.rows.reduce((a, r) => a + String(r[j] || '').length, 0); if (L > bl) { bl = L; best = j; } }); m.t = best; }
+    return m; }
+  const lastBal = (s) => { const bi = s.map.b, di = s.map.d; if (bi == null || bi < 0) return null; let best = null, bd = -Infinity; s.rows.forEach((r, i) => { const v = num(r[bi]); if (v == null) return; const d = di >= 0 ? dt(r[di]) : null, k = d == null ? i : d * 1e4 + i; if (k >= bd) { bd = k; best = v; } }); return best; };
+  function setSide(k, d) { const s = { name: d.name || 'Table', head: d.head.slice(0, 40), types: d.types.slice(0, 40), rows: d.rows.map((r) => r.slice(0, 40)), map: {}, bal: null, daily: d.daily || null };
+    s.map = d.map && Object.keys(d.map).length ? { ...d.map } : autoMap(s); s.bal = d.bal != null ? d.bal : lastBal(s); SD[k] = s; }
+
+  // ---------- lines from a side ----------
+  const refN = (s) => norm(s).toUpperCase().replace(/[^A-Z0-9\u0600-\u06ff]/g, '');
+  function lines(k) { const s = SD[k]; if (!s) return []; const m = s.map, L = [], hasDC = m.dr >= 0 || m.cr >= 0;
+    s.rows.forEach((r, i) => { let v = null;
+      if (hasDC) { const dr = m.dr >= 0 ? num(r[m.dr]) : null, cr = m.cr >= 0 ? num(r[m.cr]) : null; if (dr == null && cr == null) return; if (k === 'B' && OPT.bin && !cr) return; v = (cr || 0) - (dr || 0); }
+      else if (m.a >= 0) { v = num(r[m.a]); if (v == null) return; if (k === 'B' && OPT.bin && v <= 0) return; } else return;
+      if (!v && !(m.a >= 0)) return;
+      if (k === 'B' && OPT.inv) v = -v;
+      L.push({ id: String(i), k, v: r3(v), d: m.d >= 0 ? dt(r[m.d]) : null, ref: m.r >= 0 ? refN(r[m.r]) : '', rf: m.r >= 0 ? String(r[m.r] || '') : '', t: m.t >= 0 ? String(r[m.t] || '') : '', n: 1 }); });
+    if (!OPT.grp) return L;
+    const G = new Map(); for (const x of L) { const key = x.d == null ? 'x' : String(x.d), g = G.get(key) || { id: 'g' + key, k, v: 0, d: x.d, ref: '', rf: '', t: '', n: 0 }; g.v = r3(g.v + x.v); g.n++; G.set(key, g); }
+    return [...G.values()].map((g) => ({ ...g, t: T(`${g.n} line(s)`, `${g.n} سطر`) })); }
+
+  // ---------- matching ----------
+  function match() { const A = lines('A'), B = lines('B'), tol = Math.max(0, +OPT.tol || 0), win = Math.max(0, +OPT.days || 0) * 864e5, eq = (x, y) => Math.abs(x - y) <= tol + 1e-9;
+    const usedB = new Set(), P = new Map(); const pair = (a, b, how) => { P.set(a.id, { a, b, how }); usedB.add(b.id); };
+    if (OPT.grp) { const byD = new Map(); B.forEach((b) => { if (b.d != null) byD.set(b.d, b); }); for (const a of A) { const b = a.d != null && byD.get(a.d); if (b && !usedB.has(b.id)) pair(a, b, 'day'); } }
+    else if (OPT.ref) { const byR = new Map(); B.forEach((b) => { if (b.ref.length >= 4) { if (!byR.has(b.ref)) byR.set(b.ref, []); byR.get(b.ref).push(b); } });
+      for (const a of A) { if (a.ref.length < 4) continue; const c = (byR.get(a.ref) || []).filter((b) => !usedB.has(b.id)); if (!c.length) continue; pair(a, c.find((b) => eq(a.v, b.v)) || c[0], 'ref'); } }
+    // amount (+ date window): B sorted by amount, binary search
+    const SB = B.filter((b) => !usedB.has(b.id)).sort((x, y) => x.v - y.v), noD = !A.some((a) => a.d != null) || !SB.some((b) => b.d != null);
+    for (const a of A) { if (P.has(a.id)) continue; let lo = 0, hi = SB.length; while (lo < hi) { const md = (lo + hi) >> 1; if (SB[md].v < a.v - tol - 1e-9) lo = md + 1; else hi = md; }
+      let best = null, bd = Infinity; for (let j = lo; j < SB.length && SB[j].v <= a.v + tol + 1e-9; j++) { const b = SB[j]; if (usedB.has(b.id)) continue; const dd = noD ? 0 : a.d == null || b.d == null ? Infinity : Math.abs(a.d - b.d); if (dd <= (noD ? 0 : win) && (dd < bd || (dd === bd && best && Math.abs(a.v - b.v) < Math.abs(a.v - best.v)))) { best = b; bd = dd; } }
+      if (best) pair(a, best, noD ? 'amt0' : 'amt'); }
+    // your own changes (manual match / unmatch), in order
+    const AI = new Map(A.map((x) => [x.id, x])), BI = new Map(B.map((x) => [x.id, x]));
+    for (const [op, ai, bi] of OPS) { if (op === 'u') { const p = P.get(ai); if (p && p.b.id === bi) { P.delete(ai); usedB.delete(bi); } }
+      else if (op === 'm' && AI.has(ai) && BI.has(bi)) { const o = P.get(ai); if (o) usedB.delete(o.b.id); for (const [k2, p] of P) if (p.b.id === bi) P.delete(k2); P.set(ai, { a: AI.get(ai), b: BI.get(bi), how: 'man' }); usedB.add(bi); } }
+    const L = []; for (const a of A) { const p = P.get(a.id); if (p) L.push({ st: eq(p.a.v, p.b.v) ? 'ok' : 'x', a: p.a, b: p.b, how: p.how, df: r3(p.a.v - p.b.v) }); else L.push({ st: 'a', a, df: a.v }); }
+    for (const b of B) if (!usedB.has(b.id)) L.push({ st: 'b', b, df: -b.v });
+    const dk = (l) => (l.a && l.a.d != null ? l.a.d : l.b && l.b.d != null ? l.b.d : 9e15); L.sort((x, y) => dk(x) - dk(y));
+    const S = (st) => L.filter((l) => l.st === st), sum = (L2, f) => r3(L2.reduce((s, l) => s + f(l), 0));
+    const dates = [...A, ...B].map((x) => x.d).filter((d) => d != null);
+    const R = { L, A, B, ok: S('ok'), x: S('x'), oa: S('a'), ob: S('b'), from: dates.length ? Math.min(...dates) : null, to: dates.length ? Math.max(...dates) : null };
+    R.tA = sum(A, (x) => x.v); R.tB = sum(B, (x) => x.v); R.sOk = sum(R.ok, (l) => Math.abs(l.a.v)); R.sA = sum(R.oa, (l) => l.a.v); R.sB = sum(R.ob, (l) => l.b.v); R.sX = sum(R.x, (l) => l.df);
+    if (MODES[MODE].st) { const bA = SD.A.bal, bB = SD.B.bal; R.bA = bA; R.bB = bB; if (bA != null && bB != null) { R.adjA = r3(bA + R.sB); R.adjB = r3(bB + R.sA + R.sX); R.diff = r3(R.adjA - R.adjB); } else R.diff = null; }
+    else R.diff = r3(R.tA - R.tB);
+    RES = R; }
+
+  // ---------- drawing ----------
+  function drawMode() { $('md').innerHTML = `<h2>1 · ${T('Type of reconciliation', 'نوع المطابقة')}</h2><div class="seg">${Object.entries(MODES).map(([k, m]) => `<button data-md="${k}" class="${k === MODE ? 'on' : ''}">${m.ic} ${m.n}</button>`).join('')}</div>`; }
+  const dRange = (s) => { const d = s.map.d >= 0 ? s.rows.map((r) => dt(r[s.map.d])).filter((x) => x != null) : []; return d.length ? `<bdi>${fd(Math.min(...d))} – ${fd(Math.max(...d))}</bdi>` : ''; };
+  function sideHtml(k) { const M = MODES[MODE], s = SD[k], lbl = M[k];
+    let h = `<div class="side"><h3>${k === 'A' ? '🅰' : '🅱'} ${esc(lbl)}</h3>`;
+    if (MODE === 'daily' && k === 'A') h += `<div class="row"><label class="lb">${T('From', 'من')} <input class="inp sm" id="dfr" value="${fd(DLY.from)}" placeholder="DD/MM/YY"></label><label class="lb">${T('To', 'إلى')} <input class="inp sm" id="dto" value="${fd(DLY.to)}" placeholder="DD/MM/YY"></label><button class="btn p" data-dly>⬇ ${T('Load from Daily results', 'حمّل من النتائج اليومية')}</button></div>`;
+    else h += `<div class="row"><button class="btn p" data-up="${k}">⬆ ${T('Upload a file (PDF / Excel / CSV / photo)', 'ارفع ملف (PDF / Excel / CSV / صورة)')}</button><select class="inp" data-pdf="${k}"><option value="">🗂 ${T('From saved files…', 'من الملفات المحفوظة…')}</option>${PDFS.map((f) => `<option value="${esc(f.id)}">${esc(f.name)} · ${f.rows}</option>`).join('')}</select></div>`;
+    if (!s) return h + `<p class="note">${T('Nothing loaded yet.', 'ما فيه ملف للحين.')}</p></div>`;
+    const n = lines(k).length, opts = (sel) => `<option value="-1">—</option>` + s.head.map((c, i) => `<option value="${i}"${i === sel ? ' selected' : ''}>${esc(c || T('Column ', 'عمود ') + (i + 1))}</option>`).join('');
+    h += `<p class="ok">✓ <b>${esc(s.name)}</b> · ${s.rows.length} ${T('rows', 'سطر')} · ${n} ${T('with an amount', 'فيها مبلغ')}${dRange(s) ? ' · ' + dRange(s) : ''} <button class="x" data-clr="${k}" title="${T('Remove', 'شيل')}">✕</button></p>`;
+    h += `<div class="map">${ROLES.filter(([r]) => r !== 'b' || M.st).map(([r, nm]) => `<label><b>${nm}</b><select data-map="${k}:${r}">${opts(s.map[r] == null ? -1 : s.map[r])}</select></label>`).join('')}</div>`;
+    if (M.st) h += `<div class="row" style="margin-top:8px"><label class="lb">${T('Closing balance', 'الرصيد الختامي')} <input class="inp" data-bal="${k}" value="${s.bal == null ? '' : s.bal}" placeholder="0.000" style="width:150px"></label><span class="note" style="margin:0">${s.map.b >= 0 ? T('Taken from the balance column; you can change it.', 'منقول من عمود الرصيد، وتقدر تغيّره.') : T('Type it from the statement.', 'اكتبه من الكشف.')}</span></div>`;
+    return h + '</div>'; }
+  function drawSides() { const M = MODES[MODE];
+    $('sd').innerHTML = `<h2>2 · ${T('The two sides', 'الطرفين')}</h2><div class="grid2">${sideHtml('A')}${sideHtml('B')}</div>
+      <div class="opts"><b>⚙ ${T('Matching rules', 'قواعد المطابقة')}:</b>
+        ${OPT.grp ? '' : `<label class="ck"><input type="checkbox" data-o="ref"${OPT.ref ? ' checked' : ''}> ${T('Reference first', 'المرجع أولاً')}</label>`}
+        <label class="lb">${T('Amount tolerance', 'سماح بالمبلغ')} <input class="inp sm" data-o="tol" value="${OPT.tol}" style="width:70px"></label>
+        <label class="lb">${T('Date ± days', 'التاريخ ± أيام')} <input class="inp sm" data-o="days" value="${OPT.days}" style="width:55px"></label>
+        <label class="ck"><input type="checkbox" data-o="inv"${OPT.inv ? ' checked' : ''}> ↔ ${T('Sides are opposite (their debit = our credit)', 'الطرفين معكوسين (مدينهم = دائننا)')}</label>
+        <label class="ck"><input type="checkbox" data-o="grp"${OPT.grp ? ' checked' : ''}> ${T('Compare daily totals', 'قارن مجموع كل يوم')}</label>
+        <label class="ck"><input type="checkbox" data-o="bin"${OPT.bin ? ' checked' : ''}> ${T('Side B: money in only', 'الطرف 🅱: الوارد بس')}</label>
+        <span class="sp"></span><button class="btn y" id="go"${SD.A && SD.B ? '' : ' disabled'}>▶ ${T('Match', 'طابق')}</button></div>`; }
+  const ST = { ok: ['cg', T('Matched', 'متطابقة')], x: ['co', T('Amount differs', 'فرق مبلغ')], a: ['cr', ''], b: ['cr', ''] };
+  const HOW = { ref: T('Reference', 'المرجع'), amt: T('Amount + date', 'المبلغ + التاريخ'), amt0: T('Amount', 'المبلغ'), day: T('Same day', 'نفس اليوم'), man: T('Manual', 'يدوي') };
+  const kpi = (h, b, s, c) => `<div class="k"><h4>${h}</h4><b class="${c || ''}">${b}</b>${s ? `<span>${s}</span>` : ''}</div>`;
+  function stmtHtml(R) { const M = MODES[MODE];
+    if (!M.st) return `<h3>🧮 ${T('Totals', 'المجاميع')}</h3><table class="stm"><tr><td>${T('Total', 'مجموع')} 🅰 ${esc(M.A)}</td><td class="n">${sx(R.tA)}</td></tr><tr><td>${T('Total', 'مجموع')} 🅱 ${esc(M.B)}</td><td class="n">${sx(R.tB)}</td></tr><tr class="t"><td>${T('Difference', 'الفرق')}</td><td class="n ${Math.abs(R.diff) < 0.0005 ? 'up' : 'dn'}">${fx(R.diff)}${Math.abs(R.diff) < 0.0005 ? ' ✅' : ''}</td></tr></table>`;
+    if (R.diff == null) return `<h3>📝 ${T('Reconciliation statement', 'مذكرة التسوية')}</h3><p class="al w">${T('Type the closing balance of both sides above to see the statement.', 'اكتب الرصيد الختامي للطرفين فوق عشان تطلع المذكرة.')}</p>`;
+    const ok = Math.abs(R.diff) < 0.0005;
+    return `<h3>📝 ${T('Reconciliation statement', 'مذكرة التسوية')}</h3><div class="grid2"><table class="stm">
+      <tr><td>${T('Balance per', 'الرصيد حسب')} ${esc(M.A)}</td><td class="n">${sx(R.bA)}</td></tr>
+      <tr><td>± ${T('In our books, not in', 'عندنا ومو في')} ${esc(M.A)} (${R.ob.length})</td><td class="n">${sx(R.sB)}</td></tr>
+      <tr class="t"><td>= ${T('Adjusted balance', 'الرصيد المعدّل')}</td><td class="n">${sx(R.adjA)}</td></tr></table>
+      <table class="stm"><tr><td>${T('Balance per', 'الرصيد حسب')} ${esc(M.B)}</td><td class="n">${sx(R.bB)}</td></tr>
+      <tr><td>± ${T('In', 'في')} ${esc(M.A)}, ${T('not in our books', 'ومو عندنا')} (${R.oa.length})</td><td class="n">${sx(R.sA)}</td></tr>
+      <tr><td>± ${T('Amount differences', 'فروق المبالغ')} (${R.x.length})</td><td class="n">${sx(R.sX)}</td></tr>
+      <tr class="t"><td>= ${T('Adjusted balance', 'الرصيد المعدّل')}</td><td class="n">${sx(R.adjB)}</td></tr></table></div>
+      <p class="al ${ok ? 'ok' : 'w'}" style="margin-top:10px">${ok ? '✅ ' + T('The two adjusted balances agree.', 'الرصيدين المعدّلين متطابقين.') : '⚠️ ' + T('Unexplained difference: ', 'فرق غير مفسّر: ') + `<b>${fx(R.diff)}</b> — ` + T('check the balances you typed, or look for a line read wrong.', 'راجع الأرصدة اللي كتبتها، أو دوّر على سطر انقرأ غلط.')}</p>`; }
+  function drawRes() { const el = $('res'); if (!RES) { el.hidden = true; return; } el.hidden = false; const R = RES, M = MODES[MODE];
+    ST.a[1] = T('Only in ', 'بس في ') + M.A; ST.b[1] = T('Only in ', 'بس في ') + M.B;
+    const okAll = R.diff != null && Math.abs(R.diff) < 0.0005;
+    let h = `<h2>3 · ${T('Result', 'النتيجة')}<span class="sp"></span><input class="inp" id="nm" value="${esc(NAME || `${M.A} · ${R.to ? fd(R.to) : ''}`)}" style="width:220px"><button class="btn p s" id="sv1">💾 ${T('Save', 'حفظ')}</button><button class="btn y s" id="xl">⬇ Excel</button><button class="btn s" id="rp">🖨 ${T('PDF report', 'تقرير PDF')}</button></h2>`;
+    h += `<div class="kp">${kpi(T('Matched', 'متطابقة'), R.ok.length, fx(R.sOk), 'up')}${kpi(T('Only in ', 'بس في ') + esc(M.A), R.oa.length, fx(R.sA), R.oa.length ? 'dn' : '')}${kpi(T('Only in ', 'بس في ') + esc(M.B), R.ob.length, fx(R.sB), R.ob.length ? 'dn' : '')}${kpi(T('Same line · amount differs', 'نفس الحركة · مبلغ مختلف'), R.x.length, R.x.length ? T('difference ', 'فرق ') + fx(R.sX) : '', R.x.length ? 'or' : '')}${kpi(M.st ? T('Difference after reconciling', 'الفرق بعد التسوية') : T('Difference in totals', 'فرق المجاميع'), R.diff == null ? '—' : fx(R.diff) + (okAll ? ' ✅' : ''), R.from ? `${fd(R.from)} – ${fd(R.to)}` : '', okAll ? 'up' : R.diff == null ? '' : 'dn')}</div>`;
+    h += `<div class="stmtbox">${stmtHtml(R)}</div>`;
+    const cnt = { all: R.L.length, ok: R.ok.length, a: R.oa.length, b: R.ob.length, x: R.x.length };
+    h += `<div class="fl noprint"><div class="seg">${[['all', T('All', 'الكل')], ['ok', '✅ ' + T('Matched', 'متطابقة')], ['a', '🅰 ' + T('Only A', 'بس 🅰')], ['b', '🅱 ' + T('Only B', 'بس 🅱')], ['x', '⚠ ' + T('Amount differs', 'فرق مبلغ')]].map(([k, n]) => `<button data-f="${k}" class="${FILT === k ? 'on' : ''}">${n} ${cnt[k]}</button>`).join('')}</div>
+      <input class="inp" id="q" placeholder="🔎 ${T('Search reference, description or amount', 'دوّر بالمرجع أو الوصف أو المبلغ')}" value="${esc(Q)}" style="flex:1;min-width:180px">
+      <button class="btn s p" id="mm"${[...PK].filter((x) => x[0] === 'A').length === 1 && [...PK].filter((x) => x[0] === 'B').length === 1 ? '' : ' disabled'}>🔗 ${T('Match the 2 ticked lines', 'طابق السطرين المعلّمين')}</button>${OPS.length ? `<button class="btn s" id="undo">↶ ${T('Undo my last change', 'تراجع عن آخر تغيير')}</button>` : ''}</div>`;
+    const q = norm(Q).toLowerCase(), L = R.L.filter((l) => (FILT === 'all' || l.st === FILT) && (!q || [l.a, l.b].some((x) => x && (x.rf + ' ' + x.t + ' ' + fx(x.v) + ' ' + x.v).toLowerCase().includes(q))));
+    const cell = (x) => (x ? `<td>${fd(x.d)}</td><td class="rf">${esc(x.rf)}</td><td class="tx" title="${esc(x.t)}">${esc(x.t)}</td><td class="n">${sx(x.v)}</td>` : '<td></td><td></td><td class="mu">—</td><td class="n mu">—</td>');
+    h += `<p class="note noprint">${T('Amounts are shown from side 🅰\'s view: + money in, ( ) money out. Tick one line from each side to match them by hand.', 'المبالغ معروضة من جهة الطرف 🅰: + وارد، ( ) صادر. علّم سطر من كل طرف عشان تطابقهم يدوي.')}</p>
+      <div class="wrap"><table><thead><tr><th class="noprint"></th><th>${T('Status', 'الحالة')}</th><th>🅰 ${T('Date', 'التاريخ')}</th><th>${T('Ref', 'المرجع')}</th><th>${T('Description', 'الوصف')}</th><th class="n">🅰 ${T('Amount', 'المبلغ')}</th><th>🅱 ${T('Date', 'التاريخ')}</th><th>${T('Ref', 'المرجع')}</th><th>${T('Description', 'الوصف')}</th><th class="n">🅱 ${T('Amount', 'المبلغ')}</th><th class="n">${T('Difference', 'الفرق')}</th><th>${T('Matched by', 'كيف تطابقت')}</th><th class="noprint"></th></tr></thead><tbody>
+      ${L.slice(0, 2000).map((l) => { const pk = l.st === 'a' ? 'A:' + l.a.id : l.st === 'b' ? 'B:' + l.b.id : ''; return `<tr class="s-${l.st}"><td class="noprint">${pk ? `<input type="checkbox" data-pk="${pk}"${PK.has(pk) ? ' checked' : ''}>` : ''}</td><td><span class="chip ${ST[l.st][0]}">${esc(ST[l.st][1])}</span></td>${cell(l.a)}${cell(l.b)}<td class="n ${l.st === 'ok' ? 'mu' : l.st === 'x' ? 'or' : 'dn'}">${l.st === 'ok' ? '—' : fx(l.df)}</td><td>${l.how ? HOW[l.how] : '—'}</td><td class="noprint">${l.a && l.b ? `<button class="x" data-un="${l.a.id}|${l.b.id}" title="${T('Unmatch', 'فك المطابقة')}">✕</button>` : ''}</td></tr>`; }).join('')}
+      </tbody></table></div>${L.length > 2000 ? `<p class="note">${T('Showing the first 2,000 lines. Excel has all of them.', 'معروض أول 2,000 سطر. ملف Excel فيه الكل.')}</p>` : ''}${!L.length ? `<p class="note">${T('No lines here.', 'ما فيه سطور هنا.')}</p>` : ''}`;
+    el.innerHTML = h; }
+  function drawSaved() { const MN = (m) => (MODES[m] ? MODES[m].ic + ' ' + MODES[m].n : m);
+    $('sv').innerHTML = `<h2>🗂 ${T('Saved reconciliations', 'المطابقات المحفوظة')}</h2>${SAVED.length ? `<div class="wrap"><table><thead><tr><th>${T('Name', 'الاسم')}</th><th>${T('Type', 'النوع')}</th><th>${T('Period', 'الفترة')}</th><th class="n">${T('Matched', 'متطابقة')}</th><th class="n">${T('Open lines', 'سطور مفتوحة')}</th><th class="n">${T('Difference', 'الفرق')}</th><th>${T('Saved', 'الحفظ')}</th><th></th></tr></thead><tbody>${SAVED.map((s) => `<tr><td><b>${esc(s.name)}</b></td><td>${esc(MN(s.mode))}</td><td>${s.from ? `<bdi>${fd(Date.parse(s.from))} – ${fd(Date.parse(s.to))}</bdi>` : '—'}</td><td class="n">${s.m || 0}</td><td class="n">${(s.a || 0) + (s.b || 0) + (s.x || 0)}</td><td class="n ${s.diff != null && Math.abs(s.diff) < 0.0005 ? 'up' : 'dn'}">${s.diff == null ? '—' : fx(s.diff) + (Math.abs(s.diff) < 0.0005 ? ' ✅' : '')}</td><td>${fD(s.at)} · ${esc(s.by || '')}</td><td><button class="btn s" data-op="${esc(s.id)}">${T('Open', 'افتح')}</button> <button class="x" data-del="${esc(s.id)}">🗑</button></td></tr>`).join('')}</tbody></table></div>` : `<p class="note">${T('Nothing saved yet.', 'ما فيه شي محفوظ للحين.')}</p>`}`; }
+  const run = () => { if (SD.A && SD.B) match(); else RES = null; drawSides(); drawRes(); };
+  const draw = () => { drawMode(); drawSides(); drawRes(); drawSaved(); };
+
+  // ---------- loading the sides ----------
+  function openPick(k) { const w = $('pick'); w.hidden = false; w.innerHTML = `<div class="pbox"><div class="ph"><b>${k === 'A' ? '🅰' : '🅱'} ${esc(MODES[MODE][k])}</b><span class="sp"></span><button class="btn s" id="pcl">✕ ${T('Close', 'سكّر')}</button></div><iframe src="/finpdf.html?pick=${k}" title="file"></iframe></div>`; $('pcl').onclick = () => { w.hidden = true; w.innerHTML = ''; }; }
+  window.addEventListener('message', (e) => { const fr = document.querySelector('#pick iframe'); if (e.origin !== location.origin || !fr || e.source !== fr.contentWindow) return; const d = e.data; if (!d || d.kxpick !== 1 || !['A', 'B'].includes(d.side) || !Array.isArray(d.head) || !Array.isArray(d.rows)) return;
+    setSide(d.side, d); OPS = []; PK.clear(); $('pick').hidden = true; $('pick').innerHTML = ''; run(); });
+  async function loadDaily() { const f = dt($('dfr').value), t = dt($('dto').value); if (f == null || t == null || t < f) return alert(T('Type the dates as DD/MM/YY.', 'اكتب التواريخ بهالشكل DD/MM/YY.')); DLY.from = f; DLY.to = t;
+    busy(T('Loading the Daily results…', 'جاري تحميل النتائج اليومية…')); try { const j = await api(`/api/x/recon?daily=1&from=${iso(f)}&to=${iso(t)}`); if (!j.rows.length) throw new Error(T('No Daily results saved in this period.', 'ما فيه نتائج يومية محفوظة في هالفترة.'));
+      const head = [T('Date', 'التاريخ'), T('Branch', 'الفرع'), T('Transactions', 'عدد الحوالات'), T('Amount KWD', 'المبلغ د.ك'), T('Commission', 'العمولة'), T('Exchange diff', 'فرق العملة'), T('Income', 'الدخل'), T('Bank charges', 'رسوم البنك'), T('Total', 'الإجمالي')];
+      const rows = j.rows.map((r) => [fd(Date.parse(r.d)), r.n, String(r.tr), String(r.lcy), String(r.comm), String(r.exv), String(r.inc), String(r.bank), String(r.tot)]);
+      setSide('A', { name: T('Daily results ', 'النتائج اليومية ') + `${fd(f)} – ${fd(t)}`, head, types: ['date', 'text', 'num', 'num', 'num', 'num', 'num', 'num', 'num'], rows, map: { d: 0, r: -1, t: 1, dr: -1, cr: -1, a: 3, b: -1 } }); OPS = []; run(); }
+    catch (e) { alert(e.message); } busy(''); }
+
+  // ---------- Excel and PDF ----------
+  const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return (b) => { let c = 0xffffffff; for (let i = 0; i < b.length; i++) c = t[(c ^ b[i]) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; }; })();
+  function zip(files) { const enc = new TextEncoder(), parts = [], cen = []; let off = 0;
+    for (const [name, txt] of files) { const nb = enc.encode(name), db = enc.encode(txt), crc = CRC(db), h = new DataView(new ArrayBuffer(30));
+      h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint32(14, crc, true); h.setUint32(18, db.length, true); h.setUint32(22, db.length, true); h.setUint16(26, nb.length, true);
+      parts.push(new Uint8Array(h.buffer), nb, db); const c = new DataView(new ArrayBuffer(46)); c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint32(16, crc, true); c.setUint32(20, db.length, true); c.setUint32(24, db.length, true); c.setUint16(28, nb.length, true); c.setUint32(42, off, true);
+      cen.push(new Uint8Array(c.buffer), nb); off += 30 + nb.length + db.length; }
+    const cs = cen.reduce((a, x) => a + x.length, 0), e = new DataView(new ArrayBuffer(22)); e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, cs, true); e.setUint32(16, off, true);
+    return new Blob([...parts, ...cen, new Uint8Array(e.buffer)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }); }
+  const xe = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '');
+  const cref = (i) => { let s = ''; i++; while (i) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; };
+  // cells: { v, s } — s = style: 0 text, 1 header, 2 number 0.000, 3 whole number, 4 percent, 5 date, 6 title
+  const XS = (ms) => ms / 864e5 + 25569;   // Excel date number
+  function sheet(rows, o) { const W = [];
+    const cx = (c, ri, ci) => { if (c == null || c.v === '' || c.v == null) return ''; const r = `${cref(ci)}${ri + 1}`; const len = c.s === 5 ? 9 : c.s >= 2 && c.s <= 4 ? fx(c.v, c.s === 2 ? 3 : 0).length + 2 : String(c.v).length; if (c.s !== 6) W[ci] = Math.max(W[ci] || 0, Math.min(55, len + 2));
+      return typeof c.v === 'number' ? `<c r="${r}" s="${c.s || 0}"><v>${c.v}</v></c>` : `<c r="${r}" s="${c.s || 0}" t="inlineStr"><is><t xml:space="preserve">${xe(c.v)}</t></is></c>`; };
+    const body = rows.map((r, ri) => `<row r="${ri + 1}">${r.map((c, ci) => cx(c, ri, ci)).join('')}</row>`).join(''), nc = Math.max(1, ...rows.map((r) => r.length));
+    const cols = `<cols>${[...Array(nc)].map((_, i) => `<col min="${i + 1}" max="${i + 1}" width="${Math.max(9, W[i] || 9)}" customWidth="1"/>`).join('')}</cols>`;
+    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><dimension ref="A1:${cref(nc - 1)}${Math.max(1, rows.length)}"/><sheetViews><sheetView workbookViewId="0"${o.rtl ? ' rightToLeft="1"' : ''}>${o.freeze ? '<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A2" sqref="A2"/>' : ''}</sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/>${cols}<sheetData>${body}</sheetData>${o.filter && rows.length > 1 ? `<autoFilter ref="A1:${cref(nc - 1)}${rows.length}"/>` : ''}<pageMargins left="0.5" right="0.5" top="0.75" bottom="0.75" header="0.3" footer="0.3"/></worksheet>`; }
+  const STYLES = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="3"><numFmt numFmtId="164" formatCode="#,##0.000"/><numFmt numFmtId="165" formatCode="dd/mm/yy"/><numFmt numFmtId="166" formatCode="0.0%"/></numFmts>'
+    + '<fonts count="3"><font><sz val="11"/><color theme="1"/><name val="Calibri"/><family val="2"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/><family val="2"/></font><font><b/><sz val="13"/><color rgb="FF0C1D55"/><name val="Calibri"/><family val="2"/></font></fonts>'
+    + '<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF0C1D55"/><bgColor indexed="64"/></patternFill></fill></fills>'
+    + '<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left/><right/><top/><bottom style="thin"><color rgb="FFD5DDEC"/></bottom><diagonal/></border></borders>'
+    + '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
+    + '<cellXfs count="7"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="3" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="166" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs>'
+    + '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles><dxfs count="0"/><tableStyles count="0" defaultTableStyle="TableStyleMedium2" defaultPivotStyle="PivotStyleLight16"/></styleSheet>';
+  function book(fname, sheets) {
+    const ov = sheets.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('');
+    const nm = (s) => xe(String(s).replace(/[\\/?*[\]:]/g, ' ').slice(0, 31));
+    const dn = sheets.map((s, i) => (s.o.filter && s.rows.length > 1 ? `<definedName name="_xlnm._FilterDatabase" localSheetId="${i}" hidden="1">'${nm(s.n)}'!$A$1:$${cref(s.rows[0].length - 1)}$${s.rows.length}</definedName>` : '')).join('');
+    const files = [['[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' + ov + '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/></Types>'],
+      ['_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/extended-properties" Target="docProps/app.xml"/></Relationships>'],
+      ['docProps/app.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties"><Application>Microsoft Excel</Application></Properties>'],
+      ['xl/workbook.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><bookViews><workbookView xWindow="0" yWindow="0" windowWidth="16000" windowHeight="9000"/></bookViews><sheets>${sheets.map((s, i) => `<sheet name="${nm(s.n)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets>${dn ? `<definedNames>${dn}</definedNames>` : ''}</workbook>`],
+      ['xl/_rels/workbook.xml.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((_, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
+      ['xl/styles.xml', STYLES], ...sheets.map((s, i) => [`xl/worksheets/sheet${i + 1}.xml`, sheet(s.rows, s.o)])];
+    const a = document.createElement('a'); a.href = URL.createObjectURL(zip(files)); a.download = fname.replace(/[\\/:*?"<>|]/g, '_') + '.xlsx'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+  }
+  function excel() { const R = RES, M = MODES[MODE]; if (!R) return; const nm = ($('nm') && $('nm').value.trim()) || NAME || T('Reconciliation', 'المطابقة');
+    const H = (a) => a.map((v) => ({ v, s: 1 })), N = (v) => (v == null ? { v: '' } : { v, s: 2 }), D = (ms) => (ms == null ? { v: '' } : { v: XS(ms), s: 5 }), Sx = (v) => ({ v: String(v == null ? '' : v) });
+    const head = H([T('Status', 'الحالة'), 'A ' + T('Date', 'التاريخ'), 'A ' + T('Ref', 'المرجع'), 'A ' + T('Description', 'الوصف'), 'A ' + T('Amount', 'المبلغ'), 'B ' + T('Date', 'التاريخ'), 'B ' + T('Ref', 'المرجع'), 'B ' + T('Description', 'الوصف'), 'B ' + T('Amount', 'المبلغ'), T('Difference', 'الفرق'), T('Matched by', 'كيف تطابقت')]);
+    const row = (l) => [Sx(ST[l.st][1]), ...(l.a ? [D(l.a.d), Sx(l.a.rf), Sx(l.a.t), N(l.a.v)] : [{ v: '' }, { v: '' }, { v: '' }, { v: '' }]), ...(l.b ? [D(l.b.d), Sx(l.b.rf), Sx(l.b.t), N(l.b.v)] : [{ v: '' }, { v: '' }, { v: '' }, { v: '' }]), l.st === 'ok' ? { v: '' } : N(l.df), Sx(l.how ? HOW[l.how] : '')];
+    const sm = [[{ v: nm, s: 6 }], [Sx(M.ic + ' ' + M.n)], [Sx('🅰 ' + M.A + ': ' + SD.A.name)], [Sx('🅱 ' + M.B + ': ' + SD.B.name)], [Sx(R.from ? T('Period ', 'الفترة ') + `${fd(R.from)} – ${fd(R.to)}` : '')], [], H([T('Item', 'البند'), T('Lines', 'السطور'), T('Amount', 'المبلغ')]),
+      [Sx(T('Matched', 'متطابقة')), { v: R.ok.length, s: 3 }, N(R.sOk)], [Sx(T('Only in ', 'بس في ') + M.A), { v: R.oa.length, s: 3 }, N(R.sA)], [Sx(T('Only in ', 'بس في ') + M.B), { v: R.ob.length, s: 3 }, N(R.sB)], [Sx(T('Amount differs', 'فرق مبلغ')), { v: R.x.length, s: 3 }, N(R.sX)], []];
+    if (M.st && R.diff != null) sm.push(H([T('Reconciliation statement', 'مذكرة التسوية'), '', T('Amount', 'المبلغ')]), [Sx(T('Balance per ', 'الرصيد حسب ') + M.A), { v: '' }, N(R.bA)], [Sx(T('± In our books, not in ', '± عندنا ومو في ') + M.A), { v: '' }, N(R.sB)], [Sx(T('= Adjusted balance', '= الرصيد المعدّل')), { v: '' }, N(R.adjA)], [], [Sx(T('Balance per ', 'الرصيد حسب ') + M.B), { v: '' }, N(R.bB)], [Sx(T('± Not in our books', '± مو عندنا')), { v: '' }, N(R.sA)], [Sx(T('± Amount differences', '± فروق المبالغ')), { v: '' }, N(R.sX)], [Sx(T('= Adjusted balance', '= الرصيد المعدّل')), { v: '' }, N(R.adjB)], [], [Sx(T('Difference', 'الفرق')), { v: '' }, N(R.diff)]);
+    else if (!M.st) sm.push([Sx(T('Total ', 'مجموع ') + M.A), { v: '' }, N(R.tA)], [Sx(T('Total ', 'مجموع ') + M.B), { v: '' }, N(R.tB)], [Sx(T('Difference', 'الفرق')), { v: '' }, N(R.diff)]);
+    const o = { freeze: true, filter: true, rtl: AR }, sub = (L) => [head, ...L.map(row)];
+    book(nm, [{ n: T('Summary', 'الملخص'), rows: sm, o: { rtl: AR } }, { n: T('All lines', 'كل السطور'), rows: sub(R.L), o }, { n: T('Only in A', 'بس في A'), rows: sub(R.oa), o }, { n: T('Only in B', 'بس في B'), rows: sub(R.ob), o }, { n: T('Amount differs', 'فرق مبلغ'), rows: sub(R.x), o }]); }
+  function report() { const el = $('res'), c = el.cloneNode(true), css = [...document.querySelectorAll('style')].map((s) => s.textContent).join('\n'), M = MODES[MODE], title = ($('nm') && $('nm').value.trim()) || NAME || T('Reconciliation', 'المطابقة');
+    c.querySelectorAll('button, input, select, .noprint').forEach((x) => x.remove()); c.querySelector('h2') && c.querySelector('h2').remove();
+    const html = `<!DOCTYPE html><html lang="${AR ? 'ar' : 'en'}" dir="${AR ? 'rtl' : 'ltr'}"><head><meta charset="utf-8"><title>${esc(title)}</title><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet"><style>${css}
+      *{-webkit-print-color-adjust:exact;print-color-adjust:exact} body{background:#fff} main{max-width:none;padding:0} .card{box-shadow:none;padding:0;margin:0} .wrap{max-height:none;overflow:visible;border:0} td{white-space:normal;max-width:none} tr{page-break-inside:avoid} table{font-size:11px} @page{size:A4 landscape;margin:10mm}</style></head>
+      <body><main><div class="hero"><div class="eyebrow">${T('FINANCE · RECONCILIATION', 'المالية · المطابقة')}</div><h1>${esc(title)}</h1><p class="sub">${esc(M.ic + ' ' + M.n)} · 🅰 ${esc(SD.A.name)} · 🅱 ${esc(SD.B.name)} · ${T('Printed', 'طُبع')} ${fD(Date.now())}${FILT !== 'all' || Q ? ' · ' + T('Filtered', 'مفلتر') : ''}</p></div>${c.innerHTML}</main></body></html>`;
+    window.__lastReport = html; const fr = document.createElement('iframe'); fr.style.cssText = 'position:fixed;width:0;height:0;border:0;right:0;bottom:0'; document.body.appendChild(fr);
+    const d = fr.contentDocument; d.open(); d.write(html); d.close(); setTimeout(() => { try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (e) {} setTimeout(() => fr.remove(), 60000); }, 700); }
+
+  // ---------- save / open ----------
+  async function save() { if (!RES) return; NAME = $('nm').value.trim() || NAME; const R = RES; busy(T('Saving…', 'جاري الحفظ…'));
+    try { const j = await api('/api/x/recon', { act: 'save', id: ID, name: NAME, mode: MODE, opt: OPT, A: SD.A, B: SD.B, ops: OPS, sum: { m: R.ok.length, a: R.oa.length, b: R.ob.length, x: R.x.length, diff: R.diff, from: R.from ? iso(R.from) : '', to: R.to ? iso(R.to) : '' } }); ID = j.id; await loadSaved(); busy(''); alert(T('Saved ✓', 'انحفظ ✓')); }
+    catch (e) { busy(''); alert(e.message); } }
+  async function loadSaved() { try { SAVED = (await api('/api/x/recon')).list || []; } catch (e) { SAVED = []; } drawSaved(); }
+  async function loadPdfs() { try { PDFS = (await api('/api/x/finpdf')).list || []; } catch (e) { PDFS = []; } drawSides(); }
+
+  // ---------- events ----------
+  document.addEventListener('click', async (e) => { const t = e.target.closest('button'); if (!t) return;
+    if (t.dataset.md) { MODE = t.dataset.md; const M = MODES[MODE]; OPT.inv = M.inv; OPT.grp = !!M.grp; OPT.bin = !!M.bin; OPS = []; PK.clear(); if (MODE === 'daily' || (SD.A && SD.A.daily)) SD.A = null; if (SD.A && SD.A.name && /^(Daily results|النتائج اليومية)/.test(SD.A.name)) SD.A = null; drawMode(); run(); return; }
+    if (t.dataset.up) return openPick(t.dataset.up);
+    if (t.dataset.dly != null) return loadDaily();
+    if (t.dataset.clr) { SD[t.dataset.clr] = null; OPS = []; PK.clear(); return run(); }
+    if (t.id === 'go') { OPS = []; PK.clear(); return run(); }
+    if (t.dataset.f) { FILT = t.dataset.f; return drawRes(); }
+    if (t.id === 'mm') { const a = [...PK].find((x) => x[0] === 'A'), b = [...PK].find((x) => x[0] === 'B'); if (!a || !b) return; OPS.push(['m', a.slice(2), b.slice(2)]); PK.clear(); return run(); }
+    if (t.id === 'undo') { OPS.pop(); return run(); }
+    if (t.dataset.un) { const [a, b] = t.dataset.un.split('|'); OPS.push(['u', a, b]); return run(); }
+    if (t.id === 'xl') return excel();
+    if (t.id === 'rp') return report();
+    if (t.id === 'sv1') return save();
+    if (t.dataset.op) { busy('…'); try { const d = await api('/api/x/recon?id=' + encodeURIComponent(t.dataset.op)); ID = d.id; NAME = d.name; MODE = MODES[d.mode] ? d.mode : 'rep'; OPT = { ...OPT, ...d.opt }; SD = { A: null, B: null }; setSide('A', d.A); setSide('B', d.B); OPS = d.ops || []; PK.clear(); FILT = 'all'; Q = ''; drawMode(); run(); $('res').scrollIntoView({ behavior: 'smooth' }); } catch (e2) { alert(e2.message); } busy(''); return; }
+    if (t.dataset.del && confirm(T('Delete this reconciliation?', 'تحذف المطابقة؟'))) { await api('/api/x/recon', { act: 'del', id: t.dataset.del }); if (ID === t.dataset.del) ID = ''; loadSaved(); } });
+  document.addEventListener('change', async (e) => { const t = e.target;
+    if (t.dataset.pdf) { const k = t.dataset.pdf, id = t.value; if (!id) return; busy('…'); try { const d = await api('/api/x/finpdf?id=' + encodeURIComponent(id)); setSide(k, d); OPS = []; PK.clear(); run(); } catch (e2) { alert(e2.message); } busy(''); return; }
+    if (t.dataset.map) { const [k, r] = t.dataset.map.split(':'); SD[k].map[r] = +t.value; if (r === 'b') SD[k].bal = lastBal(SD[k]); OPS = []; PK.clear(); return run(); }
+    if (t.dataset.bal) { const v = num(t.value); SD[t.dataset.bal].bal = v; return run(); }
+    if (t.dataset.o) { const k = t.dataset.o; OPT[k] = t.type === 'checkbox' ? t.checked : Math.max(0, num(t.value) || 0); OPS = []; PK.clear(); return run(); }
+    if (t.dataset.pk) { if (t.checked) { [...PK].filter((x) => x[0] === t.dataset.pk[0]).forEach((x) => PK.delete(x)); PK.add(t.dataset.pk); } else PK.delete(t.dataset.pk); return drawRes(); } });
+  let qT = 0; document.addEventListener('input', (e) => { if (e.target.id !== 'q') return; clearTimeout(qT); const v = e.target.value; qT = setTimeout(() => { Q = v; drawRes(); const q = $('q'); q.focus(); q.setSelectionRange(v.length, v.length); }, 300); });
+  draw(); loadSaved(); loadPdfs();
+
+})();
+</script>
+</body>
+</html>
