@@ -18,11 +18,12 @@ const TSPACE = ['chat', 'score', 'kb', 'requests', 'visits', 'ideas'];
 import { grow2Api, grow2Public, quizBonus } from './grow2.js';
 
 export async function perm(env, co) { const p = P(await kvGet(env, `x:grow:perm:${co}`), {}); const o = {}; for (const f of FEATS) o[f] = Array.isArray(p[f]) ? p[f] : []; return o; }
-export async function canGrow(env, me, f) { if (me.admin) return true; return (await perm(env, me.co))[f].includes(me.u); }
-export async function growPages(env, co, me) { if (me.role === 'admin') return Object.values(PAGE); const p = await perm(env, co), L = FEATS.filter((f) => p[f].includes(me.u)).map((f) => PAGE[f]);
+const inP = (L, u) => L.includes('*') || L.includes(u);   // '*' = every staff user, also ones added later
+export async function canGrow(env, me, f) { if (me.admin) return true; return inP((await perm(env, me.co))[f], me.u); }
+export async function growPages(env, co, me) { if (me.role === 'admin') return Object.values(PAGE); const p = await perm(env, co), L = FEATS.filter((f) => inP(p[f], me.u)).map((f) => PAGE[f]);
   if (L.some((x) => TSPACE.includes(x)) && !L.includes('chat')) L.push('chat');   // the menu has one item for the team space tabs
   return L; }
-export async function growHas(env, co, me, page) { if (me.role === 'admin') return true; const p = await perm(env, co), f = growFeat(page); return !!f && p[f].includes(me.u); }
+export async function growHas(env, co, me, page) { if (me.role === 'admin') return true; const p = await perm(env, co), f = growFeat(page); return !!f && inP(p[f], me.u); }
 export const growFeat = (page) => Object.keys(PAGE).find((f) => PAGE[f] === page);
 export async function users(env, co) { return P(await kvGet(env, `co:${co}:users`), []).filter((u) => u && u.u && u.active !== false).map((u) => ({ u: u.u, name: u.name || u.u, admin: u.role === 'admin' })); }
 export async function branches(env, co) { return P(await kvGet(env, `co:${co}:branches`), []).filter((b) => b && b.id).map((b) => ({ id: String(b.id), name: b.name || b.id })); }
@@ -95,7 +96,7 @@ export async function growApi(req, env, me, note, push) {
     if (v === 'perm' || act === 'perm') {
       if (!me.admin) return J({ error: 'Admins only' }, 403);
       const p = await perm(env, co);
-      if (act === 'perm') { const f = b.f; if (!FEATS.includes(f)) return J({ error: 'Bad section' }, 400); const U = new Set((await users(env, co)).map((u) => u.u)); p[f] = [...new Set((Array.isArray(b.users) ? b.users : []).filter((u) => U.has(u)))]; await kvSet(env, `x:grow:perm:${co}`, JSON.stringify(p)); }
+      if (act === 'perm') { const f = b.f; if (!FEATS.includes(f)) return J({ error: 'Bad section' }, 400); const U = new Set((await users(env, co)).map((u) => u.u)); p[f] = b.all === true ? ['*'] : [...new Set((Array.isArray(b.users) ? b.users : []).filter((u) => U.has(u)))]; await kvSet(env, `x:grow:perm:${co}`, JSON.stringify(p)); }
       return J({ perm: p, users: (await users(env, co)).filter((u) => !u.admin) });
     }
     // ⭐ ratings
@@ -119,7 +120,7 @@ export async function growApi(req, env, me, note, push) {
     }
     // 💬 team chat
     if (v === 'chat' || act === 'say' || act === 'chatDel') {
-      await need('chat'); const p = await perm(env, co), U = (await users(env, co)).filter((u) => u.admin || p.chat.includes(u.u)), brs = await branches(env, co);
+      await need('chat'); const p = await perm(env, co), U = (await users(env, co)).filter((u) => u.admin || inP(p.chat, u.u)), brs = await branches(env, co);
       const okRoom = (r) => r === 'all' || (r.startsWith('br:') && brs.some((x) => 'br:' + x.id === r)) || (r.startsWith('dm:') && r.slice(3).split('|').includes(me.u) && r.slice(3).split('|').every((u) => U.some((x) => x.u === u)));
       const room = S(b.room || url.searchParams.get('room') || 'all', 80); if (!okRoom(room)) return J({ error: 'Room not found' }, 400);
       const k = `x:grow:ch:${co}:${room}`;
@@ -148,7 +149,7 @@ export async function growApi(req, env, me, note, push) {
       const q = S(url.searchParams.get('q'), 60).toLowerCase();
       const { results: AK } = await env.DB.prepare('SELECT k, v FROM kv WHERE k>=? AND k<?').bind(`x:grow:kba:${co}:`, `x:grow:kba:${co}:\uffff`).all();
       const acks = {}; for (const r of AK || []) acks[r.k.split(':').pop()] = P(r.v, {});
-      const p = await perm(env, co), readers = (await users(env, co)).filter((u) => !u.admin && p.kb.includes(u.u));
+      const p = await perm(env, co), readers = (await users(env, co)).filter((u) => !u.admin && inP(p.kb, u.u));
       const { results: QR } = await env.DB.prepare('SELECT k, v FROM kv WHERE k>=? AND k<?').bind(`x:grow:kbq:${co}:`, `x:grow:kbq:${co}:\uffff`).all(); const qz = {}; for (const r of QR || []) qz[r.k.split(':').pop()] = P(r.v, {});
       return J({ admin: me.admin, list: A.filter((a) => !q || (a.t + ' ' + a.body + ' ' + a.cat).toLowerCase().includes(q)).map((a) => { const R = acks[a.id] || {}, mine = R[me.u];
         const QZ = qz[a.id] || {}, myQ = QZ[me.u];
