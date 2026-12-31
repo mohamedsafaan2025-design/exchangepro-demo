@@ -92,6 +92,22 @@
   .btn.w{background:#25d366;color:#fff} textarea.wat{width:100%;height:46vh!important;padding:10px;font:600 13px/1.6 Cairo,Tahoma,sans-serif;resize:vertical;white-space:pre-wrap} #fs{max-width:170px}
   #emp .wrap thead,#brs .wrap thead,#cmp .wrap thead{position:sticky;top:0;z-index:3} #emp .wrap thead th,#brs .wrap thead th,#cmp .wrap thead th{background:#0c1d55;color:#fff} #emp .wrap{max-height:calc(100vh - 150px)}
   td.tsum{padding-inline-end:10px!important;direction:ltr;text-align:right}
+  /* scenario box v2 */
+  .rtop{display:flex;gap:12px;flex-wrap:wrap;margin:4px 0 12px} .rtop .lb{flex-direction:column;align-items:stretch;gap:4px} .rtop #rName{width:220px} .rtop .grow{flex:1 1 300px}
+  .steps{display:grid;grid-template-columns:1.35fr 1fr .85fr;gap:12px} @media (max-width:1050px){.steps{grid-template-columns:1fr 1fr}} @media (max-width:700px){.steps{grid-template-columns:1fr}}
+  .st{background:linear-gradient(180deg,#f8faff,#fff);border:1px solid #e3e9f6;border-radius:14px;padding:10px 12px 12px;display:flex;flex-direction:column;gap:9px}
+  .st h3{margin:0;font-size:13.5px;font-weight:900;color:#0c1d55;display:flex;align-items:center;gap:7px} .st h3 i{font-style:normal;width:21px;height:21px;border-radius:50%;background:#0c1d55;color:#fff;font-size:11.5px;display:inline-flex;align-items:center;justify-content:center}
+  .bf{display:flex;flex-direction:column;gap:4px;text-align:start} .fh{font-size:11.5px;font-weight:800;color:#64748b} .bf.two{flex-direction:row;gap:10px;flex-wrap:wrap} .bf.two .lb{flex:1 1 110px;flex-direction:column;align-items:stretch;gap:4px;font-size:11.5px;color:#64748b}
+  .bf.two .inp,.bf.two select{width:100%} .st .qk{display:flex;flex-wrap:wrap;gap:5px} .st .row{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:800;flex-wrap:wrap} #rMin{width:58px} .st input.dt{width:108px} .st .seg{align-self:flex-start}
+  .tg{display:flex;gap:9px;align-items:center;cursor:pointer;background:#fff;border:1px solid #e3e9f6;border-radius:11px;padding:7px 9px} .tg input{display:none} .tg .sw{flex:none;width:36px;height:20px;border-radius:20px;background:#cbd5e1;position:relative;transition:.2s}
+  .tg .sw:after{content:'';position:absolute;top:2px;inset-inline-start:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:.2s} .tg input:checked+.sw{background:#16a34a} .tg input:checked+.sw:after{inset-inline-start:18px}
+  .tg b{display:block;font-size:12.5px} .tg small{display:block;font-size:11px;color:#64748b;font-weight:700} .st .hint{margin:0;font-size:11px;color:#94a3b8;font-weight:700}
+  .rsum{margin:12px 0 0;background:#eef4ff;border:1px solid #d6e2fb;border-radius:11px;padding:8px 12px;font-size:13px;font-weight:700;color:#1e3a8a;line-height:1.6} .rsum b{color:#0c1d55}
+  .kp{grid-template-columns:1.5fr 1.2fr 1fr 1fr!important;gap:10px} @media (max-width:900px){.kp{grid-template-columns:1fr 1fr!important}}
+  .k{background:#fff!important;border:1px solid #e3e9f6;box-shadow:0 2px 10px rgba(12,29,85,.06);display:flex;flex-direction:column;gap:3px} .k span{font-size:11.5px!important} .k em{font-style:normal}
+  .k.kt{background:linear-gradient(135deg,#0c1d55,#2f5bd3)!important;border:0;color:#fff} .k.kt h4{color:#bcd0ff!important} .k.kt b{font-size:24px!important} .k.kt span{color:#d6e2ff!important} .k.kt small{color:#bcd0ff}
+  .pb{height:6px;border-radius:6px;background:#fee2e2;overflow:hidden;margin:2px 0} .pb i{display:block;height:100%;background:#16a34a;border-radius:6px} .k.kw{border-color:#fdba74;background:#fff7ed!important}
+  #cmp,#brs{overflow-x:auto} #cmp p.note,#brs p.note{white-space:normal} @media (max-width:700px){.rtop #rName{width:100%} .rtop .lb{flex:1 1 100%}}
 </style>
 </head>
 <body>
@@ -175,17 +191,26 @@
   function drawRules() {
     const sc = SC, brRows = BR.map((b) => `<tr><td>${esc(b.name)}</td><td>${awardSel('br_' + b.id, sc.br[b.id], true)}</td></tr>`).join('');
     $('rules').innerHTML = `<h2>📚 ${T('Scenario', 'السيناريو')}<span class="scw" id="scw"></span><span class="sp"></span>${DIRTY ? `<span class="chip co">● ${T('Not saved', 'مو محفوظ')}</span>` : SC.id ? `<span class="chip cg">✓ ${T('Saved', 'محفوظ')}</span>` : ''}<button class="btn y" id="save">💾 ${T('Save scenario', 'احفظ السيناريو')}</button></h2>
-      <div class="rg">
-        <label class="lb">${T('Name', 'الاسم')}<input class="inp" id="rName" value="${esc(sc.name)}" maxlength="80"></label>
-        <label class="lb">${T('Bonus is based on', 'البونص محسوب على')}<span class="seg" id="rBase"><button data-v="basic" class="${sc.base === 'basic' ? 'on' : ''}">${T('Basic salary', 'الراتب الأساسي')}</button><button data-v="sal" class="${sc.base === 'sal' ? 'on' : ''}">${T('Full salary', 'الراتب الكامل')}</button></span></label>
-        <label class="lb">${T('Bonus for everyone', 'البونص للكل')}<span class="row"><span class="qk">${QUICK.map((q) => `<button class="btn s q${sc.def.t === 'm' && sc.def.v === q[1] ? ' p' : ''}" data-v="${q[1]}">${q[2]}</button>`).join('')}</span>${awardSel('rDef', sc.def, false)}</span></label>
-        <label class="lb">＋ ${T('Fixed amount for everyone (KD)', 'مبلغ ثابت للكل (د.ك)')}<input class="inp sm" id="rPlus" type="number" min="0" step="5" value="${sc.plus || 0}" title="${T('Added on top of every eligible employee\'s bonus', 'ينضاف فوق بونص كل موظف مستحق')}"></label>
-        <label class="lb">${T('Eligible if joined at least', 'يستحق إذا صار له على الأقل')}<span class="row"><input class="inp sm" id="rMin" type="number" min="0" max="240" value="${sc.minM}"> ${T('months by', 'شهور لين')} <input class="inp sm dt" id="rCut" placeholder="DD/MM/YYYY" value="${fdl(sc.cut)}"></span></label>
-        <label class="lb ck"><input type="checkbox" id="rPro"${sc.pro ? ' checked' : ''}> ${T('Pro-rate for less than 12 months (e.g. 6 months = half)', 'بالنسبة لأقل من 12 شهر (مثلاً 6 شهور = النص)')}</label>
-        <label class="lb">${T('Round to', 'تقريب لأقرب')}<select class="inp sm" id="rRnd">${[[0, T('No rounding', 'بدون تقريب')], [1, '1 KD'], [5, '5 KD'], [10, '10 KD']].map(([v, t]) => `<option value="${v}"${sc.rnd === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
-        <label class="lb">${T('Max per employee (KD, 0 = none)', 'أعلى مبلغ للموظف (د.ك، 0 = بدون)')}<input class="inp sm" id="rCap" type="number" min="0" value="${sc.cap || 0}"></label>
-        <label class="lb wide">${T('Note for management', 'ملاحظة للإدارة')}<input class="inp" id="rNote" value="${esc(sc.note)}" maxlength="300" placeholder="${T('e.g. Year-end 2026, approved by…', 'مثلاً: نهاية سنة 2026، بموافقة…')}"></label>
+      <div class="rtop">
+        <label class="lb">${T('Scenario name', 'اسم السيناريو')}<input class="inp" id="rName" value="${esc(sc.name)}" maxlength="80"></label>
+        <label class="lb grow">📝 ${T('Note for management', 'ملاحظة للإدارة')}<input class="inp" id="rNote" value="${esc(sc.note)}" maxlength="300" placeholder="${T('e.g. Year-end 2026, approved by…', 'مثلاً: نهاية سنة 2026، بموافقة…')}"></label>
       </div>
+      <div class="steps">
+        <section class="st"><h3><i>1</i>💰 ${T('How much?', 'كم البونص؟')}</h3>
+          <div class="bf"><span class="fh">${T('Based on', 'محسوب على')}</span><span class="seg" id="rBase"><button data-v="basic" class="${sc.base === 'basic' ? 'on' : ''}">${T('Basic salary', 'الراتب الأساسي')}</button><button data-v="sal" class="${sc.base === 'sal' ? 'on' : ''}">${T('Full salary', 'الراتب الكامل')}</button></span></div>
+          <div class="bf"><span class="fh">${T('Bonus for everyone', 'البونص للكل')}</span><span class="qk">${QUICK.map((q) => `<button class="btn s q${sc.def.t === 'm' && sc.def.v === q[1] ? ' p' : ''}" data-v="${q[1]}">${q[2]}</button>`).join('')}</span></div>
+          <div class="bf two"><label class="lb">${T('Or exactly', 'أو بالضبط')}${awardSel('rDef', sc.def, false)}</label><label class="lb">＋ ${T('Fixed amount for all (KD)', 'مبلغ ثابت للكل (د.ك)')}<input class="inp" id="rPlus" type="number" min="0" step="5" value="${sc.plus || 0}" title="${T('Added on top of every eligible employee\'s bonus', 'ينضاف فوق بونص كل موظف مستحق')}"></label></div>
+        </section>
+        <section class="st"><h3><i>2</i>✅ ${T('Who is eligible?', 'مين يستحق؟')}</h3>
+          <div class="bf"><span class="fh">${T('Joined at least', 'صار له على الأقل')}</span><span class="row"><input class="inp" id="rMin" type="number" min="0" max="240" value="${sc.minM}"> ${T('months by', 'شهور لين')} <input class="inp dt" id="rCut" placeholder="DD/MM/YYYY" value="${fdl(sc.cut)}"></span></div>
+          <label class="tg"><input type="checkbox" id="rPro"${sc.pro ? ' checked' : ''}><span class="sw"></span><span><b>${T('Pro-rata', 'بالنسبة')}</b><small>${T('Less than 12 months gets a part (6 months = half)', 'أقل من 12 شهر ياخذ جزء (6 شهور = النص)')}</small></span></label>
+        </section>
+        <section class="st"><h3><i>3</i>⚖️ ${T('Limits', 'الحدود')}</h3>
+          <div class="bf two"><label class="lb">${T('Round to', 'تقريب لأقرب')}<select class="inp" id="rRnd">${[[0, T('No rounding', 'بدون تقريب')], [1, '1 KD'], [5, '5 KD'], [10, '10 KD']].map(([v, t]) => `<option value="${v}"${sc.rnd === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label><label class="lb">${T('Max per employee (KD)', 'أعلى مبلغ للموظف (د.ك)')}<input class="inp" id="rCap" type="number" min="0" value="${sc.cap || 0}" title="${T('0 = no limit', '0 = بدون حد')}"></label></div>
+          <p class="hint">${T('0 = no limit', '0 = بدون حد')}</p>
+        </section>
+      </div>
+      <p class="rsum" id="rSum"></p>
       <details class="brd"${Object.keys(sc.br).length ? ' open' : ''}><summary>🏢 ${T('Different bonus per branch', 'بونص مختلف لكل فرع')} ${Object.keys(sc.br).length ? `<span class="chip">${Object.keys(sc.br).length}</span>` : ''}</summary><table class="mini"><tbody>${brRows}</tbody></table></details>`;
     const ch = () => { DIRTY = true; calcAll(); };
     $('rName').oninput = (e) => { SC.name = e.target.value; DIRTY = true; drawRulesFlag(); };
@@ -202,12 +227,17 @@
     BR.forEach((b) => wireAward($('br_' + b.id), (a) => { if (a) SC.br[b.id] = a; else delete SC.br[b.id]; ch(); }));
     $('save').onclick = save;
   }
+  function drawSum() { const el = $('rSum'); if (!el) return; const s = SC, base = s.base === 'sal' ? T('full salary', 'الراتب الكامل') : T('basic salary', 'الراتب الأساسي'), nb = Object.keys(s.br).length;
+    el.innerHTML = `📌 ${T('Every eligible employee gets', 'كل موظف مستحق ياخذ')} <b>${esc(aTxt(s.def))}</b>${s.def.t === 'm' ? ` ${T('of', 'من')} ${base}` : ''}${s.plus ? ` <b>+ ${fx(s.plus, 3)} KD</b>` : ''}${s.minM ? ` · ${T('if they joined', 'لو صار له')} <b>${s.minM} ${T('months', 'شهور')}</b> ${T('by', 'لين')} ${fdl(s.cut)}` : ''}${s.pro ? ` · ${T('less than a year gets a part', 'أقل من سنة ياخذ جزء')}` : ''}${s.cap ? ` · ${T('max', 'بحد أعلى')} ${fx(s.cap, 3)} KD` : ''}${s.rnd ? ` · ${T('rounded to', 'مقرّب لأقرب')} ${s.rnd} KD` : ''}${nb ? ` · ${nb} ${T('branches different', 'فروع مختلفة')}` : ''}.`; }
   async function save() { if (!SC.name.trim()) return alert(T('Give the scenario a name', 'سمّ السيناريو'));
     busy(T('Saving…', 'جاري الحفظ…')); try { const j = await api({ act: 'save', s: SC }); SCEN = j.scen; SC = JSON.parse(JSON.stringify(j.s)); DIRTY = false; all(); } catch (e) { alert(e.message); } busy(''); }
 
   function drawKp(S) {
-    $('kp').innerHTML = [[T('Eligible', 'مستحق'), S.el, 'up'], [T('Not eligible', 'غير مستحق'), S.no, 'dn'], [T('Total bonus', 'مجموع البونص'), fx(S.tot, 3) + ' <small>KD</small>', ''], [T('Average per eligible', 'المتوسط للمستحق'), fx(S.avg, 3) + ' <small>KD</small>', ''],
-      [T('Missing salary', 'ناقص الراتب'), S.miss, S.miss ? 'or' : 'mu']].map(([h, v, c]) => `<div class="k"><h4>${h}</h4><b class="${c}">${v}</b></div>`).join(''); }
+    const all = S.el + S.no, pc = all ? Math.round(S.el / all * 100) : 0;
+    $('kp').innerHTML = `<div class="k kt"><h4>💰 ${T('Total bonus', 'مجموع البونص')}</h4><b>${fx(S.tot, 3)} <small>KD</small></b><span>${T('Average', 'المتوسط')} ${fx(S.avg, 3)} KD ${T('per eligible', 'للمستحق')}</span></div>
+      <div class="k ke"><h4>👥 ${T('Eligible', 'المستحقين')}</h4><b><em class="up">${S.el}</em> <small>/ ${all}</small></b><div class="pb"><i style="width:${pc}%"></i></div><span>${pc}% · ${S.no} ${T('not eligible', 'غير مستحق')}</span></div>
+      <div class="k"><h4>📈 ${T('Highest bonus', 'أعلى بونص')}</h4><b>${fx(Math.max(0, ...S.R.filter((r) => r.c.el).map((r) => r.c.v)), 3)} <small>KD</small></b><span>${T('Lowest', 'الأقل')} ${fx(S.el ? Math.min(...S.R.filter((r) => r.c.el).map((r) => r.c.v)) : 0, 3)} KD</span></div>
+      <div class="k ${S.miss ? 'kw' : ''}"><h4>${S.miss ? '⚠️' : '✔️'} ${T('Missing salary', 'ناقص الراتب')}</h4><b class="${S.miss ? 'or' : 'mu'}">${S.miss}</b><span>${S.miss ? T('Fill their basic salary', 'عبّ راتبهم الأساسي') : T('All salaries filled', 'كل الرواتب موجودة')}</span></div>`; }
 
   const SORTS = [['', T('List order', 'ترتيب القائمة')], ['name', T('Name A→Z', 'الاسم أ←ي')], ['code', 'ID'], ['br', T('Branch', 'الفرع')], ['join', T('Joining date (oldest)', 'تاريخ التعيين (الأقدم)')], ['bonus', T('Bonus (highest)', 'البونص (الأعلى)')], ['el', T('Eligible first', 'المستحقين أول')]];
   function sortRows(L) { const k = F.sort, d = (r) => DATA[r.e.id] || {}, txt = (a, b) => String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: 'base' }); if (!k) return L;
@@ -271,7 +301,7 @@
       <table><thead><tr><th>${T('Scenario', 'السيناريو')}</th><th>${T('Rule', 'القاعدة')}</th><th class="n">${T('Eligible', 'مستحق')}</th><th class="n">${T('Total (KD)', 'المجموع (د.ك)')}</th><th class="n">${T('vs first', 'الفرق عن الأول')}</th></tr></thead><tbody>
       ${R.map((x, i) => `<tr class="${x.s === SC ? 'cur' : ''}"><td><b>${esc(x.s.name)}</b>${x.s === SC && DIRTY ? ' <small class="or">●</small>' : ''}</td><td><small>${esc(rTxt(x.s))} · ${x.s.base === 'sal' ? T('full', 'كامل') : T('basic', 'أساسي')}${x.s.minM ? ` · ≥${x.s.minM}${T('m', 'ش')}` : ''}${x.s.pro ? ' · ' + T('pro-rata', 'بالنسبة') : ''}</small></td><td class="n">${x.S.el}</td><td class="n"><b>${fx(x.S.tot, 3)}</b></td><td class="n ${i && x.S.tot - b0.S.tot > 0 ? 'dn' : i ? 'up' : ''}">${i ? (x.S.tot - b0.S.tot > 0 ? '+' : '') + fx(x.S.tot - b0.S.tot, 3) : '—'}</td></tr>`).join('')}</tbody></table>`; }
 
-  let CT = 0; function calcAll() { const S = sum(SC); drawKp(S); drawBr(S); drawCmp(); drawRulesFlag(); const o = $('scSel') && $('scSel').selectedOptions[0]; if (o && SC.id) o.textContent = `${SC.name} · ${fx(S.tot, 0)} KD ●`; clearTimeout(CT);
+  let CT = 0; function calcAll() { const S = sum(SC); drawKp(S); drawSum(); drawBr(S); drawCmp(); drawRulesFlag(); const o = $('scSel') && $('scSel').selectedOptions[0]; if (o && SC.id) o.textContent = `${SC.name} · ${fx(S.tot, 0)} KD ●`; clearTimeout(CT);
     const redo = () => { const a = document.activeElement; if (a && a.classList && (a.classList.contains('cell') || a.classList.contains('av')) && $('emp').contains(a)) { CT = setTimeout(redo, 600); return; } drawEmp(sum(SC)); }; CT = setTimeout(redo, 250); }
   function all() { drawRules(); drawScen(); const S = sum(SC); drawKp(S); drawEmp(S); drawBr(S); drawCmp(); }
 
