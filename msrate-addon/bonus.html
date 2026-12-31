@@ -154,7 +154,7 @@
   const vis = () => { EMPS = ALL.filter((e) => !(DATA[e.id] && DATA[e.id].hid)); };
   let SEL = new Set();
   const brName = (id) => { const b = BR.find((x) => String(x.id) === String(id)); return b ? b.name : id || '—'; };
-  const QUICK = [['m', 0.5, T('½ month', 'نص شهر')], ['m', 1, T('1 month', 'شهر')], ['m', 1.5, T('1½ months', 'شهر ونص')], ['m', 2, T('2 months', 'شهرين')], ['m', 3, T('3 months', '3 شهور')]];
+  const QUICK = [['m', 0.25, T('¼ month', 'ربع شهر')], ['m', 0.5, T('½ month', 'نص شهر')], ['m', 1, T('1 month', 'شهر')], ['m', 1.5, T('1½ months', 'شهر ونص')], ['m', 2, T('2 months', 'شهرين')], ['m', 3, T('3 months', '3 شهور')]];
   const rTxt = (s) => aTxt(s.def) + (s.plus ? ` + ${fx(s.plus, 3)} KD` : '');
   const aTxt = (a) => { if (!a) return ''; if (a.t === 'amt') return `${fx(a.v, 3)} KD`; if (a.t === 'pct') return `${a.v}%`; const q = QUICK.find((x) => x[1] === a.v); return q ? q[2] : `${a.v} ${T('months', 'شهور')}`; };
   const blank = (n) => ({ id: '', name: n || T('Scenario', 'سيناريو') + ' ' + 'ABCDEFGHIJ'[SCEN.length % 10], note: '', base: 'basic', def: { t: 'm', v: 1 }, br: {}, cut: today().slice(0, 4) + '-12-31', minM: 6, plus: 0, pro: false, rnd: 0, cap: 0, ov: {} });
@@ -191,7 +191,7 @@
   const awardSel = (id, a, auto) => `<span class="aw" id="${id}">${auto ? `<select class="inp sm at"><option value="">${T('Rules', 'القواعد')}</option>` : '<select class="inp sm at">'}
       ${QUICK.map((q) => `<option value="m:${q[1]}"${a && a.t === 'm' && a.v === q[1] ? ' selected' : ''}>${q[2]}</option>`).join('')}
       <option value="m:x"${a && a.t === 'm' && !QUICK.some((q) => q[1] === a.v) ? ' selected' : ''}>${T('Other months…', 'شهور ثانية…')}</option><option value="amt"${a && a.t === 'amt' ? ' selected' : ''}>${T('Amount (KD)', 'مبلغ (د.ك)')}</option><option value="pct"${a && a.t === 'pct' ? ' selected' : ''}>${T('% of salary', '% من الراتب')}</option></select>
-      <input class="inp sm av" type="number" min="0" step="0.5" value="${a ? a.v : ''}" ${a && (a.t !== 'm' || !QUICK.some((q) => q[1] === a.v)) ? '' : 'hidden'}></span>`;
+      <input class="inp sm av" type="number" min="0" step="0.25" value="${a ? a.v : ''}" ${a && (a.t !== 'm' || !QUICK.some((q) => q[1] === a.v)) ? '' : 'hidden'}></span>`;
   const readAward = (el) => { const s = el.querySelector('.at').value, iv = el.querySelector('.av'); if (!s) return null; if (s.startsWith('m:') && s !== 'm:x') return { t: 'm', v: +s.slice(2) };
     const t = s === 'm:x' ? 'm' : s; return { t, v: Math.max(0, +iv.value || 0) }; };
   const wireAward = (el, cb) => { const s = el.querySelector('.at'), iv = el.querySelector('.av');
