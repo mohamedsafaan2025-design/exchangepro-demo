@@ -108,6 +108,16 @@
   .k.kt{background:linear-gradient(135deg,#0c1d55,#2f5bd3)!important;border:0;color:#fff} .k.kt h4{color:#bcd0ff!important} .k.kt b{font-size:24px!important} .k.kt span{color:#d6e2ff!important} .k.kt small{color:#bcd0ff}
   .pb{height:6px;border-radius:6px;background:#fee2e2;overflow:hidden;margin:2px 0} .pb i{display:block;height:100%;background:#16a34a;border-radius:6px} .k.kw{border-color:#fdba74;background:#fff7ed!important}
   #cmp,#brs{overflow-x:auto} #cmp p.note,#brs p.note{white-space:normal} @media (max-width:700px){.rtop #rName{width:100%} .rtop .lb{flex:1 1 100%}}
+  .imgp{max-height:62vh;overflow:auto;border:1px solid #e3e9f6;border-radius:12px;background:#0c1d55} .imgp img{width:100%;display:block}
+  /* compact scenario box */
+  #rules h2{margin-bottom:6px} .rtop{margin:0 0 8px;gap:10px} .rtop .lb{flex-direction:row!important;align-items:center!important;gap:6px!important;font-size:12px;white-space:nowrap} .rtop #rName{width:170px} .rtop .inp{height:28px!important}
+  .steps{gap:8px} .st{padding:7px 10px 9px;gap:6px;border-radius:12px} .st h3{font-size:12.5px} .st h3 i{width:18px;height:18px;font-size:10.5px}
+  .bf{flex-direction:row!important;align-items:center;gap:8px;flex-wrap:wrap} .bf .fh{min-width:92px;font-size:11px} .bf.two .lb{flex:1 1 90px;font-size:11px} .bf.two .inp{height:28px!important}
+  .st .seg button{padding:4px 10px;font-size:12px} .st .qk .btn.s{padding:3px 9px;font-size:11.5px} .tg{padding:5px 8px} .tg small{font-size:10.5px} .st .hint{display:none}
+  .rsum{margin:8px 0 0;padding:6px 10px;font-size:12.5px} #rules details.brd{margin-top:8px}
+  .k{padding:7px 10px!important;gap:1px} .k b{font-size:18px!important} .k.kt b{font-size:21px!important} .k h4{font-size:11px!important} .pb{height:5px}
+  @media (max-width:700px){.rtop .lb{flex:1 1 100%;flex-wrap:wrap} .rtop .grow .inp{flex:1}}
+  .rtop .grow{flex:1 1 300px!important} .rtop .grow .inp{flex:1;min-width:0}
 </style>
 </head>
 <body>
@@ -225,7 +235,7 @@
     $('rRnd').onchange = (e) => { SC.rnd = +e.target.value; ch(); };
     $('rCap').oninput = (e) => { SC.cap = Math.max(0, +e.target.value || 0); ch(); };
     BR.forEach((b) => wireAward($('br_' + b.id), (a) => { if (a) SC.br[b.id] = a; else delete SC.br[b.id]; ch(); }));
-    $('save').onclick = save;
+    $('save').onclick = save; drawSum();
   }
   function drawSum() { const el = $('rSum'); if (!el) return; const s = SC, base = s.base === 'sal' ? T('full salary', 'الراتب الكامل') : T('basic salary', 'الراتب الأساسي'), nb = Object.keys(s.br).length;
     el.innerHTML = `📌 ${T('Every eligible employee gets', 'كل موظف مستحق ياخذ')} <b>${esc(aTxt(s.def))}</b>${s.def.t === 'm' ? ` ${T('of', 'من')} ${base}` : ''}${s.plus ? ` <b>+ ${fx(s.plus, 3)} KD</b>` : ''}${s.minM ? ` · ${T('if they joined', 'لو صار له')} <b>${s.minM} ${T('months', 'شهور')}</b> ${T('by', 'لين')} ${fdl(s.cut)}` : ''}${s.pro ? ` · ${T('less than a year gets a part', 'أقل من سنة ياخذ جزء')}` : ''}${s.cap ? ` · ${T('max', 'بحد أعلى')} ${fx(s.cap, 3)} KD` : ''}${s.rnd ? ` · ${T('rounded to', 'مقرّب لأقرب')} ${s.rnd} KD` : ''}${nb ? ` · ${nb} ${T('branches different', 'فروع مختلفة')}` : ''}.`; }
@@ -355,8 +365,52 @@
     else s += '\n' + R.map((r) => line(r, ++i) + ` · ${brName(r.e.br)}`).join('\n') + '\n';
     s += `\n✅ ${T('Eligible', 'مستحق')}: ${S.el} · ❌ ${T('Not eligible', 'غير مستحق')}: ${S.no}\n💰 *${T('Total', 'المجموع')}: ${fx(S.tot, 3)} KD*\n📅 ${fdl(today())}`;
     modal(`<h3>💬 ${T('Share on WhatsApp', 'مشاركة على الواتساب')}</h3><p class="note">${T('The whole list of eligible employees of this scenario. You can edit the text before sending.', 'القائمة كاملة للموظفين المستحقين في هالسيناريو. تقدر تعدّل النص قبل الإرسال.')}</p><textarea class="inp wat" id="waT">${esc(s)}</textarea>
-      <div class="row" style="margin-top:8px"><button class="btn s" id="waC">📋 ${T('Copy', 'نسخ')}</button><span class="note" id="waN"></span></div>`, '💬 ' + T('Open WhatsApp', 'افتح الواتساب'), (m) => { window.open('https://wa.me/?text=' + encodeURIComponent(m.querySelector('#waT').value), '_blank'); });
+      <div class="row" style="margin-top:8px"><button class="btn s" id="waC">📋 ${T('Copy', 'نسخ')}</button><button class="btn s w" id="waI">🖼 ${T('As a picture', 'كصورة')}</button><span class="note" id="waN"></span></div>`, '💬 ' + T('Open WhatsApp', 'افتح الواتساب'), (m) => { window.open('https://wa.me/?text=' + encodeURIComponent(m.querySelector('#waT').value), '_blank'); });
+    $('waI').onclick = () => { document.querySelector('.mdl').remove(); shareImg(S, keys ? keys.map((k) => [k, by[k]]) : [[T('All branches', 'كل الفروع'), R]]); };
     $('waC').onclick = async () => { const v = $('waT').value; try { await navigator.clipboard.writeText(v); } catch (e) { $('waT').select(); document.execCommand('copy'); } $('waN').textContent = '✓ ' + T('Copied', 'انتسخ'); }; }
+  // 🖼 the list as one picture (branches in two columns), to send on WhatsApp
+  async function listImg(S, G) {
+    try { await document.fonts.load('800 20px Cairo'); await document.fonts.load('600 20px Cairo'); } catch (e) {}
+    const K = 2, W = 1500, PAD = 40, GAP = 26, CW = (W - PAD * 2 - GAP) / 2, RH = 33, BH = 50, F = 'Cairo, Tahoma, sans-serif';
+    const blocks = G.map(([name, L]) => ({ name, L, h: BH + L.length * RH + 18 })), col = [[], []], ch = [0, 0];
+    blocks.forEach((b) => { const i = G.length === 1 ? 0 : ch[0] <= ch[1] ? 0 : 1; col[i].push(b); ch[i] += b.h + GAP; });
+    const one = G.length === 1, colW = one ? W - PAD * 2 : CW, HEAD = 190, FOOT = 120, H = HEAD + Math.max(ch[0], ch[1]) + FOOT;
+    const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.direction = AR ? 'rtl' : 'ltr';
+    const rr = (X, Y, w, h, r, fill) => { x.beginPath(); x.roundRect(X, Y, w, h, r); x.fillStyle = fill; x.fill(); };
+    const txt = (s, X, Y, font, color, align) => { x.font = font; x.fillStyle = color; x.textAlign = align; x.fillText(s, X, Y); };
+    const fit = (s, font, max) => { x.font = font; if (x.measureText(s).width <= max) return s; while (s.length > 3 && x.measureText(s + '…').width > max) s = s.slice(0, -1); return s + '…'; };
+    const S0 = AR ? 'right' : 'left', E0 = AR ? 'left' : 'right', sx = (X, w) => (AR ? X + w : X), ex = (X, w) => (AR ? X : X + w);
+    let g = x.createLinearGradient(0, 0, W, 0); g.addColorStop(0, '#0c1d55'); g.addColorStop(1, '#2f5bd3'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+    rr(PAD - 14, HEAD - 22, W - PAD * 2 + 28, H - HEAD - FOOT + 34, 26, '#f4f7fd');
+    txt('🎁 ' + SC.name, sx(PAD, W - PAD * 2), 78, `900 44px ${F}`, '#fff', S0);
+    txt(`${rTxt(SC)} · ${SC.base === 'sal' ? T('full salary', 'الراتب الكامل') : T('basic salary', 'الراتب الأساسي')}${SC.minM ? ' · ' + T(`min ${SC.minM} months by `, `على الأقل ${SC.minM} شهور لين `) + fdl(SC.cut) : ''}`, sx(PAD, W - PAD * 2), 124, `700 24px ${F}`, '#c9d8ff', S0);
+    txt(fdl(today()), ex(PAD, W - PAD * 2), 78, `800 26px ${F}`, '#ffd54a', E0);
+    let n = 0; const order = one ? [col[0]] : col;
+    order.forEach((list, ci) => { let y = HEAD; const X = one ? PAD : (AR ? (ci === 0 ? PAD + CW + GAP : PAD) : (ci === 0 ? PAD : PAD + CW + GAP));
+      list.forEach((b) => { rr(X, y, colW, b.h, 18, '#fff'); x.strokeStyle = '#e3e9f6'; x.lineWidth = 2; x.stroke();
+        rr(X, y, colW, BH - 8, 18, '#0c1d55'); x.fillStyle = '#0c1d55'; x.fillRect(X, y + 20, colW, BH - 28);
+        const tot = b.L.reduce((a, r) => a + r.c.v, 0);
+        txt('🏢 ' + fit(b.name, `900 24px ${F}`, colW - 250), sx(X + 18, colW - 36), y + 31, `900 21px ${F}`, '#fff', S0);
+        txt(`${b.L.length} · ${fx(tot, 3)} KD`, ex(X + 18, colW - 36), y + 31, `800 19px ${F}`, '#ffd54a', E0);
+        b.L.forEach((r, i) => { const yy = y + BH + i * RH + 22; n++; if (i % 2) { x.fillStyle = '#f6f8fd'; x.fillRect(X + 2, yy - 23, colW - 4, RH); }
+          txt(String(n), sx(X + 16, colW - 32), yy, `700 16px ${F}`, '#94a3b8', S0);
+          txt(fit(r.e.name, `700 18px ${F}`, colW - 300), sx(X + 58, colW - 116), yy, `700 18px ${F}`, '#13234a', S0);
+          x.font = `700 18px ${F}`; const nw = Math.min(x.measureText(fit(r.e.name, `700 18px ${F}`, colW - 300)).width, colW - 300);
+          if (r.e.code) txt(r.e.code, AR ? X + colW - 58 - nw - 12 : X + 58 + nw + 12, yy, `600 15px ${F}`, '#94a3b8', S0);
+          txt(fx(r.c.v, 3), ex(X + 18, colW - 36), yy, `900 19px ${F}`, '#0c1d55', E0); });
+        y += b.h + GAP; }); });
+    const fy = H - FOOT + 30; rr(PAD, fy, W - PAD * 2, 70, 18, 'rgba(255,255,255,.12)');
+    txt(`✅ ${T('Eligible', 'مستحق')}: ${S.el}   ·   ❌ ${T('Not eligible', 'غير مستحق')}: ${S.no}`, sx(PAD + 24, W - PAD * 2 - 48), fy + 46, `800 26px ${F}`, '#fff', S0);
+    txt(`💰 ${T('Total', 'المجموع')}: ${fx(S.tot, 3)} KD`, ex(PAD + 24, W - PAD * 2 - 48), fy + 47, `900 32px ${F}`, '#ffd54a', E0);
+    return c; }
+  async function shareImg(S, G) { busy(T('Making the picture…', 'جاري تجهيز الصورة…')); let c; try { c = await listImg(S, G); } catch (e) { busy(''); return alert(e.message); } busy('');
+    const blob = await new Promise((ok) => c.toBlob(ok, 'image/png')), name = (SC.name || 'bonus').replace(/[^\w\u0600-\u06ff -]+/g, '') + '.png', file = new File([blob], name, { type: 'image/png' }), url = URL.createObjectURL(blob);
+    const canShare = navigator.canShare && navigator.canShare({ files: [file] });
+    modal(`<h3>🖼 ${T('Picture for WhatsApp', 'صورة للواتساب')}</h3><div class="imgp"><img src="${url}" alt=""></div><div class="row" style="margin-top:8px">${canShare ? `<button class="btn s w" id="imS">📤 ${T('Share', 'مشاركة')}</button>` : ''}<button class="btn s" id="imD">⬇ ${T('Download', 'تحميل')}</button><button class="btn s" id="imC">📋 ${T('Copy picture', 'نسخ الصورة')}</button><span class="note" id="imN"></span></div>
+      <p class="note">${canShare ? T('Share → pick WhatsApp.', 'مشاركة ← اختر الواتساب.') : T('Copy the picture and paste it in the WhatsApp chat (Ctrl+V), or download it and attach it.', 'انسخ الصورة والصقها في محادثة الواتساب (Ctrl+V)، أو حمّلها وأرفقها.')}</p>`, '💬 ' + T('Open WhatsApp', 'افتح الواتساب'), () => { window.open('https://web.whatsapp.com/', '_blank'); });
+    if ($('imS')) $('imS').onclick = async () => { try { await navigator.share({ files: [file], title: SC.name }); } catch (e) {} };
+    $('imD').onclick = () => { const a = document.createElement('a'); a.href = url; a.download = name; a.click(); };
+    $('imC').onclick = async () => { try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); $('imN').textContent = '✓ ' + T('Copied — paste it in WhatsApp', 'انتسخت — الصقها في الواتساب'); } catch (e) { $('imN').textContent = T('Copy is blocked here, use Download', 'النسخ مو متاح هنا، استخدم تحميل'); } }; }
   function template() { const H = (a) => a.map((v) => ({ v, s: 1 }));
     book(T('Bonus salary data', 'بيانات الرواتب للبونص'), [{ n: 'Salaries', rows: [H(['ID', 'Employee name', 'Civil ID', 'Branch', 'Salary (KD)', 'Basic Salary (KD)', 'Joining Date']), ...EMPS.map((e) => { const d = DATA[e.id] || {};
       return [{ v: e.code }, { v: e.name }, { v: d.civ || '' }, { v: brName(e.br) }, d.sal ? { v: d.sal, s: 2 } : { v: '' }, d.basic ? { v: d.basic, s: 2 } : { v: '' }, d.join ? { v: Date.parse(d.join + 'T00:00:00Z') / 864e5 + 25569, s: 5 } : { v: '' }]; })], o: { freeze: true, filter: true } }]); }
