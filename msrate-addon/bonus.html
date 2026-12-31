@@ -90,6 +90,8 @@
   .mbox h3{margin:0 0 10px;font-size:16px} .mg{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px} .mg label{display:flex;flex-direction:column;gap:3px;font-size:12px;font-weight:800} .mg input:disabled,.mg select:disabled{background:#f1f5f9;color:#64748b}
   .ml{display:flex;flex-direction:column;gap:6px;max-height:50vh;overflow:auto} .ml label{font-weight:700;font-size:13px;display:flex;gap:6px;align-items:center} .mft{margin-top:14px} @media (max-width:520px){.mg{grid-template-columns:1fr}}
   .btn.w{background:#25d366;color:#fff} textarea.wat{width:100%;height:46vh!important;padding:10px;font:600 13px/1.6 Cairo,Tahoma,sans-serif;resize:vertical;white-space:pre-wrap} #fs{max-width:170px}
+  #emp .wrap thead,#brs .wrap thead,#cmp .wrap thead{position:sticky;top:0;z-index:3} #emp .wrap thead th,#brs .wrap thead th,#cmp .wrap thead th{background:#0c1d55;color:#fff} #emp .wrap{max-height:calc(100vh - 150px)}
+  td.tsum{padding-inline-end:10px!important;direction:ltr;text-align:right}
 </style>
 </head>
 <body>
@@ -226,7 +228,7 @@
         <td><input class="cell dt" data-f="join" value="${fd(d.join)}" placeholder="DD/MM/YY"></td><td class="mu">${svcTxt(r.c.m)}</td><td>${elSel(r)}${r.c.why && !r.c.el ? `<small class="why">${esc(r.c.why)}</small>` : ''}</td>
         <td>${awardSel('aw_' + r.e.id, r.c.own ? r.c.a : null, true)}</td><td class="n"><b class="${r.c.el ? '' : 'mu'}">${r.c.el ? fx(r.c.v, 3) : '—'}</b>${r.c.el && r.c.noSal ? `<small class="why or">${T('no salary', 'ما فيه راتب')}</small>` : ''}</td>
         <td><input class="cell nt" data-f="note" value="${esc(r.c.note)}" maxlength="120"></td><td class="ac"><button class="ib ed" title="${T('Edit', 'تعديل')}">✏️</button><button class="ib dl" title="${T('Delete', 'حذف')}">🗑</button></td></tr>`; }).join('')}</tbody>
-      <tfoot><tr><td></td><td></td><td colspan="10"><b>${T('Total', 'المجموع')}</b></td><td class="n"><b>${fx(rows.reduce((s, r) => s + (r.c.el ? r.c.v : 0), 0), 3)}</b></td><td></td><td></td></tr></tfoot></table></div>
+      <tfoot><tr><td></td><td></td><td colspan="4"><b>${T('Total', 'المجموع')}</b> <small class="mu">· ${rows.length} ${T('employees', 'موظف')}</small></td><td class="n tsum"><b>${fx(rows.reduce((s, r) => s + (+(DATA[r.e.id] || {}).sal || 0), 0), 3)}</b></td><td class="n tsum"><b>${fx(rows.reduce((s, r) => s + (+(DATA[r.e.id] || {}).basic || 0), 0), 3)}</b></td><td colspan="4"></td><td class="n"><b>${fx(rows.reduce((s, r) => s + (r.c.el ? r.c.v : 0), 0), 3)}</b></td><td></td><td></td></tr></tfoot></table></div>
       <p class="note">${T('Salary, basic salary and joining date are saved for every scenario as you type. Eligible?, the bonus and the note belong to this scenario only.', 'الراتب والأساسي وتاريخ التعيين ينحفظون لكل السيناريوهات وانت تكتب. «يستحق؟» والبونص والملاحظة تخص هالسيناريو بس.')}</p>`;
     $('fq').oninput = (e) => { F.q = e.target.value; const p = e.target.selectionStart; drawEmp(sum(SC)); $('fq').focus(); $('fq').setSelectionRange(p, p); };
     $('fb').onchange = (e) => { F.br = e.target.value; drawEmp(sum(SC)); };
