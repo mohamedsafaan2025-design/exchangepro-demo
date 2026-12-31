@@ -259,7 +259,7 @@
       const byCode = {}, byName = {}; EMPS.forEach((e) => { if (e.code) byCode[nm(e.code)] = e; byName[nm(e.name)] = e; });
       const num = (s) => +String(s || '').replace(/[^\d.]/g, ''), brOf = (s) => { const b = BR.find((x) => nm(x.name) === nm(s)) || BR.find((x) => nm(x.name).replace(/ /g, '') === nm(s).replace(/ /g, '')); return b ? b.id : String(s || '').trim(); };
       const val = (r, o) => { if (cSal >= 0 && r[cSal]) o.sal = num(r[cSal]); if (cBasic >= 0 && r[cBasic]) o.basic = num(r[cBasic]); if (cJoin >= 0 && pd(r[cJoin])) o.join = pd(r[cJoin]); if (cCiv >= 0 && r[cCiv]) o.civ = String(r[cCiv]).replace(/\D/g, ''); return o; };
-      const out = [], miss = []; for (const r of rows.slice(hi + 1)) { if (!r.some(Boolean)) continue; const e = (cId >= 0 && r[cId] && byCode[nm(r[cId])]) || (cName >= 0 && byName[nm(r[cName])]);
+      const out = [], miss = []; for (const r of rows.slice(hi + 1)) { if (!r.some(Boolean)) continue; if (cName >= 0 && /^\s*(grand\s*)?(total|sum|المجموع|الإجمالي|الاجمالي|مجموع)\b/i.test(r[cName] || '') && (cId < 0 || !r[cId])) continue; const e = (cId >= 0 && r[cId] && byCode[nm(r[cId])]) || (cName >= 0 && byName[nm(r[cName])]);
         if (!e) { if (cName >= 0 && r[cName]) miss.push(val(r, { code: cId >= 0 ? r[cId] : '', name: r[cName], br: cBr >= 0 ? brOf(r[cBr]) : '' })); continue; } out.push(val(r, { id: e.id })); }
       if (!out.length && !miss.length) throw new Error(T('No employee in the file matched the staff list.', 'ولا موظف في الملف طابق قائمة الموظفين.'));
       busy(T('Saving…', 'جاري الحفظ…')); if (out.length) { const j = await api({ act: 'emp', rows: out }); DATA = j.data; } busy(''); all();
