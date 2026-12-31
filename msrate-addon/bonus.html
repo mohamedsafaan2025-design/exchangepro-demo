@@ -59,7 +59,7 @@
   .inp.sm{height:30px;font-size:12.5px;padding:0 6px} .aw .av{width:74px} input.dt{width:120px} .inp.bad,.cell.bad{border-color:#dc2626!important;background:#fef2f2}
   .chip.sc{border:0;cursor:pointer;font:inherit;font-size:13px;font-weight:800} .chip.sc small{color:#64748b} .chip.on{background:#0c1d55;color:#fff} .chip.on small{color:#c7d2fe}
   .cell{width:96px;height:28px;border:1px solid transparent;border-radius:7px;padding:0 6px;font:700 12.5px Cairo,Tahoma,sans-serif;color:#13234a;background:#f8faff} .cell:hover,.cell:focus{border-color:#b9c7e6;background:#fff;outline:0}
-  .cell.n{text-align:right;direction:ltr} .cell.dt{width:86px;direction:ltr} .cell.nt{width:130px} td{overflow:visible} .wrap{max-height:640px}
+  .cell.n{text-align:right;direction:ltr} .cell.dt{width:86px;direction:ltr} .cell.nt{width:130px} .cell.cv{width:112px;direction:ltr;letter-spacing:.3px} .chip.xs{font-size:10.5px;padding:1px 7px} .x.rmx{font-size:12px;padding:0 4px} td{overflow:visible} .wrap{max-height:640px}
   tr.off td{background:#fafbfd;color:#94a3b8} tr.off td b{color:#94a3b8} select.el{font-weight:800} select.el.g{color:#166534;background:#f0fdf4} select.el.r{color:#b91c1c;background:#fef2f2}
   small.why{display:block;font-size:11px;color:#94a3b8;font-weight:700} small.why.or{color:#c2410c} tfoot td{border-top:2px solid #0c1d55;background:#f8faff;position:sticky;bottom:0}
   .brd{margin-top:12px;background:#f8faff;border:1px solid #e6ebf5;border-radius:12px;padding:8px 12px} .brd summary{cursor:pointer;font-weight:900;font-size:13.5px} table.mini{margin-top:8px;max-width:560px} table.mini td{border:0;padding:4px 6px}
@@ -99,6 +99,7 @@
   const nm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9\u0600-\u06ff]+/g, ' ').trim();
 
   let EMPS = [], BR = [], DATA = {}, SCEN = [], SC = null, DIRTY = false, F = { br: '', q: '', el: '' };
+  const allBr = (S) => [...BR, ...Object.keys(S.by).filter((k) => !BR.some((b) => String(b.id) === k)).map((k) => ({ id: k, name: k || '—' }))];
   const brName = (id) => { const b = BR.find((x) => String(x.id) === String(id)); return b ? b.name : id || '—'; };
   const QUICK = [['m', 0.5, T('½ month', 'نص شهر')], ['m', 1, T('1 month', 'شهر')], ['m', 1.5, T('1½ months', 'شهر ونص')], ['m', 2, T('2 months', 'شهرين')], ['m', 3, T('3 months', '3 شهور')]];
   const aTxt = (a) => { if (!a) return ''; if (a.t === 'amt') return `${fx(a.v, 3)} KD`; if (a.t === 'pct') return `${a.v}%`; const q = QUICK.find((x) => x[1] === a.v); return q ? q[2] : `${a.v} ${T('months', 'شهور')}`; };
@@ -182,17 +183,17 @@
     const rows = S.R.filter((r) => (!F.br || String(r.e.br) === F.br) && (!F.q || nm(r.e.name + ' ' + r.e.code).includes(nm(F.q))) && (!F.el || (F.el === 'y' ? r.c.el : !r.c.el)));
     const elSel = (r) => `<select class="inp sm el ${r.c.el ? 'g' : 'r'}" data-id="${r.e.id}"><option value=""${r.c.ovEl == null ? ' selected' : ''}>${r.c.auto ? '✓ ' + T('Eligible (auto)', 'مستحق (تلقائي)') : '✕ ' + T('Not eligible (auto)', 'غير مستحق (تلقائي)')}</option><option value="1"${r.c.ovEl === 1 ? ' selected' : ''}>✓ ${T('Eligible', 'مستحق')}</option><option value="0"${r.c.ovEl === 0 ? ' selected' : ''}>✕ ${T('Not eligible', 'غير مستحق')}</option></select>`;
     $('emp').innerHTML = `<h2>👥 ${T('Employees', 'الموظفين')} <span class="chip">${rows.length}</span><span class="sp"></span>
-        <button class="btn s" id="imp">📥 ${T('Import salaries (Excel)', 'استيراد الرواتب (Excel)')}</button><button class="btn s" id="tpl">📄 ${T('Template', 'نموذج')}</button><button class="btn s p" id="xl">📊 Excel</button><button class="btn s" id="pr">🖨 ${T('Report', 'تقرير')}</button></h2>
+        <button class="btn s" id="add">＋ ${T('Add employee', 'أضف موظف')}</button><button class="btn s" id="imp">📥 ${T('Import salaries (Excel)', 'استيراد الرواتب (Excel)')}</button><button class="btn s" id="tpl">📄 ${T('Template', 'نموذج')}</button><button class="btn s p" id="xl">📊 Excel</button><button class="btn s" id="pr">🖨 ${T('Report', 'تقرير')}</button></h2>
       <div class="fl"><input class="inp sm" id="fq" placeholder="🔍 ${T('Name or ID', 'الاسم أو الرقم')}" value="${esc(F.q)}">
         <select class="inp sm" id="fb"><option value="">${T('All branches', 'كل الفروع')}</option>${BR.map((b) => `<option value="${esc(b.id)}"${F.br === String(b.id) ? ' selected' : ''}>${esc(b.name)}</option>`).join('')}</select>
         <span class="seg" id="fe">${[['', T('All', 'الكل')], ['y', T('Eligible', 'مستحق')], ['n', T('Not eligible', 'غير مستحق')]].map(([v, t]) => `<button data-v="${v}" class="${F.el === v ? 'on' : ''}">${t}</button>`).join('')}</span><span class="sp"></span><span class="note" id="svd"></span></div>
-      <div class="wrap"><table><thead><tr><th>#</th><th>${T('Employee name', 'اسم الموظف')}</th><th>ID</th><th>${T('Branch', 'الفرع')}</th><th class="n">${T('Salary (KD)', 'الراتب (د.ك)')}</th><th class="n">Basic Salary (KD)</th><th>${T('Joining Date', 'تاريخ التعيين')}</th><th>${T('Service', 'الخدمة')}</th><th>${T('Eligible?', 'يستحق؟')}</th><th>${T('Bonus', 'البونص')}</th><th class="n">${T('Bonus (KD)', 'البونص (د.ك)')}</th><th>${T('Note', 'ملاحظة')}</th></tr></thead>
-      <tbody>${rows.map((r, i) => { const d = DATA[r.e.id] || {}; return `<tr class="${r.c.el ? '' : 'off'}" data-id="${r.e.id}"><td class="mu">${i + 1}</td><td><b>${esc(r.e.name)}</b>${r.e.job ? `<small class="mu"> · ${esc(r.e.job)}</small>` : ''}</td><td>${esc(r.e.code)}</td><td>${esc(brName(r.e.br))}</td>
+      <div class="wrap"><table><thead><tr><th>#</th><th>${T('Employee name', 'اسم الموظف')}</th><th>ID</th><th>${T('Civil ID', 'الرقم المدني')}</th><th>${T('Branch', 'الفرع')}</th><th class="n">${T('Salary (KD)', 'الراتب (د.ك)')}</th><th class="n">Basic Salary (KD)</th><th>${T('Joining Date', 'تاريخ التعيين')}</th><th>${T('Service', 'الخدمة')}</th><th>${T('Eligible?', 'يستحق؟')}</th><th>${T('Bonus', 'البونص')}</th><th class="n">${T('Bonus (KD)', 'البونص (د.ك)')}</th><th>${T('Note', 'ملاحظة')}</th></tr></thead>
+      <tbody>${rows.map((r, i) => { const d = DATA[r.e.id] || {}; return `<tr class="${r.c.el ? '' : 'off'}" data-id="${r.e.id}"><td class="mu">${i + 1}</td><td><b>${esc(r.e.name)}</b>${r.e.job ? `<small class="mu"> · ${esc(r.e.job)}</small>` : ''}${r.e.x ? ` <span class="chip co xs" title="${T('Not in the staff list: only on this page', 'مو في قائمة الموظفين: بس في هالصفحة')}">${T('extra', 'إضافي')}</span><button class="x rmx" title="${T('Remove', 'حذف')}">✕</button>` : ''}</td><td>${esc(r.e.code)}</td><td><input class="cell cv" data-f="civ" value="${esc(d.civ || '')}" maxlength="12" inputmode="numeric" placeholder="—"></td><td>${esc(brName(r.e.br))}</td>
         <td class="n"><input class="cell n" data-f="sal" type="number" min="0" step="0.001" value="${d.sal || ''}" placeholder="—"></td><td class="n"><input class="cell n" data-f="basic" type="number" min="0" step="0.001" value="${d.basic || ''}" placeholder="—"></td>
         <td><input class="cell dt" data-f="join" value="${fd(d.join)}" placeholder="DD/MM/YY"></td><td class="mu">${svcTxt(r.c.m)}</td><td>${elSel(r)}${r.c.why && !r.c.el ? `<small class="why">${esc(r.c.why)}</small>` : ''}</td>
         <td>${awardSel('aw_' + r.e.id, r.c.own ? r.c.a : null, true)}</td><td class="n"><b class="${r.c.el ? '' : 'mu'}">${r.c.el ? fx(r.c.v, 3) : '—'}</b>${r.c.el && r.c.noSal ? `<small class="why or">${T('no salary', 'ما فيه راتب')}</small>` : ''}</td>
         <td><input class="cell nt" data-f="note" value="${esc(r.c.note)}" maxlength="120"></td></tr>`; }).join('')}</tbody>
-      <tfoot><tr><td></td><td colspan="9"><b>${T('Total', 'المجموع')}</b></td><td class="n"><b>${fx(rows.reduce((s, r) => s + (r.c.el ? r.c.v : 0), 0), 3)}</b></td><td></td></tr></tfoot></table></div>
+      <tfoot><tr><td></td><td colspan="10"><b>${T('Total', 'المجموع')}</b></td><td class="n"><b>${fx(rows.reduce((s, r) => s + (r.c.el ? r.c.v : 0), 0), 3)}</b></td><td></td></tr></tfoot></table></div>
       <p class="note">${T('Salary, basic salary and joining date are saved for every scenario as you type. Eligible?, the bonus and the note belong to this scenario only.', 'الراتب والأساسي وتاريخ التعيين ينحفظون لكل السيناريوهات وانت تكتب. «يستحق؟» والبونص والملاحظة تخص هالسيناريو بس.')}</p>`;
     $('fq').oninput = (e) => { F.q = e.target.value; const p = e.target.selectionStart; drawEmp(sum(SC)); $('fq').focus(); $('fq').setSelectionRange(p, p); };
     $('fb').onchange = (e) => { F.br = e.target.value; drawEmp(sum(SC)); };
@@ -203,9 +204,13 @@
     $('emp').querySelectorAll('.cell').forEach((inp) => {
       const id = inp.closest('tr').dataset.id, f = inp.dataset.f;
       if (f === 'note') { inp.oninput = () => { const o = ovOf(id); if (inp.value.trim()) o.note = inp.value; else delete o.note; clean(id); DIRTY = true; drawRulesFlag(); }; return; }
-      inp.onchange = () => { let v; if (f === 'join') { v = pd(inp.value); if (inp.value && !v) { inp.classList.add('bad'); return; } inp.classList.remove('bad'); inp.value = fd(v); } else v = Math.max(0, +inp.value || 0);
+      inp.onchange = () => { let v; if (f === 'civ') { v = inp.value.replace(/\D/g, ''); inp.value = v; inp.classList.toggle('bad', !!v && v.length !== 12); } else if (f === 'join') { v = pd(inp.value); if (inp.value && !v) { inp.classList.add('bad'); return; } inp.classList.remove('bad'); inp.value = fd(v); } else v = Math.max(0, +inp.value || 0);
         DATA[id] = { ...(DATA[id] || {}), [f]: v }; queue(id, f, v); calcAll(); };
     });
+    $('emp').querySelectorAll('.rmx').forEach((b) => b.onclick = async () => { const id = b.closest('tr').dataset.id, e = EMPS.find((x) => x.id === id); if (!confirm(T('Remove ', 'تحذف ') + e.name + T(' from the bonus page?', ' من صفحة البونص؟'))) return;
+      const j = await api({ act: 'rmx', id }); DATA = j.data; EMPS = EMPS.filter((x) => x.id !== id); all(); });
+    $('add').onclick = () => { const name = prompt(T('Employee name', 'اسم الموظف')); if (!name || !name.trim()) return; const code = prompt('ID', '') || ''; const bl = BR.map((b, i) => `${i + 1}. ${b.name}`).join('\n'); const bi = prompt(T('Branch number:', 'رقم الفرع:') + '\n' + bl, '1'); const b = BR[(+bi || 0) - 1];
+      addX([{ code: code.trim(), name: name.trim(), br: b ? b.id : '' }]); };
     $('imp').onclick = () => $('fi').click(); $('tpl').onclick = template; $('xl').onclick = excel; $('pr').onclick = report;
   }
   const drawRulesFlag = () => { const h = $('rules').querySelector('h2 .chip'); if (h && DIRTY) { h.className = 'chip co'; h.textContent = '● ' + T('Not saved', 'مو محفوظ'); } };
@@ -216,7 +221,7 @@
   async function flush() { const rows = Object.values(Q); Q = {}; if (!rows.length) return; try { await api({ act: 'emp', rows }); $('svd').textContent = '✓ ' + T('Saved', 'انحفظ'); } catch (e) { $('svd').textContent = '⚠ ' + e.message; } }
 
   function drawBr(S) {
-    const L = BR.map((b) => { const x = S.by[b.id] || { n: 0, el: 0, v: 0 }; return { nm: b.name, st: x.n, el: x.el, v: x.v }; }).filter((x) => x.st), mx = Math.max(1, ...L.map((x) => x.v));
+    const L = allBr(S).map((b) => { const x = S.by[b.id] || { n: 0, el: 0, v: 0 }; return { nm: b.name, st: x.n, el: x.el, v: x.v }; }).filter((x) => x.st), mx = Math.max(1, ...L.map((x) => x.v));
     $('brs').innerHTML = `<h2>🏢 ${T('By branch', 'حسب الفرع')}</h2><table><thead><tr><th>${T('Branch', 'الفرع')}</th><th class="n">${T('Staff', 'الموظفين')}</th><th class="n">${T('Eligible', 'مستحق')}</th><th>${T('Bonus (KD)', 'البونص (د.ك)')}</th></tr></thead><tbody>
       ${L.sort((a, b) => b.v - a.v).map((x) => `<tr><td><b>${esc(x.nm)}</b></td><td class="n">${x.st}</td><td class="n">${x.el}</td><td><span class="bar"><i style="width:${Math.round(x.v / mx * 120)}px"></i><b>${fx(x.v, 3)}</b></span></td></tr>`).join('')}</tbody></table>`; }
 
@@ -234,28 +239,33 @@
   $('fi').onchange = async () => { const f = $('fi').files[0]; $('fi').value = ''; if (!f) return; busy(T('Reading ', 'جاري قراءة ') + f.name + '…');
     try { const rows = /\.xlsx$/i.test(f.name) ? await xlsxTable(f) : await csvTable(f); let hi = rows.findIndex((r) => r.some((c) => /name|اسم/i.test(c)) && r.some((c) => /sal|راتب/i.test(c))); if (hi < 0) throw new Error(T('Could not find the header row (Name, Salary…)', 'ما لقيت سطر العناوين (الاسم، الراتب…)'));
       const H = rows[hi].map((c) => c.toLowerCase()), col = (re, not) => H.findIndex((h) => re.test(h) && !(not && not.test(h)));
-      const cId = col(/^(id|emp.*id|code|staff.*id|employee.*(no|number|code)|رقم|الرقم)/), cName = col(/name|اسم/), cBasic = col(/basic|أساسي|اساسي/), cSal = col(/sal|راتب/, /basic|أساسي|اساسي/), cJoin = col(/join|hir|start|تعيين|التحاق|مباشرة/);
+      const cCiv = col(/civil|مدني/), cBr = col(/branch|فرع/), cId = H.findIndex((h, i) => i !== cCiv && /^(id|emp.*id|code|staff.*id|employee.*(no|number|code)|رقم الموظف|الرقم)$|^id\b/.test(h.trim())), cName = col(/name|اسم/), cBasic = col(/basic|أساسي|اساسي/), cSal = col(/sal|راتب/, /basic|أساسي|اساسي/), cJoin = col(/join|hir|start|تعيين|التحاق|مباشرة/);
       const byCode = {}, byName = {}; EMPS.forEach((e) => { if (e.code) byCode[nm(e.code)] = e; byName[nm(e.name)] = e; });
-      const out = [], miss = []; for (const r of rows.slice(hi + 1)) { if (!r.some(Boolean)) continue; const e = (cId >= 0 && byCode[nm(r[cId])]) || (cName >= 0 && byName[nm(r[cName])]); if (!e) { miss.push(r[cName] || r[cId]); continue; }
-        const o = { id: e.id }, num = (s) => +String(s || '').replace(/[^\d.]/g, ''); if (cSal >= 0 && r[cSal]) o.sal = num(r[cSal]); if (cBasic >= 0 && r[cBasic]) o.basic = num(r[cBasic]); if (cJoin >= 0 && pd(r[cJoin])) o.join = pd(r[cJoin]); out.push(o); }
-      if (!out.length) throw new Error(T('No employee in the file matched the staff list.', 'ولا موظف في الملف طابق قائمة الموظفين.'));
-      busy(T('Saving…', 'جاري الحفظ…')); const j = await api({ act: 'emp', rows: out }); DATA = j.data; all();
-      alert(T(`Imported ${out.length} employees.`, `انضاف ${out.length} موظف.`) + (miss.length ? '\n\n' + T('Not found in the staff list:', 'ما لقيتهم في قائمة الموظفين:') + '\n' + miss.slice(0, 25).join('\n') + (miss.length > 25 ? '\n…' : '') : ''));
+      const num = (s) => +String(s || '').replace(/[^\d.]/g, ''), brOf = (s) => { const b = BR.find((x) => nm(x.name) === nm(s)) || BR.find((x) => nm(x.name).replace(/ /g, '') === nm(s).replace(/ /g, '')); return b ? b.id : String(s || '').trim(); };
+      const val = (r, o) => { if (cSal >= 0 && r[cSal]) o.sal = num(r[cSal]); if (cBasic >= 0 && r[cBasic]) o.basic = num(r[cBasic]); if (cJoin >= 0 && pd(r[cJoin])) o.join = pd(r[cJoin]); if (cCiv >= 0 && r[cCiv]) o.civ = String(r[cCiv]).replace(/\D/g, ''); return o; };
+      const out = [], miss = []; for (const r of rows.slice(hi + 1)) { if (!r.some(Boolean)) continue; const e = (cId >= 0 && r[cId] && byCode[nm(r[cId])]) || (cName >= 0 && byName[nm(r[cName])]);
+        if (!e) { if (cName >= 0 && r[cName]) miss.push(val(r, { code: cId >= 0 ? r[cId] : '', name: r[cName], br: cBr >= 0 ? brOf(r[cBr]) : '' })); continue; } out.push(val(r, { id: e.id })); }
+      if (!out.length && !miss.length) throw new Error(T('No employee in the file matched the staff list.', 'ولا موظف في الملف طابق قائمة الموظفين.'));
+      busy(T('Saving…', 'جاري الحفظ…')); if (out.length) { const j = await api({ act: 'emp', rows: out }); DATA = j.data; } busy(''); all();
+      let msg = T(`Imported ${out.length} employees.`, `انضاف ${out.length} موظف.`);
+      if (miss.length && confirm(msg + '\n\n' + T(`${miss.length} are not in the staff list:`, `${miss.length} مو في قائمة الموظفين:`) + '\n' + miss.slice(0, 25).map((m) => `${m.code ? m.code + ' · ' : ''}${m.name}`).join('\n') + '\n\n' + T('Add them to the bonus page as extra employees?', 'تضيفهم لصفحة البونص كموظفين إضافيين؟'))) await addX(miss); else if (!miss.length) alert(msg);
     } catch (e) { alert(e.message); } busy(''); };
 
+  async function addX(rows) { busy(T('Saving…', 'جاري الحفظ…')); try { const j = await api({ act: 'add', rows }); DATA = j.data; const ids = new Set(EMPS.map((e) => e.id));
+      Object.entries(DATA).forEach(([k, v]) => { if (v && v.x && !ids.has(k)) EMPS.push({ id: k, code: v.code || '', name: v.name || '', br: v.br || '', job: '', x: 1 }); }); all(); } catch (e) { alert(e.message); } busy(''); }
   function template() { const H = (a) => a.map((v) => ({ v, s: 1 }));
-    book(T('Bonus salary data', 'بيانات الرواتب للبونص'), [{ n: 'Salaries', rows: [H(['ID', 'Employee name', 'Branch', 'Salary (KD)', 'Basic Salary (KD)', 'Joining Date']), ...EMPS.map((e) => { const d = DATA[e.id] || {};
-      return [{ v: e.code }, { v: e.name }, { v: brName(e.br) }, d.sal ? { v: d.sal, s: 2 } : { v: '' }, d.basic ? { v: d.basic, s: 2 } : { v: '' }, d.join ? { v: Date.parse(d.join + 'T00:00:00Z') / 864e5 + 25569, s: 5 } : { v: '' }]; })], o: { freeze: true, filter: true } }]); }
+    book(T('Bonus salary data', 'بيانات الرواتب للبونص'), [{ n: 'Salaries', rows: [H(['ID', 'Employee name', 'Civil ID', 'Branch', 'Salary (KD)', 'Basic Salary (KD)', 'Joining Date']), ...EMPS.map((e) => { const d = DATA[e.id] || {};
+      return [{ v: e.code }, { v: e.name }, { v: d.civ || '' }, { v: brName(e.br) }, d.sal ? { v: d.sal, s: 2 } : { v: '' }, d.basic ? { v: d.basic, s: 2 } : { v: '' }, d.join ? { v: Date.parse(d.join + 'T00:00:00Z') / 864e5 + 25569, s: 5 } : { v: '' }]; })], o: { freeze: true, filter: true } }]); }
 
   function excel() { const H = (a) => a.map((v) => ({ v, s: 1 })), N = (v) => ({ v: Math.round(v * 1000) / 1000, s: 2 }), I = (v) => ({ v, s: 3 }), X = (v) => ({ v: String(v == null ? '' : v) });
     const L = [...SCEN.map((s) => (SC.id === s.id ? SC : s)), ...(SC.id ? [] : [SC])];
-    const det = (sc) => { const S = sum(sc); return [H(['#', T('Employee name', 'اسم الموظف'), 'ID', T('Branch', 'الفرع'), T('Job', 'الوظيفة'), T('Salary (KD)', 'الراتب (د.ك)'), 'Basic Salary (KD)', T('Joining Date', 'تاريخ التعيين'), T('Service (months)', 'الخدمة (شهور)'), T('Eligible', 'مستحق'), T('Bonus', 'البونص'), T('Bonus (KD)', 'البونص (د.ك)'), T('Note', 'ملاحظة')]),
-      ...S.R.map((r, i) => { const d = DATA[r.e.id] || {}; return [I(i + 1), X(r.e.name), X(r.e.code), X(brName(r.e.br)), X(r.e.job), d.sal ? N(d.sal) : X(''), d.basic ? N(d.basic) : X(''), d.join ? { v: Date.parse(d.join + 'T00:00:00Z') / 864e5 + 25569, s: 5 } : X(''), r.c.m == null ? X('') : I(Math.max(0, r.c.m)),
+    const det = (sc) => { const S = sum(sc); return [H(['#', T('Employee name', 'اسم الموظف'), 'ID', T('Civil ID', 'الرقم المدني'), T('Branch', 'الفرع'), T('Job', 'الوظيفة'), T('Salary (KD)', 'الراتب (د.ك)'), 'Basic Salary (KD)', T('Joining Date', 'تاريخ التعيين'), T('Service (months)', 'الخدمة (شهور)'), T('Eligible', 'مستحق'), T('Bonus', 'البونص'), T('Bonus (KD)', 'البونص (د.ك)'), T('Note', 'ملاحظة')]),
+      ...S.R.map((r, i) => { const d = DATA[r.e.id] || {}; return [I(i + 1), X(r.e.name), X(r.e.code), X(d.civ), X(brName(r.e.br)), X(r.e.job), d.sal ? N(d.sal) : X(''), d.basic ? N(d.basic) : X(''), d.join ? { v: Date.parse(d.join + 'T00:00:00Z') / 864e5 + 25569, s: 5 } : X(''), r.c.m == null ? X('') : I(Math.max(0, r.c.m)),
         X(r.c.el ? T('Eligible', 'مستحق') : T('Not eligible', 'غير مستحق')), X(r.c.el ? aTxt(r.c.a) + (r.c.own ? '' : ` (${sc.base === 'sal' ? T('full', 'كامل') : T('basic', 'أساسي')})`) : r.c.why), r.c.el ? N(r.c.v) : X(''), X(r.c.note)]; }),
-      [X(''), { v: T('Total', 'المجموع'), s: 1 }, X(''), X(''), X(''), X(''), X(''), X(''), X(''), I(S.el), X(''), N(S.tot)]]; };
+      [X(''), { v: T('Total', 'المجموع'), s: 1 }, X(''), X(''), X(''), X(''), X(''), X(''), X(''), X(''), I(S.el), X(''), N(S.tot)]]; };
     const cmp = [[{ v: T('Bonus scenarios', 'سيناريوهات البونص'), s: 6 }], [X(T('Printed ', 'طُبع ') + fdl(today()))], [], H([T('Scenario', 'السيناريو'), T('Rule', 'القاعدة'), T('Based on', 'على'), T('Min. months', 'أقل شهور'), T('By date', 'لين تاريخ'), T('Eligible', 'مستحق'), T('Not eligible', 'غير مستحق'), T('Total (KD)', 'المجموع (د.ك)'), T('Average (KD)', 'المتوسط (د.ك)'), T('Note', 'ملاحظة')]),
       ...L.map((s) => { const S = sum(s); return [X(s.name), X(aTxt(s.def) + (s.pro ? ' · ' + T('pro-rata', 'بالنسبة') : '')), X(s.base === 'sal' ? T('Full salary', 'الراتب الكامل') : T('Basic salary', 'الراتب الأساسي')), I(s.minM), X(fdl(s.cut)), I(S.el), I(S.no), N(S.tot), N(S.avg), X(s.note)]; }), [],
-      H([T('Branch', 'الفرع'), ...L.map((s) => s.name)]), ...BR.map((b) => [X(b.name), ...L.map((s) => N((sum(s).by[b.id] || { v: 0 }).v))]), [{ v: T('Total', 'المجموع'), s: 1 }, ...L.map((s) => N(sum(s).tot))]];
+      H([T('Branch', 'الفرع'), ...L.map((s) => s.name)]), ...allBr(sum(SC)).map((b) => [X(b.name), ...L.map((s) => N((sum(s).by[b.id] || { v: 0 }).v))]), [{ v: T('Total', 'المجموع'), s: 1 }, ...L.map((s) => N(sum(s).tot))]];
     const used = {}; book(T('Bonus', 'البونص') + ' ' + fdl(today()).replace(/\//g, '-'), [{ n: T('Compare', 'المقارنة'), rows: cmp, o: { rtl: AR } }, ...L.map((s) => { let n = s.name.slice(0, 28) || 'Scenario'; while (used[n]) n += '_'; used[n] = 1; return { n, rows: det(s), o: { freeze: true, filter: true, rtl: AR } }; })]); }
 
   function report() { const S = sum(SC), css = [...document.querySelectorAll('style')].map((s) => s.textContent).join('\n'), w = window.open('', '_blank'); if (!w) return alert(T('Allow pop-ups to print', 'اسمح بالنوافذ المنبثقة للطباعة'));

@@ -1,5 +1,5 @@
 // 🎁 Team › Bonus: salary data per employee + bonus scenarios for management. Admins only (salaries are private).
-//    x:bonus:emp:<co> = { <empId>: { sal, basic, join } }   x:bonus:sc:<co> = [ scenario, ... ]   x:bonus:log:<co> = last changes
+//    x:bonus:emp:<co> = { <empId>: { sal, basic, join, civ } } + employees not in the staff list: { 'x<ID>': { x: 1, code, name, br, ... } }   x:bonus:sc:<co> = [ scenario, ... ]   x:bonus:log:<co> = last changes
 const P = (s, d) => { try { const v = JSON.parse(s); return v == null ? d : v; } catch (e) { return d; } };
 const S = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f]/g, '').trim().slice(0, n);
 const J = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
@@ -33,17 +33,25 @@ export async function bonusApi(req, env, me) {
       env.DB.prepare('SELECT id, code, name, br, job FROM stf_emp WHERE co=? AND act=1 ORDER BY ord, name').bind(co).all(),
       kvGet(env, `co:${co}:branches`), kvGet(env, kE), kvGet(env, kS)]);
     const branches = P(br, []).filter((b) => b && b.id).map((b) => ({ id: String(b.id), name: S(b.name, 80) }));
-    return J({ emps: emps.results.map((e) => ({ id: e.id, code: e.code || '', name: e.name || '', br: e.br || '', job: e.job || '' })), branches, data: P(data, {}), scen: P(sc, []) });
+    const D = P(data, {}), xs = Object.entries(D).filter(([k, v]) => v && v.x).map(([k, v]) => ({ id: k, code: v.code || '', name: v.name || '', br: v.br || '', job: '', x: 1 }));
+    return J({ emps: [...emps.results.map((e) => ({ id: e.id, code: e.code || '', name: e.name || '', br: e.br || '', job: e.job || '' })), ...xs], branches, data: D, scen: P(sc, []) });
   }
   const b = await req.json().catch(() => ({}));
   if (b.act === 'emp') {   // salary, basic salary, joining date: one or many rows (typed in or imported from Excel)
     const D = P(await kvGet(env, kE), {}), ok = new Set((await env.DB.prepare('SELECT id FROM stf_emp WHERE co=?').bind(co).all()).results.map((r) => String(r.id)));
     let n = 0; for (const r of (Array.isArray(b.rows) ? b.rows : []).slice(0, 2000)) {
-      const id = S(r && r.id, 40); if (!ok.has(id)) continue;
-      const cur = D[id] || {}; if ('sal' in r) cur.sal = money(r.sal); if ('basic' in r) cur.basic = money(r.basic); if ('join' in r) cur.join = DAY.test(r.join) ? r.join : '';
+      const id = S(r && r.id, 40); if (!ok.has(id) && !(D[id] && D[id].x)) continue;
+      const cur = D[id] || {}; if ('sal' in r) cur.sal = money(r.sal); if ('basic' in r) cur.basic = money(r.basic); if ('join' in r) cur.join = DAY.test(r.join) ? r.join : ''; if ('civ' in r) cur.civ = S(r.civ, 20).replace(/[^\d]/g, '');
       D[id] = cur; n++;
     }
     await kvSet(env, kE, JSON.stringify(D)); return J({ ok: true, n, data: D });
+  }
+  if (b.act === 'add' || b.act === 'rmx') {   // employees who are not in the staff list (new staff, vans…): only for the bonus
+    const D = P(await kvGet(env, kE), {});
+    if (b.act === 'rmx') { if (D[b.id] && D[b.id].x) delete D[b.id]; }
+    else for (const r of (Array.isArray(b.rows) ? b.rows : []).slice(0, 500)) { const code = S(r && r.code, 20), name = S(r && r.name, 100); if (!name) continue; const id = 'x' + (code.replace(/[^\w-]/g, '') || rid()).slice(0, 30);
+      D[id] = { ...(D[id] || {}), x: 1, code, name, br: S(r.br, 40), sal: money(r.sal), basic: money(r.basic), join: DAY.test(r.join) ? r.join : '', civ: S(r.civ, 20).replace(/[^\d]/g, '') }; }
+    await kvSet(env, kE, JSON.stringify(D)); return J({ ok: true, data: D });
   }
   const L = P(await kvGet(env, kS), []);
   if (b.act === 'save') {
