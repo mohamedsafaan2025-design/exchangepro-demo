@@ -75,6 +75,8 @@
   .kp{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-bottom:10px} .k{padding:7px 10px;border-radius:12px} .k h4{font-size:11px} .k b{font-size:19px}
   table{font-size:12.5px} th{padding:6px 5px;font-size:11px} td{padding:3px 5px} .cell{height:25px;font-size:12px} select.el,.aw .at{height:25px!important;font-size:11.5px!important} .aw .av{width:62px}
   .fl{padding:6px 8px;margin-bottom:8px} .chip{font-size:12px;padding:2px 9px} .note{font-size:11.5px}
+  .scw{display:inline-flex;gap:5px;align-items:center;flex-wrap:wrap;margin-inline-start:6px} select.scs{min-width:230px;max-width:340px;font-weight:800!important;background:#eef2fb;border-color:#c9d4ea}
+  @media (max-width:700px){select.scs{min-width:0;width:100%}.scw{width:100%;margin:6px 0 0} .rg .row,.rg .qk{flex-wrap:wrap!important} .qk .btn.s{white-space:nowrap}}
   #rPlus{width:90px} .rg{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:flex-end} .rg .lb{width:auto} .rg .wide{flex:1 1 260px} #rName{width:170px} .rg .row{flex-wrap:nowrap;gap:5px;font-size:12px} #rMin{width:56px} .rg input.dt{width:100px}
   .rg .qk{flex-wrap:nowrap} .aw .at{max-width:118px} #rCap{width:80px} .rg .ck{padding-bottom:4px;max-width:250px;font-size:11.5px} .hero .sub{display:none}
   select.el{min-width:150px} small.why{font-size:10.5px;line-height:1.2}
@@ -87,7 +89,6 @@
 <body>
 <main>
   <div class="hero"><div class="eyebrow" id="eb"></div><h1 id="h1"></h1><p class="sub" id="sub"></p></div>
-  <div class="card" id="scb"></div>
   <div class="card" id="rules"></div>
   <div class="kp" id="kp"></div>
   <div class="card" id="emp"></div>
@@ -141,12 +142,12 @@
   function head() { $('eb').textContent = T('TEAM · BONUS', 'الفريق · البونص'); $('h1').textContent = '🎁 ' + T('Bonus', 'البونص');
     $('sub').textContent = T('Salary, basic salary and joining date for each employee, then as many bonus scenarios as management wants: who is eligible and how much (half a month, a month, two months or an amount). Admins only.', 'الراتب والراتب الأساسي وتاريخ التعيين لكل موظف، وبعدين سيناريوهات بونص بقد ما تبي الإدارة: مين يستحق وكم (نص شهر، شهر، شهرين أو مبلغ). للأدمن بس.'); }
 
+  const leave = () => !DIRTY || confirm(T('Leave this scenario without saving?', 'تطلع من السيناريو بدون حفظ؟'));
   function drawScen() {
-    $('scb').innerHTML = `<h2>📚 ${T('Scenarios', 'السيناريوهات')}<span class="sp"></span>
-      <button class="btn s" id="sNew">＋ ${T('New', 'جديد')}</button><button class="btn s" id="sDup">⧉ ${T('Copy', 'نسخة')}</button>${SC.id ? `<button class="btn s r" id="sDel">🗑 ${T('Delete', 'حذف')}</button>` : ''}</h2>
-      <div class="row">${SCEN.map((s) => `<button class="chip sc${SC.id === s.id ? ' on' : ''}" data-id="${s.id}">${esc(s.name)} <small>${fx(sum(s).tot, 0)} KD</small></button>`).join('')}${!SC.id ? `<span class="chip on">✏ ${esc(SC.name)} · ${T('not saved', 'مو محفوظ')}</span>` : ''}</div>`;
-    $('scb').querySelectorAll('.sc').forEach((b) => b.onclick = () => { if (DIRTY && !confirm(T('Leave this scenario without saving?', 'تطلع من السيناريو بدون حفظ؟'))) return; SC = JSON.parse(JSON.stringify(SCEN.find((s) => s.id === b.dataset.id))); DIRTY = false; all(); });
-    $('sNew').onclick = () => { if (DIRTY && !confirm(T('Leave this scenario without saving?', 'تطلع من السيناريو بدون حفظ؟'))) return; SC = blank(); DIRTY = true; all(); };
+    const opts = SCEN.map((s) => `<option value="${s.id}"${SC.id === s.id ? ' selected' : ''}>${esc(s.name)} · ${fx(sum(s).tot, 0)} KD</option>`).join('') + (!SC.id ? `<option value="" selected>✏ ${esc(SC.name)} · ${T('not saved', 'مو محفوظ')}</option>` : '');
+    $('scw').innerHTML = `<select class="inp scs" id="scSel" title="${T('Scenarios', 'السيناريوهات')}">${opts}</select><button class="btn s" id="sNew" title="${T('New scenario', 'سيناريو جديد')}">＋ ${T('New', 'جديد')}</button><button class="btn s" id="sDup" title="${T('Copy this scenario', 'نسخة من هالسيناريو')}">⧉ ${T('Copy', 'نسخة')}</button>${SC.id ? `<button class="btn s r" id="sDel" title="${T('Delete', 'حذف')}">🗑</button>` : ''}`;
+    $('scSel').onchange = (e) => { const s = SCEN.find((x) => x.id === e.target.value); if (!s || !leave()) { e.target.value = SC.id; return; } SC = JSON.parse(JSON.stringify(s)); DIRTY = false; all(); };
+    $('sNew').onclick = () => { if (!leave()) return; SC = blank(); DIRTY = true; all(); };
     $('sDup').onclick = () => { SC = { ...JSON.parse(JSON.stringify(SC)), id: '', name: SC.name + ' ' + T('(copy)', '(نسخة)') }; DIRTY = true; all(); };
     if ($('sDel')) $('sDel').onclick = async () => { if (!confirm(T('Delete this scenario?', 'تحذف هالسيناريو؟'))) return; const j = await api({ act: 'del', id: SC.id }); SCEN = j.scen; SC = SCEN[0] ? JSON.parse(JSON.stringify(SCEN[0])) : blank(); DIRTY = !SCEN.length; all(); };
   }
@@ -163,7 +164,7 @@
 
   function drawRules() {
     const sc = SC, brRows = BR.map((b) => `<tr><td>${esc(b.name)}</td><td>${awardSel('br_' + b.id, sc.br[b.id], true)}</td></tr>`).join('');
-    $('rules').innerHTML = `<h2>⚙ ${T('Scenario rules', 'قواعد السيناريو')}<span class="sp"></span>${DIRTY ? `<span class="chip co">● ${T('Not saved', 'مو محفوظ')}</span>` : SC.id ? `<span class="chip cg">✓ ${T('Saved', 'محفوظ')}</span>` : ''}<button class="btn y" id="save">💾 ${T('Save scenario', 'احفظ السيناريو')}</button></h2>
+    $('rules').innerHTML = `<h2>📚 ${T('Scenario', 'السيناريو')}<span class="scw" id="scw"></span><span class="sp"></span>${DIRTY ? `<span class="chip co">● ${T('Not saved', 'مو محفوظ')}</span>` : SC.id ? `<span class="chip cg">✓ ${T('Saved', 'محفوظ')}</span>` : ''}<button class="btn y" id="save">💾 ${T('Save scenario', 'احفظ السيناريو')}</button></h2>
       <div class="rg">
         <label class="lb">${T('Name', 'الاسم')}<input class="inp" id="rName" value="${esc(sc.name)}" maxlength="80"></label>
         <label class="lb">${T('Bonus is based on', 'البونص محسوب على')}<span class="seg" id="rBase"><button data-v="basic" class="${sc.base === 'basic' ? 'on' : ''}">${T('Basic salary', 'الراتب الأساسي')}</button><button data-v="sal" class="${sc.base === 'sal' ? 'on' : ''}">${T('Full salary', 'الراتب الكامل')}</button></span></label>
@@ -177,10 +178,10 @@
       </div>
       <details class="brd"${Object.keys(sc.br).length ? ' open' : ''}><summary>🏢 ${T('Different bonus per branch', 'بونص مختلف لكل فرع')} ${Object.keys(sc.br).length ? `<span class="chip">${Object.keys(sc.br).length}</span>` : ''}</summary><table class="mini"><tbody>${brRows}</tbody></table></details>`;
     const ch = () => { DIRTY = true; calcAll(); };
-    $('rName').oninput = (e) => { SC.name = e.target.value; DIRTY = true; };
+    $('rName').oninput = (e) => { SC.name = e.target.value; DIRTY = true; drawRulesFlag(); };
     $('rNote').oninput = (e) => { SC.note = e.target.value; DIRTY = true; };
     $('rBase').querySelectorAll('button').forEach((b) => b.onclick = () => { SC.base = b.dataset.v; $('rBase').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); ch(); });
-    $('rules').querySelectorAll('.q').forEach((b) => b.onclick = () => { SC.def = { t: 'm', v: +b.dataset.v }; drawRules(); ch(); });
+    $('rules').querySelectorAll('.q').forEach((b) => b.onclick = () => { SC.def = { t: 'm', v: +b.dataset.v }; drawRules(); drawScen(); ch(); });
     wireAward($('rDef'), (a) => { if (a) { SC.def = a; $('rules').querySelectorAll('.q').forEach((b) => b.classList.toggle('p', a.t === 'm' && +b.dataset.v === a.v)); ch(); } });
     $('rPlus').oninput = (e) => { SC.plus = Math.max(0, +e.target.value || 0); ch(); };
     $('rMin').oninput = (e) => { SC.minM = Math.max(0, Math.round(+e.target.value || 0)); ch(); };
@@ -250,9 +251,9 @@
       <table><thead><tr><th>${T('Scenario', 'السيناريو')}</th><th>${T('Rule', 'القاعدة')}</th><th class="n">${T('Eligible', 'مستحق')}</th><th class="n">${T('Total (KD)', 'المجموع (د.ك)')}</th><th class="n">${T('vs first', 'الفرق عن الأول')}</th></tr></thead><tbody>
       ${R.map((x, i) => `<tr class="${x.s === SC ? 'cur' : ''}"><td><b>${esc(x.s.name)}</b>${x.s === SC && DIRTY ? ' <small class="or">●</small>' : ''}</td><td><small>${esc(rTxt(x.s))} · ${x.s.base === 'sal' ? T('full', 'كامل') : T('basic', 'أساسي')}${x.s.minM ? ` · ≥${x.s.minM}${T('m', 'ش')}` : ''}${x.s.pro ? ' · ' + T('pro-rata', 'بالنسبة') : ''}</small></td><td class="n">${x.S.el}</td><td class="n"><b>${fx(x.S.tot, 3)}</b></td><td class="n ${i && x.S.tot - b0.S.tot > 0 ? 'dn' : i ? 'up' : ''}">${i ? (x.S.tot - b0.S.tot > 0 ? '+' : '') + fx(x.S.tot - b0.S.tot, 3) : '—'}</td></tr>`).join('')}</tbody></table>`; }
 
-  let CT = 0; function calcAll() { const S = sum(SC); drawKp(S); drawBr(S); drawCmp(); drawRulesFlag(); clearTimeout(CT);
+  let CT = 0; function calcAll() { const S = sum(SC); drawKp(S); drawBr(S); drawCmp(); drawRulesFlag(); const o = $('scSel') && $('scSel').selectedOptions[0]; if (o && SC.id) o.textContent = `${SC.name} · ${fx(S.tot, 0)} KD ●`; clearTimeout(CT);
     const redo = () => { const a = document.activeElement; if (a && a.classList && (a.classList.contains('cell') || a.classList.contains('av')) && $('emp').contains(a)) { CT = setTimeout(redo, 600); return; } drawEmp(sum(SC)); }; CT = setTimeout(redo, 250); }
-  function all() { drawScen(); drawRules(); const S = sum(SC); drawKp(S); drawEmp(S); drawBr(S); drawCmp(); }
+  function all() { drawRules(); drawScen(); const S = sum(SC); drawKp(S); drawEmp(S); drawBr(S); drawCmp(); }
 
   // 📥 import Salary / Basic Salary / Joining Date from Excel or CSV (match by ID, then by name)
   $('fi').onchange = async () => { const f = $('fi').files[0]; $('fi').value = ''; if (!f) return; busy(T('Reading ', 'جاري قراءة ') + f.name + '…');
