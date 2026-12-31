@@ -21,7 +21,7 @@ function scen(x, me) {
     id: /^[a-z0-9]{8}$/.test(x.id) ? x.id : rid(), name: S(x.name, 80) || 'Scenario', note: S(x.note, 300),
     base: x.base === 'sal' ? 'sal' : 'basic', def: award(x.def), br,
     cut: DAY.test(x.cut) ? x.cut : '', minM: Math.max(0, Math.min(240, Math.round(+x.minM || 0))),
-    pro: !!x.pro, rnd: [0, 1, 5, 10].includes(+x.rnd) ? +x.rnd : 0, cap: money(x.cap), ov, at: Date.now(), by: S(me.name || me.u, 60),
+    plus: money(x.plus), pro: !!x.pro, rnd: [0, 1, 5, 10].includes(+x.rnd) ? +x.rnd : 0, cap: money(x.cap), ov, at: Date.now(), by: S(me.name || me.u, 60),
   };
 }
 
