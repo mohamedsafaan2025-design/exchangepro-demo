@@ -78,6 +78,10 @@
   .rg{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:flex-end} .rg .lb{width:auto} .rg .wide{flex:1 1 260px} #rName{width:170px} .rg .row{flex-wrap:nowrap;gap:5px;font-size:12px} #rMin{width:56px} .rg input.dt{width:100px}
   .rg .qk{flex-wrap:nowrap} .aw .at{max-width:118px} #rCap{width:80px} .rg .ck{padding-bottom:4px;max-width:250px;font-size:11.5px} .hero .sub{display:none}
   select.el{min-width:150px} small.why{font-size:10.5px;line-height:1.2}
+  /* table fits the screen */
+  #emp .wrap{overflow-x:auto} #emp td,#emp th{padding:3px 4px} #emp th{white-space:normal;line-height:1.2;vertical-align:bottom}
+  td.nmc{white-space:normal;min-width:150px;max-width:200px;line-height:1.25} td.nmc small.jb{display:block;font-size:10.5px} td.brc{white-space:normal;max-width:105px;font-size:11.5px;line-height:1.2}
+  .cell{width:68px} .cell.cv{width:98px;font-size:11.5px;letter-spacing:0} .cell.dt{width:70px} .cell.nt{width:80px} select.el{min-width:0;width:104px} .aw .at{max-width:80px} .aw .av{width:54px}
 </style>
 </head>
 <body>
@@ -146,7 +150,7 @@
     if ($('sDel')) $('sDel').onclick = async () => { if (!confirm(T('Delete this scenario?', 'تحذف هالسيناريو؟'))) return; const j = await api({ act: 'del', id: SC.id }); SCEN = j.scen; SC = SCEN[0] ? JSON.parse(JSON.stringify(SCEN[0])) : blank(); DIRTY = !SCEN.length; all(); };
   }
 
-  const awardSel = (id, a, auto) => `<span class="aw" id="${id}">${auto ? `<select class="inp sm at"><option value="">${T('From the rules', 'حسب القواعد')}</option>` : '<select class="inp sm at">'}
+  const awardSel = (id, a, auto) => `<span class="aw" id="${id}">${auto ? `<select class="inp sm at"><option value="">${T('Rules', 'القواعد')}</option>` : '<select class="inp sm at">'}
       ${QUICK.map((q) => `<option value="m:${q[1]}"${a && a.t === 'm' && a.v === q[1] ? ' selected' : ''}>${q[2]}</option>`).join('')}
       <option value="m:x"${a && a.t === 'm' && !QUICK.some((q) => q[1] === a.v) ? ' selected' : ''}>${T('Other months…', 'شهور ثانية…')}</option><option value="amt"${a && a.t === 'amt' ? ' selected' : ''}>${T('Amount (KD)', 'مبلغ (د.ك)')}</option><option value="pct"${a && a.t === 'pct' ? ' selected' : ''}>${T('% of salary', '% من الراتب')}</option></select>
       <input class="inp sm av" type="number" min="0" step="0.5" value="${a ? a.v : ''}" ${a && (a.t !== 'm' || !QUICK.some((q) => q[1] === a.v)) ? '' : 'hidden'}></span>`;
@@ -193,14 +197,14 @@
 
   function drawEmp(S) {
     const rows = S.R.filter((r) => (!F.br || String(r.e.br) === F.br) && (!F.q || nm(r.e.name + ' ' + r.e.code).includes(nm(F.q))) && (!F.el || (F.el === 'y' ? r.c.el : !r.c.el)));
-    const elSel = (r) => `<select class="inp sm el ${r.c.el ? 'g' : 'r'}" data-id="${r.e.id}"><option value=""${r.c.ovEl == null ? ' selected' : ''}>${r.c.auto ? '✓ ' + T('Eligible (auto)', 'مستحق (تلقائي)') : '✕ ' + T('Not eligible (auto)', 'غير مستحق (تلقائي)')}</option><option value="1"${r.c.ovEl === 1 ? ' selected' : ''}>✓ ${T('Eligible', 'مستحق')}</option><option value="0"${r.c.ovEl === 0 ? ' selected' : ''}>✕ ${T('Not eligible', 'غير مستحق')}</option></select>`;
+    const elSel = (r) => `<select class="inp sm el ${r.c.el ? 'g' : 'r'}" data-id="${r.e.id}"><option value=""${r.c.ovEl == null ? ' selected' : ''}>${r.c.auto ? '✓ ' + T('Yes · auto', 'نعم · تلقائي') : '✕ ' + T('No · auto', 'لا · تلقائي')}</option><option value="1"${r.c.ovEl === 1 ? ' selected' : ''}>✓ ${T('Yes', 'نعم')}</option><option value="0"${r.c.ovEl === 0 ? ' selected' : ''}>✕ ${T('No', 'لا')}</option></select>`;
     $('emp').innerHTML = `<h2>👥 ${T('Employees', 'الموظفين')} <span class="chip">${rows.length}</span><span class="sp"></span>
         <button class="btn s" id="add">＋ ${T('Add employee', 'أضف موظف')}</button><button class="btn s" id="imp">📥 ${T('Import salaries (Excel)', 'استيراد الرواتب (Excel)')}</button><button class="btn s" id="tpl">📄 ${T('Template', 'نموذج')}</button><button class="btn s p" id="xl">📊 Excel</button><button class="btn s" id="pr">🖨 ${T('Report', 'تقرير')}</button></h2>
       <div class="fl"><input class="inp sm" id="fq" placeholder="🔍 ${T('Name or ID', 'الاسم أو الرقم')}" value="${esc(F.q)}">
         <select class="inp sm" id="fb"><option value="">${T('All branches', 'كل الفروع')}</option>${BR.map((b) => `<option value="${esc(b.id)}"${F.br === String(b.id) ? ' selected' : ''}>${esc(b.name)}</option>`).join('')}</select>
         <span class="seg" id="fe">${[['', T('All', 'الكل')], ['y', T('Eligible', 'مستحق')], ['n', T('Not eligible', 'غير مستحق')]].map(([v, t]) => `<button data-v="${v}" class="${F.el === v ? 'on' : ''}">${t}</button>`).join('')}</span><span class="sp"></span><span class="note" id="svd"></span></div>
       <div class="wrap"><table><thead><tr><th>#</th><th>${T('Employee name', 'اسم الموظف')}</th><th>ID</th><th>${T('Civil ID', 'الرقم المدني')}</th><th>${T('Branch', 'الفرع')}</th><th class="n">${T('Salary (KD)', 'الراتب (د.ك)')}</th><th class="n">Basic Salary (KD)</th><th>${T('Joining Date', 'تاريخ التعيين')}</th><th>${T('Service', 'الخدمة')}</th><th>${T('Eligible?', 'يستحق؟')}</th><th>${T('Bonus', 'البونص')}</th><th class="n">${T('Bonus (KD)', 'البونص (د.ك)')}</th><th>${T('Note', 'ملاحظة')}</th></tr></thead>
-      <tbody>${rows.map((r, i) => { const d = DATA[r.e.id] || {}; return `<tr class="${r.c.el ? '' : 'off'}" data-id="${r.e.id}"><td class="mu">${i + 1}</td><td><b>${esc(r.e.name)}</b>${r.e.job ? `<small class="mu"> · ${esc(r.e.job)}</small>` : ''}${r.e.x ? ` <span class="chip co xs" title="${T('Not in the staff list: only on this page', 'مو في قائمة الموظفين: بس في هالصفحة')}">${T('extra', 'إضافي')}</span><button class="x rmx" title="${T('Remove', 'حذف')}">✕</button>` : ''}</td><td>${esc(r.e.code)}</td><td><input class="cell cv" data-f="civ" value="${esc(d.civ || '')}" maxlength="12" inputmode="numeric" placeholder="—"></td><td>${esc(brName(r.e.br))}</td>
+      <tbody>${rows.map((r, i) => { const d = DATA[r.e.id] || {}; return `<tr class="${r.c.el ? '' : 'off'}" data-id="${r.e.id}"><td class="mu">${i + 1}</td><td class="nmc"><b>${esc(r.e.name)}</b>${r.e.job ? `<small class="mu jb">${esc(r.e.job)}</small>` : ''}${r.e.x ? ` <span class="chip co xs" title="${T('Not in the staff list: only on this page', 'مو في قائمة الموظفين: بس في هالصفحة')}">${T('extra', 'إضافي')}</span><button class="x rmx" title="${T('Remove', 'حذف')}">✕</button>` : ''}</td><td>${esc(r.e.code)}</td><td><input class="cell cv" data-f="civ" value="${esc(d.civ || '')}" maxlength="12" inputmode="numeric" placeholder="—"></td><td class="brc">${esc(brName(r.e.br))}</td>
         <td class="n"><input class="cell n" data-f="sal" type="number" min="0" step="0.001" value="${d.sal || ''}" placeholder="—"></td><td class="n"><input class="cell n" data-f="basic" type="number" min="0" step="0.001" value="${d.basic || ''}" placeholder="—"></td>
         <td><input class="cell dt" data-f="join" value="${fd(d.join)}" placeholder="DD/MM/YY"></td><td class="mu">${svcTxt(r.c.m)}</td><td>${elSel(r)}${r.c.why && !r.c.el ? `<small class="why">${esc(r.c.why)}</small>` : ''}</td>
         <td>${awardSel('aw_' + r.e.id, r.c.own ? r.c.a : null, true)}</td><td class="n"><b class="${r.c.el ? '' : 'mu'}">${r.c.el ? fx(r.c.v, 3) : '—'}</b>${r.c.el && r.c.noSal ? `<small class="why or">${T('no salary', 'ما فيه راتب')}</small>` : ''}</td>
