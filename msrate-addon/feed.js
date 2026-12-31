@@ -163,6 +163,21 @@ export function patchCompetitors(html) {
 // 🎄 Rate Posts: more occasions in the list (the greeting line on the post: text, two emojis, two colours)
 const PP = [["  { k:'weekend', i:'⭐', en:'Weekend special rates', ar:'أسعار مميزة لنهاية الأسبوع', c1:'#b45309', c2:'#7c2d12' },",
   "  { k:'weekend', i:'⭐', en:'Weekend special rates', ar:'أسعار مميزة لنهاية الأسبوع', c1:'#b45309', c2:'#7c2d12' },\n  { k:'christmas', i:'🎄', i2:'🎅', en:'Merry Christmas', ar:'عيد ميلاد مجيد', c1:'#b91c1c', c2:'#166534' },\n  { k:'xmasny', i:'🎄', i2:'🎆', en:'Merry Christmas & Happy New Year', ar:'عيد ميلاد مجيد وسنة سعيدة', c1:'#b91c1c', c2:'#1e1b4b' },"]];
+// 📣 Rate Posts: a Publish button on every currency (Facebook + Instagram post and story of that currency's poster)
+PP.push(
+  ['${wgBtn(c,i)}', '${wgBtn(c,i)}${socBtn1(c,i)}'],
+  ['function wgBtn(c,i){', "function socBtn1(c,i){ return `<button type=\"button\" class=\"soc1\" data-soc1=\"${i}\" title=\"${esc(WL('انشر على فيسبوك وانستغرام','Publish on Facebook & Instagram'))}\">📣</button>`; }\nfunction wgBtn(c,i){"],
+  ["function socOpen(){\n  if(!S.curs.some(c=>hasRate(c)&&!c.noMain)){ toast('Type the rates first'); return; }", "function socOpen(one){\n  const C1=typeof one==='number'?S.curs[one]:null;\n  if(C1?!hasRate(C1):!S.curs.some(c=>hasRate(c)&&!c.noMain)){ toast(C1?WL('اكتب سعر العملة أول','Type the rate first'):'Type the rates first'); return; }"],
+  ['SOC={ ready:false, cfg:null, pick:{}, res:null, busy:false };', 'SOC={ ready:false, cfg:null, pick:{}, res:null, busy:false, one:C1 };'],
+  ["Promise.all([KIECO.call('/api/social-cfg').catch(e=>({err:e.message})), mainPics()])", "Promise.all([KIECO.call('/api/social-cfg').catch(e=>({err:e.message})), C1?onePics(C1):mainPics()])"],
+  ['SOC.avail={ wa:waN>0,', 'SOC.avail={ wa:!C1&&waN>0,'],
+  ['SOC.caption=socCaption(cfg);', 'SOC.caption=C1?socCaption1(cfg,C1):socCaption(cfg);'],
+  ['<b>Publish everywhere · Main Post</b><small>WhatsApp · Facebook · Instagram — one tap</small>', "<b>${s.one?'Publish · '+esc(uiNm(s.one)):'Publish everywhere · Main Post'}</b><small>${s.one?'Facebook · Instagram — one tap':'WhatsApp · Facebook · Instagram — one tap'}</small>"],
+  ['<div class="soc-t">${PLACES.map(([k,l])=>{', '<div class="soc-t">${PLACES.filter(([k])=>!(s.one&&k===\'wa\')).map(([k,l])=>{'],
+  ['let SOC=null;', "async function onePics(c){ const old=S.size; try{ S.size='post'; const post=await toBlob(c); S.size='story'; const story=await toBlob(c); return { post, story }; } finally{ S.size=old; } }\nfunction socCaption1(cfg,c){ const all=S.curs; try{ S.curs=[Object.assign({},c,{noMain:false})]; return socCaption(cfg); } finally{ S.curs=all; } }\nlet SOC=null;"],
+  ["$('curList').addEventListener('click',e=>{ if(!e.target.closest('[data-soc]')) return;", "$('curList').addEventListener('click',e=>{ const b=e.target.closest('[data-soc1]'); if(!b) return; e.stopPropagation(); e.preventDefault(); socOpen(+b.dataset.soc1); },true);\n$('curList').addEventListener('click',e=>{ if(!e.target.closest('[data-soc]')) return;"],
+  ['</head>', '<style>.cur-item .soc1{flex:none;width:36px;height:36px;border:0;border-radius:10px;background:linear-gradient(135deg,#7c3aed,#db2777 55%,#f59e0b);color:#fff;font-size:17px;display:grid;place-items:center;cursor:pointer;box-shadow:0 2px 6px rgba(219,39,119,.3);padding:0} .cur-item .soc1:hover{filter:brightness(1.08)} @media (max-width:700px){.cur-item .soc1{width:32px;height:32px;font-size:15px}}</style>\n</head>'],
+);
 export function patchPosts(html) {
   let out = html;
   for (let [a, b] of PP) { if (out.split(a).length !== 2) { a = a.split('\n').join('\r\n'); b = b.split('\n').join('\r\n'); } if (out.split(a).length !== 2) return html; out = out.split(a).join(b); }
