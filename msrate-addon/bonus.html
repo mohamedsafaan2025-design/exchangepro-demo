@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bonus — MS Rate</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Cairo,Tahoma,sans-serif;color:#13234a}
+  main{max-width:1180px;margin:0 auto;padding:26px 22px 60px}
+  .hero{background:linear-gradient(135deg,#0a1a4f 0%,#16348f 60%,#1f47b8 100%);border-radius:20px;padding:18px 20px;margin-bottom:14px;box-shadow:0 14px 34px rgba(5,20,60,.28);color:#fff}
+  .eyebrow{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:800;letter-spacing:2px;color:#a9bcdc}
+  .eyebrow::before{content:"";width:22px;height:3px;border-radius:2px;background:#f7c21e}
+  h1{font-size:27px;font-weight:800;margin:6px 0 4px} .sub{font-size:14px;margin:0;color:#dbe4f5}
+  .card{background:#fff;border-radius:16px;box-shadow:0 10px 30px rgba(5,20,60,.22);padding:16px 18px;margin-bottom:14px}
+  .card h2{margin:0 0 10px;font-size:16px;font-weight:900;display:flex;align-items:center;gap:8px;flex-wrap:wrap} .sp{flex:1}
+  .btn{height:36px;border-radius:10px;border:0;font:inherit;font-weight:800;font-size:13.5px;padding:0 14px;cursor:pointer;background:#eef2fb;color:#1d3a9a;display:inline-flex;align-items:center;gap:6px;text-decoration:none}
+  .btn.p{background:#0c1d55;color:#fff} .btn.y{background:#f7c21e;color:#13234a} .btn.s{height:30px;font-size:12.5px;padding:0 10px} .btn.r{background:#fee2e2;color:#b91c1c} .btn.on{background:#16a34a;color:#fff} .btn:disabled{opacity:.5;cursor:default}
+  .drop{display:block;border:2.5px dashed #b9c7e6;border-radius:16px;padding:28px;text-align:center;cursor:pointer;background:#f8faff} .drop.over{border-color:#1d3a9a;background:#eef2ff}
+  .drop b{font-size:18px;display:block} .drop small{color:#64748b;font-weight:700}
+  table{width:100%;border-collapse:collapse;font-size:13px} th{font-size:11.5px;color:#fff;background:#0c1d55;font-weight:800;text-align:start;padding:8px 6px;white-space:nowrap}
+  td{padding:6px;border-bottom:1px solid #eef2fb;font-weight:700;white-space:nowrap;max-width:280px;overflow:hidden;text-overflow:ellipsis} td.n,th.n{text-align:end;font-variant-numeric:tabular-nums} tr.hd td{background:#fef9c3}
+  .wrap{overflow:auto;max-height:520px;border:1px solid #eef2fb;border-radius:10px}
+  .colh input{width:120px;height:28px;border:1px solid #c9d4ea;border-radius:7px;padding:0 6px;font:800 12px Cairo,Tahoma,sans-serif;color:#13234a}
+  .colh select{height:26px;border:1px solid #c9d4ea;border-radius:7px;font:700 11.5px Cairo,Tahoma,sans-serif;margin-top:3px}
+  .colh th{background:#eef2fb;color:#13234a;vertical-align:top}
+  .x{border:0;background:none;color:#dc2626;font-weight:900;cursor:pointer;font-size:14px}
+  .kp{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin-bottom:12px}
+  .k{background:#f8faff;border:1px solid #e6ebf5;border-radius:14px;padding:10px 12px} .k h4{margin:0;font-size:11.5px;color:#64748b;font-weight:800} .k b{font-size:21px;font-weight:900;display:block} .k span{font-size:12px;color:#64748b;font-weight:700}
+  .up{color:#16a34a} .dn{color:#dc2626} .mu{color:#94a3b8}
+  .seg{display:inline-flex;background:#eef2fb;border-radius:12px;padding:3px;gap:3px;flex-wrap:wrap} .seg button{border:0;background:none;font:inherit;font-weight:800;font-size:13px;padding:6px 12px;border-radius:9px;cursor:pointer;color:#1d3a9a} .seg button.on{background:#0c1d55;color:#fff}
+  select.inp,input.inp{height:36px;border:1.5px solid #d5ddec;border-radius:10px;padding:0 10px;font:700 13.5px Cairo,Tahoma,sans-serif;color:#13234a;background:#fff}
+  .note{font-size:12.5px;color:#64748b;font-weight:700;margin:8px 2px 0}
+  .ai{background:#f5f3ff;border:1px solid #ddd6fe;border-radius:14px;padding:12px 14px;white-space:pre-wrap;font-weight:700;font-size:14px;line-height:1.7}
+  .bar{display:flex;align-items:center;gap:8px} .bar i{display:block;height:10px;border-radius:0 4px 4px 0;background:#2f5bd3}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px} @media (max-width:800px){.grid2{grid-template-columns:1fr} main{padding:18px 12px 60px}}
+  .busy{position:fixed;inset:0;background:rgba(5,15,45,.45);display:flex;align-items:center;justify-content:center;z-index:50;color:#fff;font-weight:900;font-size:18px}
+  tr.bad td{background:#fee2e2!important} td.cat{cursor:pointer;color:#1d3a9a} td.cat:hover{text-decoration:underline}
+  .fl{display:flex;gap:6px;flex-wrap:wrap;align-items:center;background:#f8faff;border:1px solid #e6ebf5;border-radius:12px;padding:8px 10px;margin-bottom:12px} .fl .inp{height:32px;font-size:13px}
+  .al{border-radius:12px;padding:10px 12px;margin:0 0 8px;font-weight:700;font-size:13.5px} .al.ok{background:#f0fdf4;color:#166534;border:1px solid #bbf7d0} .al.w{background:#fff7ed;color:#9a3412;border:1px solid #fed7aa} .al table{margin-top:6px;background:#fff;border-radius:8px}
+  .chip{display:inline-flex;align-items:center;gap:6px;background:#eef2fb;border-radius:999px;padding:3px 10px;font-size:12.5px;font-weight:800;margin:2px}
+  [hidden]{display:none!important}
+  .side{border:1.5px solid #e6ebf5;border-radius:14px;padding:12px;background:#f8faff} .side h3{margin:0 0 8px;font-size:15px}
+  .map{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px;margin-top:8px} .map label{font-size:11.5px;font-weight:700} .map b{display:block;color:#64748b;font-size:11px} .map select{width:100%;height:30px;border:1px solid #c9d4ea;border-radius:8px;font:700 12px Cairo,Tahoma,sans-serif;background:#fff}
+  p.ok{margin:8px 0 0;font-size:13px;font-weight:700;color:#166534} .lb{font-size:12.5px;font-weight:800;display:inline-flex;align-items:center;gap:6px} .inp.sm{height:32px;width:96px}
+  .opts{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:12px;font-size:13px;background:#f8faff;border:1px solid #e6ebf5;border-radius:12px;padding:10px 12px} .ck{display:inline-flex;gap:5px;align-items:center;font-weight:700;cursor:pointer}
+  .seg button.on{background:#0c1d55;color:#fff}
+  .k span{font-size:12px;color:#64748b;font-weight:700} .or{color:#c2410c}
+  .stm{font-size:13.5px} .stm td{border:0;padding:5px 8px} .stm tr.t td{border-top:2px solid #0c1d55;font-weight:900} .stmtbox h3{font-size:15px;margin:6px 0 8px}
+  .chip.cg{background:#dcfce7;color:#166534} .chip.cr{background:#fee2e2;color:#b91c1c} .chip.co{background:#ffedd5;color:#9a3412}
+  td.n,.k b,.k span,.stm td.n{direction:ltr;unicode-bidi:isolate} [dir=rtl] td.n,[dir=rtl] .stm td.n{text-align:left} bdi{direction:ltr;unicode-bidi:isolate}
+  td.tx{max-width:220px} td.rf{font-size:12px;color:#475569}
+  #pick{position:fixed;inset:0;background:rgba(5,15,45,.55);z-index:45;display:flex;align-items:center;justify-content:center;padding:18px} .pbox{background:#fff;border-radius:16px;width:min(1240px,100%);height:min(900px,100%);display:flex;flex-direction:column;overflow:hidden} .ph{display:flex;align-items:center;gap:8px;padding:10px 14px;background:#eef2fb} .pbox iframe{flex:1;border:0;width:100%;background:#0c1d55}
+  .rg{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px 16px;align-items:start} .rg .lb{flex-direction:column;align-items:stretch;gap:5px} .rg .wide{grid-column:1/-1}
+  .rg .ck{flex-direction:row;align-items:center;align-self:end;padding-bottom:8px} .qk{display:flex;gap:4px;flex-wrap:wrap} .aw{display:inline-flex;gap:4px;align-items:center}
+  .inp.sm{height:30px;font-size:12.5px;padding:0 6px} .aw .av{width:74px} input.dt{width:120px} .inp.bad,.cell.bad{border-color:#dc2626!important;background:#fef2f2}
+  .chip.sc{border:0;cursor:pointer;font:inherit;font-size:13px;font-weight:800} .chip.sc small{color:#64748b} .chip.on{background:#0c1d55;color:#fff} .chip.on small{color:#c7d2fe}
+  .cell{width:96px;height:28px;border:1px solid transparent;border-radius:7px;padding:0 6px;font:700 12.5px Cairo,Tahoma,sans-serif;color:#13234a;background:#f8faff} .cell:hover,.cell:focus{border-color:#b9c7e6;background:#fff;outline:0}
+  .cell.n{text-align:right;direction:ltr} .cell.dt{width:86px;direction:ltr} .cell.nt{width:130px} td{overflow:visible} .wrap{max-height:640px}
+  tr.off td{background:#fafbfd;color:#94a3b8} tr.off td b{color:#94a3b8} select.el{font-weight:800} select.el.g{color:#166534;background:#f0fdf4} select.el.r{color:#b91c1c;background:#fef2f2}
+  small.why{display:block;font-size:11px;color:#94a3b8;font-weight:700} small.why.or{color:#c2410c} tfoot td{border-top:2px solid #0c1d55;background:#f8faff;position:sticky;bottom:0}
+  .brd{margin-top:12px;background:#f8faff;border:1px solid #e6ebf5;border-radius:12px;padding:8px 12px} .brd summary{cursor:pointer;font-weight:900;font-size:13.5px} table.mini{margin-top:8px;max-width:560px} table.mini td{border:0;padding:4px 6px}
+  main{max-width:1380px} .aw .at{max-width:150px} th{white-space:nowrap}
+  tr.cur td{background:#fffbeb} .k b small{font-size:13px;color:#64748b} .lb.ck input{width:18px;height:18px}
+
+</style>
+</head>
+<body>
+<main>
+  <div class="hero"><div class="eyebrow" id="eb"></div><h1 id="h1"></h1><p class="sub" id="sub"></p></div>
+  <div class="card" id="scb"></div>
+  <div class="card" id="rules"></div>
+  <div class="kp" id="kp"></div>
+  <div class="card" id="emp"></div>
+  <div class="grid2"><div class="card" id="brs"></div><div class="card" id="cmp"></div></div>
+</main>
+<div class="busy" id="busy" hidden></div>
+<input type="file" id="fi" accept=".xlsx,.csv,.txt" hidden>
+<script>
+(() => {
+  const AR = (localStorage.getItem('msr-lang') || '') === 'ar'; if (AR) document.documentElement.dir = 'rtl', document.documentElement.lang = 'ar';
+  const T = (en, ar) => (AR ? ar : en), $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const p2 = (n) => String(n).padStart(2, '0');
+  const fx = (v, d = 3) => (v == null || !isFinite(v) ? '—' : Number(v).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }));
+  const fd = (s) => (s && /^\d{4}-\d{2}-\d{2}$/.test(s) ? `${s.slice(8, 10)}/${s.slice(5, 7)}/${s.slice(2, 4)}` : '');
+  const fdl = (s) => (s && /^\d{4}-\d{2}-\d{2}$/.test(s) ? `${s.slice(8, 10)}/${s.slice(5, 7)}/${s.slice(0, 4)}` : '');
+  const pd = (s) => { s = String(s || '').trim(); let m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(s); if (m) return `${m[1]}-${p2(m[2])}-${p2(m[3])}`;
+    m = /^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})$/.exec(s); if (!m) return ''; let y = +m[3]; if (y < 100) y += y > 60 ? 1900 : 2000; const d = +m[1], mo = +m[2];
+    if (mo < 1 || mo > 12 || d < 1 || d > 31) return ''; return `${y}-${p2(mo)}-${p2(d)}`; };
+  const today = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10);
+  const mBetween = (a, b) => { if (!a || !b || a > b) return a && b ? -1 : null; const [y1, m1, d1] = a.split('-').map(Number), [y2, m2, d2] = b.split('-').map(Number); let m = (y2 - y1) * 12 + (m2 - m1); if (d2 < d1) m--; return m; };
+  const svcTxt = (m) => (m == null ? '—' : m < 0 ? T('not yet', 'لسا') : m < 12 ? `${m} ${T('mo', 'ش')}` : `${Math.floor(m / 12)}${T('y', 'س')} ${m % 12 ? (m % 12) + T('m', 'ش') : ''}`.trim());
+  const busy = (t) => { const b = $('busy'); b.hidden = !t; b.textContent = t || ''; };
+  const api = async (o) => { const r = await fetch('/api/x/bonus', o ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(o) } : {}); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || T('Something went wrong', 'صار خطأ')); return j; };
+  const nm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9\u0600-\u06ff]+/g, ' ').trim();
+
+  let EMPS = [], BR = [], DATA = {}, SCEN = [], SC = null, DIRTY = false, F = { br: '', q: '', el: '' };
+  const brName = (id) => { const b = BR.find((x) => String(x.id) === String(id)); return b ? b.name : id || '—'; };
+  const QUICK = [['m', 0.5, T('½ month', 'نص شهر')], ['m', 1, T('1 month', 'شهر')], ['m', 1.5, T('1½ months', 'شهر ونص')], ['m', 2, T('2 months', 'شهرين')], ['m', 3, T('3 months', '3 شهور')]];
+  const aTxt = (a) => { if (!a) return ''; if (a.t === 'amt') return `${fx(a.v, 3)} KD`; if (a.t === 'pct') return `${a.v}%`; const q = QUICK.find((x) => x[1] === a.v); return q ? q[2] : `${a.v} ${T('months', 'شهور')}`; };
+  const blank = (n) => ({ id: '', name: n || T('Scenario', 'سيناريو') + ' ' + 'ABCDEFGHIJ'[SCEN.length % 10], note: '', base: 'basic', def: { t: 'm', v: 1 }, br: {}, cut: today().slice(0, 4) + '-12-31', minM: 6, pro: false, rnd: 0, cap: 0, ov: {} });
+
+  // 🧮 one employee's bonus in one scenario
+  function calc(sc, e) {
+    const d = DATA[e.id] || {}, base = sc.base === 'sal' ? (d.sal || 0) : (d.basic || 0), ref = sc.cut || today(), m = d.join ? mBetween(d.join, ref) : null, ov = sc.ov[e.id] || {};
+    let auto = d.join ? m >= 0 && m >= sc.minM : sc.minM === 0, why = '';
+    if (!d.join && sc.minM > 0) why = T('No joining date', 'ما فيه تاريخ تعيين'); else if (d.join && m < 0) why = T('Joined after the date', 'تعيّن بعد التاريخ'); else if (!auto) why = T(`Under ${sc.minM} months`, `أقل من ${sc.minM} شهور`);
+    const el = ov.el === 0 || ov.el === 1 ? !!ov.el : auto; if (ov.el === 0) why = T('Set not eligible', 'محدد غير مستحق'); if (ov.el === 1) why = '';
+    const a = ov.a || sc.br[e.br] || sc.def; let v = 0;
+    if (el) { v = a.t === 'amt' ? a.v : a.t === 'pct' ? base * a.v / 100 : base * a.v;
+      if (sc.pro && !ov.a && m != null && m >= 0 && m < 12) v = v * Math.max(0, m) / 12;
+      if (sc.cap && v > sc.cap) v = sc.cap; v = sc.rnd ? Math.round(v / sc.rnd) * sc.rnd : Math.round(v * 1000) / 1000; }
+    return { base, m, el, auto, why, a, v, own: !!ov.a, ovEl: ov.el, note: ov.note || '', noSal: a.t !== 'amt' && !base };
+  }
+  const sum = (sc) => { const R = EMPS.map((e) => ({ e, c: calc(sc, e) })), el = R.filter((r) => r.c.el), tot = el.reduce((s, r) => s + r.c.v, 0), by = {};
+    for (const r of R) { const k = r.e.br || ''; by[k] = by[k] || { n: 0, el: 0, v: 0 }; by[k].n++; if (r.c.el) by[k].el++, by[k].v += r.c.v; }
+    return { R, el: el.length, no: R.length - el.length, tot, avg: el.length ? tot / el.length : 0, by, miss: R.filter((r) => r.c.el && r.c.noSal).length }; };
+
+  function head() { $('eb').textContent = T('TEAM · BONUS', 'الفريق · البونص'); $('h1').textContent = '🎁 ' + T('Bonus', 'البونص');
+    $('sub').textContent = T('Salary, basic salary and joining date for each employee, then as many bonus scenarios as management wants: who is eligible and how much (half a month, a month, two months or an amount). Admins only.', 'الراتب والراتب الأساسي وتاريخ التعيين لكل موظف، وبعدين سيناريوهات بونص بقد ما تبي الإدارة: مين يستحق وكم (نص شهر، شهر، شهرين أو مبلغ). للأدمن بس.'); }
+
+  function drawScen() {
+    $('scb').innerHTML = `<h2>📚 ${T('Scenarios', 'السيناريوهات')}<span class="sp"></span>
+      <button class="btn s" id="sNew">＋ ${T('New', 'جديد')}</button><button class="btn s" id="sDup">⧉ ${T('Copy', 'نسخة')}</button>${SC.id ? `<button class="btn s r" id="sDel">🗑 ${T('Delete', 'حذف')}</button>` : ''}</h2>
+      <div class="row">${SCEN.map((s) => `<button class="chip sc${SC.id === s.id ? ' on' : ''}" data-id="${s.id}">${esc(s.name)} <small>${fx(sum(s).tot, 0)} KD</small></button>`).join('')}${!SC.id ? `<span class="chip on">✏ ${esc(SC.name)} · ${T('not saved', 'مو محفوظ')}</span>` : ''}</div>`;
+    $('scb').querySelectorAll('.sc').forEach((b) => b.onclick = () => { if (DIRTY && !confirm(T('Leave this scenario without saving?', 'تطلع من السيناريو بدون حفظ؟'))) return; SC = JSON.parse(JSON.stringify(SCEN.find((s) => s.id === b.dataset.id))); DIRTY = false; all(); });
+    $('sNew').onclick = () => { if (DIRTY && !confirm(T('Leave this scenario without saving?', 'تطلع من السيناريو بدون حفظ؟'))) return; SC = blank(); DIRTY = true; all(); };
+    $('sDup').onclick = () => { SC = { ...JSON.parse(JSON.stringify(SC)), id: '', name: SC.name + ' ' + T('(copy)', '(نسخة)') }; DIRTY = true; all(); };
+    if ($('sDel')) $('sDel').onclick = async () => { if (!confirm(T('Delete this scenario?', 'تحذف هالسيناريو؟'))) return; const j = await api({ act: 'del', id: SC.id }); SCEN = j.scen; SC = SCEN[0] ? JSON.parse(JSON.stringify(SCEN[0])) : blank(); DIRTY = !SCEN.length; all(); };
+  }
+
+  const awardSel = (id, a, auto) => `<span class="aw" id="${id}">${auto ? `<select class="inp sm at"><option value="">${T('From the rules', 'حسب القواعد')}</option>` : '<select class="inp sm at">'}
+      ${QUICK.map((q) => `<option value="m:${q[1]}"${a && a.t === 'm' && a.v === q[1] ? ' selected' : ''}>${q[2]}</option>`).join('')}
+      <option value="m:x"${a && a.t === 'm' && !QUICK.some((q) => q[1] === a.v) ? ' selected' : ''}>${T('Other months…', 'شهور ثانية…')}</option><option value="amt"${a && a.t === 'amt' ? ' selected' : ''}>${T('Amount (KD)', 'مبلغ (د.ك)')}</option><option value="pct"${a && a.t === 'pct' ? ' selected' : ''}>${T('% of salary', '% من الراتب')}</option></select>
+      <input class="inp sm av" type="number" min="0" step="0.5" value="${a ? a.v : ''}" ${a && (a.t !== 'm' || !QUICK.some((q) => q[1] === a.v)) ? '' : 'hidden'}></span>`;
+  const readAward = (el) => { const s = el.querySelector('.at').value, iv = el.querySelector('.av'); if (!s) return null; if (s.startsWith('m:') && s !== 'm:x') return { t: 'm', v: +s.slice(2) };
+    const t = s === 'm:x' ? 'm' : s; return { t, v: Math.max(0, +iv.value || 0) }; };
+  const wireAward = (el, cb) => { const s = el.querySelector('.at'), iv = el.querySelector('.av');
+    s.onchange = () => { const show = s.value === 'm:x' || s.value === 'amt' || s.value === 'pct'; iv.hidden = !show; if (show) { iv.step = s.value === 'amt' ? '1' : s.value === 'pct' ? '5' : '0.5'; if (!iv.value) iv.value = s.value === 'amt' ? 100 : s.value === 'pct' ? 50 : 1; iv.focus(); } cb(readAward(el)); };
+    iv.oninput = () => cb(readAward(el)); };
+
+  function drawRules() {
+    const sc = SC, brRows = BR.map((b) => `<tr><td>${esc(b.name)}</td><td>${awardSel('br_' + b.id, sc.br[b.id], true)}</td></tr>`).join('');
+    $('rules').innerHTML = `<h2>⚙ ${T('Scenario rules', 'قواعد السيناريو')}<span class="sp"></span>${DIRTY ? `<span class="chip co">● ${T('Not saved', 'مو محفوظ')}</span>` : SC.id ? `<span class="chip cg">✓ ${T('Saved', 'محفوظ')}</span>` : ''}<button class="btn y" id="save">💾 ${T('Save scenario', 'احفظ السيناريو')}</button></h2>
+      <div class="rg">
+        <label class="lb">${T('Name', 'الاسم')}<input class="inp" id="rName" value="${esc(sc.name)}" maxlength="80"></label>
+        <label class="lb">${T('Bonus is based on', 'البونص محسوب على')}<span class="seg" id="rBase"><button data-v="basic" class="${sc.base === 'basic' ? 'on' : ''}">${T('Basic salary', 'الراتب الأساسي')}</button><button data-v="sal" class="${sc.base === 'sal' ? 'on' : ''}">${T('Full salary', 'الراتب الكامل')}</button></span></label>
+        <label class="lb">${T('Bonus for everyone', 'البونص للكل')}<span class="qk">${QUICK.map((q) => `<button class="btn s q${sc.def.t === 'm' && sc.def.v === q[1] ? ' p' : ''}" data-v="${q[1]}">${q[2]}</button>`).join('')}</span>${awardSel('rDef', sc.def, false)}</label>
+        <label class="lb">${T('Eligible if joined at least', 'يستحق إذا صار له على الأقل')}<span class="row"><input class="inp sm" id="rMin" type="number" min="0" max="240" value="${sc.minM}"> ${T('months by', 'شهور لين')} <input class="inp sm dt" id="rCut" placeholder="DD/MM/YYYY" value="${fdl(sc.cut)}"></span></label>
+        <label class="lb ck"><input type="checkbox" id="rPro"${sc.pro ? ' checked' : ''}> ${T('Pro-rate for less than 12 months (e.g. 6 months = half)', 'بالنسبة لأقل من 12 شهر (مثلاً 6 شهور = النص)')}</label>
+        <label class="lb">${T('Round to', 'تقريب لأقرب')}<select class="inp sm" id="rRnd">${[[0, T('No rounding', 'بدون تقريب')], [1, '1 KD'], [5, '5 KD'], [10, '10 KD']].map(([v, t]) => `<option value="${v}"${sc.rnd === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
+        <label class="lb">${T('Max per employee (KD, 0 = none)', 'أعلى مبلغ للموظف (د.ك، 0 = بدون)')}<input class="inp sm" id="rCap" type="number" min="0" value="${sc.cap || 0}"></label>
+        <label class="lb wide">${T('Note for management', 'ملاحظة للإدارة')}<input class="inp" id="rNote" value="${esc(sc.note)}" maxlength="300" placeholder="${T('e.g. Year-end 2026, approved by…', 'مثلاً: نهاية سنة 2026، بموافقة…')}"></label>
+      </div>
+      <details class="brd"${Object.keys(sc.br).length ? ' open' : ''}><summary>🏢 ${T('Different bonus per branch', 'بونص مختلف لكل فرع')} ${Object.keys(sc.br).length ? `<span class="chip">${Object.keys(sc.br).length}</span>` : ''}</summary><table class="mini"><tbody>${brRows}</tbody></table></details>`;
+    const ch = () => { DIRTY = true; calcAll(); };
+    $('rName').oninput = (e) => { SC.name = e.target.value; DIRTY = true; };
+    $('rNote').oninput = (e) => { SC.note = e.target.value; DIRTY = true; };
+    $('rBase').querySelectorAll('button').forEach((b) => b.onclick = () => { SC.base = b.dataset.v; $('rBase').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); ch(); });
+    $('rules').querySelectorAll('.q').forEach((b) => b.onclick = () => { SC.def = { t: 'm', v: +b.dataset.v }; drawRules(); ch(); });
+    wireAward($('rDef'), (a) => { if (a) { SC.def = a; $('rules').querySelectorAll('.q').forEach((b) => b.classList.toggle('p', a.t === 'm' && +b.dataset.v === a.v)); ch(); } });
+    $('rMin').oninput = (e) => { SC.minM = Math.max(0, Math.round(+e.target.value || 0)); ch(); };
+    $('rCut').onchange = (e) => { const d = pd(e.target.value); if (e.target.value && !d) { e.target.classList.add('bad'); return; } e.target.classList.remove('bad'); SC.cut = d; e.target.value = fdl(d); ch(); };
+    $('rPro').onchange = (e) => { SC.pro = e.target.checked; ch(); };
+    $('rRnd').onchange = (e) => { SC.rnd = +e.target.value; ch(); };
+    $('rCap').oninput = (e) => { SC.cap = Math.max(0, +e.target.value || 0); ch(); };
+    BR.forEach((b) => wireAward($('br_' + b.id), (a) => { if (a) SC.br[b.id] = a; else delete SC.br[b.id]; ch(); }));
+    $('save').onclick = save;
+  }
+  async function save() { if (!SC.name.trim()) return alert(T('Give the scenario a name', 'سمّ السيناريو'));
+    busy(T('Saving…', 'جاري الحفظ…')); try { const j = await api({ act: 'save', s: SC }); SCEN = j.scen; SC = JSON.parse(JSON.stringify(j.s)); DIRTY = false; all(); } catch (e) { alert(e.message); } busy(''); }
+
+  function drawKp(S) {
+    $('kp').innerHTML = [[T('Eligible', 'مستحق'), S.el, 'up'], [T('Not eligible', 'غير مستحق'), S.no, 'dn'], [T('Total bonus', 'مجموع البونص'), fx(S.tot, 3) + ' <small>KD</small>', ''], [T('Average per eligible', 'المتوسط للمستحق'), fx(S.avg, 3) + ' <small>KD</small>', ''],
+      [T('Missing salary', 'ناقص الراتب'), S.miss, S.miss ? 'or' : 'mu']].map(([h, v, c]) => `<div class="k"><h4>${h}</h4><b class="${c}">${v}</b></div>`).join(''); }
+
+  function drawEmp(S) {
+    const rows = S.R.filter((r) => (!F.br || String(r.e.br) === F.br) && (!F.q || nm(r.e.name + ' ' + r.e.code).includes(nm(F.q))) && (!F.el || (F.el === 'y' ? r.c.el : !r.c.el)));
+    const elSel = (r) => `<select class="inp sm el ${r.c.el ? 'g' : 'r'}" data-id="${r.e.id}"><option value=""${r.c.ovEl == null ? ' selected' : ''}>${r.c.auto ? '✓ ' + T('Eligible (auto)', 'مستحق (تلقائي)') : '✕ ' + T('Not eligible (auto)', 'غير مستحق (تلقائي)')}</option><option value="1"${r.c.ovEl === 1 ? ' selected' : ''}>✓ ${T('Eligible', 'مستحق')}</option><option value="0"${r.c.ovEl === 0 ? ' selected' : ''}>✕ ${T('Not eligible', 'غير مستحق')}</option></select>`;
+    $('emp').innerHTML = `<h2>👥 ${T('Employees', 'الموظفين')} <span class="chip">${rows.length}</span><span class="sp"></span>
+        <button class="btn s" id="imp">📥 ${T('Import salaries (Excel)', 'استيراد الرواتب (Excel)')}</button><button class="btn s" id="tpl">📄 ${T('Template', 'نموذج')}</button><button class="btn s p" id="xl">📊 Excel</button><button class="btn s" id="pr">🖨 ${T('Report', 'تقرير')}</button></h2>
+      <div class="fl"><input class="inp sm" id="fq" placeholder="🔍 ${T('Name or ID', 'الاسم أو الرقم')}" value="${esc(F.q)}">
+        <select class="inp sm" id="fb"><option value="">${T('All branches', 'كل الفروع')}</option>${BR.map((b) => `<option value="${esc(b.id)}"${F.br === String(b.id) ? ' selected' : ''}>${esc(b.name)}</option>`).join('')}</select>
+        <span class="seg" id="fe">${[['', T('All', 'الكل')], ['y', T('Eligible', 'مستحق')], ['n', T('Not eligible', 'غير مستحق')]].map(([v, t]) => `<button data-v="${v}" class="${F.el === v ? 'on' : ''}">${t}</button>`).join('')}</span><span class="sp"></span><span class="note" id="svd"></span></div>
+      <div class="wrap"><table><thead><tr><th>#</th><th>${T('Employee name', 'اسم الموظف')}</th><th>ID</th><th>${T('Branch', 'الفرع')}</th><th class="n">${T('Salary (KD)', 'الراتب (د.ك)')}</th><th class="n">Basic Salary (KD)</th><th>${T('Joining Date', 'تاريخ التعيين')}</th><th>${T('Service', 'الخدمة')}</th><th>${T('Eligible?', 'يستحق؟')}</th><th>${T('Bonus', 'البونص')}</th><th class="n">${T('Bonus (KD)', 'البونص (د.ك)')}</th><th>${T('Note', 'ملاحظة')}</th></tr></thead>
+      <tbody>${rows.map((r, i) => { const d = DATA[r.e.id] || {}; return `<tr class="${r.c.el ? '' : 'off'}" data-id="${r.e.id}"><td class="mu">${i + 1}</td><td><b>${esc(r.e.name)}</b>${r.e.job ? `<small class="mu"> · ${esc(r.e.job)}</small>` : ''}</td><td>${esc(r.e.code)}</td><td>${esc(brName(r.e.br))}</td>
+        <td class="n"><input class="cell n" data-f="sal" type="number" min="0" step="0.001" value="${d.sal || ''}" placeholder="—"></td><td class="n"><input class="cell n" data-f="basic" type="number" min="0" step="0.001" value="${d.basic || ''}" placeholder="—"></td>
+        <td><input class="cell dt" data-f="join" value="${fd(d.join)}" placeholder="DD/MM/YY"></td><td class="mu">${svcTxt(r.c.m)}</td><td>${elSel(r)}${r.c.why && !r.c.el ? `<small class="why">${esc(r.c.why)}</small>` : ''}</td>
+        <td>${awardSel('aw_' + r.e.id, r.c.own ? r.c.a : null, true)}</td><td class="n"><b class="${r.c.el ? '' : 'mu'}">${r.c.el ? fx(r.c.v, 3) : '—'}</b>${r.c.el && r.c.noSal ? `<small class="why or">${T('no salary', 'ما فيه راتب')}</small>` : ''}</td>
+        <td><input class="cell nt" data-f="note" value="${esc(r.c.note)}" maxlength="120"></td></tr>`; }).join('')}</tbody>
+      <tfoot><tr><td></td><td colspan="9"><b>${T('Total', 'المجموع')}</b></td><td class="n"><b>${fx(rows.reduce((s, r) => s + (r.c.el ? r.c.v : 0), 0), 3)}</b></td><td></td></tr></tfoot></table></div>
+      <p class="note">${T('Salary, basic salary and joining date are saved for every scenario as you type. Eligible?, the bonus and the note belong to this scenario only.', 'الراتب والأساسي وتاريخ التعيين ينحفظون لكل السيناريوهات وانت تكتب. «يستحق؟» والبونص والملاحظة تخص هالسيناريو بس.')}</p>`;
+    $('fq').oninput = (e) => { F.q = e.target.value; const p = e.target.selectionStart; drawEmp(sum(SC)); $('fq').focus(); $('fq').setSelectionRange(p, p); };
+    $('fb').onchange = (e) => { F.br = e.target.value; drawEmp(sum(SC)); };
+    $('fe').querySelectorAll('button').forEach((b) => b.onclick = () => { F.el = b.dataset.v; drawEmp(sum(SC)); });
+    const ovOf = (id) => (SC.ov[id] = SC.ov[id] || {}), clean = (id) => { if (SC.ov[id] && !Object.keys(SC.ov[id]).length) delete SC.ov[id]; };
+    $('emp').querySelectorAll('.el').forEach((s) => s.onchange = () => { const o = ovOf(s.dataset.id); if (s.value === '') delete o.el; else o.el = +s.value; clean(s.dataset.id); DIRTY = true; calcAll(); });
+    rows.forEach((r) => wireAward($('aw_' + r.e.id), (a) => { const o = ovOf(r.e.id); if (a) o.a = a; else delete o.a; clean(r.e.id); DIRTY = true; calcAll(); }));
+    $('emp').querySelectorAll('.cell').forEach((inp) => {
+      const id = inp.closest('tr').dataset.id, f = inp.dataset.f;
+      if (f === 'note') { inp.oninput = () => { const o = ovOf(id); if (inp.value.trim()) o.note = inp.value; else delete o.note; clean(id); DIRTY = true; drawRulesFlag(); }; return; }
+      inp.onchange = () => { let v; if (f === 'join') { v = pd(inp.value); if (inp.value && !v) { inp.classList.add('bad'); return; } inp.classList.remove('bad'); inp.value = fd(v); } else v = Math.max(0, +inp.value || 0);
+        DATA[id] = { ...(DATA[id] || {}), [f]: v }; queue(id, f, v); calcAll(); };
+    });
+    $('imp').onclick = () => $('fi').click(); $('tpl').onclick = template; $('xl').onclick = excel; $('pr').onclick = report;
+  }
+  const drawRulesFlag = () => { const h = $('rules').querySelector('h2 .chip'); if (h && DIRTY) { h.className = 'chip co'; h.textContent = '● ' + T('Not saved', 'مو محفوظ'); } };
+
+  // 💾 salary data saves on its own, a little after typing stops
+  let Q = {}, QT = 0;
+  const queue = (id, f, v) => { Q[id] = { ...(Q[id] || { id }), [f]: v }; clearTimeout(QT); $('svd').textContent = T('Saving…', 'جاري الحفظ…'); QT = setTimeout(flush, 700); };
+  async function flush() { const rows = Object.values(Q); Q = {}; if (!rows.length) return; try { await api({ act: 'emp', rows }); $('svd').textContent = '✓ ' + T('Saved', 'انحفظ'); } catch (e) { $('svd').textContent = '⚠ ' + e.message; } }
+
+  function drawBr(S) {
+    const L = BR.map((b) => { const x = S.by[b.id] || { n: 0, el: 0, v: 0 }; return { nm: b.name, st: x.n, el: x.el, v: x.v }; }).filter((x) => x.st), mx = Math.max(1, ...L.map((x) => x.v));
+    $('brs').innerHTML = `<h2>🏢 ${T('By branch', 'حسب الفرع')}</h2><table><thead><tr><th>${T('Branch', 'الفرع')}</th><th class="n">${T('Staff', 'الموظفين')}</th><th class="n">${T('Eligible', 'مستحق')}</th><th>${T('Bonus (KD)', 'البونص (د.ك)')}</th></tr></thead><tbody>
+      ${L.sort((a, b) => b.v - a.v).map((x) => `<tr><td><b>${esc(x.nm)}</b></td><td class="n">${x.st}</td><td class="n">${x.el}</td><td><span class="bar"><i style="width:${Math.round(x.v / mx * 120)}px"></i><b>${fx(x.v, 3)}</b></span></td></tr>`).join('')}</tbody></table>`; }
+
+  function drawCmp() {
+    const L = [...SCEN.map((s) => (SC.id === s.id ? SC : s)), ...(SC.id ? [] : [SC])], R = L.map((s) => ({ s, S: sum(s) })), b0 = R[0];
+    $('cmp').innerHTML = `<h2>⚖ ${T('Compare scenarios', 'مقارنة السيناريوهات')}</h2>${R.length < 2 ? `<p class="note">${T('Save two scenarios or more to compare them here.', 'احفظ سيناريوهين أو أكثر عشان تقارن بينهم هنا.')}</p>` : ''}
+      <table><thead><tr><th>${T('Scenario', 'السيناريو')}</th><th>${T('Rule', 'القاعدة')}</th><th class="n">${T('Eligible', 'مستحق')}</th><th class="n">${T('Total (KD)', 'المجموع (د.ك)')}</th><th class="n">${T('vs first', 'الفرق عن الأول')}</th></tr></thead><tbody>
+      ${R.map((x, i) => `<tr class="${x.s === SC ? 'cur' : ''}"><td><b>${esc(x.s.name)}</b>${x.s === SC && DIRTY ? ' <small class="or">●</small>' : ''}</td><td><small>${esc(aTxt(x.s.def))} · ${x.s.base === 'sal' ? T('full', 'كامل') : T('basic', 'أساسي')}${x.s.minM ? ` · ≥${x.s.minM}${T('m', 'ش')}` : ''}${x.s.pro ? ' · ' + T('pro-rata', 'بالنسبة') : ''}</small></td><td class="n">${x.S.el}</td><td class="n"><b>${fx(x.S.tot, 3)}</b></td><td class="n ${i && x.S.tot - b0.S.tot > 0 ? 'dn' : i ? 'up' : ''}">${i ? (x.S.tot - b0.S.tot > 0 ? '+' : '') + fx(x.S.tot - b0.S.tot, 3) : '—'}</td></tr>`).join('')}</tbody></table>`; }
+
+  let CT = 0; function calcAll() { const S = sum(SC); drawKp(S); drawBr(S); drawCmp(); drawRulesFlag(); clearTimeout(CT);
+    const redo = () => { const a = document.activeElement; if (a && a.classList && (a.classList.contains('cell') || a.classList.contains('av')) && $('emp').contains(a)) { CT = setTimeout(redo, 600); return; } drawEmp(sum(SC)); }; CT = setTimeout(redo, 250); }
+  function all() { drawScen(); drawRules(); const S = sum(SC); drawKp(S); drawEmp(S); drawBr(S); drawCmp(); }
+
+  // 📥 import Salary / Basic Salary / Joining Date from Excel or CSV (match by ID, then by name)
+  $('fi').onchange = async () => { const f = $('fi').files[0]; $('fi').value = ''; if (!f) return; busy(T('Reading ', 'جاري قراءة ') + f.name + '…');
+    try { const rows = /\.xlsx$/i.test(f.name) ? await xlsxTable(f) : await csvTable(f); let hi = rows.findIndex((r) => r.some((c) => /name|اسم/i.test(c)) && r.some((c) => /sal|راتب/i.test(c))); if (hi < 0) throw new Error(T('Could not find the header row (Name, Salary…)', 'ما لقيت سطر العناوين (الاسم، الراتب…)'));
+      const H = rows[hi].map((c) => c.toLowerCase()), col = (re, not) => H.findIndex((h) => re.test(h) && !(not && not.test(h)));
+      const cId = col(/^(id|emp.*id|code|staff.*id|employee.*(no|number|code)|رقم|الرقم)/), cName = col(/name|اسم/), cBasic = col(/basic|أساسي|اساسي/), cSal = col(/sal|راتب/, /basic|أساسي|اساسي/), cJoin = col(/join|hir|start|تعيين|التحاق|مباشرة/);
+      const byCode = {}, byName = {}; EMPS.forEach((e) => { if (e.code) byCode[nm(e.code)] = e; byName[nm(e.name)] = e; });
+      const out = [], miss = []; for (const r of rows.slice(hi + 1)) { if (!r.some(Boolean)) continue; const e = (cId >= 0 && byCode[nm(r[cId])]) || (cName >= 0 && byName[nm(r[cName])]); if (!e) { miss.push(r[cName] || r[cId]); continue; }
+        const o = { id: e.id }, num = (s) => +String(s || '').replace(/[^\d.]/g, ''); if (cSal >= 0 && r[cSal]) o.sal = num(r[cSal]); if (cBasic >= 0 && r[cBasic]) o.basic = num(r[cBasic]); if (cJoin >= 0 && pd(r[cJoin])) o.join = pd(r[cJoin]); out.push(o); }
+      if (!out.length) throw new Error(T('No employee in the file matched the staff list.', 'ولا موظف في الملف طابق قائمة الموظفين.'));
+      busy(T('Saving…', 'جاري الحفظ…')); const j = await api({ act: 'emp', rows: out }); DATA = j.data; all();
+      alert(T(`Imported ${out.length} employees.`, `انضاف ${out.length} موظف.`) + (miss.length ? '\n\n' + T('Not found in the staff list:', 'ما لقيتهم في قائمة الموظفين:') + '\n' + miss.slice(0, 25).join('\n') + (miss.length > 25 ? '\n…' : '') : ''));
+    } catch (e) { alert(e.message); } busy(''); };
+
+  function template() { const H = (a) => a.map((v) => ({ v, s: 1 }));
+    book(T('Bonus salary data', 'بيانات الرواتب للبونص'), [{ n: 'Salaries', rows: [H(['ID', 'Employee name', 'Branch', 'Salary (KD)', 'Basic Salary (KD)', 'Joining Date']), ...EMPS.map((e) => { const d = DATA[e.id] || {};
+      return [{ v: e.code }, { v: e.name }, { v: brName(e.br) }, d.sal ? { v: d.sal, s: 2 } : { v: '' }, d.basic ? { v: d.basic, s: 2 } : { v: '' }, d.join ? { v: Date.parse(d.join + 'T00:00:00Z') / 864e5 + 25569, s: 5 } : { v: '' }]; })], o: { freeze: true, filter: true } }]); }
+
+  function excel() { const H = (a) => a.map((v) => ({ v, s: 1 })), N = (v) => ({ v: Math.round(v * 1000) / 1000, s: 2 }), I = (v) => ({ v, s: 3 }), X = (v) => ({ v: String(v == null ? '' : v) });
+    const L = [...SCEN.map((s) => (SC.id === s.id ? SC : s)), ...(SC.id ? [] : [SC])];
+    const det = (sc) => { const S = sum(sc); return [H(['#', T('Employee name', 'اسم الموظف'), 'ID', T('Branch', 'الفرع'), T('Job', 'الوظيفة'), T('Salary (KD)', 'الراتب (د.ك)'), 'Basic Salary (KD)', T('Joining Date', 'تاريخ التعيين'), T('Service (months)', 'الخدمة (شهور)'), T('Eligible', 'مستحق'), T('Bonus', 'البونص'), T('Bonus (KD)', 'البونص (د.ك)'), T('Note', 'ملاحظة')]),
+      ...S.R.map((r, i) => { const d = DATA[r.e.id] || {}; return [I(i + 1), X(r.e.name), X(r.e.code), X(brName(r.e.br)), X(r.e.job), d.sal ? N(d.sal) : X(''), d.basic ? N(d.basic) : X(''), d.join ? { v: Date.parse(d.join + 'T00:00:00Z') / 864e5 + 25569, s: 5 } : X(''), r.c.m == null ? X('') : I(Math.max(0, r.c.m)),
+        X(r.c.el ? T('Eligible', 'مستحق') : T('Not eligible', 'غير مستحق')), X(r.c.el ? aTxt(r.c.a) + (r.c.own ? '' : ` (${sc.base === 'sal' ? T('full', 'كامل') : T('basic', 'أساسي')})`) : r.c.why), r.c.el ? N(r.c.v) : X(''), X(r.c.note)]; }),
+      [X(''), { v: T('Total', 'المجموع'), s: 1 }, X(''), X(''), X(''), X(''), X(''), X(''), X(''), I(S.el), X(''), N(S.tot)]]; };
+    const cmp = [[{ v: T('Bonus scenarios', 'سيناريوهات البونص'), s: 6 }], [X(T('Printed ', 'طُبع ') + fdl(today()))], [], H([T('Scenario', 'السيناريو'), T('Rule', 'القاعدة'), T('Based on', 'على'), T('Min. months', 'أقل شهور'), T('By date', 'لين تاريخ'), T('Eligible', 'مستحق'), T('Not eligible', 'غير مستحق'), T('Total (KD)', 'المجموع (د.ك)'), T('Average (KD)', 'المتوسط (د.ك)'), T('Note', 'ملاحظة')]),
+      ...L.map((s) => { const S = sum(s); return [X(s.name), X(aTxt(s.def) + (s.pro ? ' · ' + T('pro-rata', 'بالنسبة') : '')), X(s.base === 'sal' ? T('Full salary', 'الراتب الكامل') : T('Basic salary', 'الراتب الأساسي')), I(s.minM), X(fdl(s.cut)), I(S.el), I(S.no), N(S.tot), N(S.avg), X(s.note)]; }), [],
+      H([T('Branch', 'الفرع'), ...L.map((s) => s.name)]), ...BR.map((b) => [X(b.name), ...L.map((s) => N((sum(s).by[b.id] || { v: 0 }).v))]), [{ v: T('Total', 'المجموع'), s: 1 }, ...L.map((s) => N(sum(s).tot))]];
+    const used = {}; book(T('Bonus', 'البونص') + ' ' + fdl(today()).replace(/\//g, '-'), [{ n: T('Compare', 'المقارنة'), rows: cmp, o: { rtl: AR } }, ...L.map((s) => { let n = s.name.slice(0, 28) || 'Scenario'; while (used[n]) n += '_'; used[n] = 1; return { n, rows: det(s), o: { freeze: true, filter: true, rtl: AR } }; })]); }
+
+  function report() { const S = sum(SC), css = [...document.querySelectorAll('style')].map((s) => s.textContent).join('\n'), w = window.open('', '_blank'); if (!w) return alert(T('Allow pop-ups to print', 'اسمح بالنوافذ المنبثقة للطباعة'));
+    const tr = S.R.filter((r) => r.c.el).map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.e.name)}</td><td>${esc(r.e.code)}</td><td>${esc(brName(r.e.br))}</td><td>${fd((DATA[r.e.id] || {}).join)}</td><td class="n">${fx(r.c.base, 3)}</td><td>${esc(aTxt(r.c.a))}</td><td class="n"><b>${fx(r.c.v, 3)}</b></td></tr>`).join('');
+    w.document.write(`<!DOCTYPE html><html dir="${AR ? 'rtl' : 'ltr'}"><head><meta charset="utf-8"><title>${esc(SC.name)}</title><style>${css} body{background:#fff} main{padding:10px} @page{size:A4;margin:12mm} .wrap{max-height:none;overflow:visible} th{background:#0c1d55!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}</style></head><body><${'main'}>
+      <h1 style="color:#0c1d55;margin:0">🎁 ${esc(SC.name)}</h1><p class="note">${esc(aTxt(SC.def))} · ${SC.base === 'sal' ? T('full salary', 'الراتب الكامل') : T('basic salary', 'الراتب الأساسي')}${SC.minM ? ' · ' + T(`at least ${SC.minM} months by `, `على الأقل ${SC.minM} شهور لين `) + fdl(SC.cut) : ''}${SC.pro ? ' · ' + T('pro-rata', 'بالنسبة') : ''}${SC.note ? ' · ' + esc(SC.note) : ''}</p>
+      <div class="kp">${$('kp').innerHTML}</div>${$('brs').innerHTML}<h2 style="font-size:16px">${T('Eligible employees', 'الموظفين المستحقين')}</h2><table><thead><tr><th>#</th><th>${T('Name', 'الاسم')}</th><th>ID</th><th>${T('Branch', 'الفرع')}</th><th>${T('Joined', 'التعيين')}</th><th class="n">${SC.base === 'sal' ? T('Salary', 'الراتب') : 'Basic'}</th><th>${T('Bonus', 'البونص')}</th><th class="n">KD</th></tr></thead><tbody>${tr}</tbody><tfoot><tr><td></td><td colspan="6"><b>${T('Total', 'المجموع')}</b></td><td class="n"><b>${fx(S.tot, 3)}</b></td></tr></tfoot></table>
+      <p class="note">${T('Printed ', 'طُبع ')}${fdl(today())}</p></main><script>setTimeout(()=>print(),400)<\/script></body></html>`); w.document.close(); }
+
+  async function unzip(buf) { const u = new Uint8Array(buf), dv = new DataView(buf); let e = u.length - 22; while (e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--; if (e < 0) throw new Error(T('This is not a valid Excel file.', 'الملف مو Excel صحيح.'));
+    const cnt = dv.getUint16(e + 10, true); let o = dv.getUint32(e + 16, true); const out = {}, td = new TextDecoder();
+    for (let i = 0; i < cnt; i++) { const m = dv.getUint16(o + 10, true), cs = dv.getUint32(o + 20, true), nl = dv.getUint16(o + 28, true), xl = dv.getUint16(o + 30, true), cl = dv.getUint16(o + 32, true), lo = dv.getUint32(o + 42, true), name = td.decode(u.subarray(o + 46, o + 46 + nl));
+      out[name] = { m, cs, lo }; o += 46 + nl + xl + cl; }
+    const read = async (name) => { const f = out[name]; if (!f) return null; const ln = dv.getUint16(f.lo + 26, true), lx = dv.getUint16(f.lo + 28, true), d = u.slice(f.lo + 30 + ln + lx, f.lo + 30 + ln + lx + f.cs);
+      if (f.m === 0) return td.decode(d); if (f.m !== 8) throw new Error('zip method ' + f.m); return await new Response(new Response(d).body.pipeThrough(new DecompressionStream('deflate-raw'))).text(); };
+    return { names: Object.keys(out), read }; }
+  async function xlsxTable(file) { if (!window.DecompressionStream) throw new Error(T('This browser cannot open Excel files. Use Chrome, Edge or Safari (new).', 'هالمتصفح ما يفتح ملفات Excel. استخدم Chrome أو Edge أو Safari جديد.'));
+    const z = await unzip(await file.arrayBuffer()), X = async (n) => { const s = await z.read(n); return s ? new DOMParser().parseFromString(s, 'application/xml') : null; }, tag = (d, n) => [...d.getElementsByTagNameNS('*', n)];
+    const ss = await X('xl/sharedStrings.xml'), SS = ss ? tag(ss, 'si').map((si) => tag(si, 't').map((x) => x.textContent).join('')) : [];
+    const st = await X('xl/styles.xml'), fm = {}; let XF = []; if (st) { tag(st, 'numFmt').forEach((n) => (fm[n.getAttribute('numFmtId')] = n.getAttribute('formatCode') || '')); const cx = tag(st, 'cellXfs')[0]; XF = cx ? [...cx.children].map((x) => +x.getAttribute('numFmtId') || 0) : []; }
+    const isDate = (s) => { const id = XF[+s || 0] || 0; if ((id >= 14 && id <= 22) || (id >= 45 && id <= 47)) return true; const c = (fm[id] || '').replace(/"[^"]*"|\[[^\]]*\]|\\./g, ''); return /[dmy]/i.test(c) && !/^general$/i.test(c); };
+    const wb = await X('xl/workbook.xml'), rel = await X('xl/_rels/workbook.xml.rels'), RL = {}; if (rel) tag(rel, 'Relationship').forEach((r) => (RL[r.getAttribute('Id')] = r.getAttribute('Target')));
+    const sheets = wb ? tag(wb, 'sheet').map((s) => { const tg = RL[s.getAttribute('r:id') || s.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id')] || ''; return tg.startsWith('/') ? tg.slice(1) : 'xl/' + tg.replace(/^\.\//, ''); }) : z.names.filter((n) => /^xl\/worksheets\/sheet\d+\.xml$/.test(n)).sort();
+    const colN = (ref) => { const m = /^([A-Z]+)/.exec(ref || ''); let n = 0; if (m) for (const ch of m[1]) n = n * 26 + ch.charCodeAt(0) - 64; return n - 1; };
+    for (const sp of sheets) { const sh = await X(sp); if (!sh) continue; const rows = [];
+      for (const r of tag(sh, 'row')) { const o = []; let ci = 0; for (const c of tag(r, 'c')) { const ref = c.getAttribute('r'); if (ref) ci = colN(ref); const ty = c.getAttribute('t'), v = tag(c, 'v')[0]; let s = '';
+          if (ty === 's') s = SS[+(v && v.textContent)] || ''; else if (ty === 'inlineStr') s = tag(c, 't').map((x) => x.textContent).join(''); else if (ty === 'b') s = v && v.textContent === '1' ? 'TRUE' : 'FALSE'; else if (ty === 'str' || ty === 'e') s = v ? v.textContent : '';
+          else if (v) { const x = parseFloat(v.textContent); if (isFinite(x) && isDate(c.getAttribute('s')) && x > 59 && x < 80000) { const d = new Date(Math.round((x - 25569) * 864e5)); s = `${p2(d.getUTCDate())}/${p2(d.getUTCMonth() + 1)}/${d.getUTCFullYear()}`; } else s = isFinite(x) ? String(parseFloat(x.toPrecision(15))) : v.textContent; }
+          o[ci] = String(s).replace(/\s+/g, ' ').trim(); ci++; }
+        rows.push([...o].map((x) => x || '')); }
+      const R2 = rows.filter((r) => r.some(Boolean)); if (R2.length) return R2; }
+    throw new Error(file.name + ': ' + T('the Excel file has no data.', 'ملف الـ Excel فاضي.')); }
+  async function csvTable(file) { const b = new Uint8Array(await file.arrayBuffer()); let s; try { s = new TextDecoder('utf-8', { fatal: true }).decode(b); } catch (e) { s = new TextDecoder('windows-1256').decode(b); } s = s.replace(/^\uFEFF/, '');
+    const head = s.split(/\r?\n/).slice(0, 8).join('\n'), cnt = (ch) => head.split(ch).length, dl = [',', ';', '\t', '|'].sort((a, c) => cnt(c) - cnt(a))[0];
+    const rows = []; let row = [], f = '', q = false;
+    for (let i = 0; i < s.length; i++) { const ch = s[i]; if (q) { if (ch === '"') { if (s[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += ch; continue; }
+      if (ch === '"' && !f) q = true; else if (ch === dl) { row.push(f.trim()); f = ''; } else if (ch === '\n' || ch === '\r') { if (ch === '\r' && s[i + 1] === '\n') i++; row.push(f.trim()); rows.push(row); row = []; f = ''; } else f += ch; }
+    if (f || row.length) { row.push(f.trim()); rows.push(row); } const R2 = rows.filter((r) => r.some(Boolean)); if (!R2.length) throw new Error(file.name + ': ' + T('the file is empty.', 'الملف فاضي.')); return R2; }
+  const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return (b) => { let c = 0xffffffff; for (let i = 0; i < b.length; i++) c = t[(c ^ b[i]) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; }; })();
+  function zip(files) { const enc = new TextEncoder(), parts = [], cen = []; let off = 0;
+    for (const [name, txt] of files) { const nb = enc.encode(name), db = enc.encode(txt), crc = CRC(db), h = new DataView(new ArrayBuffer(30));
+      h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint32(14, crc, true); h.setUint32(18, db.length, true); h.setUint32(22, db.length, true); h.setUint16(26, nb.length, true);
+      parts.push(new Uint8Array(h.buffer), nb, db); const c = new DataView(new ArrayBuffer(46)); c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint32(16, crc, true); c.setUint32(20, db.length, true); c.setUint32(24, db.length, true); c.setUint16(28, nb.length, true); c.setUint32(42, off, true);
+      cen.push(new Uint8Array(c.buffer), nb); off += 30 + nb.length + db.length; }
+    const cs = cen.reduce((a, x) => a + x.length, 0), e = new DataView(new ArrayBuffer(22)); e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, cs, true); e.setUint32(16, off, true);
+    return new Blob([...parts, ...cen, new Uint8Array(e.buffer)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }); }
+  const xe = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '');
+  const cref = (i) => { let s = ''; i++; while (i) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; };
+  // cells: { v, s } — s = style: 0 text, 1 header, 2 number 0.000, 3 whole number, 4 percent, 5 date, 6 title
+  const XS = (ms) => ms / 864e5 + 25569;   // Excel date number
+  function sheet(rows, o) { const W = [];
+    const cx = (c, ri, ci) => { if (c == null || c.v === '' || c.v == null) return ''; const r = `${cref(ci)}${ri + 1}`; const len = c.s === 5 ? 9 : c.s >= 2 && c.s <= 4 ? fx(c.v, c.s === 2 ? 3 : 0).length + 2 : String(c.v).length; if (c.s !== 6) W[ci] = Math.max(W[ci] || 0, Math.min(55, len + 2));
+      return typeof c.v === 'number' ? `<c r="${r}" s="${c.s || 0}"><v>${c.v}</v></c>` : `<c r="${r}" s="${c.s || 0}" t="inlineStr"><is><t xml:space="preserve">${xe(c.v)}</t></is></c>`; };
+    const body = rows.map((r, ri) => `<row r="${ri + 1}">${r.map((c, ci) => cx(c, ri, ci)).join('')}</row>`).join(''), nc = Math.max(1, ...rows.map((r) => r.length));
+    const cols = `<cols>${[...Array(nc)].map((_, i) => `<col min="${i + 1}" max="${i + 1}" width="${Math.max(9, W[i] || 9)}" customWidth="1"/>`).join('')}</cols>`;
+    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><dimension ref="A1:${cref(nc - 1)}${Math.max(1, rows.length)}"/><sheetViews><sheetView workbookViewId="0"${o.rtl ? ' rightToLeft="1"' : ''}>${o.freeze ? '<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A2" sqref="A2"/>' : ''}</sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/>${cols}<sheetData>${body}</sheetData>${o.filter && rows.length > 1 ? `<autoFilter ref="A1:${cref(nc - 1)}${rows.length}"/>` : ''}<pageMargins left="0.5" right="0.5" top="0.75" bottom="0.75" header="0.3" footer="0.3"/></worksheet>`; }
+  const STYLES = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="3"><numFmt numFmtId="164" formatCode="#,##0.000"/><numFmt numFmtId="165" formatCode="dd/mm/yy"/><numFmt numFmtId="166" formatCode="0.0%"/></numFmts>'
+    + '<fonts count="3"><font><sz val="11"/><color theme="1"/><name val="Calibri"/><family val="2"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/><family val="2"/></font><font><b/><sz val="13"/><color rgb="FF0C1D55"/><name val="Calibri"/><family val="2"/></font></fonts>'
+    + '<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF0C1D55"/><bgColor indexed="64"/></patternFill></fill></fills>'
+    + '<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left/><right/><top/><bottom style="thin"><color rgb="FFD5DDEC"/></bottom><diagonal/></border></borders>'
+    + '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
+    + '<cellXfs count="7"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="3" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="166" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs>'
+    + '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles><dxfs count="0"/><tableStyles count="0" defaultTableStyle="TableStyleMedium2" defaultPivotStyle="PivotStyleLight16"/></styleSheet>';
+  function book(fname, sheets) {
+    const ov = sheets.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('');
+    const nm = (s) => xe(String(s).replace(/[\\/?*[\]:]/g, ' ').slice(0, 31));
+    const dn = sheets.map((s, i) => (s.o.filter && s.rows.length > 1 ? `<definedName name="_xlnm._FilterDatabase" localSheetId="${i}" hidden="1">'${nm(s.n)}'!$A$1:$${cref(s.rows[0].length - 1)}$${s.rows.length}</definedName>` : '')).join('');
+    const files = [['[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' + ov + '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/></Types>'],
+      ['_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/extended-properties" Target="docProps/app.xml"/></Relationships>'],
+      ['docProps/app.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties"><Application>Microsoft Excel</Application></Properties>'],
+      ['xl/workbook.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><bookViews><workbookView xWindow="0" yWindow="0" windowWidth="16000" windowHeight="9000"/></bookViews><sheets>${sheets.map((s, i) => `<sheet name="${nm(s.n)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets>${dn ? `<definedNames>${dn}</definedNames>` : ''}</workbook>`],
+      ['xl/_rels/workbook.xml.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((_, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
+      ['xl/styles.xml', STYLES], ...sheets.map((s, i) => [`xl/worksheets/sheet${i + 1}.xml`, sheet(s.rows, s.o)])];
+    const a = document.createElement('a'); a.href = URL.createObjectURL(zip(files)); a.download = fname.replace(/[\\/:*?"<>|]/g, '_') + '.xlsx'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+  }
+
+  async function load() { head(); busy(T('Loading…', 'جاري التحميل…'));
+    try { const j = await api(); EMPS = j.emps; BR = j.branches; DATA = j.data || {}; SCEN = j.scen || []; SC = SCEN[0] ? JSON.parse(JSON.stringify(SCEN[0])) : blank(T('Scenario A', 'سيناريو A')); DIRTY = !SCEN.length; all(); }
+    catch (e) { $('emp').innerHTML = `<p class="al bad">${esc(e.message)}</p>`; } busy(''); }
+  window.addEventListener('beforeunload', (e) => { if (Object.keys(Q).length) flush(); if (DIRTY && SCEN.length) { e.preventDefault(); e.returnValue = ''; } });
+  load();
+})();
+</script>
+<script src="/ms.js"></script>
+</body>
+</html>
