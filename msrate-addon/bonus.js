@@ -46,16 +46,31 @@ export async function bonusApi(req, env, me) {
     }
     await kvSet(env, kE, JSON.stringify(D)); return J({ ok: true, n, data: D });
   }
-  if (b.act === 'add' || b.act === 'rmx') {   // employees who are not in the staff list (new staff, vans…): only for the bonus
-    const D = P(await kvGet(env, kE), {});
-    if (b.act === 'rmx') { if (D[b.id] && D[b.id].x) delete D[b.id]; }
-    else for (const r of (Array.isArray(b.rows) ? b.rows : []).slice(0, 500)) { const code = S(r && r.code, 20), name = S(r && r.name, 100); if (!name) continue; const id = 'x' + (code.replace(/[^\w-]/g, '') || rid()).slice(0, 30);
-      D[id] = { ...(D[id] || {}), x: 1, code, name, br: S(r.br, 40), sal: money(r.sal), basic: money(r.basic), join: DAY.test(r.join) ? r.join : '', civ: S(r.civ, 20).replace(/[^\d]/g, '') }; }
+  if (['add', 'rmx', 'unhide', 'edit'].includes(b.act)) {   // employees who are not in the staff list (new staff, vans…) live only here; staff-list employees can be hidden from this page
+    const D = P(await kvGet(env, kE), {}), ids = (Array.isArray(b.ids) ? b.ids : [b.id]).slice(0, 2000).map((x) => S(x, 40)).filter(Boolean);
+    const ok = new Set((await env.DB.prepare('SELECT id FROM stf_emp WHERE co=?').bind(co).all()).results.map((r) => String(r.id)));
+    if (b.act === 'rmx') { for (const id of ids) { if (D[id] && D[id].x) delete D[id]; else if (ok.has(id)) D[id] = { ...(D[id] || {}), hid: 1 }; } }
+    else if (b.act === 'unhide') { for (const id of ids) if (D[id]) delete D[id].hid; }
+    else if (b.act === 'edit') { const id = ids[0], r = b.r && typeof b.r === 'object' ? b.r : {}; if (!(D[id] && D[id].x) && !ok.has(id)) return J({ error: 'Not found' }, 404);
+      const cur = D[id] || {}; if (cur.x) { if ('name' in r && S(r.name, 100)) cur.name = S(r.name, 100); if ('code' in r) cur.code = S(r.code, 20); if ('br' in r) cur.br = S(r.br, 40); }
+      if ('sal' in r) cur.sal = money(r.sal); if ('basic' in r) cur.basic = money(r.basic); if ('join' in r) cur.join = DAY.test(r.join) ? r.join : ''; if ('civ' in r) cur.civ = S(r.civ, 20).replace(/[^\d]/g, ''); D[id] = cur; }
+    else { // no duplicates: a row whose ID or name is already on the page updates that employee instead of adding a new one; total / no-name rows are skipped
+      const nm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9\u0600-\u06ff]+/g, ''), staff = (await env.DB.prepare('SELECT id, code, name FROM stf_emp WHERE co=? AND act=1').bind(co).all()).results;
+      const byC = {}, byN = {}; staff.forEach((e) => { if (e.code) byC[nm(e.code)] = String(e.id); byN[nm(e.name)] = String(e.id); }); Object.entries(D).forEach(([k, v]) => { if (v && v.x) { if (v.code) byC[nm(v.code)] = k; byN[nm(v.name)] = k; } });
+      let added = 0, merged = 0, skipped = 0;
+      for (const r of (Array.isArray(b.rows) ? b.rows : []).slice(0, 500)) { const code = S(r && r.code, 20), name = S(r && r.name, 100);
+        if (!name || /^\s*((grand|sub)?[\s-]*(total|sum)\b|(ال)?(مجموع|إجمالي|اجمالي))/i.test(name)) { skipped++; continue; }
+        const hit = (code && byC[nm(code)]) || byN[nm(name)];
+        if (hit) { const cur = D[hit] || {}; if (r.sal) cur.sal = money(r.sal); if (r.basic) cur.basic = money(r.basic); if (DAY.test(r.join)) cur.join = r.join; if (r.civ) cur.civ = S(r.civ, 20).replace(/[^\d]/g, ''); delete cur.hid; D[hit] = cur; merged++; continue; }
+        added++; const id = 'x' + (code.replace(/[^\w-]/g, '') || rid()).slice(0, 30);
+      D[id] = { ...(D[id] || {}), x: 1, code, name, br: S(r.br, 40), sal: money(r.sal), basic: money(r.basic), join: DAY.test(r.join) ? r.join : '', civ: S(r.civ, 20).replace(/[^\d]/g, '') }; if (code) byC[nm(code)] = id; byN[nm(name)] = id; }
+      await kvSet(env, kE, JSON.stringify(D)); return J({ ok: true, data: D, added, merged, skipped }); }
     await kvSet(env, kE, JSON.stringify(D)); return J({ ok: true, data: D });
   }
   const L = P(await kvGet(env, kS), []);
   if (b.act === 'save') {
-    const s = scen(b.s, me); const out = [s, ...L.filter((x) => x.id !== s.id)].slice(0, 60);
+    const s = scen(b.s, me); if (L.some((x) => x.id !== s.id && x.name.trim().toLowerCase() === s.name.trim().toLowerCase())) return J({ error: 'Another scenario already has this name. Pick a different name.' }, 400);
+    const out = [s, ...L.filter((x) => x.id !== s.id)].slice(0, 60);
     const t = JSON.stringify(out); if (t.length > 1900000) return J({ error: 'Too many scenarios. Delete old ones first.' }, 400);
     await kvSet(env, kS, t); return J({ ok: true, s, scen: out });
   }
