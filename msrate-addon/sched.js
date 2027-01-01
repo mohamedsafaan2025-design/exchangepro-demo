@@ -1531,9 +1531,15 @@ export async function adminApi(env, req, url, me, act) {
     return json({ ok: true, rec, plink: await plinkOf(env, me.co, sb, false) });
   }
   if (act === 'active') {   // { e, on }
-    const e = str(body.e, 20), x = await env.DB.prepare('SELECT id FROM stf_emp WHERE co=? AND id=? AND act=1').bind(me.co, e).first();
+    const e = str(body.e, 20), x = await env.DB.prepare('SELECT id, br FROM stf_emp WHERE co=? AND id=? AND act=1').bind(me.co, e).first();
     if (!x) return json({ error: 'Employee not found' }, 404);
-    const M = await offMap(env, me.co); if (body.on) delete M[e]; else M[e] = { by: me.name, at: Date.now() };
+    const M = await offMap(env, me.co);
+    if (!body.on) {   // one in charge must stay active in the branch
+      const others = (await env.DB.prepare(`SELECT id FROM stf_emp WHERE co=? AND act=1 AND br=? AND id<>? AND job IN ('Branch In charge', 'BI')`).bind(me.co, x.br, e).all()).results;
+      const away = new Set(subLive(await subList(env, me.co)).map((s) => s.mgr));
+      if (!others.some((o) => !M[o.id] && !away.has(o.id))) return json({ error: 'One branch in charge must stay active in this branch.' }, 400);
+    }
+    if (body.on) delete M[e]; else M[e] = { by: me.name, at: Date.now() };
     await kvSet(env, `x:sched:bioff:${me.co}`, JSON.stringify(M)).run();
     return json({ ok: true });
   }

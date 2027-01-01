@@ -945,7 +945,7 @@
       const aw = ev.target.closest('[data-away]'), se = ev.target.closest('[data-subend]');
       if (aw) return awayDlg(aw.dataset.away, aw.dataset.br, () => { w.remove(); linkDlg(); });
       const ac = ev.target.closest('[data-act]');
-      if (ac) { const on = ac.dataset.on === '1'; ac.classList.toggle('on', on); try { await api('/active', { e: ac.dataset.act, on }); await reloadLinks(); w.remove(); linkDlg(); toast(t('Done')); } catch (e) { toast(e.message); } return; }
+      if (ac) { const on = ac.dataset.on === '1'; ac.classList.toggle('on', on); try { await api('/active', { e: ac.dataset.act, on }); await reloadLinks(); w.remove(); linkDlg(); toast(t('Done')); } catch (e) { ac.classList.toggle('on', !on); toast(AR ? 'لازم يظل مدير واحد نشط في الفرع' : e.message); } return; }
       if (se) { if (!confirm(t('endQ'))) return; try { await api('/subend', { id: se.dataset.subend }); await reloadLinks(); w.remove(); linkDlg(); toast(t('Done')); } catch (e) { toast(e.message); } return; }
       const ub = ev.target.closest('[data-unbind]'), pl = ev.target.closest('[data-plink]');
       if (ub) { if (!confirm(t('unbindQ'))) return; try { await api('/unbind', { e: ub.dataset.unbind }); for (const k in D.bi) D.bi[k].forEach((x) => { if (x.id === ub.dataset.unbind) x.bound = false; }); w.remove(); linkDlg(); toast(t('Done')); } catch (e) { toast(e.message); } return; }
