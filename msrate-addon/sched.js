@@ -200,6 +200,27 @@ async function plinkRec(env, tok) {
   if (!/^[A-Za-z0-9]{20}$/.test(tok || '')) return null;
   try { const j = JSON.parse((await kvGet(env, `x:sched:pt:${tok}`)) || 'null'); return j && j.co && j.e ? j : null; } catch (e) { return null; }
 }
+// ✈ a branch in charge away (travel, leave): someone covers the branch for those days.
+// x:sched:sub:<co> = [{ id, br, mgr, sub, d1, d2, by, at, end }]. In those days the manager's link is paused and the one covering opens that branch
+// with their own link; the day after d2 it all goes back by itself. A link works only for a Branch In charge (their current branch) or the one covering.
+const BI_RE = /^(Branch In charge|BI)$/i;
+async function subList(env, co) { try { const L = JSON.parse((await kvGet(env, `x:sched:sub:${co}`)) || '[]'); return Array.isArray(L) ? L : []; } catch (e) { return []; } }
+const subLive = (L, d = kwDay()) => L.filter((x) => !x.end && x.d1 <= d && x.d2 >= d);
+const subNext = (L, d = kwDay()) => L.filter((x) => !x.end && x.d2 >= d);
+// each branch's people for reminders: away managers out, the one covering in (first)
+async function withSubs(env, co, byBr) {
+  const live = subLive(await subList(env, co)); if (!live.length) return byBr;
+  const ids = [...new Set(live.map((x) => x.sub))], who = {};
+  for (let i = 0; i < ids.length; i += 40) { const part = ids.slice(i, i + 40); const r = await env.DB.prepare(`SELECT id, name, phone FROM stf_emp WHERE co=? AND act=1 AND id IN (${part.map(() => '?').join(',')})`).bind(co, ...part).all(); for (const x of r.results) who[x.id] = x; }
+  for (const s of live) {
+    const l = (byBr[s.br] || []).filter((x) => x.id !== s.mgr); const w = who[s.sub];
+    if (w && !l.some((x) => x.id === w.id)) l.unshift({ id: w.id, name: w.name || '', phone: w.phone || '', plink: await plinkOf(env, co, w.id, false), cover: { until: s.d2 } });
+    byBr[s.br] = l;
+  }
+  return byBr;
+}
+const dmy = (d) => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(2, 4)}`;
+
 // 📱 the link opens on one phone. First open: the WhatsApp number on file must be typed. On another phone the same
 // number moves the link there (the old phone stops). 5 wrong numbers lock it until the office makes a new link.
 async function phoneGate(env, req, L, recKey, failKey, phone) {
@@ -219,10 +240,15 @@ async function phoneGate(env, req, L, recKey, failKey, phone) {
 export async function personalApi(env, req, url, tok, pass) {
   const L = await plinkRec(env, tok);
   if (!L) return json({ error: 'This link is not valid any more. Ask the office for the new one.' }, 404);
-  const who = await env.DB.prepare('SELECT id, name, br, act, phone FROM stf_emp WHERE co=? AND id=?').bind(L.co, L.e).first();
-  if (!who || !who.act || !who.br) return json({ error: 'This link is not valid any more. Ask the office for the new one.' }, 404);
+  const who = await env.DB.prepare('SELECT id, name, br, act, phone, job FROM stf_emp WHERE co=? AND id=?').bind(L.co, L.e).first();
+  if (!who || !who.act) return json({ error: 'This link is not valid any more. Ask the office for the new one.' }, 404);
+  // ✈ covering / away / still in charge
+  const live = subLive(await subList(env, L.co)), cov = live.find((x) => x.sub === who.id), away = live.find((x) => x.mgr === who.id && !cov);
+  if (away) { const s = await env.DB.prepare('SELECT name FROM stf_emp WHERE co=? AND id=?').bind(L.co, away.sub).first();
+    return json({ error: `Your link is paused while you are away, until ${dmy(away.d2)}.${s ? ` ${s.name} is covering the branch.` : ''} It opens again by itself after that.`, lock: 1, away: 1 }, 403); }
+  if (!cov && (!who.br || !BI_RE.test(who.job || ''))) return json({ error: 'This link is not valid any more. Ask the office for the new one.', lock: 1 }, 404);
   if (!pass) { const g = await phoneGate(env, req, L, `x:sched:pt:${tok}`, `x:sched:fail:p:${tok}`, who.phone); if (g) return g; }
-  const brs = await branches(env, L.co), b = brs.find((x) => x.id === who.br);
+  const brs = await branches(env, L.co), b = brs.find((x) => x.id === (cov ? cov.br : who.br));
   if (!b) return json({ error: 'Branch not found.' }, 404);
   if (url.searchParams.get('bal') === '1') return balApi(env, req, L.co, b.id, who.name);
   if (url.searchParams.get('adj') === '1' && req.method === 'POST') return adjApi(env, await req.json().catch(() => ({})), L.co, b.id, who.name, 'mgr');
@@ -635,7 +661,9 @@ export async function meBranchApi(env, req, url, etok) {
   const who = await env.DB.prepare('SELECT phone, act FROM stf_emp WHERE co=? AND id=?').bind(L.co, L.e).first();
   if (!who || !who.act) return json({ error: 'This link is not valid any more. Ask the office for the new one.', lock: 1 }, 404);
   { const g = await phoneGate(env, req, L, `x:sched:et:${etok}`, `x:sched:fail:e:${etok}`, who.phone); if (g) return g; }
-  const pt = await kvGet(env, `x:sched:pl:${L.co}:${L.e}`); if (!/^[A-Za-z0-9]{20}$/.test(pt)) return json({ error: 'Only the branch in charge can edit the branch schedule.', lock: 1 }, 403);
+  let pt = await kvGet(env, `x:sched:pl:${L.co}:${L.e}`);
+  if (!/^[A-Za-z0-9]{20}$/.test(pt || '') && subLive(await subList(env, L.co)).some((x) => x.sub === L.e)) pt = await plinkOf(env, L.co, L.e, false);   // ✈ covering a branch
+  if (!/^[A-Za-z0-9]{20}$/.test(pt || '')) return json({ error: 'Only the branch in charge can edit the branch schedule.', lock: 1 }, 403);
   return personalApi(env, req, url, pt, true);
 }
 // 🏢 the branch name shown in the WhatsApp preview of an employee's own link (only the branch, never the name)
@@ -989,6 +1017,7 @@ export async function adminApi(env, req, url, me, act) {
         const mg = bis.filter((x) => x.br === b.id), annT = live.filter((a) => !a.brs || !a.brs.length || a.brs.includes(b.id));
         const annR = mg.length && annT.length ? annT.filter((a) => mg.some((x) => reads.has(`x:annr:${me.co}:${a.id}:${x.id}`))).length : null;
         const links = await Promise.all(mg.map((x) => plinkOf(env, me.co, x.id, false).catch(() => '')));
+        { const live = subLive(await subList(env, me.co)).filter((s) => s.br === b.id); for (const s of live) { const i = mg.findIndex((x) => x.id === s.mgr); if (i >= 0) { mg.splice(i, 1); links.splice(i, 1); } const w = await env.DB.prepare('SELECT id, name, phone FROM stf_emp WHERE co=? AND id=? AND act=1').bind(me.co, s.sub).first(); if (w && !mg.some((x) => x.id === w.id)) { mg.unshift(w); links.unshift(await plinkOf(env, me.co, w.id, false)); } } }
         out.push({ br: b.id, name: b.name, mgrs: mg.map((x, i) => ({ id: x.id, name: x.name, phone: x.phone || '', plink: links[i] || '' })), staff: staff.length, days, onTime, empty, gapH: Math.round(gapM / 6) / 10, lowH: Math.round(lowM / 6) / 10, okD, tmLeft, tmNeed: tmNeed.length,
           annLeft: mg.length ? annT.filter((a) => !mg.some((x) => reads.has(`x:annr:${me.co}:${a.id}:${x.id}`))).map((a) => a.txt.slice(0, 60)) : [], resp: resp == null ? null : Math.round(resp * 10) / 10, answered: mine.length, waiting, annT: annT.length, annR, lp: LP[b.id] ? (LP[b.id].ok ? 'ok' : Object.keys(LP[b.id].rows || {}).length ? 'sent' : '') : '' });
       }
@@ -1363,7 +1392,14 @@ export async function adminApi(env, req, url, me, act) {
         (bi[x.br] = bi[x.br] || []).push({ id: x.id, name: x.name || '', phone: x.phone || '', plink: pl, bound: !!(rec && rec.dev), card: extra[`x:sched:cardsig:${pl}`] || '' });
       }
     }
-    return json({ ...sheet, branches: brs, link, pins, bi, canEdit: me.edit, brcfg, fat, holidays: await holidays(env, me.co) });
+    let subs = [], emps = [];
+    if (me.edit) {
+      subs = subNext(await subList(env, me.co));
+      await withSubs(env, me.co, bi);
+      for (const s of subs) { if (s.d1 > kwDay()) continue; const l = bi[s.br] || []; const c = l.find((x) => x.id === s.sub && x.cover); if (c) { const pl = c.plink; let rec = null; try { rec = JSON.parse((await kvGet(env, `x:sched:pt:${pl}`)) || 'null'); } catch (e) {} c.bound = !!(rec && rec.dev); } }
+      emps = (await env.DB.prepare('SELECT id, name, br, job FROM stf_emp WHERE co=? AND act=1 ORDER BY name').bind(me.co).all()).results;
+    }
+    return json({ ...sheet, branches: brs, link, pins, bi, subs, emps, canEdit: me.edit, brcfg, fat, holidays: await holidays(env, me.co) });
   }
   if (!me.edit) return json({ error: 'No permission to edit' }, 403);
   const body = await req.json().catch(() => ({}));
@@ -1471,6 +1507,29 @@ export async function adminApi(env, req, url, me, act) {
     await env.DB.batch([kvSet(env, `x:sched:card:${tok}`, png), kvSet(env, `x:sched:cardsig:${tok}`, sig)]);
     return json({ ok: true });
   }
+  if (act === 'sub') {   // ✈ { br, mgr, sub, d1, d2 }
+    const br = str(body.br, 20), mgr = str(body.mgr, 20), sb = str(body.sub, 20), d1 = str(body.d1, 10), d2 = str(body.d2, 10);
+    if (!brs.some((b) => b.id === br)) return json({ error: 'Branch not found' }, 404);
+    if (!isDay(d1) || !isDay(d2) || d2 < d1) return json({ error: 'Check the dates' }, 400);
+    if (d2 < kwDay()) return json({ error: 'The last day is already over' }, 400);
+    if (Date.parse(d2) - Date.parse(d1) > 180 * 864e5) return json({ error: 'Up to 6 months' }, 400);
+    if (mgr === sb) return json({ error: 'Pick someone else to cover' }, 400);
+    const m = await env.DB.prepare('SELECT id, name FROM stf_emp WHERE co=? AND id=? AND act=1').bind(me.co, mgr).first(), s = await env.DB.prepare('SELECT id, name FROM stf_emp WHERE co=? AND id=? AND act=1').bind(me.co, sb).first();
+    if (!m || !s) return json({ error: 'Employee not found' }, 404);
+    const L = await subList(env, me.co), open = subNext(L);
+    if (open.some((x) => x.mgr === mgr && x.d1 <= d2 && x.d2 >= d1)) return json({ error: `${m.name} is already away in these days. End that first.` }, 400);
+    if (open.some((x) => x.sub === sb && x.d1 <= d2 && x.d2 >= d1)) return json({ error: `${s.name} is already covering a branch in these days.` }, 400);
+    if (open.some((x) => x.mgr === sb && x.d1 <= d2 && x.d2 >= d1)) return json({ error: `${s.name} is away in these days.` }, 400);
+    const rec = { id: token(8), br, mgr, sub: sb, d1, d2, by: me.name, at: Date.now() };
+    L.push(rec); await kvSet(env, `x:sched:sub:${me.co}`, JSON.stringify(L.filter((x) => !x.end || Date.now() - x.end < 90 * 864e5).slice(-200))).run();
+    return json({ ok: true, rec, plink: await plinkOf(env, me.co, sb, false) });
+  }
+  if (act === 'subend') {
+    const L = await subList(env, me.co), x = L.find((y) => y.id === str(body.id, 12) && !y.end);
+    if (!x) return json({ error: 'Not found' }, 404);
+    x.end = Date.now(); x.endBy = me.name; await kvSet(env, `x:sched:sub:${me.co}`, JSON.stringify(L)).run();
+    return json({ ok: true });
+  }
   if (act === 'plink' || act === 'unbind') {
     const e = str(body.e, 20);
     const x = await env.DB.prepare('SELECT id FROM stf_emp WHERE co=? AND id=? AND act=1').bind(me.co, e).first();
@@ -1562,6 +1621,7 @@ async function lpAll(env, co, brs, me) {
   if (me.edit) {
     const bi = (await env.DB.prepare(`SELECT id, br, name, phone FROM stf_emp WHERE co=? AND act=1 AND job IN ('Branch In charge', 'BI') ORDER BY ord, name`).bind(co).all()).results;
     await Promise.all(bi.map(async (x) => { (mgrs[x.br] = mgrs[x.br] || []).push({ id: x.id, name: x.name || '', phone: x.phone || '', plink: await plinkOf(env, co, x.id, false) }); }));
+    await withSubs(env, co, mgrs);
   }
   return json({ year, branches: brs, staff: st.results, plans, holidays: lpHol(hol, year), canEdit: !!me.admin, mgrs });
 }
