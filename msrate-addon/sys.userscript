@@ -232,3 +232,18 @@
   }
   setTimeout(run, 8000); setInterval(run, 60e3);
 })();
+;(() => {
+  // 📱 phones: the moving blurred background, the glass bars and the glow make some Android phones flash the page blank. Off on phones; same colours.
+  if (window.__kxlite) return; window.__kxlite = 1;
+  const css = `@media (max-width:800px){
+    .kx-aura{display:none!important}
+    .kx-aura i{animation:none!important;filter:none!important;will-change:auto!important}
+    .kx-bar,.kx-nav,.kx-news,.kxtop button,.kx-fd{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+    .kx-nav{background:rgb(10,28,72)!important}
+    .kx-bar::before,.kx-bar::after,.kx-news::after{animation:none!important}
+    .sec thead tr::after,main #thead tr::after,.rl-h::after{display:none!important}
+    [style*="backdrop-filter"]{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+  }`;
+  const add = () => { if (document.getElementById('kx-lite')) return; const s = document.createElement('style'); s.id = 'kx-lite'; s.textContent = css; (document.head || document.documentElement).appendChild(s); };
+  add(); document.addEventListener('DOMContentLoaded', add);
+})();
