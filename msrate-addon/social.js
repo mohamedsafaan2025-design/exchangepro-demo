@@ -469,3 +469,21 @@ export async function socialTick(env, push) {
     await jobsSave(env, co, [...L2.map((j) => byId.get(j.id) || j), ...born]);
   }
 }
+
+// 📣 a currency post from the Rate Posts page (postcur.js): published now through the same Facebook / Instagram link, listed with the Social posts
+export async function socialPublish(env, co, o, origin) {
+  const cfg = await cfgOf(env, co);
+  const items = (o.items || []).filter(okMedia).slice(0, 10).map(cleanMedia), sItems = (o.sItems || []).filter(okMedia).slice(0, 10).map(cleanMedia);
+  if (!items.length) throw new Error('No picture');
+  const t = {}; for (const k of TG) if (o.to && o.to[k]) t[k] = { st: 'wait' };
+  if (!Object.keys(t).length) throw new Error('Pick where to publish');
+  if (!cfg.tok) throw new Error('The Facebook / Instagram link is not set');
+  if (!cfg.on) throw new Error('Social is closed. Press OPEN on the Social page first');
+  if ((t.fbPost || t.fbStory) && (!cfg.page || !cfg.fbOn)) throw new Error(!cfg.page ? 'The Facebook page is not linked' : 'Facebook is OFF');
+  if ((t.igPost || t.igStory) && (!cfg.ig || !cfg.igOn)) throw new Error(!cfg.ig ? 'The Instagram account is not linked' : 'Instagram is OFF');
+  const job = { id: rid(10), at: Date.now(), by: o.by || 'System', byU: o.byU || '', when: null, items, media: items[0], ...(sItems.length ? { sItems } : {}), fc: '', cap: String(o.cap || '').slice(0, 2200), t, st: 'work', pc: (o.codes || []).slice(0, 10) };
+  await runJob(env, co, job, cfg, origin || cfg.origin);
+  const L = await jobsOf(env, co); L.push(job); await jobsSave(env, co, L);
+  await logAct(env, co, { name: job.by }, o.auto ? 'Auto-published' : 'Published', `Currency post ${job.pc.join(', ')}`);
+  return job;
+}

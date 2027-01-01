@@ -210,3 +210,25 @@
   };
   if (document.body) go0(); else addEventListener('DOMContentLoaded', go0);
 })();
+;(() => {
+  // 🖌 a currency post whose rate moved since it was drawn (or an automatic one): this admin page draws it again, hidden, and it goes out
+  if (window.__kxpc || window.top !== window) return; window.__kxpc = 1;
+  if (sessionStorage.getItem('kx-pc-stop') === '1') return;
+  let busy = false;
+  const post = (b) => fetch('/api/x/postcur', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b), credentials: 'same-origin' }).then((r) => r.json().catch(() => ({})));
+  async function run() {
+    if (busy || !navigator.onLine) return; busy = true; let fr = null, job = null;
+    try {
+      const r = await fetch('/api/x/postcur?due=1&t=' + Date.now(), { cache: 'no-store', credentials: 'same-origin' }); if (!r.ok) { if (r.status === 401 || r.status === 403) sessionStorage.setItem('kx-pc-stop', '1'); return; }
+      const j = await r.json().catch(() => ({})); if (j.stop) { sessionStorage.setItem('kx-pc-stop', '1'); return; } if (!j.job) return; job = j.job;
+      fr = document.createElement('iframe'); fr.setAttribute('aria-hidden', 'true'); fr.tabIndex = -1; fr.style.cssText = 'position:fixed;left:-3000px;top:0;width:1200px;height:900px;border:0;opacity:0;pointer-events:none';
+      fr.src = '/posts.html?pcdraw=1'; document.body.appendChild(fr);
+      let M = null; for (let i = 0; i < 120 && !M; i++) { await new Promise((ok) => setTimeout(ok, 500)); try { M = fr.contentWindow && fr.contentWindow.MSPOST2; } catch (e) {} }
+      if (!M) throw new Error('The posts page did not open');
+      await M.ready(); const o = await M.make(job.keys, job.cap);
+      await post({ act: 'done', id: job.id, items: o.items, sItems: o.sItems });
+    } catch (e) { if (job) await post({ act: 'fail', id: job.id, err: String(e && e.message || e).slice(0, 120) }).catch(() => {}); }
+    finally { if (fr) fr.remove(); busy = false; }
+  }
+  setTimeout(run, 8000); setInterval(run, 60e3);
+})();

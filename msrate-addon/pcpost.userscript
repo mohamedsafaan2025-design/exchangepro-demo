@@ -1,0 +1,98 @@
+// ===== 📣 one currency (or the ticked ones) on Facebook & Instagram: now, later, by itself when the rate changes; history per currency (add-on) =====
+async function pcJpeg(blob){ const bm=await createImageBitmap(blob), cv=document.createElement('canvas'); cv.width=bm.width; cv.height=bm.height; const x=cv.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,cv.width,cv.height); x.drawImage(bm,0,0); return await new Promise(ok=>cv.toBlob(ok,'image/jpeg',.9)); }
+async function pcUp(blob){ const r=await fetch('/api/x/social?up=1',{method:'POST',headers:{'Content-Type':'image/jpeg'},body:await pcJpeg(blob),credentials:'same-origin'}); const j=await r.json().catch(()=>({})); if(!r.ok||!j.media) throw new Error(j.error||'Upload failed'); return j.media; }
+async function pcPics(list){ const old=S.size, out=[]; try{ for(const c of list){ S.size='post'; const post=await toBlob(c); S.size='story'; const story=await toBlob(c); out.push({key:pcKey(c),post,story}); } } finally{ S.size=old; } return out; }
+function pcCaption(cfg,list){ const all=S.curs; try{ S.curs=list.map(c=>Object.assign({},c,{noMain:false})); return socCaption(cfg); } finally{ S.curs=all; } }
+// 🖌 for a page that draws the post again when the rate moved (loaded hidden by any admin page)
+window.MSPOST2={
+  async ready(){ try{ await BRAND_P; }catch(e){} for(let i=0;i<40&&!PULLED;i++) await new Promise(r=>setTimeout(r,200)); await syncFromRateList(); },
+  async make(keys,cap){ const list=keys.map(k=>S.curs.find(c=>pcKey(c)===k)).filter(c=>c&&hasRate(c)); if(!list.length) throw new Error('No rate for '+keys.join(', '));
+    const pics=await pcPics(list), items=[], sItems=[]; for(const p of pics){ items.push(await pcUp(p.post)); sItems.push(await pcUp(p.story)); }
+    let caption=cap; if(!caption){ try{ caption=pcCaption(await KIECO.call('/api/social-cfg'),list); }catch(e){ caption=''; } } return { items, sItems, caption }; },
+};
+const PCPL=[['fbPost','fb','📘 Facebook post'],['fbStory','fbStory','📘 Facebook story'],['igPost','ig','📸 Instagram post'],['igStory','igStory','📸 Instagram story']];
+let PCW=null;
+function pcOpen(list){
+  list=list.filter(c=>hasRate(c)).slice(0,10); if(!list.length){ toast(WL('اكتب سعر العملة أول','Type the rate first')); return; }
+  let m=document.getElementById('pcM'); if(!m){ m=document.createElement('div'); m.id='pcM'; m.className='wgm'; document.body.appendChild(m); m.addEventListener('click',pcClick); m.addEventListener('change',pcChange); m.addEventListener('input',e=>{ if(PCW&&e.target.dataset.pcap!==undefined) PCW.cap=e.target.value; }); }
+  const d=new Date(Date.now()+3600e3); d.setMinutes(0,0,0);
+  PCW={ list, keys:list.map(pcKey), ready:false, pick:{}, res:null, busy:false, later:false, at:`${d.getFullYear()}-${pcP2(d.getMonth()+1)}-${pcP2(d.getDate())}T${pcP2(d.getHours())}:00`, rep:false };
+  m.hidden=false; document.documentElement.classList.add('wgm-on'); pcDraw();
+  Promise.all([KIECO.call('/api/social-cfg').catch(e=>({err:e.message})), pcPics(list), pcApi().catch(()=>null)]).then(([cfg,pics,st])=>{
+    if(!PCW) return; if(st) PC.st=st; PCW.cfg=cfg; PCW.pics=pics; PCW.urls=pics.map(p=>URL.createObjectURL(p.post)); PCW.surl=URL.createObjectURL(pics[0].story);
+    PCW.avail={ fbPost:!!cfg.linkedFb||!!(cfg.hasToken&&cfg.pageName), fbStory:!!cfg.linkedFb||!!(cfg.hasToken&&cfg.pageName), igPost:!!cfg.linkedIg||!!cfg.igName, igStory:!!cfg.linkedIg||!!cfg.igName };
+    const au=PC.st&&PC.st.auto&&PC.st.auto[PCW.keys[0]];
+    PCPL.forEach(([k,o])=>{ PCW.pick[k]=PCW.avail[k]&&(au&&PCW.keys.length===1?!!au.to[k]:cfg[o]!==false); });
+    PCW.cap=pcCaption(cfg,list); PCW.ready=true; pcDraw();
+  }).catch(e=>{ if(PCW){ PCW.err=e.message; pcDraw(); } });
+}
+function pcClose(){ const m=document.getElementById('pcM'); if(m) m.hidden=true; document.documentElement.classList.remove('wgm-on'); if(PCW){ (PCW.urls||[]).concat(PCW.surl||[]).forEach(u=>URL.revokeObjectURL(u)); } PCW=null; try{ renderList(); }catch(e){} }
+function pcDraw(){
+  const m=document.getElementById('pcM'), s=PCW; if(!m||!s) return;
+  const one=s.keys.length===1, k0=s.keys[0], st=PC.st, au=one&&st&&st.auto&&st.auto[k0], canAuto=one&&!k0.includes('|')&&!!st;
+  const jobs=st?(st.jobs||[]).filter(j=>j.keys.some(k=>s.keys.includes(k))):[], hist=one&&st&&st.log&&st.log[k0]?st.log[k0].slice().reverse().slice(0,8):[];
+  const rl=x=>({fbPost:'📘 FB',fbStory:'📘 FB story',igPost:'📸 IG',igStory:'📸 IG story'}[x]||x);
+  const title=one?pcName(k0):`${s.keys.length} ${WL('عملات','currencies')}`;
+  const pv=s.err?`<div class="er">⚠ ${esc(s.err)}</div>`:!s.ready?`<div class="ld"><i></i>${WL('نجهّز البوست والستوري…','Preparing the post and the story…')}</div>`
+    :one?`<div class="soc-pv2"><div><img src="${s.urls[0]}" alt=""><small>Post 4:5</small></div><div><img src="${s.surl}" alt=""><small>Story 9:16</small></div></div>`
+    :`<div class="pc-th">${s.urls.map((u,i)=>`<div><img src="${u}" alt=""><small>${esc(pcName(s.keys[i]))}</small></div>`).join('')}</div><p class="wgm-tip" style="text-align:center">${WL('منشور واحد فيه كل الصور (تقلّبها) · وكل عملة ستوري لحالها','One post with all the pictures (swipe) · each currency its own story')}</p>`;
+  const res=s.res?`<div class="wgm-auto end"><b>${s.res.ok?(s.res.sched?'🕒 '+WL('انجدول','Scheduled'):'✓ '+WL('انتشر','Published')):WL('انتشر — فيه أماكن تحتاج نظرة','Published — some places need a look')}</b></div>
+      ${s.res.sched?`<p class="wgm-tip">${esc(s.res.sched)}</p>`:`<div class="soc-res">${(s.res.list||[]).map(x=>`<div class="${x.ok?'':'bad'}"><span>${x.ok?'✓':'⚠'} ${esc(x.label)}</span><small>${x.ok?WL('تم','done'):esc(x.err||'')}</small></div>`).join('')}</div>`}`:'';
+  m.innerHTML=`<div class="wgm-box" role="dialog" aria-modal="true" aria-label="Publish">
+    <div class="wgm-h"><span style="font-size:30px">📣</span><div><b>${WL('نشر','Publish')} · ${esc(title)}</b><small>Facebook · Instagram</small></div><button type="button" class="x" data-px title="Close">✕</button></div>
+    <div class="wgm-b">
+      <div class="wgm-pv" style="min-height:0">${pv}</div>
+      <div class="wgm-s">
+        ${res||`<div class="soc-t">${PCPL.map(([k,,l])=>{ const ok=s.ready&&s.avail[k]; return `<label class="${ok?(s.pick[k]?'on':''):'off'}"><input type="checkbox" data-pp="${k}" ${ok&&s.pick[k]?'checked':''} ${ok?'':'disabled'}>${l}${s.ready&&!s.avail[k]?`<small>${WL('اربطه من الإعدادات','link it in Settings')}</small>`:''}</label>`; }).join('')}</div>
+          <textarea class="soc-cap" data-pcap placeholder="${WL('النص اللي ينزل مع البوست','The text that goes with the post')}">${esc(s.cap||'')}</textarea>
+          <div class="pc-seg"><button type="button" data-pw="0" class="${s.later?'':'on'}">⚡ ${WL('الحين','Now')}</button><button type="button" data-pw="1" class="${s.later?'on':''}">🕒 ${WL('وقت ثاني','Later')}</button></div>
+          ${s.later?`<div class="pc-lt"><input type="datetime-local" data-pat value="${s.at}"><label><input type="checkbox" data-prep ${s.rep?'checked':''}> 🔁 ${WL('كل يوم','Every day')}</label></div><p class="wgm-tip">${WL('ينزل بالصورة اللي انرسمت الحين إذا السعر ما تغيّر. إذا تغيّر، أي صفحة مفتوحة للأدمن ترسمه من جديد بالسعر الجديد.','It goes out with the picture drawn now if the rate is the same. If the rate changed, any open admin page draws it again with the new rate.')}</p>`:''}
+          <button type="button" class="soc-go" data-pgo ${!s.ready||s.busy||!PCPL.some(([k])=>s.pick[k])?'disabled':''}>${s.busy?'⏳ '+WL('لحظة…','One moment…'):s.later?'🕒 '+WL('جدول النشر','Schedule'):'📣 '+WL('انشر الحين','Publish now')}</button>`}
+        ${canAuto?`<label class="pc-auto ${au?'on':''}"><input type="checkbox" data-pauto ${au?'checked':''} ${s.ready?'':'disabled'}><span>🤖 ${WL('انشرها لحالها لما يتغيّر سعرها','Publish it by itself when its rate changes')}<small>${WL('بحد أقصى مرة كل ساعة · على الأماكن المعلّمة فوق','at most once an hour · to the places ticked above')}${au&&au.last&&au.last.at?' · '+WL('آخر مرة ','last ')+pcWhen(au.last.at):''}</small></span></label>`:''}
+        ${jobs.length?`<div class="pc-h"><b>🕒 ${WL('الجاية','Coming')}</b>${jobs.map(j=>`<div><span>${j.st==='redraw'?'🖌 '+WL('ننتظر إعادة الرسم','waiting to be drawn again'):pcWhen(j.when)}${j.rep?' · 🔁':''}${j.auto?' · 🤖':''}${one?'':' · '+esc(j.keys.map(pcName).join(', '))}</span>${j.auto?'':`<button type="button" data-pcx="${j.id}" title="${WL('إلغاء','Cancel')}">✕</button>`}</div>`).join('')}</div>`:''}
+        ${hist.length?`<div class="pc-h"><b>🗂 ${WL('آخر المنشورات','Recent posts')}</b>${hist.map(h=>`<div class="${h.ok?'':'bad'}"><span>${pcWhen(h.at)}${h.r?' · '+esc(String(+(+h.r).toFixed(4))):''} · ${esc(h.by||'')}${h.how==='auto'?'':h.how==='sched'?' · 🕒':h.how==='multi'?' · 📚':''}</span><small>${Object.entries(h.res||{}).map(([k,v])=>(v==='ok'?'✓ ':'⚠ ')+(k==='error'?esc(v):rl(k))).join(' · ')}</small></div>`).join('')}</div>`:''}
+      </div>
+    </div>
+    <div class="wgm-f"><button type="button" class="dn" data-px>${s.res?WL('تم ✓','Done ✓'):WL('إغلاق','Close')}</button></div></div>`;
+}
+function pcChange(e){ const t=e.target, s=PCW; if(!s) return;
+  if(t.dataset.pp){ s.pick[t.dataset.pp]=t.checked; pcDraw(); }
+  if(t.dataset.pat!==undefined) s.at=t.value;
+  if(t.dataset.prep!==undefined) s.rep=t.checked;
+  if(t.dataset.pauto!==undefined){ const to={}; PCPL.forEach(([k])=>{ if(s.pick[k]) to[k]=true; });
+    if(t.checked&&!Object.keys(to).length){ t.checked=false; toast(WL('علّم مكان واحد على الأقل فوق','Tick at least one place above')); return; }
+    pcApi({act:'auto',keys:s.keys,on:t.checked,to,cap:t.checked&&s.cap!==pcCaption(s.cfg,s.list)?s.cap:''}).then(()=>pcApi()).then(st=>{ PC.st=st; toast(t.checked?'🤖 '+WL('تمام — بتنزل لحالها لما يتغيّر سعرها','Done — it goes out by itself when its rate changes'):WL('وقف النشر التلقائي','Automatic posting off')); pcDraw(); }).catch(x=>{ t.checked=!t.checked; toast('⚠ '+x.message); }); }
+}
+async function pcClick(e){
+  const m=document.getElementById('pcM'), s=PCW;
+  if(e.target===m||e.target.closest('[data-px]')){ if(!(s&&s.busy)) pcClose(); return; }
+  if(!s) return;
+  const w=e.target.closest('[data-pw]'); if(w){ s.later=w.dataset.pw==='1'; pcDraw(); return; }
+  const x=e.target.closest('[data-pcx]'); if(x){ try{ await pcApi({act:'cancel',id:x.dataset.pcx}); PC.st=await pcApi(); pcDraw(); toast(WL('انلغى','Cancelled')); }catch(er){ toast('⚠ '+er.message); } return; }
+  if(!e.target.closest('[data-pgo]')||!s.ready||s.busy) return;
+  s.busy=true; pcDraw();
+  const to={}; PCPL.forEach(([k])=>{ if(s.pick[k]) to[k]=true; });
+  const rates={}; s.list.forEach(c=>{ if(!c.tag) rates[pcKey(c)]=perKwdOf(c); });
+  try{
+    if(!s.later && s.keys.length===1){
+      // one currency now: the system's own publishing (same as the Main Post), then the history here
+      const b={ caption:s.cap, img:await jpegURL(s.pics[0].post), story:await jpegURL(s.pics[0].story), wa:false, fb:!!to.fbPost, fbStory:!!to.fbStory, ig:!!to.igPost, igStory:!!to.igStory };
+      const list=(await KIECO.call('/api/social-post',b)).res||[];
+      s.res={ ok:list.every(y=>y.ok), list };
+      const kmap={fb:'fbPost',fbStory:'fbStory',ig:'igPost',igStory:'igStory'};
+      pcApi({act:'log',keys:s.keys,rates,res:list.map(y=>({key:kmap[y.key]||y.key,ok:y.ok,err:y.err}))}).then(j=>{ if(PC.st) PC.st.log=j.log; }).catch(()=>{});
+    } else {
+      const items=[], sItems=[]; for(const p of s.pics){ items.push(await pcUp(p.post)); sItems.push(await pcUp(p.story)); }
+      if(s.later){ const when=new Date(s.at).getTime(); if(!(when>Date.now()+60e3)) throw new Error(WL('اختر وقت بعد الحين','Pick a time after now'));
+        await pcApi({act:'sched',keys:s.keys,items,sItems,to,cap:s.cap,when,rep:s.rep?'day':''}); s.res={ ok:true, sched:pcWhen(when)+(s.rep?' · 🔁 '+WL('كل يوم','every day'):'') };
+      } else { const j=await pcApi({act:'now',keys:s.keys,items,sItems,to,cap:s.cap}).catch(er=>({error:er.message}));
+        if(j.error) throw new Error(j.error);
+        s.res={ ok:j.ok, list:Object.entries(j.res||{}).map(([k,v])=>({label:(PCPL.find(p=>p[0]===k)||[,,k])[2],ok:v==='ok'||v==='working',err:v})) }; }
+      PC.st=await pcApi().catch(()=>PC.st);
+    }
+  }catch(er){ toast('⚠ '+er.message); }
+  if(PCW){ PCW.busy=false; pcDraw(); }
+}
+$('curList').addEventListener('click',e=>{ const b=e.target.closest('[data-soc1]'); if(!b) return; e.stopPropagation(); e.preventDefault(); pcOpen([S.curs[+b.dataset.soc1]]); },true);
+$('curList').addEventListener('change',()=>setTimeout(pcMultiBtn,0));
+{ const d=$('dlSel'); if(d&&!document.getElementById('pcMulti')){ const b=document.createElement('button'); b.type='button'; b.id='pcMulti'; b.className='pc-m'; d.after(b); b.onclick=()=>pcOpen(S.curs.filter(c=>c.on)); setTimeout(pcMultiBtn,0); } }

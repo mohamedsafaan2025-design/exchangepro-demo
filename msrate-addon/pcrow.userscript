@@ -1,0 +1,16 @@
+// ===== 📣 the Publish button on each currency row (add-on; the window is in pcpost.userscript) =====
+function pcKey(c){ return String(c.code||'').toUpperCase()+(c.tag?'|'+c.tag:''); }
+const pcName=k=>{ const c=S.curs.find(x=>pcKey(x)===k); return c?uiNm(c)+(c.tag?' · '+c.tag:''):k.replace('|',' · '); };
+function pcP2(n){ return String(n).padStart(2,'0'); }
+function pcWhen(t){ const d=new Date(t); return `${pcP2(d.getDate())}/${pcP2(d.getMonth()+1)}/${String(d.getFullYear()).slice(2)} ${pcP2(d.getHours())}:${pcP2(d.getMinutes())}`; }
+var PC={ st:null };
+async function pcApi(body){ const r=await fetch('/api/x/postcur'+(body?'':'?t='+Date.now()),body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),credentials:'same-origin'}:{cache:'no-store',credentials:'same-origin'}); const j=await r.json().catch(()=>({})); if(!r.ok||j.error) throw new Error(j.error||('Error '+r.status)); return j; }
+async function pcLoad(){ try{ PC.st=await pcApi(); }catch(e){ PC.st=null; } try{ renderList(); }catch(e){} pcMultiBtn(); }
+if(window.KIECO && !window.frameElement) setTimeout(pcLoad,800);
+function socBtn1(c,i){
+  if(!socBtn1.q){ socBtn1.q=1; setTimeout(()=>{ socBtn1.q=0; pcMultiBtn(); },0); }
+  const k=pcKey(c), st=(typeof PC!=='undefined'&&PC)?PC.st:null, L=st&&st.log&&st.log[k]||[], last=L.length?L[L.length-1]:null, au=st&&st.auto&&st.auto[k], sc=st&&(st.jobs||[]).some(j=>j.keys.includes(k));
+  const tip=WL('انشر على فيسبوك وانستغرام','Publish on Facebook & Instagram')+(last?' · '+WL('آخر نشر: ','Last published: ')+pcWhen(last.at):'')+(au?' · 🤖':'')+(sc?' · 🕒':'');
+  return `<button type="button" class="soc1${last&&Date.now()-last.at<864e5?(last.ok?' rc':' bd'):''}" data-soc1="${i}" title="${esc(tip)}">📣${au?'<i class="pca">🤖</i>':sc?'<i class="pca">🕒</i>':''}</button>`;
+}
+function pcMultiBtn(){ const b=document.getElementById('pcMulti'); if(!b) return; const n=S.curs.filter(c=>c.on&&hasRate(c)).length; b.textContent=`📣 ${WL('انشر المعلّمة','Publish ticked')} (${n})`; b.disabled=!n; }
