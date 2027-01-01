@@ -430,7 +430,7 @@
     const tm = addD(DAY, 1), tmr = addD(kwToday(), 1), sign = `\n— ${CO_NAME || 'Management'}`;
     const msg = (b, x) => encodeURIComponent(`Dear ${first(x.name)},\nReminder: the *${b.name}* schedule for ${new Date(tm + 'T00:00:00Z').toLocaleDateString('en-GB', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' })} is not complete 👇\n${location.origin}/s/${x.plink}` + sign);
     h += `<div class="card" id="tm"><div class="ch"><h2>⏰ ${isT ? t('Tomorrow not filled') : t('Not filled') + ' · ' + fmt(tm, { weekday: 'short', day: 'numeric', month: 'short' })} <span class="c">${tmLeft.length}</span></h2>${tmLeft.length ? `<a href="schedule.html?d=${tm}&rem=1">${t('Remind all')} ›</a>` : ''}</div>
-      ${tmLeft.length ? tmLeft.map((x) => { const bi = ((M.bi || {})[x.b.id] || []), ok = bi.filter((y) => waNum(y.phone) && y.plink);
+      ${tmLeft.length ? tmLeft.map((x) => { const bi = ((M.bi || {})[x.b.id] || []), ok = bi.filter((y) => !y.off && waNum(y.phone) && y.plink);
         return `<div class="li"><div class="t"><b>${esc(title(x.b.name))}</b><span>${x.done} / ${x.need} ${t('set')}${bi.length ? ' · ' + t('manager') + ': ' + esc(bi.map((y) => first(y.name)).join(', ')) : ''}</span></div>
         ${ok.length ? ok.map((y) => `<a class="btn b-wa" target="_blank" rel="noopener" href="https://wa.me/${waNum(y.phone)}?text=${msg(x.b, y)}">${WAI}${ok.length > 1 ? esc(first(y.name)) : 'WhatsApp'}</a>`).join('') : `<span class="btn b-off" title="${t('No manager phone')}">${WAI}WhatsApp</span>`}</div>`; }).join('') : `<div class="empty">✅ ${t('Every branch filled tomorrow')}</div>`}</div>`;
     // next 7 days

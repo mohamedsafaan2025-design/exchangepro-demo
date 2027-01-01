@@ -219,6 +219,9 @@ async function withSubs(env, co, byBr) {
   }
   return byBr;
 }
+// ⏸ a branch with two in charge: the office can set one inactive. x:sched:bioff:<co> = { <emp>: { by, at } }
+// Inactive: their link is paused and reminders skip them; Active again: the same link works.
+async function offMap(env, co) { try { return JSON.parse((await kvGet(env, `x:sched:bioff:${co}`)) || '{}') || {}; } catch (e) { return {}; } }
 const dmy = (d) => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(2, 4)}`;
 
 // 📱 the link opens on one phone. First open: the WhatsApp number on file must be typed. On another phone the same
@@ -246,6 +249,7 @@ export async function personalApi(env, req, url, tok, pass) {
   const live = subLive(await subList(env, L.co)), cov = live.find((x) => x.sub === who.id), away = live.find((x) => x.mgr === who.id && !cov);
   if (away) { const s = await env.DB.prepare('SELECT name FROM stf_emp WHERE co=? AND id=?').bind(L.co, away.sub).first();
     return json({ error: `Your link is paused while you are away, until ${dmy(away.d2)}.${s ? ` ${s.name} is covering the branch.` : ''} It opens again by itself after that.`, lock: 1, away: 1 }, 403); }
+  if (!cov && (await offMap(env, L.co))[who.id]) return json({ error: 'Your link is paused by the office for now. Ask the office if you need it.', lock: 1, off: 1 }, 403);
   if (!cov && (!who.br || !BI_RE.test(who.job || ''))) return json({ error: 'This link is not valid any more. Ask the office for the new one.', lock: 1 }, 404);
   if (!pass) { const g = await phoneGate(env, req, L, `x:sched:pt:${tok}`, `x:sched:fail:p:${tok}`, who.phone); if (g) return g; }
   const brs = await branches(env, L.co), b = brs.find((x) => x.id === (cov ? cov.br : who.br));
@@ -1016,6 +1020,7 @@ export async function adminApi(env, req, url, me, act) {
         const waiting = RQ.filter((r) => r.br === b.id && r.st === 'mgr').length + SW.filter((s) => s.br === b.id && s.st === 'mgr').length + CV.filter((c) => c.br === b.id && c.st === 'mgr').length;
         const mg = bis.filter((x) => x.br === b.id), annT = live.filter((a) => !a.brs || !a.brs.length || a.brs.includes(b.id));
         const annR = mg.length && annT.length ? annT.filter((a) => mg.some((x) => reads.has(`x:annr:${me.co}:${a.id}:${x.id}`))).length : null;
+        { const OFF = await offMap(env, me.co); for (let i = mg.length - 1; i >= 0; i--) if (OFF[mg[i].id]) mg.splice(i, 1); }
         const links = await Promise.all(mg.map((x) => plinkOf(env, me.co, x.id, false).catch(() => '')));
         { const live = subLive(await subList(env, me.co)).filter((s) => s.br === b.id); for (const s of live) { const i = mg.findIndex((x) => x.id === s.mgr); if (i >= 0) { mg.splice(i, 1); links.splice(i, 1); } const w = await env.DB.prepare('SELECT id, name, phone FROM stf_emp WHERE co=? AND id=? AND act=1').bind(me.co, s.sub).first(); if (w && !mg.some((x) => x.id === w.id)) { mg.unshift(w); links.unshift(await plinkOf(env, me.co, w.id, false)); } } }
         out.push({ br: b.id, name: b.name, mgrs: mg.map((x, i) => ({ id: x.id, name: x.name, phone: x.phone || '', plink: links[i] || '' })), staff: staff.length, days, onTime, empty, gapH: Math.round(gapM / 6) / 10, lowH: Math.round(lowM / 6) / 10, okD, tmLeft, tmNeed: tmNeed.length,
@@ -1394,6 +1399,7 @@ export async function adminApi(env, req, url, me, act) {
     }
     let subs = [], emps = [];
     if (me.edit) {
+      const OFF = await offMap(env, me.co); for (const k in bi) for (const x of bi[k]) if (OFF[x.id]) x.off = 1;
       subs = subNext(await subList(env, me.co));
       await withSubs(env, me.co, bi);
       for (const s of subs) { if (s.d1 > kwDay()) continue; const l = bi[s.br] || []; const c = l.find((x) => x.id === s.sub && x.cover); if (c) { const pl = c.plink; let rec = null; try { rec = JSON.parse((await kvGet(env, `x:sched:pt:${pl}`)) || 'null'); } catch (e) {} c.bound = !!(rec && rec.dev); } }
@@ -1524,6 +1530,13 @@ export async function adminApi(env, req, url, me, act) {
     L.push(rec); await kvSet(env, `x:sched:sub:${me.co}`, JSON.stringify(L.filter((x) => !x.end || Date.now() - x.end < 90 * 864e5).slice(-200))).run();
     return json({ ok: true, rec, plink: await plinkOf(env, me.co, sb, false) });
   }
+  if (act === 'active') {   // { e, on }
+    const e = str(body.e, 20), x = await env.DB.prepare('SELECT id FROM stf_emp WHERE co=? AND id=? AND act=1').bind(me.co, e).first();
+    if (!x) return json({ error: 'Employee not found' }, 404);
+    const M = await offMap(env, me.co); if (body.on) delete M[e]; else M[e] = { by: me.name, at: Date.now() };
+    await kvSet(env, `x:sched:bioff:${me.co}`, JSON.stringify(M)).run();
+    return json({ ok: true });
+  }
   if (act === 'subend') {
     const L = await subList(env, me.co), x = L.find((y) => y.id === str(body.id, 12) && !y.end);
     if (!x) return json({ error: 'Not found' }, 404);
@@ -1621,6 +1634,7 @@ async function lpAll(env, co, brs, me) {
   if (me.edit) {
     const bi = (await env.DB.prepare(`SELECT id, br, name, phone FROM stf_emp WHERE co=? AND act=1 AND job IN ('Branch In charge', 'BI') ORDER BY ord, name`).bind(co).all()).results;
     await Promise.all(bi.map(async (x) => { (mgrs[x.br] = mgrs[x.br] || []).push({ id: x.id, name: x.name || '', phone: x.phone || '', plink: await plinkOf(env, co, x.id, false) }); }));
+    { const OFF = await offMap(env, co); for (const k in mgrs) mgrs[k] = mgrs[k].filter((x) => !OFF[x.id]); }
     await withSubs(env, co, mgrs);
   }
   return json({ year, branches: brs, staff: st.results, plans, holidays: lpHol(hol, year), canEdit: !!me.admin, mgrs });
