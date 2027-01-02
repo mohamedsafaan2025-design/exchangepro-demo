@@ -5,11 +5,16 @@ async function pcPics(list){ const old=S.size, out=[]; try{ for(const c of list)
 // 🌙 posted from 10 pm to 8:30 am (Kuwait) with the Egyptian pound in it: say its rate is on the company app until 8:30 am
 function pcNight(ms){ const d=new Date((ms||Date.now())+3*3600e3), m=d.getUTCHours()*60+d.getUTCMinutes(); return m>=22*60||m<8*60+30; }
 const PC_EGP_NOTE='⏰ سعر الجنيه المصري متاح على تطبيق الشركة حتى الساعة 8:30 صباحاً\n⏰ The Egyptian Pound rate is available on the company app until 8:30 AM';
+// 📢 every post with the Egyptian pound: the WhatsApp channel to follow
+const PC_EGP_CH='https://whatsapp.com/channel/0029VbBwZ087IUYcezsSRy3j';
+const PC_EGP_CHL='📢 للاشتراك في قناتنا على واتساب · Follow our WhatsApp channel:\n'+PC_EGP_CH;
 function pcEgpNote(cap,curs,ms){
-  if(!pcNight(ms)||!curs.some(c=>c.code==='EGP'&&!c.tag&&hasRate(c)&&!c.noMain)||String(cap).includes('8:30')) return cap;
-  const L=String(cap).split('\n'), i=L.findIndex(x=>/^\s*📞/.test(x));
-  if(i<0) return cap+'\n\n'+PC_EGP_NOTE;
-  L.splice(i,0,PC_EGP_NOTE); return L.join('\n');
+  cap=String(cap); if(!curs.some(c=>c.code==='EGP'&&!c.tag&&hasRate(c)&&!c.noMain)) return cap;
+  const add=[]; if(pcNight(ms)&&!cap.includes('8:30')) add.push(PC_EGP_NOTE); if(!cap.includes(PC_EGP_CH)) add.push(PC_EGP_CHL);
+  if(!add.length) return cap;
+  const L=cap.split('\n'), i=L.findIndex(x=>/^\s*📞/.test(x));
+  if(i<0) return cap+'\n\n'+add.join('\n');
+  L.splice(i,0,...add); return L.join('\n');
 }
 { const cap0=socCaption; socCaption=function(cfg){ return pcEgpNote(cap0(cfg),S.curs,window.__pcAt||Date.now()); }; }
 function pcCaption(cfg,list,ms){ const all=S.curs; window.__pcAt=ms||0; try{ S.curs=list.map(c=>Object.assign({},c,{noMain:false})); return socCaption(cfg); } finally{ S.curs=all; window.__pcAt=0; } }
