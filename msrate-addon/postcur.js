@@ -23,7 +23,10 @@ const meds = (a) => (Array.isArray(a) ? a : []).filter(okMed).slice(0, 10).map((
 // the same rate the Rate Posts page uses: for each currency the best "From" rate of its slabs (foreign currency for 1 KWD)
 export async function bestRates(env, co) {
   const v = P(await kvGet(env, `co:${co}:ratelist`), {}), best = {};
-  for (const c of v.list || []) for (const t of c.tiers || []) { const r = parseFloat(t.from); if (!(r > 0)) continue; const k = t.unit === 'k1000' ? 1000 / r : r; if (!(best[c.cur] >= k)) best[c.cur] = k; }
+  // ⏸ switched-off currencies and agent rows don't count (x:rl:off / x:rl:offt, same keys as the rate list page)
+  const offC = new Set(P(await kvGet(env, `x:rl:off:${co}`), [])), offT = new Set(P(await kvGet(env, `x:rl:offt:${co}`), []));
+  const tk = (cur, t) => cur + '|' + String(t.agent || '').trim().toUpperCase() + '|' + String(t.upTo || '').trim();
+  for (const c of v.list || []) for (const t of c.tiers || []) { const r = parseFloat(t.from); if (!(r > 0) || offC.has(c.cur) || offT.has(tk(c.cur, t))) continue; const k = t.unit === 'k1000' ? 1000 / r : r; if (!(best[c.cur] >= k)) best[c.cur] = k; }
   for (const k in best) best[k] = +best[k].toFixed(6);
   return best;
 }

@@ -167,6 +167,11 @@ const PP = [["  { k:'weekend', i:'⭐', en:'Weekend special rates', ar:'أسعا
   "  { k:'weekend', i:'⭐', en:'Weekend special rates', ar:'أسعار مميزة لنهاية الأسبوع', c1:'#b45309', c2:'#7c2d12' },\n  { k:'christmas', i:'🎄', i2:'🎅', en:'Merry Christmas', ar:'عيد ميلاد مجيد', c1:'#b91c1c', c2:'#166534' },\n  { k:'xmasny', i:'🎄', i2:'🎆', en:'Merry Christmas & Happy New Year', ar:'عيد ميلاد مجيد وسنة سعيدة', c1:'#b91c1c', c2:'#1e1b4b' },"]];
 // 📣 Rate Posts: a Publish button on every currency, the ticked ones at once, later / every day, by itself when the rate changes, history (pcpost.userscript + postcur.js)
 PP.push(
+  // ⏸ the rate list's switched-off currencies and agent rows don't count for the best From rate
+  ["let doc; try { const r = await fetch('/api/ratelist', { cache: 'no-store', credentials: 'same-origin' }); if (!r.ok) throw 0; doc = await r.json(); }",
+   "let doc, OFF = { off: [], rows: [] }; try { const r = await fetch('/api/ratelist', { cache: 'no-store', credentials: 'same-origin' }); if (!r.ok) throw 0; doc = await r.json(); try { const o = await fetch('/api/x/rl-off', { cache: 'no-store', credentials: 'same-origin' }); if (o.ok) OFF = await o.json(); } catch (e) {} }"],
+  ["doc.list.forEach(c => (c.tiers || []).forEach(t => {\n    const r = num(t.from); if (!r) return;",
+   "const offC = new Set(OFF.off || []), offT = new Set(OFF.rows || []), tk = (cur, t) => cur + '|' + String(t.agent || '').trim().toUpperCase() + '|' + String(t.upTo || '').trim();\n  doc.list.forEach(c => (c.tiers || []).forEach(t => {\n    const r = num(t.from); if (!r || offC.has(c.cur) || offT.has(tk(c.cur, t))) return;"],
   ['${wgBtn(c,i)}', '<span class="bt2">${wgBtn(c,i)}${socBtn1(c,i)}</span>'],
   ['function wgBtn(c,i){', PC_ROW + '\nfunction wgBtn(c,i){'],
   ['let SOC=null;', PC_JS + '\nlet SOC=null;'],
